@@ -102,3 +102,68 @@ func TestValidateWebAuthnConfig(t *testing.T) {
 		})
 	}
 }
+
+func TestLoadAutoDerivesWebAuthnAndTotpKeyDefaults(t *testing.T) {
+	t.Run("derives webauthn from https server.frontend_url when webauthn.enabled omitted", func(t *testing.T) {
+		viper.Reset()
+		t.Setenv("JWT_SECRET", strings.Repeat("x", 32))
+		t.Setenv("SERVER_FRONTEND_URL", "https://app.sub2api.us/console")
+
+		cfg, err := Load()
+		require.NoError(t, err)
+		require.True(t, cfg.WebAuthn.Enabled)
+		require.Equal(t, "Sub2API", cfg.WebAuthn.RPDisplayName)
+		require.Equal(t, "app.sub2api.us", cfg.WebAuthn.RPID)
+		require.Equal(t, []string{"https://app.sub2api.us"}, cfg.WebAuthn.RPOrigins)
+		require.True(t, cfg.Totp.EncryptionKeyConfigured)
+		require.Len(t, cfg.Totp.EncryptionKey, 64)
+	})
+
+	t.Run("derives webauthn from localhost/127.0.0.1 frontend_url for local dev", func(t *testing.T) {
+		viper.Reset()
+		t.Setenv("JWT_SECRET", strings.Repeat("x", 32))
+		t.Setenv("SERVER_FRONTEND_URL", "http://127.0.0.1:8080")
+
+		cfg, err := Load()
+		require.NoError(t, err)
+		require.True(t, cfg.WebAuthn.Enabled)
+		require.Equal(t, "127.0.0.1", cfg.WebAuthn.RPID)
+		require.Equal(t, []string{"http://127.0.0.1:8080"}, cfg.WebAuthn.RPOrigins)
+	})
+
+	t.Run("respects explicit WEBAUTHN_ENABLED=false even when server.frontend_url is set", func(t *testing.T) {
+		viper.Reset()
+		t.Setenv("JWT_SECRET", strings.Repeat("x", 32))
+		t.Setenv("SERVER_FRONTEND_URL", "https://app.sub2api.us")
+		t.Setenv("WEBAUTHN_ENABLED", "false")
+
+		cfg, err := Load()
+		require.NoError(t, err)
+		require.False(t, cfg.WebAuthn.Enabled)
+	})
+
+	t.Run("does not auto-enable webauthn for insecure non-local http frontend_url", func(t *testing.T) {
+		viper.Reset()
+		t.Setenv("JWT_SECRET", strings.Repeat("x", 32))
+		t.Setenv("SERVER_FRONTEND_URL", "http://example.com")
+
+		cfg, err := Load()
+		require.NoError(t, err)
+		require.False(t, cfg.WebAuthn.Enabled)
+	})
+
+	t.Run("derived totp encryption key is deterministic across restarts for same jwt.secret", func(t *testing.T) {
+		viper.Reset()
+		t.Setenv("JWT_SECRET", strings.Repeat("z", 32))
+		cfg1, err := Load()
+		require.NoError(t, err)
+
+		viper.Reset()
+		t.Setenv("JWT_SECRET", strings.Repeat("z", 32))
+		cfg2, err := Load()
+		require.NoError(t, err)
+
+		require.True(t, cfg1.Totp.EncryptionKeyConfigured)
+		require.Equal(t, cfg1.Totp.EncryptionKey, cfg2.Totp.EncryptionKey)
+	})
+}

@@ -459,3 +459,58 @@ func findSetCookieValue(cookies []*http.Cookie, name string) string {
 	}
 	return ""
 }
+
+func TestEmailOAuthCallbackBindCurrentUserCreatesBindPendingSession(t *testing.T) {
+	handler, client := newOAuthPendingFlowTestHandler(t, false)
+	handler.cfg = &config.Config{
+		JWT: config.JWTConfig{
+			Secret: "test-jwt-secret-for-email-oauth-bind-test-123456",
+		},
+	}
+	ctx := context.Background()
+
+	user, err := client.User.Create().
+		SetEmail("alice@example.com").
+		SetUsername("alice").
+		SetPasswordHash("hash").
+		SetRole(service.RoleUser).
+		SetStatus(service.StatusActive).
+		Save(ctx)
+	require.NoError(t, err)
+
+	bindCookieValue := buildEncodedOAuthBindUserCookie(t, user.ID, handler.oauthBindCookieSecret())
+
+	recorder := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(recorder)
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/auth/oauth/google/callback", nil)
+	req.AddCookie(&http.Cookie{Name: emailOAuthIntentCookieName, Value: encodeCookieValue(oauthIntentBindCurrentUser)})
+	req.AddCookie(&http.Cookie{Name: emailOAuthBindUserCookieName, Value: encodeCookieValue(bindCookieValue)})
+	req.AddCookie(&http.Cookie{Name: oauthPendingBrowserCookieName, Value: encodeCookieValue("browser-session-bind-1")})
+	c.Request = req
+
+	handler.emailOAuthCallbackWithProfile(c, "google", config.EmailOAuthProviderConfig{
+		Enabled:             true,
+		ClientID:            "google-client",
+		ClientSecret:        "google-secret",
+		RedirectURL:         "https://app.example/api/v1/auth/oauth/google/callback",
+		FrontendRedirectURL: "/auth/oauth/callback",
+	}, "/auth/oauth/callback", "/profile", &emailOAuthProfile{
+		Subject:       "google-sub-999",
+		Email:         "alice.alt@gmail.com",
+		EmailVerified: true,
+		Username:      "aliceg",
+		DisplayName:   "Alice G",
+	})
+
+	require.Equal(t, http.StatusFound, recorder.Code)
+	require.Equal(t, "/auth/oauth/callback", recorder.Header().Get("Location"))
+
+	session, err := client.PendingAuthSession.Query().Only(ctx)
+	require.NoError(t, err)
+	require.Equal(t, oauthIntentBindCurrentUser, session.Intent)
+	require.Equal(t, "google", session.ProviderType)
+	require.Equal(t, "google-sub-999", session.ProviderSubject)
+	require.NotNil(t, session.TargetUserID)
+	require.Equal(t, user.ID, *session.TargetUserID)
+	require.Equal(t, "/profile", session.RedirectTo)
+}

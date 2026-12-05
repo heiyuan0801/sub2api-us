@@ -1085,6 +1085,8 @@ export default {
       },
       providers: {
         email: 'Email',
+        google: 'Google',
+        github: 'GitHub',
         linuxdo: 'LinuxDo',
         dingtalk: 'DingTalk',
         oidc: '{providerName}',

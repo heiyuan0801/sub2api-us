@@ -138,6 +138,8 @@
         >
           <ProfileIdentityBindingsSection
             :user="user"
+            :google-enabled="googleEnabled"
+            :github-enabled="githubEnabled"
             :linuxdo-enabled="linuxdoEnabled"
             :dingtalk-enabled="dingtalkEnabled"
             :oidc-enabled="oidcEnabled"
@@ -190,6 +192,8 @@ import type { User, UserAuthBindingStatus, UserAuthProvider, UserProfileSourceCo
 
 const props = withDefaults(defineProps<{
   user: User | null
+  googleEnabled?: boolean
+  githubEnabled?: boolean
   linuxdoEnabled?: boolean
   dingtalkEnabled?: boolean
   oidcEnabled?: boolean
@@ -198,6 +202,8 @@ const props = withDefaults(defineProps<{
   wechatOpenEnabled?: boolean
   wechatMpEnabled?: boolean
 }>(), {
+  googleEnabled: false,
+  githubEnabled: false,
   linuxdoEnabled: false,
   dingtalkEnabled: false,
   oidcEnabled: false,

@@ -1,5 +1,5 @@
 <template>
-  <div :class="props.embedded ? 'space-y-4' : 'card overflow-hidden'">
+  <div v-if="hasVisibleContent" :class="props.embedded ? 'space-y-4' : 'card overflow-hidden'">
     <div
       v-if="!props.embedded"
       class="border-b border-gray-100 px-6 py-4 dark:border-dark-700"
@@ -255,6 +255,8 @@ type BindableProvider = Exclude<UserAuthProvider, 'email'>
 const props = withDefaults(
   defineProps<{
     user: User | null
+    googleEnabled?: boolean
+    githubEnabled?: boolean
     linuxdoEnabled?: boolean
     dingtalkEnabled?: boolean
     oidcEnabled?: boolean
@@ -266,6 +268,8 @@ const props = withDefaults(
     compact?: boolean
   }>(),
   {
+    googleEnabled: false,
+    githubEnabled: false,
     linuxdoEnabled: false,
     dingtalkEnabled: false,
     oidcEnabled: false,
@@ -452,6 +456,12 @@ function getDisplayableEmail(user: User | null | undefined): string {
 }
 
 function isProviderEnabledForBinding(provider: BindableProvider): boolean {
+  if (provider === 'google') {
+    return props.googleEnabled
+  }
+  if (provider === 'github') {
+    return props.githubEnabled
+  }
   if (provider === 'linuxdo') {
     return props.linuxdoEnabled
   }
@@ -464,62 +474,53 @@ function isProviderEnabledForBinding(provider: BindableProvider): boolean {
   return resolvedWeChatBinding.value.mode !== null
 }
 
-const providerItems = computed(() => [
-  {
+function buildThirdPartyProviderItem(provider: BindableProvider, label: string) {
+  const bound = getBindingStatus(provider)
+  const details = getBindingDetails(provider)
+  const enabledForBinding = isProviderEnabledForBinding(provider) && (details?.can_bind ?? true)
+  return {
+    provider,
+    label,
+    bound,
+    canBind: !bound && enabledForBinding,
+    canUnbind: Boolean(bound && details?.can_unbind),
+    details,
+    visible: bound || enabledForBinding,
+  }
+}
+
+const providerItems = computed(() => {
+  const emailItem = {
     provider: 'email' as const,
     label: t('profile.authBindings.providers.email'),
     bound: getBindingStatus('email'),
     canBind: false,
     canUnbind: false,
     details: getBindingDetails('email'),
-  },
-  {
-    provider: 'linuxdo' as const,
-    label: t('profile.authBindings.providers.linuxdo'),
-    bound: getBindingStatus('linuxdo'),
-    canBind:
-      !getBindingStatus('linuxdo') &&
-      isProviderEnabledForBinding('linuxdo') &&
-      (getBindingDetails('linuxdo')?.can_bind ?? true),
-    canUnbind: Boolean(getBindingStatus('linuxdo') && getBindingDetails('linuxdo')?.can_unbind),
-    details: getBindingDetails('linuxdo'),
-  },
-  {
-    provider: 'dingtalk' as const,
-    label: t('profile.authBindings.providers.dingtalk'),
-    bound: getBindingStatus('dingtalk'),
-    canBind:
-      !getBindingStatus('dingtalk') &&
-      isProviderEnabledForBinding('dingtalk') &&
-      (getBindingDetails('dingtalk')?.can_bind ?? true),
-    canUnbind: Boolean(getBindingStatus('dingtalk') && getBindingDetails('dingtalk')?.can_unbind),
-    details: getBindingDetails('dingtalk'),
-  },
-  {
-    provider: 'oidc' as const,
-    label: t('profile.authBindings.providers.oidc', { providerName: props.oidcProviderName }),
-    bound: getBindingStatus('oidc'),
-    canBind:
-      !getBindingStatus('oidc') &&
-      isProviderEnabledForBinding('oidc') &&
-      (getBindingDetails('oidc')?.can_bind ?? true),
-    canUnbind: Boolean(getBindingStatus('oidc') && getBindingDetails('oidc')?.can_unbind),
-    details: getBindingDetails('oidc'),
-  },
-  {
-    provider: 'wechat' as const,
-    label: t('profile.authBindings.providers.wechat'),
-    bound: getBindingStatus('wechat'),
-    canBind:
-      !getBindingStatus('wechat') &&
-      isProviderEnabledForBinding('wechat') &&
-      (getBindingDetails('wechat')?.can_bind ?? true),
-    canUnbind: Boolean(getBindingStatus('wechat') && getBindingDetails('wechat')?.can_unbind),
-    details: getBindingDetails('wechat'),
-  },
-])
+  }
+
+  const oauthCandidates = [
+    buildThirdPartyProviderItem('google', t('profile.authBindings.providers.google')),
+    buildThirdPartyProviderItem('github', t('profile.authBindings.providers.github')),
+    buildThirdPartyProviderItem(
+      'oidc',
+      t('profile.authBindings.providers.oidc', { providerName: props.oidcProviderName })
+    ),
+    buildThirdPartyProviderItem('linuxdo', t('profile.authBindings.providers.linuxdo')),
+    buildThirdPartyProviderItem('dingtalk', t('profile.authBindings.providers.dingtalk')),
+    buildThirdPartyProviderItem('wechat', t('profile.authBindings.providers.wechat')),
+  ].filter((item) => item.visible)
+
+  return [emailItem, ...oauthCandidates]
+})
 
 function providerInitial(provider: UserAuthProvider): string {
+  if (provider === 'google') {
+    return 'G'
+  }
+  if (provider === 'github') {
+    return 'GH'
+  }
   if (provider === 'linuxdo') {
     return 'L'
   }
@@ -536,6 +537,12 @@ function providerInitial(provider: UserAuthProvider): string {
 }
 
 function providerIconClass(provider: UserAuthProvider): string {
+  if (provider === 'google') {
+    return 'bg-red-100 text-red-600 dark:bg-red-900/20 dark:text-red-300'
+  }
+  if (provider === 'github') {
+    return 'bg-gray-200 text-gray-800 dark:bg-dark-700 dark:text-gray-100'
+  }
   if (provider === 'linuxdo') {
     return 'bg-orange-100 text-orange-600 dark:bg-orange-900/20 dark:text-orange-300'
   }
@@ -733,6 +740,13 @@ const showTrialCreditClaimedBanner = computed(() => {
   if (!status || !status.enabled) return false
   return status.total_claimed > 0 && (status.oauth_bind_claimed || status.remaining_claimable <= 0)
 })
+
+const hasVisibleContent = computed(
+  () =>
+    providerItems.value.length > 0 ||
+    showTrialCreditClaimableBanner.value ||
+    showTrialCreditClaimedBanner.value
+)
 
 onMounted(async () => {
   try {

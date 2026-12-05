@@ -569,6 +569,8 @@ func TestGetProfileIdentitySummaries_HidesBindActionWhenProviderExplicitlyDisabl
 	settingRepo := &mockUserSettingRepo{
 		values: map[string]string{
 			SettingKeyLinuxDoConnectEnabled: "false",
+			SettingKeyGoogleOAuthEnabled:    "false",
+			SettingKeyGitHubOAuthEnabled:    "true",
 		},
 	}
 	svc := NewUserService(repo, settingRepo, nil, nil)
@@ -579,6 +581,14 @@ func TestGetProfileIdentitySummaries_HidesBindActionWhenProviderExplicitlyDisabl
 	require.False(t, summaries.LinuxDo.Bound)
 	require.False(t, summaries.LinuxDo.CanBind)
 	require.Empty(t, summaries.LinuxDo.BindStartPath)
+	require.False(t, summaries.Google.CanBind)
+	require.Empty(t, summaries.Google.BindStartPath)
+	require.True(t, summaries.GitHub.CanBind)
+	require.Equal(
+		t,
+		"/api/v1/auth/oauth/github/bind/start?intent=bind_current_user&redirect=%2Fsettings%2Fprofile",
+		summaries.GitHub.BindStartPath,
+	)
 }
 
 func TestGetProfileIdentitySummaries_UsesBindStartRoute(t *testing.T) {
@@ -600,6 +610,16 @@ func TestGetProfileIdentitySummaries_UsesBindStartRoute(t *testing.T) {
 	summaries, err := svc.GetProfileIdentitySummaries(context.Background(), 16, repo.getByIDUser)
 
 	require.NoError(t, err)
+	require.Equal(
+		t,
+		"/api/v1/auth/oauth/google/bind/start?intent=bind_current_user&redirect=%2Fsettings%2Fprofile",
+		summaries.Google.BindStartPath,
+	)
+	require.Equal(
+		t,
+		"/api/v1/auth/oauth/github/bind/start?intent=bind_current_user&redirect=%2Fsettings%2Fprofile",
+		summaries.GitHub.BindStartPath,
+	)
 	require.Equal(
 		t,
 		"/api/v1/auth/oauth/linuxdo/bind/start?intent=bind_current_user&redirect=%2Fsettings%2Fprofile",

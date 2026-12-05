@@ -1089,6 +1089,8 @@ export default {
       },
       providers: {
         email: '邮箱',
+        google: 'Google',
+        github: 'GitHub',
         linuxdo: 'LinuxDo',
         dingtalk: '钉钉',
         oidc: '{providerName}',

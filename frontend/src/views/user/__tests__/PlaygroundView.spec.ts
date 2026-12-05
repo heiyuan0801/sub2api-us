@@ -68,6 +68,8 @@ const RouterLinkStub = {
   template: '<a :href="typeof to === \'string\' ? to : to.path"><slot /></a>',
 }
 
+const TINY_PNG_B64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='
+
 function makeKey(overrides: Partial<ApiKey> = {}): ApiKey {
   return {
     id: 10,
@@ -159,6 +161,22 @@ const plazaFixture: ModelPlazaResponse = {
           },
           official_pricing: null,
         },
+        {
+          name: 'gpt-image-1',
+          platform: 'openai',
+          pricing: {
+            billing_mode: 'image',
+            input_price: null,
+            output_price: null,
+            cache_read_price: null,
+            cache_write_price: null,
+            image_input_price: null,
+            image_output_price: null,
+            per_request_price: 0.04,
+            intervals: [],
+          },
+          official_pricing: null,
+        },
       ],
     },
   ],
@@ -174,6 +192,16 @@ function createSseStream(chunks: string[]): ReadableStream<Uint8Array> {
       controller.close()
     },
   })
+}
+
+function makeModelsResponse(ids: string[]): Response {
+  return new Response(
+    JSON.stringify({
+      object: 'list',
+      data: ids.map(id => ({ id, object: 'model' })),
+    }),
+    { status: 200, headers: { 'Content-Type': 'application/json' } },
+  )
 }
 
 describe('PlaygroundView', () => {
@@ -203,17 +231,14 @@ describe('PlaygroundView', () => {
     wrapper.unmount()
   })
 
-  it('streams OpenAI SSE completions directly, updates TTFT/TPS/cost telemetry, and copies cURL/Claude env', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(
-      new Response(
-        createSseStream([
-          'data: {"choices":[{"delta":{"content":"Hello "}}]}\n\n',
-          'data: {"choices":[{"delta":{"content":"world!"}}],"usage":{"prompt_tokens":100,"completion_tokens":50}}\n\n',
-          'data: [DONE]\n\n',
-        ]),
-        { status: 200, headers: { 'Content-Type': 'text/event-stream' } },
-      ),
-    )
+  it('dynamically fetches GET /v1/models with header-only Bearer auth, merges plaza pricing, and falls back gracefully on failure', async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url.includes('/v1/models')) {
+        return makeModelsResponse(['gpt-4o', 'gpt-image-1', 'claude-sonnet-4-6'])
+      }
+      return new Response('{}', { status: 200 })
+    })
     globalThis.fetch = fetchMock as typeof fetch
 
     const wrapper = mount(PlaygroundView, {
@@ -221,67 +246,197 @@ describe('PlaygroundView', () => {
     })
     await flushPromises()
 
-    expect(wrapper.get('[data-testid="playground-model-save-badge"]').text()).toBe('Save 40%')
-
-    await wrapper.get('[data-testid="playground-user-prompt"]').setValue('Say hello')
-    await wrapper.get('[data-testid="playground-send-btn"]').trigger('click')
-    await flushPromises()
-
     expect(fetchMock).toHaveBeenCalledTimes(1)
-    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit]
-    expect(url).toContain('/v1/chat/completions')
-    expect(url).not.toContain('sk-live-playground-secret')
-    expect((init.headers as Record<string, string>).Authorization).toBe('Bearer sk-live-playground-secret')
+    const [modelsUrl, modelsInit] = fetchMock.mock.calls[0] as [string, RequestInit]
+    expect(modelsUrl).toContain('/v1/models')
+    expect(modelsUrl).not.toContain('sk-live-playground-secret')
+    expect((modelsInit.headers as Record<string, string>).Authorization).toBe('Bearer sk-live-playground-secret')
 
-    expect(wrapper.get('[data-testid="playground-response-output"]').text()).toBe('Hello world!')
-    expect(wrapper.get('[data-testid="playground-status-badge"]').text()).toBe('Completed')
-    expect(wrapper.get('[data-testid="telemetry-tokens"]').text()).toBe('100 / 50')
-    expect(wrapper.get('[data-testid="telemetry-saved-percent"]').text()).toBe('Save 40%')
-    expect(wrapper.get('[data-testid="telemetry-ttft"]').text()).toContain('ms')
-    expect(wrapper.get('[data-testid="telemetry-tps"]').text()).toContain('tok/s')
+    // Select gpt-4o (or verify Save 40% badge when gpt-4o is selected)
+    await wrapper.get('[data-testid="playground-model-select"]').setValue('gpt-4o')
+    expect(wrapper.get('[data-testid="playground-model-save-badge"]').text()).toBe('Save 40%')
+    expect(wrapper.get('[data-testid="playground-models-status"]').text()).toContain('3')
 
-    // Copy as cURL
-    await wrapper.get('[data-testid="playground-copy-curl"]').trigger('click')
-    expect(copyToClipboardMock).toHaveBeenCalledWith(expect.stringContaining('https://gateway.example.invalid/v1/chat/completions'))
-    expect(copyToClipboardMock).toHaveBeenCalledWith(expect.stringContaining('sk-live-playground-secret'))
-
-    // Copy Claude Code env
-    await wrapper.get('[data-testid="playground-copy-claude-env"]').trigger('click')
-    expect(copyToClipboardMock).toHaveBeenCalledWith(expect.stringContaining("ANTHROPIC_BASE_URL='https://gateway.example.invalid'"))
-    expect(copyToClipboardMock).toHaveBeenCalledWith(expect.stringContaining("ANTHROPIC_AUTH_TOKEN='sk-live-playground-secret'"))
+    // Simulate /v1/models failure on refresh -> graceful fallback to Model Plaza
+    fetchMock.mockResolvedValueOnce(new Response('upstream error', { status: 502 }))
+    await wrapper.get('[data-testid="playground-refresh-models"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-testid="playground-models-status"]').text()).toContain('Model Plaza')
+    expect(wrapper.find('[data-testid="playground-model-select"]').exists()).toBe(true)
     wrapper.unmount()
   })
 
-  it('safely shell-escapes single quotes and metacharacters in copied cURL and Claude Code env commands', async () => {
+  it('supports multi-turn OpenAI SSE streaming chat with reasoning, telemetry, and View Code modal', async () => {
+    let chatCallCount = 0
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url.includes('/v1/models')) {
+        return makeModelsResponse(['gpt-4o', 'gpt-image-1'])
+      }
+      chatCallCount++
+      if (chatCallCount === 1) {
+        return new Response(
+          createSseStream([
+            'data: {"choices":[{"delta":{"reasoning_content":"Checking greeting..."}}]}\n\n',
+            'data: {"choices":[{"delta":{"content":"Hello "}}]}\n\n',
+            'data: {"choices":[{"delta":{"content":"**world!**"}}],"usage":{"prompt_tokens":100,"completion_tokens":50}}\n\n',
+            'data: [DONE]\n\n',
+          ]),
+          { status: 200, headers: { 'Content-Type': 'text/event-stream' } },
+        )
+      }
+      return new Response(
+        createSseStream([
+          'data: {"choices":[{"delta":{"content":"Second turn answer."}}],"usage":{"prompt_tokens":180,"completion_tokens":40}}\n\n',
+          'data: [DONE]\n\n',
+        ]),
+        { status: 200, headers: { 'Content-Type': 'text/event-stream' } },
+      )
+    })
+    globalThis.fetch = fetchMock as typeof fetch
+
     const wrapper = mount(PlaygroundView, {
       global: { stubs: { AppLayout: AppLayoutStub, RouterLink: RouterLinkStub } },
     })
     await flushPromises()
 
+    // Turn 1
+    await wrapper.get('[data-testid="playground-system-prompt"]').setValue('Be concise.')
+    await wrapper.get('[data-testid="playground-user-prompt"]').setValue('Say hello')
+    await wrapper.get('[data-testid="playground-send-btn"]').trigger('click')
+    await flushPromises()
+
+    const chatCalls = fetchMock.mock.calls.filter(([u]) => String(u).includes('/v1/chat/completions'))
+    expect(chatCalls.length).toBe(1)
+    const [url1, init1] = chatCalls[0] as [string, RequestInit]
+    expect(url1).not.toContain('sk-live-playground-secret')
+    expect((init1.headers as Record<string, string>).Authorization).toBe('Bearer sk-live-playground-secret')
+
+    expect(wrapper.get('[data-testid="playground-assistant-markdown"]').html()).toContain('<strong>world!</strong>')
+    expect(wrapper.find('[data-testid="playground-thinking-block"]').exists()).toBe(true)
+    expect(wrapper.get('[data-testid="playground-status-badge"]').text()).toBe('Completed')
+    expect(wrapper.get('[data-testid="telemetry-tokens"]').text()).toBe('100 / 50')
+    expect(wrapper.get('[data-testid="telemetry-saved-percent"]').text()).toBe('Save 40%')
+
+    // Turn 2 sends full multi-turn history
+    await wrapper.get('[data-testid="playground-user-prompt"]').setValue('Follow up')
+    await wrapper.get('[data-testid="playground-send-btn"]').trigger('click')
+    await flushPromises()
+
+    const chatCallsAfter = fetchMock.mock.calls.filter(([u]) => String(u).includes('/v1/chat/completions'))
+    expect(chatCallsAfter.length).toBe(2)
+    const body2 = JSON.parse(String(chatCallsAfter[1][1]?.body)) as { messages: Array<{ role: string; content: string }> }
+    expect(body2.messages.map(m => m.role)).toEqual(['system', 'user', 'assistant', 'user'])
+    expect(body2.messages[1].content).toBe('Say hello')
+    expect(body2.messages[2].content).toBe('Hello **world!**')
+    expect(body2.messages[3].content).toBe('Follow up')
+
+    // Open View Code modal and verify POSIX single-quote escaping
     await wrapper.get('[data-testid="playground-custom-model"]').setValue('claude-"$(whoami)"\'`id`')
     await wrapper.get('[data-testid="playground-user-prompt"]').setValue("What's $(id) & don't break")
+    await wrapper.get('[data-testid="playground-view-code-btn"]').trigger('click')
+    expect(wrapper.find('[data-testid="playground-code-modal"]').exists()).toBe(true)
 
-    await wrapper.get('[data-testid="playground-copy-curl"]').trigger('click')
+    await wrapper.get('[data-testid="code-modal-copy"]').trigger('click')
     const copiedCurl = copyToClipboardMock.mock.calls.at(-1)?.[0] as string
     expect(copiedCurl).toContain("What'\\''s $(id) & don'\\''t break")
 
-    await wrapper.get('[data-testid="playground-copy-claude-env"]').trigger('click')
+    await wrapper.get('[data-testid="code-tab-claude"]').trigger('click')
+    await wrapper.get('[data-testid="code-modal-copy"]').trigger('click')
     const copiedEnv = copyToClipboardMock.mock.calls.at(-1)?.[0] as string
     expect(copiedEnv).toContain("export ANTHROPIC_MODEL='claude-\"$(whoami)\"'\\''`id`'")
+    await wrapper.get('[data-testid="playground-code-modal-close"]').trigger('click')
+
+    // Reset custom model so auto-protocol targets OpenAI gpt-4o, then regenerate last assistant turn
+    await wrapper.get('[data-testid="playground-custom-model"]').setValue('')
+    await wrapper.get('[data-testid="message-regenerate-btn"]').trigger('click')
+    await flushPromises()
+    const chatCallsAfterRegen = fetchMock.mock.calls.filter(([u]) => String(u).includes('/v1/chat/completions'))
+    expect(chatCallsAfterRegen.length).toBe(3)
     wrapper.unmount()
   })
 
-  it('streams Anthropic /v1/messages SSE events with x-api-key and anthropic-version headers', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(
-      new Response(
+  it('aborts stale /v1/models fetch when switching API keys', async () => {
+    const key1 = makeKey({ id: 10, name: 'Key One', key: 'sk-key-one' })
+    const key2 = makeKey({ id: 11, name: 'Key Two', key: 'sk-key-two' })
+    listKeys.mockResolvedValue({ items: [key1, key2], total: 2, page: 1, page_size: 100, pages: 1 })
+
+    let firstSignal: AbortSignal | undefined
+    const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const auth = (init?.headers as Record<string, string> | undefined)?.Authorization
+      if (auth === 'Bearer sk-key-one') {
+        firstSignal = init?.signal ?? undefined
+        return new Promise<Response>(() => {
+          // Intentionally pending to test abort on key switch
+        })
+      }
+      return Promise.resolve(makeModelsResponse(['claude-sonnet-4-6']))
+    })
+    globalThis.fetch = fetchMock as typeof fetch
+
+    const wrapper = mount(PlaygroundView, {
+      global: { stubs: { AppLayout: AppLayoutStub, RouterLink: RouterLinkStub } },
+    })
+    await flushPromises()
+    expect(firstSignal?.aborted).toBe(false)
+
+    await wrapper.get('[data-testid="playground-key-select"]').setValue(11)
+    await flushPromises()
+
+    expect(firstSignal?.aborted).toBe(true)
+    expect((wrapper.get('[data-testid="playground-model-select"]').element as HTMLSelectElement).value).toBe('claude-sonnet-4-6')
+    wrapper.unmount()
+  })
+
+  it('keeps chat status idle (not Stopped) when Clear Chat is clicked mid-stream', async () => {
+    const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input)
+      if (url.includes('/v1/models')) {
+        return Promise.resolve(makeModelsResponse(['gpt-4o']))
+      }
+      return new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => {
+          reject(new DOMException('The operation was aborted.', 'AbortError'))
+        })
+      })
+    })
+    globalThis.fetch = fetchMock as typeof fetch
+
+    const wrapper = mount(PlaygroundView, {
+      global: { stubs: { AppLayout: AppLayoutStub, RouterLink: RouterLinkStub } },
+    })
+    await flushPromises()
+
+    await wrapper.get('[data-testid="playground-user-prompt"]').setValue('Stream something')
+    await wrapper.get('[data-testid="playground-send-btn"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.get('[data-testid="playground-status-badge"]').text()).toBe('Streaming')
+
+    await wrapper.get('[data-testid="playground-clear-btn"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="playground-status-badge"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="playground-chat-empty"]').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('streams Anthropic /v1/messages SSE events with x-api-key, anthropic-version, and thinking blocks', async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url.includes('/v1/models')) {
+        return makeModelsResponse(['claude-sonnet-4-6'])
+      }
+      return new Response(
         createSseStream([
           'event: message_start\ndata: {"type":"message_start","message":{"usage":{"input_tokens":80,"output_tokens":0}}}\n\n',
+          'event: content_block_delta\ndata: {"type":"content_block_delta","delta":{"type":"thinking_delta","thinking":"Planning answer..."}}\n\n',
           'event: content_block_delta\ndata: {"type":"content_block_delta","delta":{"type":"text_delta","text":"Hi from Claude"}}\n\n',
           'event: message_delta\ndata: {"type":"message_delta","usage":{"output_tokens":20}}\n\n',
         ]),
         { status: 200, headers: { 'Content-Type': 'text/event-stream' } },
-      ),
-    )
+      )
+    })
     globalThis.fetch = fetchMock as typeof fetch
 
     const wrapper = mount(PlaygroundView, {
@@ -294,16 +449,94 @@ describe('PlaygroundView', () => {
     await wrapper.get('[data-testid="playground-send-btn"]').trigger('click')
     await flushPromises()
 
-    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit]
-    expect(url).toContain('/v1/messages')
+    const msgCall = fetchMock.mock.calls.find(([u]) => String(u).includes('/v1/messages'))
+    expect(msgCall).toBeTruthy()
+    const [, init] = msgCall as [string, RequestInit]
     expect((init.headers as Record<string, string>)['x-api-key']).toBe('sk-live-playground-secret')
     expect((init.headers as Record<string, string>)['anthropic-version']).toBe('2023-06-01')
-    expect(wrapper.get('[data-testid="playground-response-output"]').text()).toBe('Hi from Claude')
+    expect(wrapper.get('[data-testid="playground-assistant-markdown"]').text()).toContain('Hi from Claude')
+    expect(wrapper.find('[data-testid="playground-thinking-block"]').exists()).toBe(true)
     expect(wrapper.get('[data-testid="telemetry-tokens"]').text()).toBe('80 / 20')
     wrapper.unmount()
   })
 
+  it('switches to Image Generation mode, auto-selects image model, calls /v1/images/generations, and supports Chat-to-Image', async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url.includes('/v1/models')) {
+        return makeModelsResponse(['gpt-4o', 'gpt-image-1'])
+      }
+      if (url.includes('/v1/images/generations')) {
+        return new Response(
+          JSON.stringify({
+            data: [
+              { b64_json: TINY_PNG_B64, revised_prompt: 'A sunlit cabin' },
+              { url: 'https://cdn.example.com/cabin.png' },
+              { url: 'data:image/svg+xml;base64,PHN2Zz4=' }, // must be filtered out
+            ],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        )
+      }
+      return new Response(
+        JSON.stringify({
+          choices: [{
+            message: {
+              content: `Here is your image: ![gen](https://cdn.example.com/chat-img.png)`,
+            },
+          }],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      )
+    })
+    globalThis.fetch = fetchMock as typeof fetch
+
+    const wrapper = mount(PlaygroundView, {
+      global: { stubs: { AppLayout: AppLayoutStub, RouterLink: RouterLinkStub } },
+    })
+    await flushPromises()
+
+    // Switch to Image mode -> auto-selects gpt-image-1
+    await wrapper.get('[data-testid="playground-mode-image"]').trigger('click')
+    expect((wrapper.get('[data-testid="playground-model-select"]').element as HTMLSelectElement).value).toBe('gpt-image-1')
+    expect(wrapper.find('[data-testid="playground-image-model-badge"]').exists()).toBe(true)
+
+    await wrapper.get('[data-testid="playground-image-size"]').setValue('1024x1536')
+    await wrapper.get('[data-testid="playground-image-quality"]').setValue('hd')
+    await wrapper.get('[data-testid="playground-image-count-2"]').trigger('click')
+    await wrapper.get('[data-testid="playground-image-prompt"]').setValue('A cozy cabin')
+    await wrapper.get('[data-testid="playground-image-generate-btn"]').trigger('click')
+    await flushPromises()
+
+    const imgCall = fetchMock.mock.calls.find(([u]) => String(u).includes('/v1/images/generations'))
+    expect(imgCall).toBeTruthy()
+    const [imgUrl, imgInit] = imgCall as [string, RequestInit]
+    expect(imgUrl).not.toContain('sk-live-playground-secret')
+    expect((imgInit.headers as Record<string, string>).Authorization).toBe('Bearer sk-live-playground-secret')
+    expect(JSON.parse(String(imgInit.body))).toEqual({
+      model: 'gpt-image-1',
+      prompt: 'A cozy cabin',
+      n: 2,
+      size: '1024x1536',
+      quality: 'hd',
+    })
+
+    // 2 valid images rendered (svg+xml rejected)
+    expect(wrapper.findAll('[data-testid="playground-image-card"]').length).toBe(2)
+
+    // Enable Chat-to-Image toggle and generate via /v1/chat/completions
+    await wrapper.get('[data-testid="playground-chat-to-image-toggle"]').setValue(true)
+    await wrapper.get('[data-testid="playground-image-generate-btn"]').trigger('click')
+    await flushPromises()
+
+    const chatImgCall = fetchMock.mock.calls.find(([u]) => String(u).includes('/v1/chat/completions'))
+    expect(chatImgCall).toBeTruthy()
+    expect(wrapper.findAll('[data-testid="playground-image-card"]').length).toBe(3)
+    wrapper.unmount()
+  })
+
   it('shows trial credit discovery banner when balance <= 0 and remaining_claimable > 0', async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue(makeModelsResponse(['gpt-4o'])) as typeof fetch
     authUserState.balance = 0
     apiClientGetMock.mockResolvedValueOnce({
       data: {

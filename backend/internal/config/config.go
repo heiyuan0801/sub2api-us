@@ -3,6 +3,7 @@ package config
 
 import (
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
 	"log/slog"
@@ -2081,18 +2082,62 @@ func load(allowMissingJWTSecret bool) (*Config, error) {
 		return nil, fmt.Errorf("cluster mode requires explicit shared jwt.secret and totp.encryption_key")
 	}
 
-	// Auto-generate TOTP encryption key if not set (32 bytes = 64 hex chars for AES-256)
+	// Auto-derive persistent TOTP encryption key from jwt.secret when not explicitly set
+	// (32 bytes = 64 hex chars for AES-256), falling back to an ephemeral key only when
+	// jwt.secret itself is absent (e.g. initial setup mode). Cluster mode still requires
+	// explicit shared totp.encryption_key above.
 	cfg.Totp.EncryptionKey = strings.TrimSpace(cfg.Totp.EncryptionKey)
 	if cfg.Totp.EncryptionKey == "" {
-		key, err := generateJWTSecret(32) // Reuse the same random generation function
-		if err != nil {
-			return nil, fmt.Errorf("generate totp encryption key error: %w", err)
+		if cfg.JWT.Secret != "" {
+			cfg.Totp.EncryptionKey = deriveTotpEncryptionKeyFromJWTSecret(cfg.JWT.Secret)
+			cfg.Totp.EncryptionKeyConfigured = true
+			slog.Warn("totp.encryption_key not set; derived persistent key from jwt.secret. Set an explicit totp.encryption_key in production to decouple key rotation.")
+		} else {
+			key, err := generateJWTSecret(32) // Reuse the same random generation function
+			if err != nil {
+				return nil, fmt.Errorf("generate totp encryption key error: %w", err)
+			}
+			cfg.Totp.EncryptionKey = key
+			cfg.Totp.EncryptionKeyConfigured = false
+			slog.Warn("TOTP encryption key auto-generated. Consider setting a fixed key for production.")
 		}
-		cfg.Totp.EncryptionKey = key
-		cfg.Totp.EncryptionKeyConfigured = false
-		slog.Warn("TOTP encryption key auto-generated. Consider setting a fixed key for production.")
 	} else {
 		cfg.Totp.EncryptionKeyConfigured = true
+	}
+
+	// Auto-enable WebAuthn / Passkey from trusted server.frontend_url when webauthn.enabled
+	// was not explicitly set in config or environment. RPID and RPOrigins are derived strictly
+	// from trusted operator configuration (server.frontend_url), never from untrusted HTTP
+	// request Host or Origin headers.
+	webAuthnExplicitlyConfigured := viper.InConfig("webauthn.enabled") || strings.TrimSpace(os.Getenv("WEBAUTHN_ENABLED")) != ""
+	if !webAuthnExplicitlyConfigured && !cfg.WebAuthn.Enabled {
+		if rpID, origin, ok := deriveWebAuthnFromFrontendURL(cfg.Server.FrontendURL); ok {
+			cfg.WebAuthn.Enabled = true
+			if strings.TrimSpace(cfg.WebAuthn.RPDisplayName) == "" {
+				cfg.WebAuthn.RPDisplayName = "Sub2API"
+			}
+			if strings.TrimSpace(cfg.WebAuthn.RPID) == "" {
+				cfg.WebAuthn.RPID = rpID
+			}
+			if len(cfg.WebAuthn.RPOrigins) == 0 {
+				cfg.WebAuthn.RPOrigins = []string{origin}
+			}
+			slog.Info("webauthn auto-enabled from server.frontend_url",
+				"rp_id", cfg.WebAuthn.RPID,
+				"rp_origins", cfg.WebAuthn.RPOrigins)
+		}
+	} else if cfg.WebAuthn.Enabled {
+		if rpID, origin, ok := deriveWebAuthnFromFrontendURL(cfg.Server.FrontendURL); ok {
+			if strings.TrimSpace(cfg.WebAuthn.RPDisplayName) == "" {
+				cfg.WebAuthn.RPDisplayName = "Sub2API"
+			}
+			if strings.TrimSpace(cfg.WebAuthn.RPID) == "" {
+				cfg.WebAuthn.RPID = rpID
+			}
+			if len(cfg.WebAuthn.RPOrigins) == 0 {
+				cfg.WebAuthn.RPOrigins = []string{origin}
+			}
+		}
 	}
 
 	originalJWTSecret := cfg.JWT.Secret
@@ -2203,8 +2248,8 @@ func setDefaults() {
 	viper.SetDefault("cors.allow_credentials", true)
 	viper.SetDefault("mcp.public_url", "")
 
-	// WebAuthn / Passkeys are opt-in because every deployment must explicitly
-	// declare its relying-party domain and trusted browser origins.
+	// WebAuthn / Passkeys auto-enable from trusted server.frontend_url when not
+	// explicitly disabled, or can be configured explicitly below.
 	viper.SetDefault("webauthn.enabled", false)
 	viper.SetDefault("webauthn.rp_display_name", "Sub2API")
 	viper.SetDefault("webauthn.rp_id", "")
@@ -4100,4 +4145,31 @@ func warnIfInsecureURL(field, raw string) {
 	if strings.EqualFold(u.Scheme, "http") {
 		slog.Warn("url uses http scheme; use https in production to avoid token leakage", "field", field)
 	}
+}
+
+func deriveTotpEncryptionKeyFromJWTSecret(jwtSecret string) string {
+	sum := sha256.Sum256([]byte("sub2api:totp-encryption-key:v1:" + jwtSecret))
+	return hex.EncodeToString(sum[:])
+}
+
+func deriveWebAuthnFromFrontendURL(rawURL string) (rpID, origin string, ok bool) {
+	trimmed := strings.TrimSpace(rawURL)
+	if trimmed == "" {
+		return "", "", false
+	}
+	u, err := url.Parse(trimmed)
+	if err != nil || !u.IsAbs() || u.Scheme == "" || u.Host == "" || u.User != nil {
+		return "", "", false
+	}
+	scheme := strings.ToLower(u.Scheme)
+	host := strings.ToLower(u.Host)
+	hostname := strings.ToLower(u.Hostname())
+	if hostname == "" || strings.ContainsAny(hostname, "/:") {
+		return "", "", false
+	}
+	localDevelopment := hostname == "localhost" || hostname == "127.0.0.1"
+	if scheme != "https" && (scheme != "http" || !localDevelopment) {
+		return "", "", false
+	}
+	return hostname, scheme + "://" + host, true
 }

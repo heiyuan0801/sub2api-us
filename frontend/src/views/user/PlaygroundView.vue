@@ -1,51 +1,11 @@
 <template>
   <AppLayout>
-    <div class="mx-auto max-w-6xl space-y-5" data-testid="playground-view">
-      <!-- Header -->
-      <div class="card p-5 sm:p-6">
-        <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div class="min-w-0 space-y-1.5">
-            <span class="inline-flex items-center rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary">
-              {{ copy.eyebrow }}
-            </span>
-            <h1 class="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
-              {{ copy.title }}
-            </h1>
-            <p class="text-sm text-muted-foreground">
-              {{ copy.subtitle }}
-            </p>
-          </div>
-
-          <div class="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              data-testid="playground-copy-curl"
-              class="btn btn-secondary inline-flex items-center gap-1.5 text-xs"
-              @click="copyAsCurl"
-            >
-              <Check v-if="copiedAction === 'curl'" :size="14" aria-hidden="true" />
-              <Copy v-else :size="14" aria-hidden="true" />
-              <span>{{ copiedAction === 'curl' ? copy.copiedCurl : copy.copyCurl }}</span>
-            </button>
-            <button
-              type="button"
-              data-testid="playground-copy-claude-env"
-              class="btn btn-secondary inline-flex items-center gap-1.5 text-xs"
-              @click="copyClaudeEnv"
-            >
-              <Check v-if="copiedAction === 'claude'" :size="14" aria-hidden="true" />
-              <Terminal v-else :size="14" aria-hidden="true" />
-              <span>{{ copiedAction === 'claude' ? copy.copiedClaudeEnv : copy.copyClaudeEnv }}</span>
-            </button>
-          </div>
-        </div>
-      </div>
-
+    <div class="mx-auto max-w-[1440px] space-y-4" data-testid="playground-view">
       <!-- Empty State when User has No Active API Keys -->
       <div
         v-if="!loadingInit && activeKeys.length === 0"
         data-testid="playground-no-keys"
-        class="card flex flex-col items-start justify-between gap-4 border-amber-500/30 bg-amber-50/60 p-5 sm:flex-row sm:items-center dark:border-amber-500/25 dark:bg-amber-500/10"
+        class="card flex flex-col items-start justify-between gap-4 border-amber-500/30 bg-amber-50/60 p-4 sm:flex-row sm:items-center dark:border-amber-500/25 dark:bg-amber-500/10"
       >
         <div class="space-y-1">
           <p class="text-sm font-semibold text-amber-950 dark:text-amber-100">
@@ -97,20 +57,62 @@
         </div>
       </div>
 
-      <!-- Main Workspace -->
-      <div class="grid gap-5 lg:grid-cols-12">
-        <!-- Left Config & Prompt Panel -->
-        <div class="space-y-5 lg:col-span-5">
-          <div class="card space-y-4 p-5">
-            <!-- API Key Selector -->
-            <div class="space-y-1.5">
-              <label for="pg-api-key" class="input-label">{{ copy.apiKeyLabel }}</label>
+      <!-- Studio Top Toolbar -->
+      <div class="card p-3.5 sm:p-4">
+        <div class="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+          <!-- Left: Mode Switcher + Key Picker + Model Picker + Refresh -->
+          <div class="flex flex-wrap items-center gap-2.5">
+            <!-- Mode Switcher -->
+            <div
+              class="inline-flex rounded-lg bg-muted p-1"
+              role="tablist"
+              aria-label="Playground Mode"
+            >
+              <button
+                type="button"
+                role="tab"
+                data-testid="playground-mode-chat"
+                :aria-selected="mode === 'chat'"
+                :disabled="isBusy"
+                class="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors"
+                :class="
+                  mode === 'chat'
+                    ? 'bg-background text-foreground shadow-sm'
+                    : 'text-muted-foreground hover:text-foreground'
+                "
+                @click="switchMode('chat')"
+              >
+                <MessageSquare :size="13" aria-hidden="true" />
+                <span>{{ studioCopy.modeChat }}</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                data-testid="playground-mode-image"
+                :aria-selected="mode === 'image'"
+                :disabled="isBusy"
+                class="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors"
+                :class="
+                  mode === 'image'
+                    ? 'bg-background text-foreground shadow-sm'
+                    : 'text-muted-foreground hover:text-foreground'
+                "
+                @click="switchMode('image')"
+              >
+                <ImageIcon :size="13" aria-hidden="true" />
+                <span>{{ studioCopy.modeImage }}</span>
+              </button>
+            </div>
+
+            <!-- API Key Picker -->
+            <div class="min-w-[190px] flex-1 sm:max-w-[260px]">
+              <label for="pg-api-key" class="sr-only">{{ copy.apiKeyLabel }}</label>
               <select
                 id="pg-api-key"
                 v-model="selectedKeyId"
                 data-testid="playground-key-select"
-                class="input"
-                :disabled="activeKeys.length === 0 || streaming"
+                class="input h-9 py-1 text-xs"
+                :disabled="activeKeys.length === 0 || isBusy"
               >
                 <option value="" disabled>{{ copy.apiKeyPlaceholder }}</option>
                 <option v-for="item in activeKeys" :key="item.id" :value="item.id">
@@ -119,274 +121,700 @@
               </select>
             </div>
 
-            <!-- Model Selector -->
-            <div class="space-y-1.5">
-              <div class="flex items-center justify-between gap-2">
-                <label for="pg-model" class="input-label mb-0">{{ copy.modelLabel }}</label>
-                <span
-                  v-if="selectedModelSavingsPercent != null"
-                  data-testid="playground-model-save-badge"
-                  class="inline-flex items-center rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300"
-                >
-                  {{ formatTemplatePercent(copy.saveBadgeTemplate, selectedModelSavingsPercent) }}
-                </span>
-              </div>
+            <!-- Model Picker + Refresh -->
+            <div class="flex min-w-[220px] flex-1 items-center gap-1.5 sm:max-w-[340px]">
+              <label for="pg-model" class="sr-only">{{ copy.modelLabel }}</label>
               <select
-                v-if="availableModels.length > 0"
+                v-if="filteredModels.length > 0"
                 id="pg-model"
-                v-model="selectedModelKey"
+                v-model="selectedModelId"
                 data-testid="playground-model-select"
-                class="input"
-                :disabled="streaming"
+                class="input h-9 flex-1 py-1 font-mono text-xs"
+                :disabled="isBusy"
               >
-                <option v-for="item in availableModels" :key="item.key" :value="item.key">
+                <option v-for="item in filteredModels" :key="item.id" :value="item.id">
                   {{ item.optionLabel }}
                 </option>
               </select>
               <input
+                v-else
+                id="pg-model"
                 v-model="customModelInput"
                 type="text"
-                data-testid="playground-custom-model"
-                class="input font-mono text-xs"
-                :disabled="streaming"
+                class="input h-9 flex-1 py-1 font-mono text-xs"
+                :disabled="isBusy"
                 :placeholder="copy.customModelPlaceholder"
               />
-              <div
-                v-if="selectedModelOffer && selectedModelOffer.priceLine"
-                data-testid="playground-model-pricing"
-                class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs"
+              <button
+                type="button"
+                data-testid="playground-refresh-models"
+                class="btn btn-secondary inline-flex h-9 shrink-0 items-center justify-center px-2.5 text-xs"
+                :disabled="!selectedKey || loadingModels || isBusy"
+                :title="studioCopy.refreshModels"
+                @click="refreshSelectedKeyModels"
               >
-                <span class="font-mono text-muted-foreground">{{ selectedModelOffer.priceLine }}</span>
-                <span class="font-semibold tabular-nums text-foreground">{{ selectedModelOffer.rate }}x</span>
+                <RefreshCw
+                  :size="14"
+                  :class="{ 'animate-spin': loadingModels }"
+                  aria-hidden="true"
+                />
+              </button>
+            </div>
+
+            <!-- Active Model Badges -->
+            <div class="flex items-center gap-1.5">
+              <span
+                v-if="selectedModelEntry?.isImageModel"
+                data-testid="playground-image-model-badge"
+                class="inline-flex items-center gap-1 rounded-full bg-violet-500/15 px-2 py-0.5 text-[11px] font-semibold text-violet-700 dark:text-violet-300"
+              >
+                <ImageIcon :size="11" aria-hidden="true" />
+                {{ studioCopy.imageModelBadge }}
+              </span>
+              <span
+                v-if="selectedModelSavingsPercent != null"
+                data-testid="playground-model-save-badge"
+                class="inline-flex items-center rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300"
+              >
+                {{ formatTemplatePercent(copy.saveBadgeTemplate, selectedModelSavingsPercent) }}
+              </span>
+            </div>
+          </div>
+
+          <!-- Right: View Code, Clear, Inspector Toggle -->
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              data-testid="playground-view-code-btn"
+              class="btn btn-secondary inline-flex h-9 items-center gap-1.5 px-3 text-xs"
+              @click="codeModalOpen = true"
+            >
+              <Code2 :size="14" aria-hidden="true" />
+              <span>{{ studioCopy.viewCode }}</span>
+            </button>
+            <button
+              type="button"
+              data-testid="playground-clear-btn"
+              class="btn btn-secondary inline-flex h-9 items-center gap-1.5 px-3 text-xs"
+              :disabled="isBusy && mode === 'image'"
+              @click="handleClearCurrentMode"
+            >
+              <Trash2 :size="14" aria-hidden="true" />
+              <span>{{ mode === 'chat' ? studioCopy.clearChat : studioCopy.clearGallery }}</span>
+            </button>
+            <button
+              type="button"
+              data-testid="playground-inspector-toggle"
+              class="btn btn-secondary inline-flex h-9 items-center gap-1.5 px-3 text-xs"
+              :aria-expanded="inspectorOpen"
+              @click="inspectorOpen = !inspectorOpen"
+            >
+              <SlidersHorizontal :size="14" aria-hidden="true" />
+              <span>{{ studioCopy.inspectorToggle }}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2-Column Studio Body -->
+      <div class="grid items-start gap-4 lg:grid-cols-12">
+        <!-- Main Stage (Chat or Image) -->
+        <div
+          class="flex min-w-0 flex-col gap-4"
+          :class="inspectorOpen ? 'lg:col-span-8' : 'lg:col-span-12'"
+        >
+          <!-- CHAT MODE STAGE -->
+          <template v-if="mode === 'chat'">
+            <!-- Live Telemetry Strip -->
+            <div
+              data-testid="playground-telemetry"
+              class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-6"
+            >
+              <div class="card px-3 py-2.5">
+                <p class="truncate text-[10px] font-medium text-muted-foreground">{{ copy.telemetry.ttft }}</p>
+                <p data-testid="telemetry-ttft" class="mt-0.5 text-sm font-semibold tabular-nums text-foreground">
+                  {{ telemetry.ttftMs != null ? `${Math.round(telemetry.ttftMs)} ms` : '—' }}
+                </p>
+              </div>
+              <div class="card px-3 py-2.5">
+                <p class="truncate text-[10px] font-medium text-muted-foreground">{{ copy.telemetry.tps }}</p>
+                <p data-testid="telemetry-tps" class="mt-0.5 text-sm font-semibold tabular-nums text-foreground">
+                  {{ telemetry.tps != null ? `${telemetry.tps.toFixed(1)} tok/s` : '—' }}
+                </p>
+              </div>
+              <div class="card px-3 py-2.5">
+                <p class="truncate text-[10px] font-medium text-muted-foreground">{{ copy.telemetry.tokens }}</p>
+                <p data-testid="telemetry-tokens" class="mt-0.5 text-sm font-semibold tabular-nums text-foreground">
+                  {{ hasTelemetryTokens ? `${telemetry.inputTokens} / ${telemetry.outputTokens}` : '—' }}
+                </p>
+              </div>
+              <div class="card px-3 py-2.5">
+                <p class="truncate text-[10px] font-medium text-muted-foreground">{{ copy.telemetry.actualCost }}</p>
+                <p data-testid="telemetry-actual-cost" class="mt-0.5 text-sm font-semibold tabular-nums text-foreground">
+                  {{ estimatedCosts ? `$${estimatedCosts.actual.toFixed(6)}` : '—' }}
+                </p>
+              </div>
+              <div class="card px-3 py-2.5">
+                <p class="truncate text-[10px] font-medium text-muted-foreground">{{ copy.telemetry.officialCost }}</p>
+                <p
+                  data-testid="telemetry-official-cost"
+                  class="mt-0.5 text-sm font-semibold tabular-nums text-muted-foreground"
+                  :class="{ 'line-through': estimatedCosts && estimatedCosts.saved > 0 }"
+                >
+                  {{ estimatedCosts ? `$${estimatedCosts.official.toFixed(6)}` : '—' }}
+                </p>
+              </div>
+              <div class="card border-emerald-500/25 bg-emerald-50/40 px-3 py-2.5 dark:border-emerald-500/20 dark:bg-emerald-500/10">
+                <p class="truncate text-[10px] font-medium text-emerald-700 dark:text-emerald-300">{{ copy.telemetry.saved }}</p>
+                <div class="mt-0.5 flex flex-wrap items-baseline gap-1">
+                  <span data-testid="telemetry-saved" class="text-sm font-semibold tabular-nums text-emerald-700 dark:text-emerald-300">
+                    {{ estimatedCosts ? `$${estimatedCosts.saved.toFixed(6)}` : '—' }}
+                  </span>
+                  <span
+                    v-if="estimatedCosts && estimatedCosts.savedPercent > 0"
+                    data-testid="telemetry-saved-percent"
+                    class="rounded-full bg-emerald-600/15 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300"
+                  >
+                    {{ formatTemplatePercent(copy.saveBadgeTemplate, estimatedCosts.savedPercent) }}
+                  </span>
+                </div>
               </div>
             </div>
 
-            <!-- Protocol Toggle -->
+            <!-- Conversation Stage Card -->
+            <div class="card flex min-h-[540px] flex-col overflow-hidden">
+              <!-- Stage Sub-header -->
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2.5">
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-semibold text-foreground">{{ studioCopy.modeChat }}</span>
+                  <span
+                    v-if="status !== 'idle'"
+                    data-testid="playground-status-badge"
+                    class="rounded-full px-2 py-0.5 text-[11px] font-semibold"
+                    :class="statusBadgeClass"
+                  >
+                    {{ statusLabel }}
+                  </span>
+                </div>
+                <div class="flex items-center gap-2 text-[11px] text-muted-foreground">
+                  <span class="rounded bg-muted px-2 py-0.5 font-mono">
+                    {{ effectiveProtocol === 'anthropic' ? '/v1/messages' : '/v1/chat/completions' }}
+                  </span>
+                  <span v-if="effectiveModelId" class="max-w-[200px] truncate font-mono text-foreground">
+                    {{ effectiveModelId }}
+                  </span>
+                </div>
+              </div>
+
+              <!-- Scrollable Conversation Thread -->
+              <div
+                ref="threadScrollEl"
+                data-testid="playground-chat-thread"
+                class="flex-1 space-y-3 overflow-y-auto p-4"
+                style="max-height: 540px"
+              >
+                <div
+                  v-if="chatMessages.length === 0"
+                  data-testid="playground-chat-empty"
+                  class="flex h-full min-h-[300px] flex-col items-center justify-center gap-4 text-center"
+                >
+                  <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                    <Sparkles :size="22" aria-hidden="true" />
+                  </div>
+                  <div class="max-w-md space-y-1">
+                    <p class="text-sm font-semibold text-foreground">{{ studioCopy.chatEmptyTitle }}</p>
+                    <p class="text-xs leading-relaxed text-muted-foreground">{{ studioCopy.chatEmptySubtitle }}</p>
+                  </div>
+                  <div class="flex max-w-xl flex-wrap justify-center gap-2">
+                    <button
+                      v-for="(starter, idx) in studioCopy.starterPrompts"
+                      :key="idx"
+                      type="button"
+                      class="rounded-lg border border-border bg-muted/40 px-3 py-1.5 text-left text-xs text-foreground transition-colors hover:border-primary/40 hover:bg-primary/5"
+                      @click="userPrompt = starter"
+                    >
+                      {{ starter }}
+                    </button>
+                  </div>
+                </div>
+
+                <PlaygroundMessageBubble
+                  v-for="(msg, idx) in chatMessages"
+                  :key="msg.id"
+                  :message="msg"
+                  :copy="studioCopy"
+                  :streaming-label="copy.streamingBadge"
+                  :can-regenerate="msg.role === 'assistant' && idx === lastAssistantIndex"
+                  :disabled="streaming"
+                  @regenerate="handleRegenerate"
+                  @delete="handleDeleteMessage"
+                  @preview-image="chatLightboxSrc = $event"
+                />
+              </div>
+
+              <!-- Bottom Composer -->
+              <div class="border-t border-border bg-muted/20 p-3.5">
+                <!-- Pending Vision Attachments -->
+                <div
+                  v-if="pendingAttachments.length > 0"
+                  data-testid="playground-attachment-list"
+                  class="mb-2.5 flex flex-wrap gap-2"
+                >
+                  <div
+                    v-for="att in pendingAttachments"
+                    :key="att.id"
+                    data-testid="playground-attachment-item"
+                    class="relative overflow-hidden rounded-lg border border-border bg-background p-1"
+                  >
+                    <img
+                      :src="att.dataUrl"
+                      :alt="att.name"
+                      class="h-14 w-14 rounded object-cover"
+                    />
+                    <button
+                      type="button"
+                      data-testid="playground-attachment-remove"
+                      class="absolute right-0.5 top-0.5 inline-flex h-5 w-5 items-center justify-center rounded-full bg-black/70 text-white hover:bg-black"
+                      :title="studioCopy.removeAttachment"
+                      @click="removePendingAttachment(att.id)"
+                    >
+                      <X :size="11" aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Error Alert -->
+                <p
+                  v-if="errorMessage"
+                  role="alert"
+                  data-testid="playground-error"
+                  class="mb-2 rounded-lg border border-red-500/25 bg-red-500/10 px-3 py-1.5 text-xs text-red-700 dark:text-red-300"
+                >
+                  {{ errorMessage }}
+                </p>
+
+                <!-- Textarea + Action Row -->
+                <div class="space-y-2">
+                  <textarea
+                    id="pg-prompt"
+                    v-model="userPrompt"
+                    rows="3"
+                    data-testid="playground-user-prompt"
+                    class="input resize-y bg-background text-sm"
+                    :disabled="streaming"
+                    :placeholder="studioCopy.composerPlaceholder"
+                    @keydown="handleComposerKeydown"
+                  />
+
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                      <input
+                        ref="visionFileInput"
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        multiple
+                        class="hidden"
+                        data-testid="playground-vision-input"
+                        @change="handleVisionFileChange"
+                      />
+                      <button
+                        type="button"
+                        data-testid="playground-attach-image-btn"
+                        class="btn btn-secondary inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs"
+                        :disabled="streaming"
+                        @click="visionFileInput?.click()"
+                      >
+                        <ImagePlus :size="14" aria-hidden="true" />
+                        <span>{{ studioCopy.attachImage }}</span>
+                      </button>
+                      <span class="hidden text-[11px] text-muted-foreground sm:inline">
+                        {{ studioCopy.composerHint }}
+                      </span>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                      <button
+                        v-if="!streaming"
+                        type="button"
+                        data-testid="playground-send-btn"
+                        class="btn btn-primary inline-flex items-center gap-1.5 px-4 py-1.5 text-xs sm:text-sm"
+                        :disabled="activeKeys.length === 0"
+                        @click="handleSendChat"
+                      >
+                        <Send :size="14" aria-hidden="true" />
+                        <span>{{ copy.sendButton }}</span>
+                      </button>
+                      <button
+                        v-else
+                        type="button"
+                        data-testid="playground-stop-btn"
+                        class="btn btn-danger inline-flex items-center gap-1.5 px-4 py-1.5 text-xs sm:text-sm"
+                        @click="handleStop"
+                      >
+                        <Square :size="13" aria-hidden="true" />
+                        <span>{{ copy.stopButton }}</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </template>
+
+          <!-- IMAGE GENERATION MODE STAGE -->
+          <PlaygroundImageStudio
+            v-else
+            v-model:prompt="imagePrompt"
+            :images="generatedImages"
+            :generating="imageGenerating"
+            :disabled="activeKeys.length === 0"
+            :via-chat="imageViaChat"
+            :error-message="imageErrorMessage"
+            :stop-label="copy.stopButton"
+            :copy="studioCopy"
+            @generate="handleGenerateImage"
+            @stop="handleStop"
+            @clear="clearImageGallery"
+            @remove="removeGeneratedImage"
+          />
+        </div>
+
+        <!-- Right Collapsible Parameters & System Inspector -->
+        <aside
+          v-if="inspectorOpen"
+          data-testid="playground-inspector"
+          class="space-y-4 lg:col-span-4"
+        >
+          <!-- Model Filter, Custom ID & Pricing Card -->
+          <div class="card space-y-3 p-4">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-semibold text-foreground">{{ copy.modelLabel }}</span>
+              <span
+                data-testid="playground-models-status"
+                class="text-[11px]"
+                :class="modelsFallback ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground'"
+              >
+                <template v-if="loadingModels">{{ studioCopy.refreshingModels }}</template>
+                <template v-else-if="modelsFallback">{{ studioCopy.modelsFallbackNotice }}</template>
+                <template v-else-if="fetchedKeyModels.length > 0">
+                  {{ studioCopy.modelsFromKeyTemplate.replace('{count}', String(fetchedKeyModels.length)) }}
+                </template>
+              </span>
+            </div>
+
+            <!-- Model Search / Filter -->
+            <div class="relative">
+              <Search
+                :size="13"
+                class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground"
+                aria-hidden="true"
+              />
+              <input
+                v-model="modelSearchQuery"
+                type="search"
+                data-testid="playground-model-search"
+                class="input h-8 pl-8 text-xs"
+                :disabled="isBusy"
+                :placeholder="studioCopy.modelSearchPlaceholder"
+              />
+            </div>
+
+            <p
+              v-if="modelSearchQuery.trim() && filteredModels.length === 0"
+              class="text-[11px] text-muted-foreground"
+            >
+              {{ studioCopy.noMatchingModels }}
+            </p>
+
+            <!-- Custom Model Fallback -->
+            <input
+              v-model="customModelInput"
+              type="text"
+              data-testid="playground-custom-model"
+              class="input h-8 font-mono text-xs"
+              :disabled="isBusy"
+              :placeholder="copy.customModelPlaceholder"
+            />
+
+            <!-- Pricing Summary -->
+            <div
+              v-if="selectedModelEntry && (selectedModelEntry.priceLine || selectedModelEntry.rate != null)"
+              data-testid="playground-model-pricing"
+              class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs"
+            >
+              <span class="font-mono text-[11px] text-muted-foreground">
+                {{ selectedModelEntry.priceLine || selectedModelEntry.groupName }}
+              </span>
+              <span v-if="selectedModelEntry.rate != null" class="font-semibold tabular-nums text-foreground">
+                {{ selectedModelEntry.rate }}x
+              </span>
+            </div>
+          </div>
+
+          <!-- Chat Parameters Inspector -->
+          <div v-if="mode === 'chat'" class="card space-y-4 p-4">
+            <h2 class="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              {{ studioCopy.inspectorTitle }}
+            </h2>
+
+            <!-- System Prompt -->
             <div class="space-y-1.5">
-              <span class="input-label">{{ copy.protocolLabel }}</span>
-              <div class="grid grid-cols-2 gap-1.5 rounded-lg bg-muted p-1" role="radiogroup">
+              <label for="pg-system" class="input-label mb-0">{{ copy.systemPromptLabel }}</label>
+              <textarea
+                id="pg-system"
+                v-model="systemPrompt"
+                rows="4"
+                data-testid="playground-system-prompt"
+                class="input resize-y text-xs"
+                :disabled="streaming"
+                :placeholder="copy.systemPromptPlaceholder"
+              />
+            </div>
+
+            <!-- Protocol Selector -->
+            <div class="space-y-1.5">
+              <span class="input-label mb-0">{{ copy.protocolLabel }}</span>
+              <div class="grid grid-cols-3 gap-1 rounded-lg bg-muted p-1" role="radiogroup">
+                <button
+                  type="button"
+                  role="radio"
+                  data-testid="playground-protocol-auto"
+                  :aria-checked="protocolChoice === 'auto'"
+                  :disabled="streaming"
+                  class="rounded-md px-2 py-1.5 text-xs font-medium transition-colors"
+                  :class="protocolChoice === 'auto' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'"
+                  @click="protocolChoice = 'auto'"
+                >
+                  {{ studioCopy.protocolAuto }}
+                </button>
                 <button
                   type="button"
                   role="radio"
                   data-testid="playground-protocol-openai"
-                  :aria-checked="protocol === 'openai'"
+                  :aria-checked="protocolChoice === 'openai'"
                   :disabled="streaming"
-                  class="rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors"
-                  :class="protocol === 'openai' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'"
-                  @click="protocol = 'openai'"
+                  class="rounded-md px-2 py-1.5 text-xs font-medium transition-colors"
+                  :class="protocolChoice === 'openai' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'"
+                  @click="protocolChoice = 'openai'"
                 >
-                  {{ copy.protocolOpenAI }}
+                  OpenAI
                 </button>
                 <button
                   type="button"
                   role="radio"
                   data-testid="playground-protocol-anthropic"
-                  :aria-checked="protocol === 'anthropic'"
+                  :aria-checked="protocolChoice === 'anthropic'"
                   :disabled="streaming"
-                  class="rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors"
-                  :class="protocol === 'anthropic' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'"
-                  @click="protocol = 'anthropic'"
+                  class="rounded-md px-2 py-1.5 text-xs font-medium transition-colors"
+                  :class="protocolChoice === 'anthropic' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'"
+                  @click="protocolChoice = 'anthropic'"
                 >
-                  {{ copy.protocolAnthropic }}
+                  Anthropic
                 </button>
               </div>
             </div>
 
-            <!-- System Prompt & Params -->
-            <div class="space-y-3 border-t border-border pt-3">
-              <div>
-                <label for="pg-system" class="input-label">{{ copy.systemPromptLabel }}</label>
-                <textarea
-                  id="pg-system"
-                  v-model="systemPrompt"
-                  rows="2"
-                  data-testid="playground-system-prompt"
-                  class="input text-xs"
-                  :disabled="streaming"
-                  :placeholder="copy.systemPromptPlaceholder"
+            <!-- Stream Toggle -->
+            <div class="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2">
+              <label for="pg-stream-toggle" class="text-xs font-medium text-foreground">
+                {{ studioCopy.streamLabel }}
+              </label>
+              <input
+                id="pg-stream-toggle"
+                v-model="streamEnabled"
+                type="checkbox"
+                data-testid="playground-stream-toggle"
+                class="h-4 w-4 rounded accent-primary"
+                :disabled="streaming"
+              />
+            </div>
+
+            <!-- Temperature -->
+            <div class="space-y-1">
+              <div class="flex items-center justify-between text-xs">
+                <label for="pg-temp" class="font-medium text-foreground">{{ copy.temperatureLabel }}</label>
+                <span class="font-mono tabular-nums text-muted-foreground">{{ temperature.toFixed(1) }}</span>
+              </div>
+              <input
+                id="pg-temp"
+                v-model.number="temperature"
+                type="range"
+                min="0"
+                max="2"
+                step="0.1"
+                data-testid="playground-temperature"
+                class="w-full accent-primary"
+                :disabled="streaming"
+              />
+            </div>
+
+            <!-- Top P -->
+            <div class="space-y-1">
+              <div class="flex items-center justify-between text-xs">
+                <label for="pg-top-p" class="font-medium text-foreground">{{ studioCopy.topPLabel }}</label>
+                <span class="font-mono tabular-nums text-muted-foreground">{{ topP.toFixed(2) }}</span>
+              </div>
+              <input
+                id="pg-top-p"
+                v-model.number="topP"
+                type="range"
+                min="0"
+                max="1"
+                step="0.05"
+                data-testid="playground-top-p"
+                class="w-full accent-primary"
+                :disabled="streaming"
+              />
+            </div>
+
+            <!-- Max Tokens -->
+            <div class="space-y-1.5">
+              <label for="pg-max-tokens" class="input-label mb-0">{{ copy.maxTokensLabel }}</label>
+              <input
+                id="pg-max-tokens"
+                v-model.number="maxTokens"
+                type="number"
+                min="16"
+                max="32768"
+                step="64"
+                data-testid="playground-max-tokens"
+                class="input h-8 text-xs tabular-nums"
+                :disabled="streaming"
+              />
+            </div>
+          </div>
+
+          <!-- Image Generation Parameters Inspector -->
+          <div v-else class="card space-y-4 p-4">
+            <h2 class="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              {{ studioCopy.inspectorTitle }}
+            </h2>
+
+            <!-- Size -->
+            <div class="space-y-1.5">
+              <label for="pg-image-size" class="input-label mb-0">{{ studioCopy.imageSizeLabel }}</label>
+              <select
+                id="pg-image-size"
+                v-model="imageSize"
+                data-testid="playground-image-size"
+                class="input h-9 text-xs"
+                :disabled="imageGenerating || imageViaChat"
+              >
+                <option value="auto">{{ studioCopy.imageAutoOption }}</option>
+                <option value="1024x1024">1024x1024</option>
+                <option value="1024x1536">1024x1536</option>
+                <option value="1536x1024">1536x1024</option>
+                <option value="1792x1024">1792x1024</option>
+                <option value="1024x1792">1024x1792</option>
+              </select>
+            </div>
+
+            <!-- Quality -->
+            <div class="space-y-1.5">
+              <label for="pg-image-quality" class="input-label mb-0">{{ studioCopy.imageQualityLabel }}</label>
+              <select
+                id="pg-image-quality"
+                v-model="imageQuality"
+                data-testid="playground-image-quality"
+                class="input h-9 text-xs"
+                :disabled="imageGenerating || imageViaChat"
+              >
+                <option value="auto">{{ studioCopy.imageAutoOption }}</option>
+                <option value="standard">standard</option>
+                <option value="hd">hd</option>
+                <option value="low">low</option>
+                <option value="medium">medium</option>
+                <option value="high">high</option>
+              </select>
+            </div>
+
+            <!-- Count (n: 1-4) -->
+            <div class="space-y-1.5">
+              <span class="input-label mb-0">{{ studioCopy.imageCountLabel }}</span>
+              <div class="grid grid-cols-4 gap-1 rounded-lg bg-muted p-1" role="radiogroup">
+                <button
+                  v-for="n in [1, 2, 3, 4]"
+                  :key="n"
+                  type="button"
+                  role="radio"
+                  :data-testid="`playground-image-count-${n}`"
+                  :aria-checked="imageCount === n"
+                  :disabled="imageGenerating || imageViaChat"
+                  class="rounded-md py-1.5 text-xs font-semibold tabular-nums transition-colors"
+                  :class="imageCount === n ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'"
+                  @click="imageCount = n"
+                >
+                  {{ n }}
+                </button>
+              </div>
+            </div>
+
+            <!-- Chat-to-Image Toggle -->
+            <div class="space-y-1.5 rounded-lg border border-border p-3">
+              <div class="flex items-center justify-between gap-3">
+                <label for="pg-chat-to-image" class="text-xs font-semibold text-foreground">
+                  {{ studioCopy.chatToImageLabel }}
+                </label>
+                <input
+                  id="pg-chat-to-image"
+                  v-model="imageViaChat"
+                  type="checkbox"
+                  data-testid="playground-chat-to-image-toggle"
+                  class="h-4 w-4 rounded accent-primary"
+                  :disabled="imageGenerating"
                 />
               </div>
-
-              <div class="grid grid-cols-2 gap-3">
-                <div>
-                  <label for="pg-temp" class="input-label">
-                    {{ copy.temperatureLabel }} ({{ temperature.toFixed(1) }})
-                  </label>
-                  <input
-                    id="pg-temp"
-                    v-model.number="temperature"
-                    type="range"
-                    min="0"
-                    max="2"
-                    step="0.1"
-                    data-testid="playground-temperature"
-                    class="w-full accent-primary"
-                    :disabled="streaming"
-                  />
-                </div>
-                <div>
-                  <label for="pg-max-tokens" class="input-label">{{ copy.maxTokensLabel }}</label>
-                  <input
-                    id="pg-max-tokens"
-                    v-model.number="maxTokens"
-                    type="number"
-                    min="16"
-                    max="16384"
-                    step="64"
-                    data-testid="playground-max-tokens"
-                    class="input text-xs tabular-nums"
-                    :disabled="streaming"
-                  />
-                </div>
-              </div>
+              <p class="text-[11px] leading-relaxed text-muted-foreground">
+                {{ studioCopy.chatToImageHint }}
+              </p>
             </div>
           </div>
+        </aside>
+      </div>
 
-          <!-- User Prompt Box -->
-          <div class="card space-y-3 p-5">
-            <label for="pg-prompt" class="input-label">{{ copy.userPromptLabel }}</label>
-            <textarea
-              id="pg-prompt"
-              v-model="userPrompt"
-              rows="5"
-              data-testid="playground-user-prompt"
-              class="input text-sm"
-              :disabled="streaming"
-              :placeholder="copy.userPromptPlaceholder"
-              @keydown.meta.enter.prevent="handleSend"
-              @keydown.ctrl.enter.prevent="handleSend"
+      <!-- View Code Modal -->
+      <PlaygroundCodeModal
+        :open="codeModalOpen"
+        :snippets="codeSnippets"
+        :copy="studioCopy"
+        @close="codeModalOpen = false"
+      />
+
+      <!-- Chat Inline Image Lightbox -->
+      <div
+        v-if="chatLightboxSrc && isSafeImageSrc(chatLightboxSrc)"
+        data-testid="playground-chat-lightbox"
+        role="dialog"
+        aria-modal="true"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+        @click.self="chatLightboxSrc = null"
+      >
+        <div class="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl">
+          <div class="flex items-center justify-end gap-2 border-b border-border px-4 py-3">
+            <button
+              type="button"
+              class="btn btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
+              @click="downloadImageAsset(chatLightboxSrc, 'playground-chat-image')"
+            >
+              <Download :size="13" aria-hidden="true" />
+              <span>{{ studioCopy.downloadPng }}</span>
+            </button>
+            <button
+              type="button"
+              class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
+              :aria-label="studioCopy.close"
+              @click="chatLightboxSrc = null"
+            >
+              <X :size="16" aria-hidden="true" />
+            </button>
+          </div>
+          <div class="flex flex-1 items-center justify-center overflow-auto bg-black/15 p-4">
+            <img
+              :src="chatLightboxSrc"
+              alt="Preview"
+              referrerpolicy="no-referrer"
+              class="max-h-[75vh] max-w-full rounded-lg object-contain"
             />
-
-            <p v-if="errorMessage" role="alert" data-testid="playground-error" class="text-xs text-red-600 dark:text-red-400">
-              {{ errorMessage }}
-            </p>
-
-            <div class="flex flex-wrap items-center gap-2">
-              <button
-                v-if="!streaming"
-                type="button"
-                data-testid="playground-send-btn"
-                class="btn btn-primary inline-flex flex-1 items-center justify-center gap-1.5 text-sm"
-                :disabled="activeKeys.length === 0"
-                @click="handleSend"
-              >
-                <Play :size="15" aria-hidden="true" />
-                <span>{{ copy.sendButton }}</span>
-              </button>
-              <button
-                v-else
-                type="button"
-                data-testid="playground-stop-btn"
-                class="btn btn-danger inline-flex flex-1 items-center justify-center gap-1.5 text-sm"
-                @click="handleStop"
-              >
-                <Square :size="14" aria-hidden="true" />
-                <span>{{ copy.stopButton }}</span>
-              </button>
-              <button
-                type="button"
-                data-testid="playground-clear-btn"
-                class="btn btn-secondary text-sm"
-                :disabled="streaming && !responseText"
-                @click="clearOutput"
-              >
-                {{ copy.clearButton }}
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <!-- Right Telemetry & Streaming Viewer -->
-        <div class="flex flex-col gap-5 lg:col-span-7">
-          <!-- Live Telemetry Strip -->
-          <div
-            data-testid="playground-telemetry"
-            class="grid grid-cols-2 gap-3 sm:grid-cols-3"
-          >
-            <div class="card p-3.5">
-              <p class="text-[11px] font-medium text-muted-foreground">{{ copy.telemetry.ttft }}</p>
-              <p data-testid="telemetry-ttft" class="mt-1 text-lg font-semibold tabular-nums text-foreground">
-                {{ telemetry.ttftMs != null ? `${Math.round(telemetry.ttftMs)} ms` : '—' }}
-              </p>
-            </div>
-            <div class="card p-3.5">
-              <p class="text-[11px] font-medium text-muted-foreground">{{ copy.telemetry.tps }}</p>
-              <p data-testid="telemetry-tps" class="mt-1 text-lg font-semibold tabular-nums text-foreground">
-                {{ telemetry.tps != null ? `${telemetry.tps.toFixed(1)} tok/s` : '—' }}
-              </p>
-            </div>
-            <div class="card p-3.5">
-              <p class="text-[11px] font-medium text-muted-foreground">{{ copy.telemetry.tokens }}</p>
-              <p data-testid="telemetry-tokens" class="mt-1 text-lg font-semibold tabular-nums text-foreground">
-                {{ hasTelemetryTokens ? `${telemetry.inputTokens} / ${telemetry.outputTokens}` : '—' }}
-              </p>
-            </div>
-            <div class="card p-3.5">
-              <p class="text-[11px] font-medium text-muted-foreground">{{ copy.telemetry.actualCost }}</p>
-              <p data-testid="telemetry-actual-cost" class="mt-1 text-lg font-semibold tabular-nums text-foreground">
-                {{ estimatedCosts ? `$${estimatedCosts.actual.toFixed(6)}` : '—' }}
-              </p>
-            </div>
-            <div class="card p-3.5">
-              <p class="text-[11px] font-medium text-muted-foreground">{{ copy.telemetry.officialCost }}</p>
-              <p
-                data-testid="telemetry-official-cost"
-                class="mt-1 text-lg font-semibold tabular-nums text-muted-foreground"
-                :class="{ 'line-through': estimatedCosts && estimatedCosts.saved > 0 }"
-              >
-                {{ estimatedCosts ? `$${estimatedCosts.official.toFixed(6)}` : '—' }}
-              </p>
-            </div>
-            <div class="card border-emerald-500/25 bg-emerald-50/40 p-3.5 dark:border-emerald-500/20 dark:bg-emerald-500/10">
-              <p class="text-[11px] font-medium text-emerald-700 dark:text-emerald-300">{{ copy.telemetry.saved }}</p>
-              <div class="mt-1 flex flex-wrap items-baseline gap-1.5">
-                <span data-testid="telemetry-saved" class="text-lg font-semibold tabular-nums text-emerald-700 dark:text-emerald-300">
-                  {{ estimatedCosts ? `$${estimatedCosts.saved.toFixed(6)}` : '—' }}
-                </span>
-                <span
-                  v-if="estimatedCosts && estimatedCosts.savedPercent > 0"
-                  data-testid="telemetry-saved-percent"
-                  class="rounded-full bg-emerald-600/15 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300"
-                >
-                  {{ formatTemplatePercent(copy.saveBadgeTemplate, estimatedCosts.savedPercent) }}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Streaming Response Viewer -->
-          <div class="card flex min-h-[380px] flex-1 flex-col overflow-hidden">
-            <div class="flex items-center justify-between border-b border-border px-4 py-3">
-              <div class="flex items-center gap-2">
-                <span class="text-sm font-semibold text-foreground">{{ copy.responseTitle }}</span>
-                <span
-                  v-if="status !== 'idle'"
-                  data-testid="playground-status-badge"
-                  class="rounded-full px-2 py-0.5 text-[11px] font-semibold"
-                  :class="statusBadgeClass"
-                >
-                  {{ statusLabel }}
-                </span>
-              </div>
-              <span v-if="effectiveModelId" class="truncate font-mono text-xs text-muted-foreground">
-                {{ effectiveModelId }}
-              </span>
-            </div>
-
-            <div class="flex-1 overflow-y-auto p-4 sm:p-5">
-              <pre
-                v-if="responseText"
-                data-testid="playground-response-output"
-                class="whitespace-pre-wrap break-words font-sans text-sm leading-relaxed text-foreground"
-              >{{ responseText }}</pre>
-              <p
-                v-else
-                data-testid="playground-response-empty"
-                class="text-sm text-muted-foreground"
-              >
-                {{ copy.responseEmpty }}
-              </p>
-            </div>
           </div>
         </div>
       </div>
@@ -395,51 +823,67 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { getActivePinia } from 'pinia'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { Check, Copy, KeyRound, Play, Square, Terminal } from '@lucide/vue'
+import {
+  Code2,
+  Download,
+  Image as ImageIcon,
+  ImagePlus,
+  KeyRound,
+  MessageSquare,
+  RefreshCw,
+  Search,
+  Send,
+  SlidersHorizontal,
+  Sparkles,
+  Square,
+  Trash2,
+  X,
+} from '@lucide/vue'
 import AppLayout from '@/components/layout/AppLayout.vue'
+import PlaygroundMessageBubble from '@/components/playground/PlaygroundMessageBubble.vue'
+import PlaygroundImageStudio from '@/components/playground/PlaygroundImageStudio.vue'
+import PlaygroundCodeModal from '@/components/playground/PlaygroundCodeModal.vue'
+import type {
+  ChatAttachment,
+  ChatMessage,
+  GeneratedImageItem,
+  ImageQualityOption,
+  ImageSizeOption,
+  PlaygroundMode,
+  PlaygroundModelEntry,
+  PlaygroundProtocolChoice,
+  ResolvedProtocol,
+  RunStatus,
+} from '@/components/playground/playgroundTypes'
+import {
+  buildPlaygroundSnippets,
+  downloadImageAsset,
+  estimateTokens,
+  extractSafeImagesFromText,
+  extractSafeImagesFromUnknown,
+  isLikelyImageModel,
+  isSafeImageSrc,
+  normalizeBase64ImageToDataUrl,
+  readImageAttachment,
+  resolveEffectiveProtocol,
+} from '@/components/playground/playgroundUtils'
 import { keysAPI } from '@/api'
 import { apiClient } from '@/api/client'
 import { getModelPlaza, type ModelPlazaGroup } from '@/api/modelPlaza'
 import { buildGatewayUrl } from '@/api/url'
-import { useClipboard } from '@/composables/useClipboard'
 import { useAppStore } from '@/stores/app'
 import { useAuthStore } from '@/stores/auth'
 import type { ApiKey } from '@/types'
-import { BILLING_MODE_TOKEN } from '@/constants/channel'
+import { BILLING_MODE_IMAGE, BILLING_MODE_TOKEN } from '@/constants/channel'
 import { catalogPrices, computeSavingsPercent, modelRate } from '@/components/modelPlaza/catalogPricing'
 import { maskApiKey } from '@/utils/maskApiKey'
 import { sanitizeUrl } from '@/utils/url'
 import { normalizeGatewayRoot } from '@/features/overseas/growthCopy'
 import { formatTemplatePercent, getWave2Copy } from '@/features/overseas/playgroundCopy'
-
-type PlaygroundProtocol = 'openai' | 'anthropic'
-type RunStatus = 'idle' | 'streaming' | 'completed' | 'stopped' | 'error'
-
-interface PlaygroundModelOffer {
-  key: string
-  name: string
-  platform: string
-  groupId: number
-  groupName: string
-  rate: number
-  baseInput: number | null
-  baseOutput: number | null
-  effectiveInput: number | null
-  effectiveOutput: number | null
-  savingsPercent: number | null
-  priceLine: string
-  optionLabel: string
-}
-
-const i18n = useI18n()
-const copy = computed(() => getWave2Copy(i18n.locale).playground)
-const appStore = useAppStore()
-const authStore = getActivePinia() ? useAuthStore() : null
-const { copyToClipboard } = useClipboard()
 
 interface TrialCreditStatus {
   enabled: boolean
@@ -453,26 +897,78 @@ interface TrialCreditStatus {
   remaining_claimable: number
 }
 
+interface PlazaPricingLookup {
+  name: string
+  platform: string
+  billingMode: string
+  groupId: number
+  groupName: string
+  rate: number
+  baseInput: number | null
+  baseOutput: number | null
+  effectiveInput: number | null
+  effectiveOutput: number | null
+  savingsPercent: number | null
+  priceLine: string
+}
+
+const i18n = useI18n()
+const copy = computed(() => getWave2Copy(i18n.locale).playground)
+const studioCopy = computed(() => copy.value.studio)
+const appStore = useAppStore()
+const authStore = getActivePinia() ? useAuthStore() : null
+
+// Core studio state
 const loadingInit = ref(true)
+const mode = ref<PlaygroundMode>('chat')
+const inspectorOpen = ref(true)
+const codeModalOpen = ref(false)
+const chatLightboxSrc = ref<string | null>(null)
+
+// Keys & Models
 const apiKeys = ref<ApiKey[]>([])
 const plazaGroups = ref<ModelPlazaGroup[]>([])
 const trialCreditStatus = ref<TrialCreditStatus | null>(null)
 
 const selectedKeyId = ref<number | ''>('')
-const selectedModelKey = ref('')
+const selectedModelId = ref('')
 const customModelInput = ref('')
-const protocol = ref<PlaygroundProtocol>('openai')
+const modelSearchQuery = ref('')
+
+const fetchedKeyModels = ref<string[]>([])
+const loadingModels = ref(false)
+const modelsFallback = ref(false)
+
+// Chat state
+const protocolChoice = ref<PlaygroundProtocolChoice>('auto')
+const streamEnabled = ref(true)
 const systemPrompt = ref('')
 const userPrompt = ref('')
 const temperature = ref(0.7)
-const maxTokens = ref(1024)
+const topP = ref(1.0)
+const maxTokens = ref(2048)
 
+const chatMessages = ref<ChatMessage[]>([])
+const pendingAttachments = ref<ChatAttachment[]>([])
 const status = ref<RunStatus>('idle')
-const responseText = ref('')
 const errorMessage = ref('')
-const copiedAction = ref<'curl' | 'claude' | null>(null)
-let copiedTimer: ReturnType<typeof setTimeout> | undefined
+const visionFileInput = ref<HTMLInputElement | null>(null)
+const threadScrollEl = ref<HTMLElement | null>(null)
+
+// Image generation state
+const imagePrompt = ref('')
+const imageSize = ref<ImageSizeOption>('1024x1024')
+const imageQuality = ref<ImageQualityOption>('auto')
+const imageCount = ref(1)
+const imageViaChat = ref(false)
+const imageGenerating = ref(false)
+const imageErrorMessage = ref('')
+const generatedImages = ref<GeneratedImageItem[]>([])
+
+// Controllers & timers
 let activeController: AbortController | null = null
+let modelsAbortController: AbortController | null = null
+let modelsFetchSeq = 0
 
 const telemetry = reactive({
   ttftMs: null as number | null,
@@ -483,11 +979,20 @@ const telemetry = reactive({
 })
 
 const streaming = computed(() => status.value === 'streaming')
+const isBusy = computed(() => streaming.value || imageGenerating.value)
 const activeKeys = computed(() => apiKeys.value.filter(item => item.status === 'active'))
 const selectedKey = computed<ApiKey | null>(() =>
-  activeKeys.value.find(item => item.id === selectedKeyId.value) ?? null
+  activeKeys.value.find(item => item.id === selectedKeyId.value) ?? null,
 )
 
+const lastAssistantIndex = computed(() => {
+  for (let i = chatMessages.value.length - 1; i >= 0; i--) {
+    if (chatMessages.value[i].role === 'assistant') return i
+  }
+  return -1
+})
+
+// Trial credit banner (preserved intact)
 const showTrialCreditBanner = computed(() => {
   const statusData = trialCreditStatus.value
   if (!statusData?.enabled || !(statusData.remaining_claimable > 0)) return false
@@ -530,7 +1035,8 @@ function formatPricePerM(perToken: number | null): string | null {
   return `$${(perToken * 1_000_000).toFixed(2)}`
 }
 
-const availableModels = computed<PlaygroundModelOffer[]>(() => {
+// Build pricing lookup maps from Model Plaza (key-scoped first, then global fallback)
+const plazaCatalog = computed(() => {
   const key = selectedKey.value
   const allowedGroupIds = new Set<number>()
   if (key?.is_aggregate && key.aggregate_group_ids?.length) {
@@ -539,96 +1045,153 @@ const availableModels = computed<PlaygroundModelOffer[]>(() => {
     allowedGroupIds.add(key.group_id)
   }
 
+  const buildMap = (groups: ModelPlazaGroup[]): Map<string, PlazaPricingLookup> => {
+    const map = new Map<string, PlazaPricingLookup>()
+    for (const group of groups) {
+      for (const model of group.models) {
+        const billingMode = model.pricing?.billing_mode || BILLING_MODE_TOKEN
+        if (billingMode !== BILLING_MODE_TOKEN && billingMode !== BILLING_MODE_IMAGE) continue
+
+        const rate = modelRate(model, group)
+        const prices = catalogPrices(model, group)
+        const savings = computeSavingsPercent(prices.base.input, prices.input)
+          ?? computeSavingsPercent(prices.base.output, prices.output)
+
+        const baseIn = formatPricePerM(prices.base.input)
+        const baseOut = formatPricePerM(prices.base.output)
+        const effIn = formatPricePerM(prices.input)
+        const effOut = formatPricePerM(prices.output)
+
+        let priceLine = ''
+        if (baseIn && baseOut && effIn && effOut) {
+          priceLine = savings != null
+            ? `${baseIn}/${baseOut} → ${effIn}/${effOut} per 1M`
+            : `${effIn}/${effOut} per 1M`
+        } else if (billingMode === BILLING_MODE_IMAGE && model.pricing?.per_request_price != null) {
+          priceLine = `$${(model.pricing.per_request_price * rate).toFixed(4)} / img`
+        }
+
+        const lookupKey = model.name.trim().toLowerCase()
+        const existing = map.get(lookupKey)
+        if (existing && existing.rate <= rate) continue
+
+        map.set(lookupKey, {
+          name: model.name,
+          platform: model.platform,
+          billingMode,
+          groupId: group.id,
+          groupName: group.name,
+          rate: Math.round(rate * 100) / 100,
+          baseInput: prices.base.input,
+          baseOutput: prices.base.output,
+          effectiveInput: prices.input,
+          effectiveOutput: prices.output,
+          savingsPercent: savings,
+          priceLine,
+        })
+      }
+    }
+    return map
+  }
+
   const scopedGroups = allowedGroupIds.size > 0
     ? plazaGroups.value.filter(group => allowedGroupIds.has(group.id))
     : plazaGroups.value
-  const sourceGroups = scopedGroups.length > 0 ? scopedGroups : plazaGroups.value
 
-  const offers = new Map<string, PlaygroundModelOffer>()
-  for (const group of sourceGroups) {
-    for (const model of group.models) {
-      const mode = model.pricing?.billing_mode || BILLING_MODE_TOKEN
-      if (mode !== BILLING_MODE_TOKEN) continue
-
-      const rate = modelRate(model, group)
-      const prices = catalogPrices(model, group)
-      const savings = computeSavingsPercent(prices.base.input, prices.input)
-        ?? computeSavingsPercent(prices.base.output, prices.output)
-
-      const baseIn = formatPricePerM(prices.base.input)
-      const baseOut = formatPricePerM(prices.base.output)
-      const effIn = formatPricePerM(prices.input)
-      const effOut = formatPricePerM(prices.output)
-
-      let priceLine = ''
-      if (baseIn && baseOut && effIn && effOut) {
-        priceLine = savings != null
-          ? `${baseIn}/${baseOut} → ${effIn}/${effOut} per 1M`
-          : `${effIn}/${effOut} per 1M`
-      }
-
-      const keyId = `${group.id}:${model.platform}:${model.name}`
-      const dedupeKey = `${model.platform}:${model.name}`
-      const existing = offers.get(dedupeKey)
-      if (existing && existing.rate <= rate) continue
-
-      const suffix = priceLine ? ` · ${priceLine}` : ''
-      const saveTag = savings != null ? ` (${formatTemplatePercent(copy.value.saveBadgeTemplate, savings)})` : ''
-      offers.set(dedupeKey, {
-        key: keyId,
-        name: model.name,
-        platform: model.platform,
-        groupId: group.id,
-        groupName: group.name,
-        rate: Math.round(rate * 100) / 100,
-        baseInput: prices.base.input,
-        baseOutput: prices.base.output,
-        effectiveInput: prices.input,
-        effectiveOutput: prices.output,
-        savingsPercent: savings,
-        priceLine,
-        optionLabel: `${model.name}${suffix}${saveTag}`,
-      })
-    }
-  }
-
-  return [...offers.values()].sort((a, b) => a.name.localeCompare(b.name))
+  const scopedMap = buildMap(scopedGroups.length > 0 ? scopedGroups : plazaGroups.value)
+  const globalMap = buildMap(plazaGroups.value)
+  return { scopedMap, globalMap }
 })
 
-watch(availableModels, (models) => {
-  if (!models.length) {
-    selectedModelKey.value = ''
-    return
-  }
-  if (!models.some(item => item.key === selectedModelKey.value)) {
-    selectedModelKey.value = models[0].key
-  }
-}, { immediate: true })
+function buildModelEntry(id: string, source: 'key' | 'plaza', lookup?: PlazaPricingLookup): PlaygroundModelEntry {
+  const billingMode = lookup?.billingMode || BILLING_MODE_TOKEN
+  const isImage = isLikelyImageModel(id, billingMode)
+  const imgTag = isImage ? `[${studioCopy.value.imageModelBadge}] ` : ''
+  const saveTag = lookup?.savingsPercent != null
+    ? ` (${formatTemplatePercent(copy.value.saveBadgeTemplate, lookup.savingsPercent)})`
+    : ''
 
-watch(selectedKey, (key) => {
-  if (!key) return
-  protocol.value = key.group?.platform === 'anthropic' ? 'anthropic' : 'openai'
+  return {
+    id,
+    displayName: id,
+    source,
+    platform: lookup?.platform || selectedKey.value?.group?.platform || 'openai',
+    isImageModel: isImage,
+    billingMode,
+    groupId: lookup?.groupId ?? selectedKey.value?.group_id ?? null,
+    groupName: lookup?.groupName || selectedKey.value?.group?.name || '',
+    rate: lookup?.rate ?? null,
+    baseInput: lookup?.baseInput ?? null,
+    baseOutput: lookup?.baseOutput ?? null,
+    effectiveInput: lookup?.effectiveInput ?? null,
+    effectiveOutput: lookup?.effectiveOutput ?? null,
+    savingsPercent: lookup?.savingsPercent ?? null,
+    priceLine: lookup?.priceLine || '',
+    optionLabel: `${imgTag}${id}${saveTag}`,
+  }
+}
+
+const availableModels = computed<PlaygroundModelEntry[]>(() => {
+  const { scopedMap, globalMap } = plazaCatalog.value
+
+  if (fetchedKeyModels.value.length > 0) {
+    const entries = fetchedKeyModels.value.map((id) => {
+      const lookup = scopedMap.get(id.toLowerCase()) ?? globalMap.get(id.toLowerCase())
+      return buildModelEntry(id, 'key', lookup)
+    })
+    return entries.sort((a, b) => a.id.localeCompare(b.id))
+  }
+
+  // Fallback to Model Plaza catalog
+  const entries = [...scopedMap.values()].map(item => buildModelEntry(item.name, 'plaza', item))
+  return entries.sort((a, b) => a.id.localeCompare(b.id))
 })
 
-const selectedModelOffer = computed<PlaygroundModelOffer | null>(() =>
-  availableModels.value.find(item => item.key === selectedModelKey.value) ?? null
-)
+const filteredModels = computed<PlaygroundModelEntry[]>(() => {
+  const query = modelSearchQuery.value.trim().toLowerCase()
+  if (!query) return availableModels.value
+  return availableModels.value.filter(item =>
+    item.id.toLowerCase().includes(query)
+    || item.groupName.toLowerCase().includes(query)
+    || (item.isImageModel && studioCopy.value.imageModelBadge.toLowerCase().includes(query)),
+  )
+})
+
+const selectedModelEntry = computed<PlaygroundModelEntry | null>(() => {
+  const custom = customModelInput.value.trim()
+  if (custom) {
+    const matched = availableModels.value.find(item => item.id.toLowerCase() === custom.toLowerCase())
+    if (matched) return matched
+    const { scopedMap, globalMap } = plazaCatalog.value
+    const lookup = scopedMap.get(custom.toLowerCase()) ?? globalMap.get(custom.toLowerCase())
+    return buildModelEntry(custom, 'plaza', lookup)
+  }
+  return availableModels.value.find(item => item.id === selectedModelId.value) ?? null
+})
 
 const effectiveModelId = computed(() =>
-  customModelInput.value.trim() || selectedModelOffer.value?.name || ''
+  customModelInput.value.trim() || selectedModelId.value || availableModels.value[0]?.id || '',
 )
 
 const selectedModelSavingsPercent = computed(() =>
-  customModelInput.value.trim() ? null : (selectedModelOffer.value?.savingsPercent ?? null)
+  selectedModelEntry.value?.savingsPercent ?? null,
+)
+
+const effectiveProtocol = computed<ResolvedProtocol>(() =>
+  resolveEffectiveProtocol(
+    protocolChoice.value,
+    effectiveModelId.value,
+    selectedKey.value?.group?.platform,
+  ),
 )
 
 const hasTelemetryTokens = computed(() =>
-  telemetry.hasUsage || telemetry.inputTokens > 0 || telemetry.outputTokens > 0
+  telemetry.hasUsage || telemetry.inputTokens > 0 || telemetry.outputTokens > 0,
 )
 
 const estimatedCosts = computed(() => {
   if (!hasTelemetryTokens.value) return null
-  const offer = selectedModelOffer.value
+  const offer = selectedModelEntry.value
   if (!offer || offer.baseInput == null || offer.baseOutput == null) return null
   const official = telemetry.inputTokens * offer.baseInput + telemetry.outputTokens * offer.baseOutput
   const actual = telemetry.inputTokens * (offer.effectiveInput ?? offer.baseInput)
@@ -664,6 +1227,140 @@ const publicGatewayRoot = computed(() => {
   return normalizeGatewayRoot(configured || fallback)
 })
 
+const codeSnippets = computed(() =>
+  buildPlaygroundSnippets({
+    mode: mode.value,
+    gatewayRoot: publicGatewayRoot.value,
+    apiKey: selectedKey.value?.key || 'YOUR_API_KEY',
+    model: effectiveModelId.value || 'MODEL_ID',
+    protocol: effectiveProtocol.value,
+    systemPrompt: systemPrompt.value,
+    messages: chatMessages.value,
+    draftPrompt: userPrompt.value,
+    stream: streamEnabled.value,
+    temperature: temperature.value,
+    maxTokens: maxTokens.value,
+    topP: topP.value,
+    imagePrompt: imagePrompt.value,
+    imageSize: imageSize.value,
+    imageQuality: imageQuality.value,
+    imageCount: imageCount.value,
+    imageViaChat: imageViaChat.value,
+  }),
+)
+
+function pickDefaultModelForMode(models: PlaygroundModelEntry[], targetMode: PlaygroundMode): string {
+  if (!models.length) return ''
+  if (targetMode === 'image') {
+    const imgModel = models.find(item => item.isImageModel)
+    return imgModel ? imgModel.id : models[0].id
+  }
+  const chatModel = models.find(item => !item.isImageModel)
+  return chatModel ? chatModel.id : models[0].id
+}
+
+function switchMode(target: PlaygroundMode) {
+  if (mode.value === target) return
+  mode.value = target
+  if (!customModelInput.value.trim() && availableModels.value.length > 0) {
+    const current = availableModels.value.find(item => item.id === selectedModelId.value)
+    if (target === 'image' && (!current || !current.isImageModel)) {
+      const matched = availableModels.value.find(item => item.isImageModel)
+      if (matched) selectedModelId.value = matched.id
+    } else if (target === 'chat' && current?.isImageModel) {
+      const matched = availableModels.value.find(item => !item.isImageModel)
+      if (matched) selectedModelId.value = matched.id
+    }
+  }
+}
+
+async function fetchModelsForKey(key: ApiKey | null) {
+  if (modelsAbortController) {
+    modelsAbortController.abort()
+    modelsAbortController = null
+  }
+  const seq = ++modelsFetchSeq
+  if (!key) {
+    fetchedKeyModels.value = []
+    modelsFallback.value = false
+    loadingModels.value = false
+    return
+  }
+
+  const controller = new AbortController()
+  modelsAbortController = controller
+  loadingModels.value = true
+  modelsFallback.value = false
+
+  try {
+    const response = await fetch(buildGatewayUrl('/v1/models'), {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${key.key}`,
+      },
+      signal: controller.signal,
+    })
+
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`)
+    }
+
+    const payload = await response.json() as { data?: Array<{ id?: string }> } | Array<{ id?: string }>
+    if (seq !== modelsFetchSeq) return
+
+    const list = Array.isArray(payload) ? payload : Array.isArray(payload?.data) ? payload.data : []
+    const uniqueIds = [...new Set(
+      list
+        .map(item => (typeof item?.id === 'string' ? item.id.trim() : ''))
+        .filter(Boolean),
+    )]
+
+    if (uniqueIds.length > 0) {
+      fetchedKeyModels.value = uniqueIds
+      modelsFallback.value = false
+    } else {
+      fetchedKeyModels.value = []
+      modelsFallback.value = true
+    }
+  } catch {
+    if (controller.signal.aborted || seq !== modelsFetchSeq) return
+    fetchedKeyModels.value = []
+    modelsFallback.value = true
+  } finally {
+    if (seq === modelsFetchSeq) {
+      loadingModels.value = false
+      if (modelsAbortController === controller) {
+        modelsAbortController = null
+      }
+    }
+  }
+}
+
+function refreshSelectedKeyModels() {
+  void fetchModelsForKey(selectedKey.value)
+}
+
+watch(selectedKey, (key) => {
+  void fetchModelsForKey(key)
+})
+
+watch(availableModels, (models) => {
+  if (!models.length) {
+    selectedModelId.value = ''
+    return
+  }
+  if (!models.some(item => item.id === selectedModelId.value)) {
+    selectedModelId.value = pickDefaultModelForMode(models, mode.value)
+  }
+}, { immediate: true })
+
+watch(filteredModels, (models) => {
+  if (!models.length) return
+  if (!models.some(item => item.id === selectedModelId.value)) {
+    selectedModelId.value = models[0].id
+  }
+})
+
 function resetTelemetry() {
   telemetry.ttftMs = null
   telemetry.tps = null
@@ -672,34 +1369,168 @@ function resetTelemetry() {
   telemetry.hasUsage = false
 }
 
-function clearOutput() {
-  handleStop()
-  responseText.value = ''
-  errorMessage.value = ''
-  status.value = 'idle'
-  resetTelemetry()
-}
-
 function handleStop() {
   if (activeController) {
     activeController.abort()
     activeController = null
     if (status.value === 'streaming') {
       status.value = 'stopped'
+      const lastMsg = chatMessages.value.at(-1)
+      if (lastMsg?.role === 'assistant' && lastMsg.status === 'streaming') {
+        lastMsg.status = 'stopped'
+      }
+    }
+    imageGenerating.value = false
+  }
+}
+
+function clearChat() {
+  handleStop()
+  chatMessages.value = []
+  pendingAttachments.value = []
+  errorMessage.value = ''
+  status.value = 'idle'
+  resetTelemetry()
+}
+
+function clearImageGallery() {
+  generatedImages.value = []
+  imageErrorMessage.value = ''
+}
+
+function removeGeneratedImage(id: string) {
+  generatedImages.value = generatedImages.value.filter(item => item.id !== id)
+}
+
+function handleClearCurrentMode() {
+  if (mode.value === 'chat') {
+    clearChat()
+  } else {
+    clearImageGallery()
+  }
+}
+
+async function scrollThreadToBottom() {
+  await nextTick()
+  const el = threadScrollEl.value
+  if (el) {
+    el.scrollTop = el.scrollHeight
+  }
+}
+
+async function handleVisionFileChange(event: Event) {
+  const input = event.target as HTMLInputElement
+  const files = Array.from(input.files ?? [])
+  input.value = ''
+  if (!files.length) return
+
+  errorMessage.value = ''
+  for (const file of files) {
+    try {
+      const attachment = await readImageAttachment(file)
+      pendingAttachments.value.push(attachment)
+    } catch (err) {
+      const code = err instanceof Error ? err.message : ''
+      if (code === 'UNSUPPORTED_MIME') {
+        errorMessage.value = studioCopy.value.visionUnsupportedError
+      } else if (code === 'FILE_TOO_LARGE') {
+        errorMessage.value = studioCopy.value.visionTooLargeError
+      } else {
+        errorMessage.value = studioCopy.value.visionReadError
+      }
     }
   }
 }
 
-function estimateTokens(text: string): number {
-  const trimmed = text.trim()
-  if (!trimmed) return 0
-  return Math.max(1, Math.ceil(trimmed.length / 4))
+function removePendingAttachment(id: string) {
+  pendingAttachments.value = pendingAttachments.value.filter(item => item.id !== id)
+}
+
+function handleComposerKeydown(event: KeyboardEvent) {
+  if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+    event.preventDefault()
+    if (!streaming.value && activeKeys.value.length > 0) {
+      void handleSendChat()
+    }
+  }
+}
+
+function buildOpenAIHistoryMessages(history: ChatMessage[]): Array<{ role: string; content: unknown }> {
+  const result: Array<{ role: string; content: unknown }> = []
+  if (systemPrompt.value.trim()) {
+    result.push({ role: 'system', content: systemPrompt.value.trim() })
+  }
+  for (const msg of history) {
+    if (msg.role === 'user') {
+      if (msg.attachments.length > 0) {
+        const blocks: Array<Record<string, unknown>> = []
+        if (msg.content.trim()) {
+          blocks.push({ type: 'text', text: msg.content })
+        }
+        for (const att of msg.attachments) {
+          if (isSafeImageSrc(att.dataUrl)) {
+            blocks.push({ type: 'image_url', image_url: { url: att.dataUrl } })
+          }
+        }
+        result.push({ role: 'user', content: blocks })
+      } else {
+        result.push({ role: 'user', content: msg.content })
+      }
+    } else if (msg.content) {
+      result.push({ role: 'assistant', content: msg.content })
+    }
+  }
+  return result
+}
+
+function buildAnthropicHistoryMessages(history: ChatMessage[]): Array<{ role: 'user' | 'assistant'; content: unknown }> {
+  const result: Array<{ role: 'user' | 'assistant'; content: unknown }> = []
+  for (const msg of history) {
+    if (msg.role === 'user') {
+      if (msg.attachments.length > 0) {
+        const blocks: Array<Record<string, unknown>> = []
+        for (const att of msg.attachments) {
+          blocks.push({
+            type: 'image',
+            source: {
+              type: 'base64',
+              media_type: att.mimeType,
+              data: att.base64,
+            },
+          })
+        }
+        if (msg.content.trim()) {
+          blocks.push({ type: 'text', text: msg.content })
+        }
+        result.push({ role: 'user', content: blocks })
+      } else {
+        result.push({ role: 'user', content: msg.content })
+      }
+    } else if (msg.content) {
+      result.push({ role: 'assistant', content: msg.content })
+    }
+  }
+  return result
+}
+
+function appendInlineImagesDeduplicated(target: ChatMessage, candidates: string[]) {
+  const existing = new Set(target.inlineImages)
+  for (const src of candidates) {
+    if (!isSafeImageSrc(src)) continue
+    // Avoid duplicating images already rendered inline via markdown ![...](src)
+    if (target.content.includes(`](${src})`)) continue
+    if (!existing.has(src)) {
+      existing.add(src)
+      target.inlineImages.push(src)
+    }
+  }
 }
 
 function processSsePayload(
   dataStr: string,
-  currentProtocol: PlaygroundProtocol,
+  currentProtocol: ResolvedProtocol,
   requestStartMs: number,
+  assistantMsg: ChatMessage,
   state: { firstTokenMs: number | null; gotServerUsage: boolean },
 ) {
   if (!dataStr || dataStr === '[DONE]') return
@@ -711,10 +1542,37 @@ function processSsePayload(
   }
 
   let deltaText = ''
+  let deltaReasoning = ''
+
   if (currentProtocol === 'openai') {
-    const choices = parsed.choices as Array<{ delta?: { content?: string } }> | undefined
-    const piece = choices?.[0]?.delta?.content
-    if (typeof piece === 'string') deltaText = piece
+    const choices = parsed.choices as Array<{
+      delta?: {
+        content?: string | Array<Record<string, unknown>>
+        reasoning_content?: string
+        reasoning?: string
+        images?: unknown[]
+      }
+    }> | undefined
+    const delta = choices?.[0]?.delta
+
+    if (typeof delta?.content === 'string') {
+      deltaText = delta.content
+    } else if (Array.isArray(delta?.content)) {
+      for (const part of delta.content) {
+        if (typeof part.text === 'string') deltaText += part.text
+      }
+      appendInlineImagesDeduplicated(assistantMsg, extractSafeImagesFromUnknown(delta.content))
+    }
+
+    if (typeof delta?.reasoning_content === 'string') {
+      deltaReasoning = delta.reasoning_content
+    } else if (typeof delta?.reasoning === 'string') {
+      deltaReasoning = delta.reasoning
+    }
+
+    if (Array.isArray(delta?.images)) {
+      appendInlineImagesDeduplicated(assistantMsg, extractSafeImagesFromUnknown(delta.images))
+    }
 
     const usage = parsed.usage as { prompt_tokens?: number; completion_tokens?: number } | undefined
     if (usage) {
@@ -743,8 +1601,9 @@ function processSsePayload(
         telemetry.hasUsage = true
       }
     } else if (type === 'content_block_delta') {
-      const delta = parsed.delta as { type?: string; text?: string } | undefined
+      const delta = parsed.delta as { type?: string; text?: string; thinking?: string } | undefined
       if (typeof delta?.text === 'string') deltaText = delta.text
+      if (typeof delta?.thinking === 'string') deltaReasoning = delta.thinking
     } else if (type === 'message_delta') {
       const usage = parsed.usage as { output_tokens?: number } | undefined
       if (typeof usage?.output_tokens === 'number') {
@@ -752,7 +1611,21 @@ function processSsePayload(
         state.gotServerUsage = true
         telemetry.hasUsage = true
       }
+    } else if (type === 'error') {
+      const errObj = parsed.error as { message?: string } | undefined
+      if (errObj?.message) {
+        assistantMsg.error = errObj.message
+      }
     }
+  }
+
+  if (deltaReasoning) {
+    const now = performance.now()
+    if (state.firstTokenMs == null) {
+      state.firstTokenMs = now
+      telemetry.ttftMs = Math.max(0, now - requestStartMs)
+    }
+    assistantMsg.reasoning += deltaReasoning
   }
 
   if (deltaText) {
@@ -761,16 +1634,16 @@ function processSsePayload(
       state.firstTokenMs = now
       telemetry.ttftMs = Math.max(0, now - requestStartMs)
     }
-    responseText.value += deltaText
+    assistantMsg.content += deltaText
     if (!state.gotServerUsage) {
-      telemetry.outputTokens = estimateTokens(responseText.value)
+      telemetry.outputTokens = estimateTokens(`${assistantMsg.reasoning}${assistantMsg.content}`)
     }
     const elapsedSec = Math.max(0.05, (now - state.firstTokenMs) / 1000)
     telemetry.tps = telemetry.outputTokens / elapsedSec
   }
 }
 
-async function handleSend() {
+async function runChatTurn(historyForRequest: ChatMessage[]) {
   errorMessage.value = ''
   const key = selectedKey.value
   if (!key) {
@@ -782,21 +1655,35 @@ async function handleSend() {
     errorMessage.value = copy.value.missingModelError
     return
   }
-  const prompt = userPrompt.value.trim()
-  if (!prompt) {
-    errorMessage.value = copy.value.missingPromptError
-    return
-  }
 
   handleStop()
-  responseText.value = ''
   resetTelemetry()
-  telemetry.inputTokens = estimateTokens(`${systemPrompt.value}\n${prompt}`)
+
+  const promptEstimateSource = [
+    systemPrompt.value,
+    ...historyForRequest.map(item => item.content),
+  ].join('\n')
+  telemetry.inputTokens = estimateTokens(promptEstimateSource)
   status.value = 'streaming'
+
+  const assistantMsg = reactive<ChatMessage>({
+    id: `msg-assistant-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    role: 'assistant',
+    content: '',
+    reasoning: '',
+    attachments: [],
+    inlineImages: [],
+    model,
+    status: 'streaming',
+    createdAt: Date.now(),
+  })
+  chatMessages.value.push(assistantMsg)
+  await scrollThreadToBottom()
 
   const controller = new AbortController()
   activeController = controller
-  const currentProtocol = protocol.value
+  const currentProtocol = effectiveProtocol.value
+  const useStream = streamEnabled.value
   const requestStartMs = performance.now()
   const streamState = { firstTokenMs: null as number | null, gotServerUsage: false }
 
@@ -815,28 +1702,27 @@ async function handleSend() {
       headers['anthropic-version'] = '2023-06-01'
       body = {
         model,
-        max_tokens: Math.max(16, Math.round(maxTokens.value || 1024)),
-        stream: true,
+        max_tokens: Math.max(16, Math.round(maxTokens.value || 2048)),
+        stream: useStream,
         temperature: temperature.value,
-        messages: [{ role: 'user', content: prompt }],
+        top_p: topP.value,
+        messages: buildAnthropicHistoryMessages(historyForRequest),
       }
       if (systemPrompt.value.trim()) {
         body.system = systemPrompt.value.trim()
       }
     } else {
       headers.Authorization = `Bearer ${key.key}`
-      const messages: Array<{ role: string; content: string }> = []
-      if (systemPrompt.value.trim()) {
-        messages.push({ role: 'system', content: systemPrompt.value.trim() })
-      }
-      messages.push({ role: 'user', content: prompt })
       body = {
         model,
-        messages,
-        stream: true,
-        stream_options: { include_usage: true },
+        messages: buildOpenAIHistoryMessages(historyForRequest),
+        stream: useStream,
         temperature: temperature.value,
-        max_tokens: Math.max(16, Math.round(maxTokens.value || 1024)),
+        top_p: topP.value,
+        max_tokens: Math.max(16, Math.round(maxTokens.value || 2048)),
+      }
+      if (useStream) {
+        body.stream_options = { include_usage: true }
       }
     }
 
@@ -861,15 +1747,91 @@ async function handleSend() {
       throw new Error(detail)
     }
 
-    const reader = response.body?.getReader()
-    if (!reader) {
-      const fullText = await response.text()
-      responseText.value = fullText
-      telemetry.outputTokens = estimateTokens(fullText)
+    const contentType = (response.headers.get('content-type') || '').toLowerCase()
+    const shouldReadSse = useStream && (contentType.includes('text/event-stream') || !contentType.includes('application/json'))
+
+    if (!shouldReadSse || !response.body) {
+      const rawText = await response.text()
+      const now = performance.now()
+      telemetry.ttftMs = Math.max(0, now - requestStartMs)
+      try {
+        const parsedJson = JSON.parse(rawText) as Record<string, unknown>
+        if (currentProtocol === 'anthropic') {
+          const blocks = Array.isArray(parsedJson.content) ? parsedJson.content as Array<Record<string, unknown>> : []
+          for (const block of blocks) {
+            if (block.type === 'text' && typeof block.text === 'string') {
+              assistantMsg.content += block.text
+            } else if (block.type === 'thinking' && typeof block.thinking === 'string') {
+              assistantMsg.reasoning += block.thinking
+            }
+          }
+          const usage = parsedJson.usage as { input_tokens?: number; output_tokens?: number } | undefined
+          if (typeof usage?.input_tokens === 'number') {
+            telemetry.inputTokens = usage.input_tokens
+            telemetry.hasUsage = true
+          }
+          if (typeof usage?.output_tokens === 'number') {
+            telemetry.outputTokens = usage.output_tokens
+            telemetry.hasUsage = true
+          }
+        } else {
+          const choices = parsedJson.choices as Array<{
+            message?: {
+              content?: string | Array<Record<string, unknown>>
+              reasoning_content?: string
+              reasoning?: string
+              images?: unknown[]
+            }
+          }> | undefined
+          const msg = choices?.[0]?.message
+          if (typeof msg?.content === 'string') {
+            assistantMsg.content = msg.content
+          } else if (Array.isArray(msg?.content)) {
+            assistantMsg.content = msg.content
+              .map(part => (typeof part.text === 'string' ? part.text : ''))
+              .join('')
+          }
+          if (typeof msg?.reasoning_content === 'string') {
+            assistantMsg.reasoning = msg.reasoning_content
+          } else if (typeof msg?.reasoning === 'string') {
+            assistantMsg.reasoning = msg.reasoning
+          }
+          appendInlineImagesDeduplicated(assistantMsg, extractSafeImagesFromUnknown(parsedJson))
+          const usage = parsedJson.usage as { prompt_tokens?: number; completion_tokens?: number } | undefined
+          if (typeof usage?.prompt_tokens === 'number') {
+            telemetry.inputTokens = usage.prompt_tokens
+            telemetry.hasUsage = true
+          }
+          if (typeof usage?.completion_tokens === 'number') {
+            telemetry.outputTokens = usage.completion_tokens
+            telemetry.hasUsage = true
+          }
+        }
+        if (!telemetry.hasUsage) {
+          telemetry.outputTokens = estimateTokens(`${assistantMsg.reasoning}${assistantMsg.content}`)
+        }
+      } catch {
+        assistantMsg.content = rawText
+        telemetry.outputTokens = estimateTokens(rawText)
+      }
+
+      const elapsedSec = Math.max(0.05, (now - requestStartMs) / 1000)
+      if (telemetry.outputTokens > 0) {
+        telemetry.tps = telemetry.outputTokens / elapsedSec
+      }
+      assistantMsg.status = 'completed'
+      assistantMsg.metrics = {
+        ttftMs: telemetry.ttftMs,
+        tps: telemetry.tps,
+        inputTokens: telemetry.inputTokens,
+        outputTokens: telemetry.outputTokens,
+      }
       status.value = 'completed'
+      await scrollThreadToBottom()
       return
     }
 
+    const reader = response.body.getReader()
     const decoder = new TextDecoder()
     let buffer = ''
 
@@ -884,13 +1846,20 @@ async function handleSend() {
       for (const rawLine of lines) {
         const line = rawLine.trim()
         if (!line.startsWith('data:')) continue
-        processSsePayload(line.slice(5).trim(), currentProtocol, requestStartMs, streamState)
+        processSsePayload(line.slice(5).trim(), currentProtocol, requestStartMs, assistantMsg, streamState)
       }
+      await scrollThreadToBottom()
     }
 
     if (buffer.trim().startsWith('data:')) {
-      processSsePayload(buffer.trim().slice(5).trim(), currentProtocol, requestStartMs, streamState)
+      processSsePayload(buffer.trim().slice(5).trim(), currentProtocol, requestStartMs, assistantMsg, streamState)
     }
+
+    // Extract any standalone base64 image data URIs not already wrapped in markdown
+    const bareImages = extractSafeImagesFromText(assistantMsg.content).filter(
+      src => src.startsWith('data:image/') && !assistantMsg.content.includes(`](${src})`),
+    )
+    appendInlineImagesDeduplicated(assistantMsg, bareImages)
 
     if (streamState.firstTokenMs != null && telemetry.outputTokens > 0) {
       const elapsedSec = Math.max(0.05, (performance.now() - streamState.firstTokenMs) / 1000)
@@ -898,15 +1867,29 @@ async function handleSend() {
     }
 
     if (status.value === 'streaming') {
-      status.value = 'completed'
+      status.value = assistantMsg.error ? 'error' : 'completed'
+      assistantMsg.status = assistantMsg.error ? 'error' : 'completed'
+      assistantMsg.metrics = {
+        ttftMs: telemetry.ttftMs,
+        tps: telemetry.tps,
+        inputTokens: telemetry.inputTokens,
+        outputTokens: telemetry.outputTokens,
+      }
     }
+    await scrollThreadToBottom()
   } catch (error) {
     if (controller.signal.aborted) {
-      status.value = 'stopped'
+      if (status.value === 'streaming') {
+        status.value = 'stopped'
+      }
+      assistantMsg.status = 'stopped'
       return
     }
+    const msg = error instanceof Error ? error.message : 'Request failed'
     status.value = 'error'
-    errorMessage.value = error instanceof Error ? error.message : 'Request failed'
+    errorMessage.value = msg
+    assistantMsg.status = 'error'
+    assistantMsg.error = msg
   } finally {
     if (activeController === controller) {
       activeController = null
@@ -914,69 +1897,195 @@ async function handleSend() {
   }
 }
 
-function shellSingleQuote(value: string): string {
-  return `'${value.replace(/'/g, "'\\''")}'`
-}
-
-function buildCurlCommand(): string {
-  const apiKey = selectedKey.value?.key || 'YOUR_API_KEY'
-  const model = effectiveModelId.value || 'MODEL_ID'
-  const prompt = userPrompt.value.trim() || 'Say hello in one sentence.'
-
-  if (protocol.value === 'anthropic') {
-    const payload: Record<string, unknown> = {
-      model,
-      max_tokens: Math.max(16, Math.round(maxTokens.value || 1024)),
-      stream: true,
-      messages: [{ role: 'user', content: prompt }],
-    }
-    if (systemPrompt.value.trim()) payload.system = systemPrompt.value.trim()
-    return `curl -N ${shellSingleQuote(`${publicGatewayRoot.value}/v1/messages`)} \\
-  -H ${shellSingleQuote(`x-api-key: ${apiKey}`)} \\
-  -H 'anthropic-version: 2023-06-01' \\
-  -H 'Content-Type: application/json' \\
-  -d ${shellSingleQuote(JSON.stringify(payload))}`
+async function handleSendChat() {
+  errorMessage.value = ''
+  if (!selectedKey.value) {
+    errorMessage.value = copy.value.missingKeyError
+    return
+  }
+  if (!effectiveModelId.value) {
+    errorMessage.value = copy.value.missingModelError
+    return
+  }
+  const text = userPrompt.value.trim()
+  if (!text && pendingAttachments.value.length === 0) {
+    errorMessage.value = copy.value.missingPromptError
+    return
   }
 
-  const messages: Array<{ role: string; content: string }> = []
-  if (systemPrompt.value.trim()) messages.push({ role: 'system', content: systemPrompt.value.trim() })
-  messages.push({ role: 'user', content: prompt })
+  const userMsg: ChatMessage = {
+    id: `msg-user-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    role: 'user',
+    content: text,
+    reasoning: '',
+    attachments: [...pendingAttachments.value],
+    inlineImages: [],
+    createdAt: Date.now(),
+  }
 
-  return `curl -N ${shellSingleQuote(`${publicGatewayRoot.value}/v1/chat/completions`)} \\
-  -H ${shellSingleQuote(`Authorization: Bearer ${apiKey}`)} \\
-  -H 'Content-Type: application/json' \\
-  -d ${shellSingleQuote(JSON.stringify({ model, stream: true, messages }))}`
+  chatMessages.value.push(userMsg)
+  userPrompt.value = ''
+  pendingAttachments.value = []
+
+  const historySnapshot = [...chatMessages.value]
+  await runChatTurn(historySnapshot)
 }
 
-function buildClaudeEnvCommand(): string {
-  const apiKey = selectedKey.value?.key || 'YOUR_API_KEY'
+async function handleRegenerate(messageId: string) {
+  if (streaming.value) return
+  const idx = chatMessages.value.findIndex(item => item.id === messageId)
+  if (idx < 0) return
+  // Remove the assistant message and anything after it, then rerun with remaining history
+  const historyBefore = chatMessages.value.slice(0, idx)
+  if (historyBefore.length === 0) return
+  chatMessages.value = historyBefore
+  await runChatTurn([...historyBefore])
+}
+
+function handleDeleteMessage(messageId: string) {
+  if (streaming.value) return
+  chatMessages.value = chatMessages.value.filter(item => item.id !== messageId)
+}
+
+async function handleGenerateImage() {
+  imageErrorMessage.value = ''
+  const key = selectedKey.value
+  if (!key) {
+    imageErrorMessage.value = copy.value.missingKeyError
+    return
+  }
   const model = effectiveModelId.value
-  const lines = [
-    `export ANTHROPIC_BASE_URL=${shellSingleQuote(publicGatewayRoot.value)}`,
-    `export ANTHROPIC_AUTH_TOKEN=${shellSingleQuote(apiKey)}`,
-  ]
-  if (model) {
-    lines.push(`export ANTHROPIC_MODEL=${shellSingleQuote(model)}`)
+  if (!model) {
+    imageErrorMessage.value = copy.value.missingModelError
+    return
   }
-  lines.push('export CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1')
-  return lines.join('\n')
+  const prompt = imagePrompt.value.trim()
+  if (!prompt) {
+    imageErrorMessage.value = copy.value.missingPromptError
+    return
+  }
+
+  handleStop()
+  imageGenerating.value = true
+  const controller = new AbortController()
+  activeController = controller
+  const startMs = performance.now()
+
+  try {
+    const endpoint = imageViaChat.value
+      ? buildGatewayUrl('/v1/chat/completions')
+      : buildGatewayUrl('/v1/images/generations')
+
+    const body: Record<string, unknown> = imageViaChat.value
+      ? {
+          model,
+          stream: false,
+          messages: [{ role: 'user', content: prompt }],
+        }
+      : {
+          model,
+          prompt,
+          n: Math.min(4, Math.max(1, Math.round(imageCount.value || 1))),
+          ...(imageSize.value !== 'auto' ? { size: imageSize.value } : {}),
+          ...(imageQuality.value !== 'auto' ? { quality: imageQuality.value } : {}),
+        }
+
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${key.key}`,
+      },
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    })
+
+    if (!response.ok) {
+      let detail = `HTTP ${response.status}`
+      try {
+        const text = await response.text()
+        if (text) {
+          const parsedErr = JSON.parse(text) as { error?: { message?: string }; message?: string }
+          detail = parsedErr.error?.message || parsedErr.message || text.slice(0, 240)
+        }
+      } catch {
+        // Keep HTTP status fallback
+      }
+      throw new Error(detail)
+    }
+
+    const payload = await response.json() as Record<string, unknown>
+    const elapsedMs = Math.max(1, performance.now() - startMs)
+    const createdItems: GeneratedImageItem[] = []
+
+    if (!imageViaChat.value && Array.isArray(payload.data)) {
+      for (const entry of payload.data as Array<{ b64_json?: string; url?: string; revised_prompt?: string }>) {
+        let src: string | null = null
+        if (typeof entry?.b64_json === 'string' && entry.b64_json.trim()) {
+          src = normalizeBase64ImageToDataUrl(entry.b64_json)
+        } else if (typeof entry?.url === 'string' && isSafeImageSrc(entry.url)) {
+          src = entry.url.trim()
+        }
+        if (src) {
+          createdItems.push({
+            id: `img-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+            src,
+            prompt,
+            revisedPrompt: typeof entry?.revised_prompt === 'string' ? entry.revised_prompt : undefined,
+            model,
+            size: imageSize.value,
+            quality: imageQuality.value,
+            elapsedMs,
+            createdAt: Date.now(),
+            viaChat: false,
+          })
+        }
+      }
+    }
+
+    // Fallback or Chat-to-Image extraction
+    if (createdItems.length === 0) {
+      const extracted = extractSafeImagesFromUnknown(payload)
+      for (const src of extracted) {
+        createdItems.push({
+          id: `img-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+          src,
+          prompt,
+          model,
+          size: imageViaChat.value ? 'auto' : imageSize.value,
+          quality: imageViaChat.value ? 'auto' : imageQuality.value,
+          elapsedMs,
+          createdAt: Date.now(),
+          viaChat: imageViaChat.value,
+        })
+      }
+    }
+
+    if (createdItems.length === 0) {
+      imageErrorMessage.value = studioCopy.value.noImagesReturnedError
+      return
+    }
+
+    generatedImages.value = [...createdItems, ...generatedImages.value]
+  } catch (error) {
+    if (controller.signal.aborted) return
+    imageErrorMessage.value = error instanceof Error ? error.message : 'Image generation failed'
+  } finally {
+    imageGenerating.value = false
+    if (activeController === controller) {
+      activeController = null
+    }
+  }
 }
 
-async function copyAsCurl() {
-  if (!await copyToClipboard(buildCurlCommand())) return
-  if (copiedTimer) clearTimeout(copiedTimer)
-  copiedAction.value = 'curl'
-  copiedTimer = setTimeout(() => { copiedAction.value = null }, 2000)
-}
-
-async function copyClaudeEnv() {
-  if (!await copyToClipboard(buildClaudeEnvCommand())) return
-  if (copiedTimer) clearTimeout(copiedTimer)
-  copiedAction.value = 'claude'
-  copiedTimer = setTimeout(() => { copiedAction.value = null }, 2000)
+function handleGlobalKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape' && chatLightboxSrc.value) {
+    chatLightboxSrc.value = null
+  }
 }
 
 onMounted(async () => {
+  window.addEventListener('keydown', handleGlobalKeydown)
   loadingInit.value = true
   try {
     const [keysResult, plazaResult, trialResult] = await Promise.allSettled([
@@ -984,16 +2093,18 @@ onMounted(async () => {
       getModelPlaza(),
       apiClient.get<TrialCreditStatus>('/user/trial-credit-status'),
     ])
-    if (keysResult.status === 'fulfilled') {
-      apiKeys.value = keysResult.value.items ?? []
-      const firstActive = apiKeys.value.find(item => item.status === 'active')
-      if (firstActive) selectedKeyId.value = firstActive.id
-    }
     if (plazaResult.status === 'fulfilled') {
       plazaGroups.value = plazaResult.value.groups ?? []
     }
     if (trialResult.status === 'fulfilled' && trialResult.value?.data) {
       trialCreditStatus.value = trialResult.value.data
+    }
+    if (keysResult.status === 'fulfilled') {
+      apiKeys.value = keysResult.value.items ?? []
+      const firstActive = apiKeys.value.find(item => item.status === 'active')
+      if (firstActive) {
+        selectedKeyId.value = firstActive.id
+      }
     }
   } finally {
     loadingInit.value = false
@@ -1001,7 +2112,11 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => {
+  window.removeEventListener('keydown', handleGlobalKeydown)
   handleStop()
-  if (copiedTimer) clearTimeout(copiedTimer)
+  if (modelsAbortController) {
+    modelsAbortController.abort()
+    modelsAbortController = null
+  }
 })
 </script>

@@ -46,7 +46,10 @@ vi.mock('vue-i18n', async (importOriginal) => {
         if (key === 'profile.authBindings.status.bound') return 'Bound'
         if (key === 'profile.authBindings.status.notBound') return 'Not bound'
         if (key === 'profile.authBindings.providers.email') return 'Email'
+        if (key === 'profile.authBindings.providers.google') return 'Google'
+        if (key === 'profile.authBindings.providers.github') return 'GitHub'
         if (key === 'profile.authBindings.providers.linuxdo') return 'LinuxDo'
+        if (key === 'profile.authBindings.providers.dingtalk') return 'DingTalk'
         if (key === 'profile.authBindings.providers.wechat') return 'WeChat'
         if (key === 'profile.authBindings.providers.oidc') return params?.providerName || 'OIDC'
         if (key === 'profile.authBindings.bindAction') return `Bind ${params?.providerName || ''}`.trim()
@@ -768,7 +771,7 @@ describe('ProfileIdentityBindingsSection', () => {
     expect(wrapper.text()).not.toContain('You can unbind this sign-in method.')
   })
 
-  it('hides bind actions when provider details say bindable but the provider is disabled', () => {
+  it('hides bind actions and disabled provider rows when provider details say bindable but the provider is disabled', () => {
     const wrapper = mount(ProfileIdentityBindingsSection, {
       global: {
         plugins: [pinia],
@@ -778,15 +781,110 @@ describe('ProfileIdentityBindingsSection', () => {
           auth_bindings: {
             linuxdo: { bound: false, can_bind: true },
             oidc: { bound: false, can_bind: true },
+            dingtalk: { bound: false, can_bind: true },
+            wechat: { bound: false, can_bind: true },
           },
         }),
         linuxdoEnabled: false,
+        dingtalkEnabled: false,
         oidcEnabled: false,
         wechatEnabled: false,
       },
     })
 
+    expect(wrapper.find('[data-testid="profile-binding-linuxdo-status"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="profile-binding-linuxdo-action"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="profile-binding-dingtalk-status"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="profile-binding-wechat-status"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="profile-binding-oidc-status"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="profile-binding-oidc-action"]').exists()).toBe(false)
+  })
+
+  it('shows only Google and GitHub when enabled and hides all disabled domestic providers', async () => {
+    const wrapper = mount(ProfileIdentityBindingsSection, {
+      global: {
+        plugins: [pinia],
+      },
+      props: {
+        user: createUser({
+          email_bound: true,
+          auth_bindings: {
+            email: { bound: true },
+            google: { bound: false, can_bind: true },
+            github: { bound: false, can_bind: true },
+            linuxdo: { bound: false, can_bind: false },
+            dingtalk: { bound: false, can_bind: false },
+            wechat: { bound: false, can_bind: false },
+            oidc: { bound: false, can_bind: false },
+          },
+        }),
+        googleEnabled: true,
+        githubEnabled: true,
+        linuxdoEnabled: false,
+        dingtalkEnabled: false,
+        wechatEnabled: false,
+        oidcEnabled: false,
+      },
+    })
+
+    expect(wrapper.find('[data-testid="profile-binding-email-status"]').exists()).toBe(true)
+    expect(wrapper.get('[data-testid="profile-binding-google-action"]').text()).toBe('Bind Google')
+    expect(wrapper.get('[data-testid="profile-binding-github-action"]').text()).toBe('Bind GitHub')
+    expect(wrapper.find('[data-testid="profile-binding-linuxdo-status"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="profile-binding-dingtalk-status"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="profile-binding-wechat-status"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="profile-binding-oidc-status"]').exists()).toBe(false)
+
+    await wrapper.get('[data-testid="profile-binding-google-action"]').trigger('click')
+    expect(locationState.current.href).toContain('/api/v1/auth/oauth/google/bind/start?')
+    expect(locationState.current.href).toContain('intent=bind_current_user')
+    expect(locationState.current.href).toContain('redirect=%2Fprofile')
+  })
+
+  it('keeps an already-bound disabled provider visible so the user can view and unbind it', async () => {
+    userApiMocks.unbindAuthIdentity.mockResolvedValue(
+      createUser({
+        email_bound: true,
+        linuxdo_bound: false,
+        auth_bindings: {
+          email: { bound: true },
+          linuxdo: { bound: false, can_bind: false, can_unbind: false },
+        },
+      })
+    )
+
+    const wrapper = mount(ProfileIdentityBindingsSection, {
+      global: {
+        plugins: [pinia],
+      },
+      props: {
+        user: createUser({
+          email_bound: true,
+          linuxdo_bound: true,
+          auth_bindings: {
+            email: { bound: true },
+            linuxdo: {
+              bound: true,
+              display_name: 'legacy-linuxdo',
+              can_unbind: true,
+            },
+          },
+        }),
+        linuxdoEnabled: false,
+        dingtalkEnabled: false,
+        wechatEnabled: false,
+        oidcEnabled: false,
+      },
+    })
+
+    expect(wrapper.get('[data-testid="profile-binding-linuxdo-status"]').text()).toBe('Bound')
+    expect(wrapper.text()).toContain('legacy-linuxdo')
+    expect(wrapper.find('[data-testid="profile-binding-wechat-status"]').exists()).toBe(false)
+
+    await wrapper.get('[data-testid="profile-binding-linuxdo-unbind"]').trigger('click')
+    await flushPromises()
+
+    expect(userApiMocks.unbindAuthIdentity).toHaveBeenCalledWith('linuxdo')
+    expect(wrapper.find('[data-testid="profile-binding-linuxdo-status"]').exists()).toBe(false)
   })
 })

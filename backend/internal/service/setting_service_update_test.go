@@ -907,3 +907,31 @@ func TestSettingService_StalePasskeyTrueWithoutConfigReportsDisabled(t *testing.
 	require.NoError(t, err)
 	require.False(t, settings.PasskeyEnabled)
 }
+
+func TestSettingService_TotpDefaultsToEnabledWhenEncryptionKeyConfigured(t *testing.T) {
+	cfg := &config.Config{Totp: config.TotpConfig{
+		EncryptionKeyConfigured: true,
+	}}
+	runtimeRepo := &forwardedIPMigrationRepoStub{values: map[string]string{}}
+	runtimeService := NewSettingService(runtimeRepo, cfg)
+
+	require.True(t, runtimeService.IsTotpEnabled(context.Background()))
+	publicSettings, err := runtimeService.GetPublicSettings(context.Background())
+	require.NoError(t, err)
+	require.True(t, publicSettings.TotpEnabled)
+
+	allSettings, err := NewSettingService(&settingGetAllRepoStub{values: map[string]string{}}, cfg).GetAllSettings(context.Background())
+	require.NoError(t, err)
+	require.True(t, allSettings.TotpEnabled)
+
+	// Admin can explicitly persist false to disable TOTP.
+	runtimeRepo.values[SettingKeyTotpEnabled] = "false"
+	require.False(t, runtimeService.IsTotpEnabled(context.Background()))
+	publicSettings, err = runtimeService.GetPublicSettings(context.Background())
+	require.NoError(t, err)
+	require.False(t, publicSettings.TotpEnabled)
+
+	// Without a persistent encryption key, TOTP stays disabled by default.
+	unconfiguredService := NewSettingService(&forwardedIPMigrationRepoStub{values: map[string]string{}}, &config.Config{})
+	require.False(t, unconfiguredService.IsTotpEnabled(context.Background()))
+}

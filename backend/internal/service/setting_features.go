@@ -178,10 +178,29 @@ func (s *SettingService) IsPasswordResetEnabled(ctx context.Context) bool {
 }
 
 // IsTotpEnabled 检查是否启用 TOTP 双因素认证功能
+// 当已配置持久化加密密钥且数据库中未显式关闭时，默认开启。
 func (s *SettingService) IsTotpEnabled(ctx context.Context) bool {
 	value, err := s.settingRepo.GetValue(ctx, SettingKeyTotpEnabled)
 	if err != nil {
-		return false // 默认关闭
+		if errors.Is(err, ErrSettingNotFound) {
+			return s.totpConfigured()
+		}
+		return false
+	}
+	if strings.TrimSpace(value) == "" {
+		return s.totpConfigured()
+	}
+	return value == "true"
+}
+
+func (s *SettingService) totpConfigured() bool {
+	return s != nil && s.cfg != nil && s.cfg.Totp.EncryptionKeyConfigured
+}
+
+func (s *SettingService) totpSettingEnabled(settings map[string]string) bool {
+	value, ok := settings[SettingKeyTotpEnabled]
+	if !ok || strings.TrimSpace(value) == "" {
+		return s.totpConfigured()
 	}
 	return value == "true"
 }

@@ -64,12 +64,17 @@ describe('ProfileView', () => {
       contact_info: '',
       balance_low_notify_enabled: false,
       balance_low_notify_threshold: 0,
-      linuxdo_oauth_enabled: true,
-      wechat_oauth_enabled: true,
-      wechat_oauth_open_enabled: true,
+      google_oauth_enabled: true,
+      github_oauth_enabled: true,
+      linuxdo_oauth_enabled: false,
+      dingtalk_oauth_enabled: false,
+      wechat_oauth_enabled: false,
+      wechat_oauth_open_enabled: false,
       wechat_oauth_mp_enabled: false,
-      oidc_oauth_enabled: true,
-      oidc_oauth_provider_name: 'OIDC'
+      oidc_oauth_enabled: false,
+      oidc_oauth_provider_name: 'OIDC',
+      totp_enabled: true,
+      passkey_enabled: true
     })
   })
 
@@ -79,12 +84,26 @@ describe('ProfileView', () => {
         stubs: {
           AppLayout: { template: '<div><slot /></div>' },
           StatCard: { template: '<div class="stat-card" />' },
-          ProfileInfoCard: { template: '<div data-testid="profile-info-card" />' },
+          ProfileInfoCard: {
+            props: [
+              'googleEnabled',
+              'githubEnabled',
+              'linuxdoEnabled',
+              'dingtalkEnabled',
+              'wechatEnabled',
+              'oidcEnabled',
+            ],
+            template:
+              '<div data-testid="profile-info-card" :data-google="String(googleEnabled)" :data-github="String(githubEnabled)" :data-linuxdo="String(linuxdoEnabled)" :data-wechat="String(wechatEnabled)" />',
+          },
           ProfileBillingCard: { template: '<div data-testid="profile-billing-card" />' },
           ProfileBalanceNotifyCard: { template: '<div data-testid="profile-balance-notify-card" />' },
           ProfilePasswordForm: { template: '<div data-testid="profile-password-form" />' },
           ProfileTotpCard: { template: '<div data-testid="profile-totp-card" />' },
-          ProfilePasskeyCard: { template: '<div data-testid="profile-passkey-card" />' },
+          ProfilePasskeyCard: {
+            props: ['enabled'],
+            template: '<div data-testid="profile-passkey-card" :data-enabled="String(enabled)" />',
+          },
           ProfileGdprCard: { template: '<div data-testid="profile-gdpr-card" />' },
           Icon: true
         }
@@ -95,10 +114,15 @@ describe('ProfileView', () => {
 
     expect(wrapper.findAll('.stat-card')).toHaveLength(0)
     expect(wrapper.get('[data-testid="profile-shell"]').exists()).toBe(true)
-    expect(wrapper.get('[data-testid="profile-shell"]').html()).toContain('profile-info-card')
+    const infoCard = wrapper.get('[data-testid="profile-info-card"]')
+    expect(infoCard.attributes('data-google')).toBe('true')
+    expect(infoCard.attributes('data-github')).toBe('true')
+    expect(infoCard.attributes('data-linuxdo')).toBe('false')
+    expect(infoCard.attributes('data-wechat')).toBe('false')
     expect(wrapper.get('[data-testid="profile-shell"]').html()).toContain('profile-billing-card')
     expect(wrapper.get('[data-testid="profile-shell"]').html()).toContain('profile-password-form')
     expect(wrapper.get('[data-testid="profile-shell"]').html()).toContain('profile-totp-card')
+    expect(wrapper.get('[data-testid="profile-passkey-card"]').attributes('data-enabled')).toBe('true')
     expect(wrapper.get('[data-testid="profile-shell"]').html()).toContain('profile-gdpr-card')
   })
 })

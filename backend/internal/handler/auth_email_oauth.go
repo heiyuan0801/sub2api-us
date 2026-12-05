@@ -21,13 +21,15 @@ import (
 )
 
 const (
-	emailOAuthCookiePath      = "/api/v1/auth/oauth"
-	emailOAuthStateCookieName = "email_oauth_state"
-	emailOAuthRedirectCookie  = "email_oauth_redirect"
-	emailOAuthProviderCookie  = "email_oauth_provider"
-	emailOAuthAffiliateCookie = "email_oauth_affiliate"
-	emailOAuthCookieMaxAgeSec = 10 * 60
-	emailOAuthDefaultRedirect = "/dashboard"
+	emailOAuthCookiePath         = "/api/v1/auth/oauth"
+	emailOAuthStateCookieName    = "email_oauth_state"
+	emailOAuthRedirectCookie     = "email_oauth_redirect"
+	emailOAuthProviderCookie     = "email_oauth_provider"
+	emailOAuthIntentCookieName   = "email_oauth_intent"
+	emailOAuthBindUserCookieName = "email_oauth_bind_user"
+	emailOAuthAffiliateCookie    = "email_oauth_affiliate"
+	emailOAuthCookieMaxAgeSec    = 10 * 60
+	emailOAuthDefaultRedirect    = "/dashboard"
 )
 
 type emailOAuthTokenResponse struct {
@@ -78,9 +80,28 @@ func (h *AuthHandler) emailOAuthStart(c *gin.Context, provider string) {
 	}
 
 	secureCookie := isRequestHTTPS(c)
+	intent := normalizeOAuthIntent(c.Query("intent"))
+	if intent == oauthIntentBindCurrentUser {
+		browserSessionKey, err := generateOAuthPendingBrowserSession()
+		if err != nil {
+			response.ErrorFrom(c, infraerrors.InternalServer("OAUTH_BROWSER_SESSION_GEN_FAILED", "failed to generate oauth browser session").WithCause(err))
+			return
+		}
+		bindCookieValue, err := h.buildOAuthBindUserCookieFromContext(c)
+		if err != nil {
+			response.ErrorFrom(c, err)
+			return
+		}
+		setOAuthPendingBrowserCookie(c, browserSessionKey, secureCookie)
+		clearOAuthPendingSessionCookie(c, secureCookie)
+		emailOAuthSetCookie(c, emailOAuthBindUserCookieName, encodeCookieValue(bindCookieValue), secureCookie)
+	} else {
+		emailOAuthClearCookie(c, emailOAuthBindUserCookieName, secureCookie)
+	}
 	emailOAuthSetCookie(c, emailOAuthStateCookieName, encodeCookieValue(state), secureCookie)
 	emailOAuthSetCookie(c, emailOAuthRedirectCookie, encodeCookieValue(redirectTo), secureCookie)
 	emailOAuthSetCookie(c, emailOAuthProviderCookie, encodeCookieValue(provider), secureCookie)
+	emailOAuthSetCookie(c, emailOAuthIntentCookieName, encodeCookieValue(intent), secureCookie)
 	captureOAuthPromoCode(c, secureCookie)
 	captureOAuthRegistrationAttribution(c, secureCookie)
 	if affCode := strings.TrimSpace(firstNonEmpty(c.Query("aff_code"), c.Query("aff"))); affCode != "" {
@@ -123,6 +144,8 @@ func (h *AuthHandler) emailOAuthCallback(c *gin.Context, provider string) {
 		emailOAuthClearCookie(c, emailOAuthStateCookieName, secureCookie)
 		emailOAuthClearCookie(c, emailOAuthRedirectCookie, secureCookie)
 		emailOAuthClearCookie(c, emailOAuthProviderCookie, secureCookie)
+		emailOAuthClearCookie(c, emailOAuthIntentCookieName, secureCookie)
+		emailOAuthClearCookie(c, emailOAuthBindUserCookieName, secureCookie)
 		emailOAuthClearCookie(c, emailOAuthAffiliateCookie, secureCookie)
 		clearOAuthPromoCodeCookie(c, secureCookie)
 		clearOAuthRegistrationAttribution(c, secureCookie)
@@ -164,6 +187,57 @@ func (h *AuthHandler) emailOAuthCallbackWithProfile(
 	redirectTo string,
 	profile *emailOAuthProfile,
 ) {
+	rawIntent, _ := readCookieDecoded(c, emailOAuthIntentCookieName)
+	if normalizeOAuthIntent(rawIntent) == oauthIntentBindCurrentUser {
+		browserSessionKey, _ := readOAuthPendingBrowserCookie(c)
+		if strings.TrimSpace(browserSessionKey) == "" {
+			redirectOAuthError(c, frontendCallback, "missing_browser_session", "missing oauth browser session", "")
+			return
+		}
+		targetUserID, err := h.readOAuthBindUserIDFromCookie(c, emailOAuthBindUserCookieName)
+		if err != nil {
+			redirectOAuthError(c, frontendCallback, "invalid_state", "invalid oauth bind target", "")
+			return
+		}
+		email := strings.TrimSpace(strings.ToLower(profile.Email))
+		upstreamClaims := map[string]any{
+			"email":            email,
+			"email_verified":   profile.EmailVerified,
+			"username":         strings.TrimSpace(profile.Username),
+			"provider":         provider,
+			"provider_key":     provider,
+			"provider_subject": strings.TrimSpace(profile.Subject),
+		}
+		if strings.TrimSpace(profile.DisplayName) != "" {
+			upstreamClaims["suggested_display_name"] = strings.TrimSpace(profile.DisplayName)
+		}
+		if strings.TrimSpace(profile.AvatarURL) != "" {
+			upstreamClaims["suggested_avatar_url"] = strings.TrimSpace(profile.AvatarURL)
+		}
+		for key, value := range profile.Metadata {
+			if _, exists := upstreamClaims[key]; !exists {
+				upstreamClaims[key] = value
+			}
+		}
+		if err := h.createOAuthPendingSession(c, oauthPendingSessionPayload{
+			Intent:                 oauthIntentBindCurrentUser,
+			Identity:               service.PendingAuthIdentityKey{ProviderType: provider, ProviderKey: provider, ProviderSubject: strings.TrimSpace(profile.Subject)},
+			TargetUserID:           &targetUserID,
+			ResolvedEmail:          email,
+			RedirectTo:             redirectTo,
+			BrowserSessionKey:      browserSessionKey,
+			UpstreamIdentityClaims: upstreamClaims,
+			CompletionResponse: map[string]any{
+				"redirect": redirectTo,
+			},
+		}); err != nil {
+			redirectOAuthError(c, frontendCallback, "session_error", "failed to continue oauth bind", "")
+			return
+		}
+		redirectToFrontendCallback(c, frontendCallback)
+		return
+	}
+
 	input := service.EmailOAuthIdentityInput{
 		ProviderType:     provider,
 		ProviderKey:      provider,
