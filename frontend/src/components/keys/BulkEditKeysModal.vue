@@ -58,7 +58,16 @@
             />
             {{ t(field.label) }}
           </label>
-          <div v-if="enabled[field.key]">
+          <div v-if="enabled[field.key]" class="space-y-2">
+            <KeySpendCapPresets
+              v-if="field.key === 'quota' || field.key === 'rate_limit_1d'"
+              :model-value="limits[field.key]"
+              :unlimited-value="0"
+              :variant="field.key === 'rate_limit_1d' ? 'daily' : 'quota'"
+              :show-helper="field.key === 'quota'"
+              :test-id-prefix="`bulk-${field.key}-preset`"
+              @update:model-value="limits[field.key] = $event ?? 0"
+            />
             <input
               v-model="limits[field.key]"
               type="number"
@@ -155,6 +164,7 @@ import { keysAPI } from '@/api'
 import { useAppStore } from '@/stores/app'
 import BaseDialog from '@/components/common/BaseDialog.vue'
 import Select from '@/components/common/Select.vue'
+import KeySpendCapPresets from './KeySpendCapPresets.vue'
 import type { ApiKey, Group, UpdateApiKeyRequest } from '@/types'
 
 type SelectedKey = Pick<ApiKey, 'id' | 'name'>

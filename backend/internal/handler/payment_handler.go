@@ -399,6 +399,29 @@ func (h *PaymentHandler) GetOrder(c *gin.Context) {
 	response.Success(c, sanitizePaymentOrderForResponse(order))
 }
 
+// GetOrderReceipt returns a structured payment receipt for a paid order owned by the authenticated user.
+// GET /api/v1/payment/orders/:id/receipt
+func (h *PaymentHandler) GetOrderReceipt(c *gin.Context) {
+	subject, ok := requireAuth(c)
+	if !ok {
+		return
+	}
+
+	orderID, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	if err != nil || orderID <= 0 {
+		response.BadRequest(c, "Invalid order ID")
+		return
+	}
+
+	receipt, err := h.paymentService.GetOrderReceipt(c.Request.Context(), orderID, subject.UserID)
+	if err != nil {
+		response.ErrorFrom(c, err)
+		return
+	}
+	c.Header("Cache-Control", "no-store")
+	response.Success(c, receipt)
+}
+
 // CancelOrder cancels a pending order for the authenticated user.
 // POST /api/v1/payment/orders/:id/cancel
 func (h *PaymentHandler) CancelOrder(c *gin.Context) {

@@ -61,10 +61,20 @@ const (
 	FieldBalanceNotifyThreshold = "balance_notify_threshold"
 	// FieldBalanceNotifyExtraEmails holds the string denoting the balance_notify_extra_emails field in the database.
 	FieldBalanceNotifyExtraEmails = "balance_notify_extra_emails"
+	// FieldBalanceNotifyWebhookURL holds the string denoting the balance_notify_webhook_url field in the database.
+	FieldBalanceNotifyWebhookURL = "balance_notify_webhook_url"
 	// FieldTotalRecharged holds the string denoting the total_recharged field in the database.
 	FieldTotalRecharged = "total_recharged"
 	// FieldRpmLimit holds the string denoting the rpm_limit field in the database.
 	FieldRpmLimit = "rpm_limit"
+	// FieldBillingName holds the string denoting the billing_name field in the database.
+	FieldBillingName = "billing_name"
+	// FieldBillingAddress holds the string denoting the billing_address field in the database.
+	FieldBillingAddress = "billing_address"
+	// FieldBillingCountry holds the string denoting the billing_country field in the database.
+	FieldBillingCountry = "billing_country"
+	// FieldBillingTaxID holds the string denoting the billing_tax_id field in the database.
+	FieldBillingTaxID = "billing_tax_id"
 	// EdgeAPIKeys holds the string denoting the api_keys edge name in mutations.
 	EdgeAPIKeys = "api_keys"
 	// EdgeRedeemCodes holds the string denoting the redeem_codes edge name in mutations.
@@ -219,8 +229,13 @@ var Columns = []string{
 	FieldBalanceNotifyThresholdType,
 	FieldBalanceNotifyThreshold,
 	FieldBalanceNotifyExtraEmails,
+	FieldBalanceNotifyWebhookURL,
 	FieldTotalRecharged,
 	FieldRpmLimit,
+	FieldBillingName,
+	FieldBillingAddress,
+	FieldBillingCountry,
+	FieldBillingTaxID,
 }
 
 var (
@@ -291,10 +306,28 @@ var (
 	DefaultBalanceNotifyThresholdType string
 	// DefaultBalanceNotifyExtraEmails holds the default value on creation for the "balance_notify_extra_emails" field.
 	DefaultBalanceNotifyExtraEmails string
+	// DefaultBalanceNotifyWebhookURL holds the default value on creation for the "balance_notify_webhook_url" field.
+	DefaultBalanceNotifyWebhookURL string
+	// BalanceNotifyWebhookURLValidator is a validator for the "balance_notify_webhook_url" field. It is called by the builders before save.
+	BalanceNotifyWebhookURLValidator func(string) error
 	// DefaultTotalRecharged holds the default value on creation for the "total_recharged" field.
 	DefaultTotalRecharged float64
 	// DefaultRpmLimit holds the default value on creation for the "rpm_limit" field.
 	DefaultRpmLimit int
+	// DefaultBillingName holds the default value on creation for the "billing_name" field.
+	DefaultBillingName string
+	// BillingNameValidator is a validator for the "billing_name" field. It is called by the builders before save.
+	BillingNameValidator func(string) error
+	// DefaultBillingAddress holds the default value on creation for the "billing_address" field.
+	DefaultBillingAddress string
+	// DefaultBillingCountry holds the default value on creation for the "billing_country" field.
+	DefaultBillingCountry string
+	// BillingCountryValidator is a validator for the "billing_country" field. It is called by the builders before save.
+	BillingCountryValidator func(string) error
+	// DefaultBillingTaxID holds the default value on creation for the "billing_tax_id" field.
+	DefaultBillingTaxID string
+	// BillingTaxIDValidator is a validator for the "billing_tax_id" field. It is called by the builders before save.
+	BillingTaxIDValidator func(string) error
 )
 
 // OrderOption defines the ordering options for the User queries.
@@ -420,6 +453,11 @@ func ByBalanceNotifyExtraEmails(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldBalanceNotifyExtraEmails, opts...).ToFunc()
 }
 
+// ByBalanceNotifyWebhookURL orders the results by the balance_notify_webhook_url field.
+func ByBalanceNotifyWebhookURL(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldBalanceNotifyWebhookURL, opts...).ToFunc()
+}
+
 // ByTotalRecharged orders the results by the total_recharged field.
 func ByTotalRecharged(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldTotalRecharged, opts...).ToFunc()
@@ -428,6 +466,26 @@ func ByTotalRecharged(opts ...sql.OrderTermOption) OrderOption {
 // ByRpmLimit orders the results by the rpm_limit field.
 func ByRpmLimit(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldRpmLimit, opts...).ToFunc()
+}
+
+// ByBillingName orders the results by the billing_name field.
+func ByBillingName(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldBillingName, opts...).ToFunc()
+}
+
+// ByBillingAddress orders the results by the billing_address field.
+func ByBillingAddress(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldBillingAddress, opts...).ToFunc()
+}
+
+// ByBillingCountry orders the results by the billing_country field.
+func ByBillingCountry(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldBillingCountry, opts...).ToFunc()
+}
+
+// ByBillingTaxID orders the results by the billing_tax_id field.
+func ByBillingTaxID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldBillingTaxID, opts...).ToFunc()
 }
 
 // ByAPIKeysCount orders the results by api_keys count.

@@ -634,6 +634,8 @@ export default {
   "nav": {
     "dashboard": "대시보드",
     "apiKeys": "API 키",
+    "playground": "플레이그라운드",
+    "playgroundDescription": "실시간 스트리밍 텔레메트리와 비용 절감 효과를 바로 테스트하세요",
     "usage": "사용 기록",
     "profile": "프로필",
     "modelPlaza": "모델 광장",
@@ -740,7 +742,9 @@ export default {
       "quickstart": "빠른 시작",
       "serviceStatus": "서비스 상태",
       "support": "지원",
-      "terms": "고객 약관"
+      "terms": "고객 약관",
+      "privacy": "개인정보 처리방침",
+      "refundPolicy": "환불 정책"
     },
     "quickstart": {
       "documentTitle": "빠른 시작 가이드",
@@ -975,9 +979,92 @@ export default {
       "emptyDocumentBadge": "내용 준비 중",
       "contactNoteTitle": "약관이나 결제에 대해 궁금하신가요?",
       "contactNoteEmpty": "공개 운영자 연락처가 아직 설정되지 않았습니다.",
+      "corePoliciesTitle": "개인정보 및 환불 정책",
+      "privacyCardHint": "프롬프트 및 응답 데이터 무보관(Zero Data Retention) 정책",
+      "refundCardHint": "미사용 크레딧 환불 자격 및 셀프 서비스 절차",
       "backToQuickstart": "빠른 시작 가이드",
       "goToSupport": "지원",
       "goToLogin": "로그인"
+    },
+    "privacy": {
+      "documentTitle": "개인정보 및 데이터 무보관 정책",
+      "eyebrow": "개인정보 및 데이터 처리",
+      "title": "개인정보 및 데이터 무보관 정책",
+      "subtitle": "{siteName}가 API 트래픽, 과금 메타데이터 및 계정 정보를 엄격한 데이터 무보관(Zero Data Retention) 원칙에 따라 처리하는 방법을 안내합니다.",
+      "zdrHighlightTitle": "API 프롬프트 및 응답 내용 무보관(Zero Data Retention)",
+      "zdrHighlightBody": "{siteName}는 API 프롬프트, 시스템 지침 또는 모델 응답을 영구 로그에 저장하지 않으며 고객 추론 데이터를 AI 모델 학습에 절대 사용하지 않습니다.",
+      "sections": {
+        "noStorage": {
+          "title": "1. 저장하거나 학습에 사용하지 않는 데이터",
+          "body": "{siteName}는 개발자 개인정보 보호에 중점을 둔 패스스루 API 게이트웨이로 동작합니다:",
+          "itemPrompts": "프롬프트, 대화 메시지, 도구 호출 및 생성된 응답은 메모리에서 스트리밍 전달된 후 즉시 폐기됩니다.",
+          "itemTraining": "고객 추론 페이로드는 모델 학습, 파인튜닝 또는 데이터셋 구축을 위해 보관되지 않습니다.",
+          "itemTransit": "애플리케이션, 당사 게이트웨이 및 업스트림 모델 제공자 간의 모든 통신은 TLS로 암호화됩니다."
+        },
+        "metadataLogged": {
+          "title": "2. 기록되는 과금 및 운영 메타데이터",
+          "body": "정확한 사용량 정산, 속도 제한 및 문제 해결을 위해 콘텐츠가 포함되지 않은 최소한의 메타데이터만 기록합니다:",
+          "itemUsage": "요청 시각, 모델 ID, API 키 참조, 입력/출력/캐시 토큰 수 및 USD 청구 금액.",
+          "itemDiagnostics": "지원 조사를 위한 HTTP 상태 코드, 지연 시간 및 추적 가능한 요청 ID(X-Client-Request-ID / X-Request-ID).",
+          "itemSecurity": "게이트웨이 가용성 보호 및 ACL 적용에 필요한 일시적 IP 및 남용 방지 원격 측정."
+        },
+        "accountBilling": {
+          "title": "3. 계정, 청구 및 결제 정보",
+          "body": "{siteName} 계정을 생성하거나 잔액을 충전할 때 서비스 운영에 필요한 최소 정보만 보관합니다:",
+          "itemProfile": "계정 이메일, 인증 연동 정보, 결제 영수증(Payment Receipt) 발급용 선택적 청구 프로필(회사/개인명, 주소, 국가, VAT/세금 ID) 및 주문 기록.",
+          "itemProcessors": "카드 번호 등 민감한 결제 정보는 PCI 준수 결제 대행사(Stripe, Airwallex 등)에서 직접 처리하며 당사 서버에 저장되지 않습니다."
+        },
+        "upstreamSecurity": {
+          "title": "4. 업스트림 AI 제공자 및 보안 제어",
+          "body": "{siteName}를 통해 라우팅된 요청은 업스트림 상용 AI API 엔드포인트로 전달됩니다. 범위 지정 API 키, 사용량 한도, 2단계 인증(TOTP) 및 패스키로 워크스페이스를 보호할 수 있습니다."
+        },
+        "dataRights": {
+          "title": "5. 사용자의 데이터 제어권",
+          "body": "프로필 설정에서 언제든지 청구 정보를 수정·삭제하거나 API 키를 즉시 폐기할 수 있으며, 계정 데이터 내보내기 또는 삭제는 {siteName} 지원팀에 문의해 주세요."
+        }
+      },
+      "contactTitle": "개인정보 및 데이터 보호 문의",
+      "discordSupport": "Discord 지원"
+    },
+    "refundPolicy": {
+      "documentTitle": "환불 정책",
+      "eyebrow": "결제 및 환불",
+      "title": "환불 정책",
+      "subtitle": "{siteName}의 미사용 크레딧 환불 자격, 셀프 서비스 요청 절차 및 처리 기간을 투명하게 안내합니다.",
+      "summaryTitle": "미사용 선불 크레딧에 대한 공정한 환불",
+      "summaryBody": "{siteName}의 환불 지원 결제 수단으로 충전한 미사용 선불 잔액은 원래 결제 수단으로 환불 신청할 수 있으며, 주문 페이지에서 즉시 환불 견적을 확인할 수 있습니다.",
+      "sections": {
+        "eligibility": {
+          "title": "1. 환불 가능 사유",
+          "body": "다음의 경우 환불을 요청할 수 있습니다:",
+          "itemUnused": "환불 가능한 결제 수단(예: Stripe)으로 완료된 충전 주문의 미사용 선불 크레딧.",
+          "itemDuplicate": "실수로 발생한 중복 결제 또는 확인된 플랫폼 과금 오류.",
+          "itemPartial": "충전 금액의 일부만 사용한 경우 남은 미사용 잔액에 대한 부분 환불 견적이 자동 계산됩니다."
+        },
+        "exclusions": {
+          "title": "2. 환불 불가 항목",
+          "itemConsumed": "모델 API 호출 및 토큰 사용으로 이미 소진된 크레딧.",
+          "itemBonus": "프로모션 크레딧, 충전 보너스, 추천 리베이트 및 바우처/리딤 코드 크레딧.",
+          "itemAbuse": "사기, 차지백 악용 또는 고객 약관 위반으로 정지된 계정의 잔액."
+        },
+        "selfService": {
+          "title": "3. 셀프 서비스 환불 절차",
+          "body": "환불 대상 잔액 주문은 콘솔에서 직접 환불을 요청할 수 있습니다:",
+          "step1": "로그인 후 대시보드의 '내 주문' 페이지로 이동합니다.",
+          "step2": "환불 가능한 완료 잔액 주문에서 '환불 요청'을 클릭하여 실시간 환불 가능 금액 견적을 확인합니다.",
+          "step3": "간단한 사유를 입력하고 확인하면 미사용 잔액이 차감되고 원래 결제 수단으로 환불이 진행됩니다."
+        },
+        "processing": {
+          "title": "4. 처리 기간 및 결제 수단 안내",
+          "body": "승인된 카드/Stripe 환불은 즉시 개시되며 카드사에 따라 일반적으로 영업일 기준 5~10일 이내에 반영됩니다. 암호화폐(USDT) 등 수동 결제 수단은 지원팀 확인이 필요할 수 있습니다."
+        },
+        "disputes": {
+          "title": "5. 결제 문의 및 분쟁 해결",
+          "body": "{siteName} 결제 내역에 의문이 있는 경우 카드사에 차지백을 제기하기 전에 먼저 지원팀에 연락하거나 온라인 티켓을 등록해 주시면 신속히 도와드리겠습니다."
+        }
+      },
+      "openOrdersCta": "내 주문으로 이동",
+      "contactTitle": "결제 및 환불 지원"
     }
   },
   "blog": {
@@ -1047,6 +1134,21 @@ export default {
       "backPagesSubscribeBody": "새 글이 게시되면 RSS 리더로 바로 받아보세요. 별도 계정이 필요하지 않습니다.",
       "backPagesQuickstartPrompt": "{siteName}가 처음이신가요?",
       "backPagesQuickstartAction": "빠른 시작 보기"
+    }
+  },
+  "profile": {
+    "balanceNotify": {
+      "webhookUrl": "Webhook 알림 URL (Discord / Slack / 사용자 정의 JSON)",
+      "webhookUrlHint": "잔액이 임계값 미만으로 떨어지면 Discord/Slack 호환 JSON 알림을 수신할 선택적 공개 HTTPS Webhook URL입니다. 비워 두면 비활성화됩니다.",
+      "webhookUrlPlaceholder": "https://discord.com/api/webhooks/... 또는 https://hooks.slack.com/services/...",
+      "webhookUrlInvalid": "유효한 http:// 또는 https:// Webhook URL을 입력하세요.",
+      "webhookUrlTooLong": "Webhook URL은 500자 이하여야 합니다.",
+      "webhookSaved": "Webhook 알림 URL이 저장되었습니다",
+      "webhookCleared": "Webhook 알림 URL이 삭제되었습니다",
+      "webhookTestButton": "테스트 알림 보내기",
+      "webhookTesting": "전송 중...",
+      "webhookTestSuccess": "테스트 Webhook 알림이 전송되었습니다",
+      "webhookTestFailed": "테스트 Webhook 알림 전송에 실패했습니다"
     }
   }
 }

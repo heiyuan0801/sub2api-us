@@ -63,10 +63,20 @@ type User struct {
 	BalanceNotifyThreshold *float64 `json:"balance_notify_threshold,omitempty"`
 	// BalanceNotifyExtraEmails holds the value of the "balance_notify_extra_emails" field.
 	BalanceNotifyExtraEmails string `json:"balance_notify_extra_emails,omitempty"`
+	// BalanceNotifyWebhookURL holds the value of the "balance_notify_webhook_url" field.
+	BalanceNotifyWebhookURL string `json:"balance_notify_webhook_url,omitempty"`
 	// TotalRecharged holds the value of the "total_recharged" field.
 	TotalRecharged float64 `json:"total_recharged,omitempty"`
 	// RpmLimit holds the value of the "rpm_limit" field.
 	RpmLimit int `json:"rpm_limit,omitempty"`
+	// BillingName holds the value of the "billing_name" field.
+	BillingName string `json:"billing_name,omitempty"`
+	// BillingAddress holds the value of the "billing_address" field.
+	BillingAddress string `json:"billing_address,omitempty"`
+	// BillingCountry holds the value of the "billing_country" field.
+	BillingCountry string `json:"billing_country,omitempty"`
+	// BillingTaxID holds the value of the "billing_tax_id" field.
+	BillingTaxID string `json:"billing_tax_id,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the UserQuery when eager-loading is set.
 	Edges        UserEdges `json:"edges"`
@@ -245,7 +255,7 @@ func (*User) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullFloat64)
 		case user.FieldID, user.FieldConcurrency, user.FieldRpmLimit:
 			values[i] = new(sql.NullInt64)
-		case user.FieldEmail, user.FieldPasswordHash, user.FieldRole, user.FieldStatus, user.FieldUsername, user.FieldNotes, user.FieldTotpSecretEncrypted, user.FieldSignupSource, user.FieldBalanceNotifyThresholdType, user.FieldBalanceNotifyExtraEmails:
+		case user.FieldEmail, user.FieldPasswordHash, user.FieldRole, user.FieldStatus, user.FieldUsername, user.FieldNotes, user.FieldTotpSecretEncrypted, user.FieldSignupSource, user.FieldBalanceNotifyThresholdType, user.FieldBalanceNotifyExtraEmails, user.FieldBalanceNotifyWebhookURL, user.FieldBillingName, user.FieldBillingAddress, user.FieldBillingCountry, user.FieldBillingTaxID:
 			values[i] = new(sql.NullString)
 		case user.FieldCreatedAt, user.FieldUpdatedAt, user.FieldDeletedAt, user.FieldTotpEnabledAt, user.FieldLastLoginAt, user.FieldLastActiveAt:
 			values[i] = new(sql.NullTime)
@@ -414,6 +424,12 @@ func (_m *User) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.BalanceNotifyExtraEmails = value.String
 			}
+		case user.FieldBalanceNotifyWebhookURL:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field balance_notify_webhook_url", values[i])
+			} else if value.Valid {
+				_m.BalanceNotifyWebhookURL = value.String
+			}
 		case user.FieldTotalRecharged:
 			if value, ok := values[i].(*sql.NullFloat64); !ok {
 				return fmt.Errorf("unexpected type %T for field total_recharged", values[i])
@@ -425,6 +441,30 @@ func (_m *User) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field rpm_limit", values[i])
 			} else if value.Valid {
 				_m.RpmLimit = int(value.Int64)
+			}
+		case user.FieldBillingName:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field billing_name", values[i])
+			} else if value.Valid {
+				_m.BillingName = value.String
+			}
+		case user.FieldBillingAddress:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field billing_address", values[i])
+			} else if value.Valid {
+				_m.BillingAddress = value.String
+			}
+		case user.FieldBillingCountry:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field billing_country", values[i])
+			} else if value.Valid {
+				_m.BillingCountry = value.String
+			}
+		case user.FieldBillingTaxID:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field billing_tax_id", values[i])
+			} else if value.Valid {
+				_m.BillingTaxID = value.String
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -613,11 +653,26 @@ func (_m *User) String() string {
 	builder.WriteString("balance_notify_extra_emails=")
 	builder.WriteString(_m.BalanceNotifyExtraEmails)
 	builder.WriteString(", ")
+	builder.WriteString("balance_notify_webhook_url=")
+	builder.WriteString(_m.BalanceNotifyWebhookURL)
+	builder.WriteString(", ")
 	builder.WriteString("total_recharged=")
 	builder.WriteString(fmt.Sprintf("%v", _m.TotalRecharged))
 	builder.WriteString(", ")
 	builder.WriteString("rpm_limit=")
 	builder.WriteString(fmt.Sprintf("%v", _m.RpmLimit))
+	builder.WriteString(", ")
+	builder.WriteString("billing_name=")
+	builder.WriteString(_m.BillingName)
+	builder.WriteString(", ")
+	builder.WriteString("billing_address=")
+	builder.WriteString(_m.BillingAddress)
+	builder.WriteString(", ")
+	builder.WriteString("billing_country=")
+	builder.WriteString(_m.BillingCountry)
+	builder.WriteString(", ")
+	builder.WriteString("billing_tax_id=")
+	builder.WriteString(_m.BillingTaxID)
 	builder.WriteByte(')')
 	return builder.String()
 }

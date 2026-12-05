@@ -17,8 +17,8 @@ export function isLocaleCode(value: unknown): value is LocaleCode {
   return availableLocales.some(locale => locale.code === value)
 }
 
-export function matchBrowserLocale(language: string): LocaleCode | undefined {
-  const tag = language.trim().replace(/_/g, '-').toLowerCase()
+export function matchBrowserLocale(language: string | null | undefined): LocaleCode | undefined {
+  const tag = (language ?? '').trim().replace(/_/g, '-').toLowerCase()
   if (!tag) return undefined
   if (/^zh-(?:hant|tw|hk|mo)(?:-|$)/.test(tag)) return 'zh-TW'
   if (/^pt(?:-|$)/.test(tag)) return 'pt-BR'
@@ -27,7 +27,7 @@ export function matchBrowserLocale(language: string): LocaleCode | undefined {
 }
 
 export function localeHasPublicUrl(path: string): boolean {
-  return /^\/(?:home|model-plaza|model-market|models|quickstart|status|support|terms|docs(?:\/[a-z0-9-]+)?)\/?$/.test(path)
+  return /^\/(?:home|model-plaza|model-market|models|quickstart|status|support|terms|privacy|refund-policy|docs(?:\/[a-z0-9-]+)?)\/?$/.test(path)
     || /^\/blog(?:\/(?:[\p{L}\p{N}-]|%[\da-f]{2})+)?\/?$/iu.test(path)
 }
 

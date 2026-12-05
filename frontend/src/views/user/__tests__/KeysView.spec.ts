@@ -745,4 +745,24 @@ describe('user KeysView column settings', () => {
       consoleError.mockRestore()
     })
   })
+
+  describe('spend cap quick presets in create/edit modal', () => {
+    it('sets quota via quick-pick spend cap buttons and resets to unlimited', async () => {
+      const wrapper = await mountView()
+      await wrapper.get('[data-tour="keys-create-btn"]').trigger('click')
+
+      expect(wrapper.get('[data-testid="quota-cap-preset-helper"]').text()).toContain(
+        'Protect your balance from runaway agent loops'
+      )
+      await wrapper.get('[data-testid="quota-cap-preset-20"]').trigger('click')
+      expect(wrapper.get('[data-testid="quota-cap-preset-20"]').attributes('aria-pressed')).toBe('true')
+
+      const quotaInput = wrapper.get<HTMLInputElement>('input[placeholder="keys.quotaAmountPlaceholder"]')
+      expect(quotaInput.element.value).toBe('20')
+
+      await wrapper.get('[data-testid="quota-cap-preset-unlimited"]').trigger('click')
+      expect(wrapper.get('[data-testid="quota-cap-preset-unlimited"]').attributes('aria-pressed')).toBe('true')
+      expect(quotaInput.element.value).toBe('')
+    })
+  })
 })

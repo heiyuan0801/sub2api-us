@@ -1206,4 +1206,54 @@ describe('UseKeyModal', () => {
     expect(routedConfig).not.toContain('windows_wsl_setup_acknowledged')
     expect(routedConfig).not.toMatch(/^network_access = "enabled"$/m)
   })
+
+  it('provides Cursor, Cline / Roo Code, and OpenAI / Anthropic SDK tabs with interpolated key and Base URL', async () => {
+    const wrapper = mount(UseKeyModal, {
+      props: {
+        show: true,
+        apiKey: 'sk-selected-key-999',
+        baseUrl: 'https://api.overseas.example/v1',
+        platform: 'anthropic'
+      },
+      global: {
+        stubs: {
+          BaseDialog: { template: '<div><slot /><slot name="footer" /></div>' },
+          Icon: { template: '<span />' }
+        }
+      }
+    })
+
+    const clickClientTab = async (label: string) => {
+      const btn = wrapper.find('nav[aria-label="Client"]').findAll('button').find(
+        (button) => button.text().includes(label)
+      )
+      expect(btn).toBeDefined()
+      await btn!.trigger('click')
+      await nextTick()
+    }
+
+    await clickClientTab('Cursor')
+    expect(wrapper.findAll('pre code').map(n => n.text()).join('\n')).toContain('https://api.overseas.example/v1')
+    expect(wrapper.findAll('pre code').map(n => n.text()).join('\n')).toContain('sk-selected-key-999')
+
+    await clickClientTab('Cline / Roo Code')
+    const clineText = wrapper.findAll('pre code').map(n => n.text()).join('\n')
+    expect(clineText).toContain('https://api.overseas.example/v1')
+    expect(clineText).toContain('Use custom base URL: https://api.overseas.example')
+    expect(clineText).toContain('sk-selected-key-999')
+
+    await clickClientTab('OpenAI / Anthropic SDK')
+    expect(wrapper.findAll('pre code').map(n => n.text()).join('\n')).toContain('from openai import OpenAI')
+    expect(wrapper.findAll('pre code').map(n => n.text()).join('\n')).toContain('sk-selected-key-999')
+
+    await wrapper.get('[data-testid="use-key-sdk-node"]').trigger('click')
+    expect(wrapper.findAll('pre code').map(n => n.text()).join('\n')).toContain('import Anthropic from "@anthropic-ai/sdk"')
+
+    // Still hidden for claudeCodeOnly groups
+    await wrapper.setProps({ claudeCodeOnly: true })
+    const navText = wrapper.find('nav[aria-label="Client"]').text()
+    expect(navText).not.toContain('Cursor')
+    expect(navText).not.toContain('Cline / Roo Code')
+    expect(navText).not.toContain('OpenAI / Anthropic SDK')
+  })
 })

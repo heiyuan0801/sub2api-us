@@ -166,6 +166,8 @@ export default {
     dashboard: 'Dashboard',
     announcements: 'Announcements',
     apiKeys: 'API Keys',
+    playground: 'Playground',
+    playgroundDescription: 'Test AI models live with streaming telemetry and cost savings preview',
     batchImage: 'Batch Images',
     usage: 'Usage',
     redeem: 'Redeem',

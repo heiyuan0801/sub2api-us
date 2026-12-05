@@ -22,6 +22,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	xdraw "golang.org/x/image/draw"
 	"golang.org/x/sync/singleflight"
@@ -110,10 +111,14 @@ type UserUpdateFields struct {
 	BalanceNotifySettings bool
 	// BalanceNotifyExtraEmails 与上一项分开，避免"改通知阈值"覆盖并发的"加通知邮箱"。
 	BalanceNotifyExtraEmails bool
+	// BalanceNotifyWebhookURL 覆盖 balance_notify_webhook_url 列。
+	BalanceNotifyWebhookURL bool
 	// AllowedGroups 为 true 时才同步 user_allowed_groups 关联表。
 	AllowedGroups bool
 	// RestrictPublicGroups 覆盖 restrict_public_groups 列。
 	RestrictPublicGroups bool
+	// BillingProfile 覆盖 billing_name / billing_address / billing_country / billing_tax_id 列。
+	BillingProfile bool
 }
 
 // BalanceChange 记录一次余额变更前后的值。
@@ -256,9 +261,25 @@ type UpdateProfileRequest struct {
 	Username               *string  `json:"username"`
 	AvatarURL              *string  `json:"avatar_url"`
 	Concurrency            *int     `json:"concurrency"`
-	BalanceNotifyEnabled   *bool    `json:"balance_notify_enabled"`
-	BalanceNotifyThreshold *float64 `json:"balance_notify_threshold"`
+	BalanceNotifyEnabled    *bool    `json:"balance_notify_enabled"`
+	BalanceNotifyThreshold  *float64 `json:"balance_notify_threshold"`
+	BalanceNotifyWebhookURL *string  `json:"balance_notify_webhook_url"`
 }
+
+// UserBillingProfile holds optional buyer billing details used on payment receipts.
+type UserBillingProfile struct {
+	BillingName    string `json:"billing_name"`
+	BillingAddress string `json:"billing_address"`
+	BillingCountry string `json:"billing_country"`
+	BillingTaxID   string `json:"billing_tax_id"`
+}
+
+const (
+	maxBillingNameLen    = 200
+	maxBillingAddressLen = 1000
+	maxBillingCountryLen = 100
+	maxBillingTaxIDLen   = 100
+)
 
 type UserAvatar struct {
 	StorageProvider string
@@ -328,6 +349,56 @@ func (s *UserService) GetProfile(ctx context.Context, userID int64) (*User, erro
 		return nil, fmt.Errorf("get user avatar: %w", err)
 	}
 	return user, nil
+}
+
+// GetBillingProfile returns the user's saved billing profile for payment receipts.
+func (s *UserService) GetBillingProfile(ctx context.Context, userID int64) (*UserBillingProfile, error) {
+	user, err := s.userRepo.GetByID(ctx, userID)
+	if err != nil {
+		return nil, fmt.Errorf("get user: %w", err)
+	}
+	return &UserBillingProfile{
+		BillingName:    user.BillingName,
+		BillingAddress: user.BillingAddress,
+		BillingCountry: user.BillingCountry,
+		BillingTaxID:   user.BillingTaxID,
+	}, nil
+}
+
+// UpdateBillingProfile validates and persists the user's optional billing profile.
+func (s *UserService) UpdateBillingProfile(ctx context.Context, userID int64, req UserBillingProfile) (*UserBillingProfile, error) {
+	profile := UserBillingProfile{
+		BillingName:    strings.TrimSpace(req.BillingName),
+		BillingAddress: strings.TrimSpace(req.BillingAddress),
+		BillingCountry: strings.TrimSpace(req.BillingCountry),
+		BillingTaxID:   strings.TrimSpace(req.BillingTaxID),
+	}
+	if utf8.RuneCountInString(profile.BillingName) > maxBillingNameLen {
+		return nil, infraerrors.BadRequest("BILLING_NAME_TOO_LONG", fmt.Sprintf("billing_name must be at most %d characters", maxBillingNameLen))
+	}
+	if utf8.RuneCountInString(profile.BillingAddress) > maxBillingAddressLen {
+		return nil, infraerrors.BadRequest("BILLING_ADDRESS_TOO_LONG", fmt.Sprintf("billing_address must be at most %d characters", maxBillingAddressLen))
+	}
+	if utf8.RuneCountInString(profile.BillingCountry) > maxBillingCountryLen {
+		return nil, infraerrors.BadRequest("BILLING_COUNTRY_TOO_LONG", fmt.Sprintf("billing_country must be at most %d characters", maxBillingCountryLen))
+	}
+	if utf8.RuneCountInString(profile.BillingTaxID) > maxBillingTaxIDLen {
+		return nil, infraerrors.BadRequest("BILLING_TAX_ID_TOO_LONG", fmt.Sprintf("billing_tax_id must be at most %d characters", maxBillingTaxIDLen))
+	}
+
+	user, err := s.userRepo.GetByID(ctx, userID)
+	if err != nil {
+		return nil, fmt.Errorf("get user: %w", err)
+	}
+	user.BillingName = profile.BillingName
+	user.BillingAddress = profile.BillingAddress
+	user.BillingCountry = profile.BillingCountry
+	user.BillingTaxID = profile.BillingTaxID
+
+	if err := s.userRepo.Update(ctx, user, UserUpdateFields{BillingProfile: true}); err != nil {
+		return nil, fmt.Errorf("update user billing profile: %w", err)
+	}
+	return &profile, nil
 }
 
 func (s *UserService) GetProfileIdentitySummaries(ctx context.Context, userID int64, user *User) (UserIdentitySummarySet, error) {
@@ -549,12 +620,73 @@ func (s *UserService) updateProfile(ctx context.Context, userID int64, req Updat
 		}
 		fields.BalanceNotifySettings = true
 	}
+	if req.BalanceNotifyWebhookURL != nil {
+		trimmed := strings.TrimSpace(*req.BalanceNotifyWebhookURL)
+		if trimmed == "" {
+			user.BalanceNotifyWebhookURL = ""
+		} else {
+			validated, err := ValidateBalanceNotifyWebhookURL(trimmed)
+			if err != nil {
+				return nil, oldConcurrency, infraerrors.BadRequest("BALANCE_WEBHOOK_URL_INVALID", err.Error())
+			}
+			user.BalanceNotifyWebhookURL = validated
+		}
+		fields.BalanceNotifyWebhookURL = true
+	}
 
 	if err := s.userRepo.Update(ctx, user, fields); err != nil {
 		return nil, oldConcurrency, fmt.Errorf("update user: %w", err)
 	}
 
 	return user, oldConcurrency, nil
+}
+
+// TestBalanceNotifyWebhook sends a synchronous test low-balance alert JSON payload
+// to overrideURL (when non-empty) or the user's saved balance_notify_webhook_url.
+func (s *UserService) TestBalanceNotifyWebhook(ctx context.Context, userID int64, overrideURL string) (int, error) {
+	user, err := s.userRepo.GetByID(ctx, userID)
+	if err != nil {
+		return 0, fmt.Errorf("get user: %w", err)
+	}
+	targetURL := strings.TrimSpace(overrideURL)
+	if targetURL == "" {
+		targetURL = strings.TrimSpace(user.BalanceNotifyWebhookURL)
+	}
+	if targetURL == "" {
+		return 0, ErrBalanceWebhookNotSet
+	}
+	validatedURL, err := ValidateBalanceNotifyWebhookURL(targetURL)
+	if err != nil {
+		return 0, infraerrors.BadRequest("BALANCE_WEBHOOK_URL_INVALID", err.Error())
+	}
+
+	siteName := defaultSiteName
+	threshold := 0.0
+	if user.BalanceNotifyThreshold != nil && *user.BalanceNotifyThreshold > 0 {
+		threshold = *user.BalanceNotifyThreshold
+	}
+	if s.settingRepo != nil {
+		if values, settingErr := s.settingRepo.GetMultiple(ctx, []string{
+			SettingKeySiteName,
+			SettingKeyBalanceLowNotifyThreshold,
+		}); settingErr == nil {
+			if name := strings.TrimSpace(values[SettingKeySiteName]); name != "" {
+				siteName = name
+			}
+			if threshold <= 0 {
+				if parsed, parseErr := strconv.ParseFloat(strings.TrimSpace(values[SettingKeyBalanceLowNotifyThreshold]), 64); parseErr == nil && parsed > 0 {
+					threshold = parsed
+				}
+			}
+		}
+	}
+	effectiveThreshold := resolveBalanceThreshold(threshold, user.BalanceNotifyThresholdType, user.TotalRecharged)
+	payload := buildBalanceLowWebhookPayload(BalanceWebhookEventLowTest, siteName, user.ID, user.Balance, effectiveThreshold)
+	statusCode, err := sendBalanceLowWebhookPOST(ctx, nil, validatedURL, payload)
+	if err != nil {
+		return statusCode, infraerrors.BadRequest("BALANCE_WEBHOOK_DELIVERY_FAILED", err.Error())
+	}
+	return statusCode, nil
 }
 
 func (s *UserService) SetAvatar(ctx context.Context, userID int64, raw string) (*UserAvatar, error) {

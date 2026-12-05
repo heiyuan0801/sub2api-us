@@ -646,6 +646,8 @@ export default {
   nav: {
     dashboard: 'Dashboard',
     apiKeys: 'API-Schlüssel',
+    playground: 'Playground',
+    playgroundDescription: 'KI-Modelle live mit Streaming-Telemetrie und Kostenersparnis testen',
     usage: 'Nutzung',
     profile: 'Profil',
     modelPlaza: 'Modell-Plaza',
@@ -752,7 +754,9 @@ export default {
       quickstart: 'Schnellstart',
       serviceStatus: 'Dienststatus',
       support: 'Support',
-      terms: 'Kundenbedingungen'
+      terms: 'Kundenbedingungen',
+      privacy: 'Datenschutzrichtlinie',
+      refundPolicy: 'Rückerstattungsrichtlinie'
     },
     quickstart: {
       documentTitle: 'Schnellstart-Anleitung',
@@ -987,9 +991,92 @@ export default {
       emptyDocumentBadge: 'Inhalt ausstehend',
       contactNoteTitle: 'Fragen zu Bedingungen oder Abrechnung?',
       contactNoteEmpty: 'Öffentliche Betreiber-Kontaktdaten sind noch nicht konfiguriert.',
+      corePoliciesTitle: 'Datenschutz- und Rückerstattungsrichtlinien',
+      privacyCardHint: 'Zero Data Retention für Prompts und Antworten',
+      refundCardHint: 'Erstattungsbedingungen & Self-Service für ungenutztes Guthaben',
       backToQuickstart: 'Schnellstart-Anleitung',
       goToSupport: 'Support',
       goToLogin: 'Anmelden'
+    },
+    privacy: {
+      documentTitle: 'Datenschutz- und Zero-Data-Retention-Richtlinie',
+      eyebrow: 'Datenschutz & Datenverarbeitung',
+      title: 'Datenschutz- und Zero-Data-Retention-Richtlinie',
+      subtitle: 'Wie {siteName} API-Datenverkehr, Abrechnungs-Metadaten und Kontodaten mit strikter Zero Data Retention für Inferenzdaten verarbeitet.',
+      zdrHighlightTitle: 'Zero Data Retention für API-Prompts und Antworten',
+      zdrHighlightBody: '{siteName} speichert Ihre API-Prompts, Systemanweisungen oder Modellantworten nicht dauerhaft in Protokollen und verwendet Kundendaten niemals zum Trainieren von KI-Modellen.',
+      sections: {
+        noStorage: {
+          title: '1. Was wir nicht speichern oder für Training verwenden',
+          body: '{siteName} arbeitet als datenschutzfreundliches Pass-Through-API-Gateway für Entwickler:',
+          itemPrompts: 'Prompts, Chat-Nachrichten, Tool-Aufrufe und generierte Antworten werden nur im Arbeitsspeicher gestreamt und direkt nach der Zustellung verworfen.',
+          itemTraining: 'Kunden-Inferenzdaten werden niemals für Modelltraining, Fine-Tuning oder Datensatzerstellung aufbewahrt.',
+          itemTransit: 'Der gesamte API-Verkehr zwischen Ihrer Anwendung, unserem Gateway und Upstream-Modellanbietern ist per TLS verschlüsselt.'
+        },
+        metadataLogged: {
+          title: '2. Protokollierte Abrechnungs- und Betriebsmetadaten',
+          body: 'Für genaue Abrechnung, Rate-Limits und Fehleranalyse erfassen wir ausschließlich minimale inhaltsfreie Metadaten:',
+          itemUsage: 'Zeitstempel, Modell-ID, API-Key-Referenz, Eingabe-/Ausgabe-/Cache-Tokenzahlen und abgerechnete USD-Kosten.',
+          itemDiagnostics: 'HTTP-Statuscode, Latenz und nachverfolgbare Request-ID (X-Client-Request-ID / X-Request-ID) für Support-Anfragen.',
+          itemSecurity: 'Kurzfristige IP- und Missbrauchsschutz-Telemetrie zum Schutz der Verfügbarkeit und Durchsetzung konfigurierter ACLs.'
+        },
+        accountBilling: {
+          title: '3. Konto-, Abrechnungs- und Zahlungsinformationen',
+          body: 'Beim Erstellen eines Kontos oder Aufladen von Guthaben bei {siteName} speichern wir nur die für den Betrieb erforderlichen Angaben:',
+          itemProfile: 'Konto-E-Mail, Anmeldeverknüpfungen, optionales Rechnungsprofil (Name/Firma, Adresse, Land, USt-IdNr.) ausschließlich für Zahlungsbelege sowie Bestellhistorie.',
+          itemProcessors: 'Kartendaten und sensible Zahlungsinformationen werden direkt von PCI-konformen Zahlungsanbietern (z. B. Stripe, Airwallex) verarbeitet und niemals auf unseren Servern gespeichert.'
+        },
+        upstreamSecurity: {
+          title: '4. Upstream-KI-Anbieter und Sicherheitskontrollen',
+          body: 'Über {siteName} geroutete Anfragen werden an kommerzielle KI-API-Endpunkte weitergeleitet. Schützen Sie Ihren Workspace zusätzlich mit eingeschränkten API-Keys, Ausgabenlimits, 2FA (TOTP) und Passkeys.'
+        },
+        dataRights: {
+          title: '5. Ihre Kontrollmöglichkeiten und Datenanfragen',
+          body: 'Sie können Ihr Abrechnungsprofil jederzeit im Profil aktualisieren oder löschen, API-Keys sofort widerrufen oder den {siteName}-Support für Datenexport oder Kontolöschung kontaktieren.'
+        }
+      },
+      contactTitle: 'Anfragen zu Datenschutz & Datensicherheit',
+      discordSupport: 'Discord-Support'
+    },
+    refundPolicy: {
+      documentTitle: 'Rückerstattungsrichtlinie',
+      eyebrow: 'Abrechnung & Rückerstattungen',
+      title: 'Rückerstattungsrichtlinie',
+      subtitle: 'Klare, transparente Regeln für Rückerstattungen ungenutzten Guthabens, Self-Service-Anträge und Bearbeitungszeiten bei {siteName}.',
+      summaryTitle: 'Faire Rückerstattungen für ungenutztes Prepaid-Guthaben',
+      summaryBody: 'Ungenutztes Prepaid-Guthaben bei {siteName} kann bei unterstützten Zahlungsmethoden über Ihre Bestellseite mit sofortiger Betragsberechnung auf die ursprüngliche Zahlungsmethode erstattet werden.',
+      sections: {
+        eligibility: {
+          title: '1. Erstattungsfähige Fälle',
+          body: 'Sie können in folgenden Fällen eine Rückerstattung beantragen:',
+          itemUnused: 'Ungenutztes Prepaid-Guthaben aus abgeschlossenen Aufladungen über erstattungsfähige Zahlungsmethoden (z. B. Stripe).',
+          itemDuplicate: 'Versehentliche Doppelabbuchungen oder nachgewiesene Abrechnungsfehler.',
+          itemPartial: 'Teilerstattungen werden unterstützt, wenn nur ein Teil einer Aufladung verbraucht wurde – die Berechnung berücksichtigt automatisch Ihr verbleibendes Guthaben.'
+        },
+        exclusions: {
+          title: '2. Nicht erstattungsfähige Posten',
+          itemConsumed: 'Bereits durch API-Anfragen und Token-Nutzung verbrauchtes Guthaben.',
+          itemBonus: 'Aktionsguthaben, Aufladeboni, Empfehlungsprämien und eingelöste Gutscheincodes.',
+          itemAbuse: 'Guthaben von Konten, die wegen Betrugs, Chargeback-Missbrauchs oder Verstoßes gegen die Bedingungen gesperrt wurden.'
+        },
+        selfService: {
+          title: '3. Self-Service-Rückerstattungsablauf',
+          body: 'Erstattungsfähige Guthabenbestellungen können direkt in der Konsole erstattet werden:',
+          step1: 'Melden Sie sich an und öffnen Sie Meine Bestellungen im Dashboard.',
+          step2: 'Klicken Sie bei einer geeigneten abgeschlossenen Bestellung auf Rückerstattung anfordern, um die sofortige Erstattungsberechnung zu prüfen.',
+          step3: 'Geben Sie einen kurzen Grund an und bestätigen Sie. Das ungenutzte Guthaben wird abgezogen und der Betrag auf die ursprüngliche Zahlungsmethode erstattet.'
+        },
+        processing: {
+          title: '4. Bearbeitungszeiten & Zahlungsmethoden',
+          body: 'Genehmigte Karten-/Stripe-Erstattungen werden sofort eingeleitet und erscheinen je nach Bank meist innerhalb von 5–10 Werktagen. Krypto- (USDT) oder manuelle Zahlungen erfordern ggf. eine Support-Prüfung.'
+        },
+        disputes: {
+          title: '5. Abrechnungsfragen & Streitfälle',
+          body: 'Bei unerwarteten Abbuchungen oder Fragen zu einer Bestellung bei {siteName} wenden Sie sich bitte zuerst an unseren Support oder öffnen Sie ein Ticket, bevor Sie eine Rückbuchung bei Ihrer Bank veranlassen.'
+        }
+      },
+      openOrdersCta: 'Zu Meine Bestellungen',
+      contactTitle: 'Abrechnungs- und Erstattungs-Support'
     }
   },
   blog: {
@@ -1059,6 +1146,21 @@ export default {
       backPagesSubscribeBody: 'Neue Beiträge direkt im Feedreader bei Veröffentlichung. Kein Konto, keine Mailingliste.',
       backPagesQuickstartPrompt: 'Neu bei {siteName}?',
       backPagesQuickstartAction: 'Schnellstart lesen'
+    }
+  },
+  profile: {
+    balanceNotify: {
+      webhookUrl: 'Webhook-Benachrichtigungs-URL (Discord / Slack / Custom JSON)',
+      webhookUrlHint: 'Optionaler öffentlicher HTTPS-Webhook, der Discord-/Slack-kompatible JSON-Warnungen sendet, wenn Ihr Guthaben unter den Schwellenwert fällt. Leer lassen zum Deaktivieren.',
+      webhookUrlPlaceholder: 'https://discord.com/api/webhooks/... oder https://hooks.slack.com/services/...',
+      webhookUrlInvalid: 'Bitte geben Sie eine gültige http://- oder https://-Webhook-URL ein.',
+      webhookUrlTooLong: 'Die Webhook-URL darf maximal 500 Zeichen lang sein.',
+      webhookSaved: 'Webhook-Benachrichtigungs-URL gespeichert',
+      webhookCleared: 'Webhook-Benachrichtigungs-URL entfernt',
+      webhookTestButton: 'Testwarnung senden',
+      webhookTesting: 'Wird gesendet...',
+      webhookTestSuccess: 'Test-Webhook-Warnung erfolgreich zugestellt',
+      webhookTestFailed: 'Test-Webhook-Warnung konnte nicht zugestellt werden'
     }
   }
 }

@@ -634,6 +634,8 @@ export default {
   "nav": {
     "dashboard": "儀表板",
     "apiKeys": "API 金鑰",
+    "playground": "線上測試場",
+    "playgroundDescription": "即時串流測試 AI 模型，檢視延遲、速度與省費估算",
     "usage": "使用記錄",
     "profile": "個人資料",
     "modelPlaza": "模型廣場",
@@ -740,7 +742,9 @@ export default {
       "quickstart": "快速開始",
       "serviceStatus": "服務狀態",
       "support": "技術支援",
-      "terms": "客戶條款"
+      "terms": "客戶條款",
+      "privacy": "隱私政策",
+      "refundPolicy": "退款政策"
     },
     "quickstart": {
       "documentTitle": "快速開始指南",
@@ -975,9 +979,92 @@ export default {
       "emptyDocumentBadge": "待補充內容",
       "contactNoteTitle": "對條款或計費有疑問？",
       "contactNoteEmpty": "尚未設定公開聯絡方式。",
+      "corePoliciesTitle": "隱私與退款政策",
+      "privacyCardHint": "Prompt 與回應內容零資料留存說明",
+      "refundCardHint": "未使用餘額退款資格與自助申請流程",
       "backToQuickstart": "快速開始指南",
       "goToSupport": "技術支援",
       "goToLogin": "登入"
+    },
+    "privacy": {
+      "documentTitle": "隱私與零資料留存政策",
+      "eyebrow": "隱私與資料處理",
+      "title": "隱私與零資料留存政策",
+      "subtitle": "說明 {siteName} 如何以嚴格的零資料留存（Zero Data Retention）原則處理 API 流量、計費中繼資料與帳戶資訊。",
+      "zdrHighlightTitle": "API 提示詞與回應內容零資料留存",
+      "zdrHighlightBody": "{siteName} 不會將您的 API 提示詞、系統指令或模型回覆持久化儲存於日誌中，也絕不會將客戶推論資料用於任何 AI 模型訓練。",
+      "sections": {
+        "noStorage": {
+          "title": "1. 我們不儲存且不用於訓練的資料",
+          "body": "{siteName} 作為注重開發者隱私的透傳 API 閘道運行：",
+          "itemPrompts": "提示詞、對話訊息、工具呼叫與模型生成的回應僅在記憶體中串流轉發，交付後即刻丟棄。",
+          "itemTraining": "客戶 API 請求與回應內容絕不留存用於模型訓練、微調或資料集建置。",
+          "itemTransit": "您的應用、本閘道與上游模型服務商之間的所有通訊皆透過 TLS 加密傳輸。"
+        },
+        "metadataLogged": {
+          "title": "2. 我們記錄的計費與維運中繼資料",
+          "body": "為確保計費準確、限流防護與故障排查，我們僅記錄最小化的非內容類中繼資料：",
+          "itemUsage": "請求時間、模型 ID、API 金鑰識別碼、輸入/輸出/快取 Token 數量及實際 USD 扣費金額。",
+          "itemDiagnostics": "HTTP 狀態碼、回應延遲以及可追蹤的請求 ID（X-Client-Request-ID / X-Request-ID），用於支援排查。",
+          "itemSecurity": "維護閘道可用性與執行存取控制清單（ACL）所需的短期 IP 與防濫用遙測資料。"
+        },
+        "accountBilling": {
+          "title": "3. 帳戶、帳單與支付資訊",
+          "body": "當您註冊帳戶或在 {siteName} 儲值時，我們僅保存維持服務運作所需的資訊：",
+          "itemProfile": "帳戶電子郵件、登入綁定資訊、用於產生付款收據（Payment Receipt）的可選帳單資料（公司/個人名稱、地址、國家/地區、稅號）與訂單紀錄。",
+          "itemProcessors": "信用卡號等敏感支付憑證由符合 PCI 標準的第三方支付機構（如 Stripe、Airwallex）直接處理，本平台伺服器絕不儲存卡號資訊。"
+        },
+        "upstreamSecurity": {
+          "title": "4. 上游模型商與安全控制",
+          "body": "經由 {siteName} 路由的請求會轉發至上游商業 AI API 端點。您可透過專案隔離的 API 金鑰、消費上限、雙重驗證（TOTP）與通行金鑰進一步保護工作區。"
+        },
+        "dataRights": {
+          "title": "5. 您的資料控制權",
+          "body": "您可隨時於個人資料頁修改或清除帳單資訊、立即撤銷 API 金鑰，或聯絡 {siteName} 支援團隊申請帳戶資料匯出或刪除。"
+        }
+      },
+      "contactTitle": "隱私與資料保護諮詢",
+      "discordSupport": "Discord 支援社群"
+    },
+    "refundPolicy": {
+      "documentTitle": "退款政策",
+      "eyebrow": "計費與退款",
+      "title": "退款政策",
+      "subtitle": "清晰透明地說明 {siteName} 未使用餘額的退款資格、自助申請流程與入帳時效。",
+      "summaryTitle": "未使用預付餘額支援透明退款",
+      "summaryBody": "在 {siteName} 支援退款的支付管道上，未使用的預付 API 餘額可按原支付路徑申請退款，並可於「我的訂單」頁面即時查看可退報價。",
+      "sections": {
+        "eligibility": {
+          "title": "1. 支援退款的情境",
+          "body": "以下情況支援申請退款：",
+          "itemUnused": "透過支援退款的支付方式（如 Stripe）完成的儲值訂單中尚未使用的預付餘額。",
+          "itemDuplicate": "誤操作導致的重複扣款，或經核實的平台計費異常。",
+          "itemPartial": "支援部分退款：若訂單餘額已消耗一部分，系統將自動依剩餘未使用的可用餘額計算退款報價。"
+        },
+        "exclusions": {
+          "title": "2. 不支援退款的項目",
+          "itemConsumed": "已用於模型 API 呼叫並完成計費扣除的 Token / 請求消耗額度。",
+          "itemBonus": "儲值贈送額度、活動贈金、推薦回饋及兌換碼核銷額度。",
+          "itemAbuse": "因詐欺、惡意拒付或違反客戶條款而被停權的帳戶餘額。"
+        },
+        "selfService": {
+          "title": "3. 自助退款流程",
+          "body": "符合條件的餘額儲值訂單可直接於控制台自助申請退款：",
+          "step1": "登入帳號並進入控制台中的「我的訂單」頁面。",
+          "step2": "在符合條件的已完成餘額訂單上點擊「申請退款」，檢視即時計算的可退額度與原路退款金額。",
+          "step3": "填寫簡短原因並提交確認，系統將扣除對應未使用餘額並按原支付方式發起退款。"
+        },
+        "processing": {
+          "title": "4. 退款時效與支付方式說明",
+          "body": "核准的信用卡/Stripe 退款會立即發起，實際入帳時間取決於發卡銀行，通常需 5–10 個工作天。加密貨幣（USDT）或其他人工支付方式可能需要聯絡技術支援核驗處理。"
+        },
+        "disputes": {
+          "title": "5. 帳單疑問與爭議處理",
+          "body": "若您對 {siteName} 的任何扣款有疑問，請在向發卡銀行提出拒付（Chargeback）前優先聯絡支援團隊或提交站內工單，我們將儘速協助處理。"
+        }
+      },
+      "openOrdersCta": "前往我的訂單",
+      "contactTitle": "帳單與退款支援"
     }
   },
   "blog": {
@@ -1047,6 +1134,21 @@ export default {
       "backPagesSubscribeBody": "新文章發布後直接推送到你的 RSS 閱讀器，無需帳號或電子報訂閱。",
       "backPagesQuickstartPrompt": "初次使用 {siteName}？",
       "backPagesQuickstartAction": "查看快速開始"
+    }
+  },
+  "profile": {
+    "balanceNotify": {
+      "webhookUrl": "Webhook 告警網址（Discord / Slack / 自訂 JSON）",
+      "webhookUrlHint": "可選填公開 HTTPS Webhook 網址，餘額低於閾值時將自動傳送相容 Discord/Slack 的 JSON 告警通知；留空即停用。",
+      "webhookUrlPlaceholder": "https://discord.com/api/webhooks/... 或 https://hooks.slack.com/services/...",
+      "webhookUrlInvalid": "請輸入有效的 http:// 或 https:// Webhook 網址。",
+      "webhookUrlTooLong": "Webhook 網址長度不可超過 500 個字元。",
+      "webhookSaved": "已儲存 Webhook 告警網址",
+      "webhookCleared": "已清除 Webhook 告警網址",
+      "webhookTestButton": "傳送測試告警",
+      "webhookTesting": "傳送中...",
+      "webhookTestSuccess": "測試 Webhook 告警傳送成功",
+      "webhookTestFailed": "測試 Webhook 告警傳送失敗"
     }
   }
 }

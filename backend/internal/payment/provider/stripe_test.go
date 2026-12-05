@@ -68,3 +68,63 @@ func TestStripeRefundUsesStableAmountSpecificIdempotencyKey(t *testing.T) {
 	require.Equal(t, "re-sub2_order_456-1235", *backend.params[2].IdempotencyKey)
 	require.NotEqual(t, *backend.params[0].IdempotencyKey, *backend.params[2].IdempotencyKey)
 }
+
+type stripePaymentIntentBackend struct {
+	params []*stripe.PaymentIntentCreateParams
+}
+
+func (b *stripePaymentIntentBackend) Call(_ string, _ string, _ string, params stripe.ParamsContainer, v stripe.LastResponseSetter) error {
+	b.params = append(b.params, params.(*stripe.PaymentIntentCreateParams))
+	pi := v.(*stripe.PaymentIntent)
+	pi.ID = "pi_test_123"
+	pi.ClientSecret = "pi_test_123_secret_abc"
+	return nil
+}
+
+func (*stripePaymentIntentBackend) CallStreaming(string, string, string, stripe.ParamsContainer, stripe.StreamingLastResponseSetter) error {
+	return nil
+}
+
+func (*stripePaymentIntentBackend) CallRaw(string, string, string, []byte, *stripe.Params, stripe.LastResponseSetter) error {
+	return nil
+}
+
+func (*stripePaymentIntentBackend) CallMultipart(string, string, string, string, *bytes.Buffer, *stripe.Params, stripe.LastResponseSetter) error {
+	return nil
+}
+
+func (*stripePaymentIntentBackend) SetMaxNetworkRetries(int64) {}
+
+func TestStripeCreatePaymentSetsReceiptEmailWhenProvided(t *testing.T) {
+	backend := &stripePaymentIntentBackend{}
+	client := stripe.NewClient("sk_test", stripe.WithBackends(&stripe.Backends{API: backend}))
+	prov := &Stripe{
+		config:      map[string]string{"currency": "USD"},
+		initialized: true,
+		sc:          client,
+	}
+
+	resp, err := prov.CreatePayment(context.Background(), payment.CreatePaymentRequest{
+		OrderID:      "sub2_order_1",
+		Amount:       "25.00",
+		PaymentType:  payment.TypeStripe,
+		Subject:      "API Credit Top-up",
+		ReceiptEmail: "  alice@example.com ",
+	})
+	require.NoError(t, err)
+	require.Equal(t, "pi_test_123", resp.TradeNo)
+	require.Len(t, backend.params, 1)
+	require.NotNil(t, backend.params[0].ReceiptEmail)
+	require.Equal(t, "alice@example.com", *backend.params[0].ReceiptEmail)
+
+	_, err = prov.CreatePayment(context.Background(), payment.CreatePaymentRequest{
+		OrderID:      "sub2_order_2",
+		Amount:       "10.00",
+		PaymentType:  payment.TypeStripe,
+		Subject:      "API Credit Top-up",
+		ReceiptEmail: "   ",
+	})
+	require.NoError(t, err)
+	require.Len(t, backend.params, 2)
+	require.Nil(t, backend.params[1].ReceiptEmail)
+}

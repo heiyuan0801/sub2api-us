@@ -2319,14 +2319,42 @@ func init() {
 	userDescBalanceNotifyExtraEmails := userFields[19].Descriptor()
 	// user.DefaultBalanceNotifyExtraEmails holds the default value on creation for the balance_notify_extra_emails field.
 	user.DefaultBalanceNotifyExtraEmails = userDescBalanceNotifyExtraEmails.Default.(string)
+	// userDescBalanceNotifyWebhookURL is the schema descriptor for balance_notify_webhook_url field.
+	userDescBalanceNotifyWebhookURL := userFields[20].Descriptor()
+	// user.DefaultBalanceNotifyWebhookURL holds the default value on creation for the balance_notify_webhook_url field.
+	user.DefaultBalanceNotifyWebhookURL = userDescBalanceNotifyWebhookURL.Default.(string)
+	// user.BalanceNotifyWebhookURLValidator is a validator for the "balance_notify_webhook_url" field. It is called by the builders before save.
+	user.BalanceNotifyWebhookURLValidator = userDescBalanceNotifyWebhookURL.Validators[0].(func(string) error)
 	// userDescTotalRecharged is the schema descriptor for total_recharged field.
-	userDescTotalRecharged := userFields[20].Descriptor()
+	userDescTotalRecharged := userFields[21].Descriptor()
 	// user.DefaultTotalRecharged holds the default value on creation for the total_recharged field.
 	user.DefaultTotalRecharged = userDescTotalRecharged.Default.(float64)
 	// userDescRpmLimit is the schema descriptor for rpm_limit field.
-	userDescRpmLimit := userFields[21].Descriptor()
+	userDescRpmLimit := userFields[22].Descriptor()
 	// user.DefaultRpmLimit holds the default value on creation for the rpm_limit field.
 	user.DefaultRpmLimit = userDescRpmLimit.Default.(int)
+	// userDescBillingName is the schema descriptor for billing_name field.
+	userDescBillingName := userFields[23].Descriptor()
+	// user.DefaultBillingName holds the default value on creation for the billing_name field.
+	user.DefaultBillingName = userDescBillingName.Default.(string)
+	// user.BillingNameValidator is a validator for the "billing_name" field. It is called by the builders before save.
+	user.BillingNameValidator = userDescBillingName.Validators[0].(func(string) error)
+	// userDescBillingAddress is the schema descriptor for billing_address field.
+	userDescBillingAddress := userFields[24].Descriptor()
+	// user.DefaultBillingAddress holds the default value on creation for the billing_address field.
+	user.DefaultBillingAddress = userDescBillingAddress.Default.(string)
+	// userDescBillingCountry is the schema descriptor for billing_country field.
+	userDescBillingCountry := userFields[25].Descriptor()
+	// user.DefaultBillingCountry holds the default value on creation for the billing_country field.
+	user.DefaultBillingCountry = userDescBillingCountry.Default.(string)
+	// user.BillingCountryValidator is a validator for the "billing_country" field. It is called by the builders before save.
+	user.BillingCountryValidator = userDescBillingCountry.Validators[0].(func(string) error)
+	// userDescBillingTaxID is the schema descriptor for billing_tax_id field.
+	userDescBillingTaxID := userFields[26].Descriptor()
+	// user.DefaultBillingTaxID holds the default value on creation for the billing_tax_id field.
+	user.DefaultBillingTaxID = userDescBillingTaxID.Default.(string)
+	// user.BillingTaxIDValidator is a validator for the "billing_tax_id" field. It is called by the builders before save.
+	user.BillingTaxIDValidator = userDescBillingTaxID.Validators[0].(func(string) error)
 	userallowedgroupFields := schema.UserAllowedGroup{}.Fields()
 	_ = userallowedgroupFields
 	// userallowedgroupDescCreatedAt is the schema descriptor for created_at field.

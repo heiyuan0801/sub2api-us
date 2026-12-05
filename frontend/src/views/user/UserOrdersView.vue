@@ -46,6 +46,16 @@
               <span>{{ t('payment.orders.cancel') }}</span>
             </button>
             <button
+              v-if="canDownloadReceipt(row)"
+              type="button"
+              :data-testid="`download-receipt-btn-${row.id}`"
+              @click="openReceiptDialog(row)"
+              class="inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs font-medium text-primary-600 transition-colors hover:bg-primary-500/10 dark:text-primary-400"
+            >
+              <FileText class="size-3.5" aria-hidden="true" />
+              <span>{{ t('payment.receipt.downloadButton') }}</span>
+            </button>
+            <button
               v-if="canRequestRefund(row)"
               type="button"
               @click="openRefundDialog(row)"
@@ -124,6 +134,210 @@
         </div>
       </template>
     </BaseDialog>
+
+    <!-- Payment Receipt Preview & Download Dialog -->
+    <BaseDialog
+      :show="!!receiptOrder"
+      :title="t('payment.receipt.dialogTitle')"
+      width="wide"
+      @close="closeReceiptDialog"
+    >
+      <div v-if="receiptLoading" class="flex items-center justify-center py-10 text-sm text-muted-foreground" role="status">
+        {{ t('common.loading') }}
+      </div>
+
+      <AAlert v-else-if="receiptError" type="error" :show-icon="true" role="alert">
+        {{ receiptError }}
+      </AAlert>
+
+      <div v-else-if="receiptData" class="space-y-4" data-testid="receipt-preview">
+        <!-- Non-Latin hint for printable fallback -->
+        <div
+          v-if="receiptHasNonLatin"
+          class="rounded-xl border border-amber-200 bg-amber-50/80 px-3.5 py-2.5 text-xs text-amber-800 dark:border-amber-800/70 dark:bg-amber-950/30 dark:text-amber-300"
+        >
+          {{ t('payment.receipt.nonLatinHint') }}
+        </div>
+
+        <!-- Receipt Summary Card -->
+        <div class="rounded-xl border border-border/80 bg-muted/30 p-4 space-y-4">
+          <div class="flex flex-wrap items-start justify-between gap-3 border-b border-border/70 pb-3">
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                {{ receiptData.document_title || t('payment.receipt.documentTitle') }}
+              </p>
+              <p class="mt-0.5 text-base font-semibold text-foreground">
+                {{ receiptData.seller.name }}
+              </p>
+              <p v-if="receiptData.seller.email" class="text-xs text-muted-foreground">
+                {{ receiptData.seller.email }}
+              </p>
+            </div>
+            <div class="text-right text-xs text-muted-foreground space-y-0.5">
+              <p class="font-mono font-semibold text-foreground">{{ receiptData.receipt_number }}</p>
+              <p>{{ t('payment.receipt.orderId') }}: #{{ receiptData.order_id }}</p>
+              <p v-if="receiptData.paid_at">{{ t('payment.receipt.paidDate') }}: {{ formatReceiptDisplayDate(receiptData.paid_at) }}</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 text-xs">
+            <div class="space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-semibold uppercase tracking-wide text-muted-foreground">{{ t('payment.receipt.billTo') }}</span>
+                <button
+                  type="button"
+                  class="text-xs font-medium text-primary-600 hover:underline dark:text-primary-400"
+                  data-testid="toggle-receipt-billing-edit"
+                  @click="editingReceiptBilling = !editingReceiptBilling"
+                >
+                  {{ editingReceiptBilling ? t('common.cancel') : t('payment.receipt.editBillingInfo') }}
+                </button>
+              </div>
+              <p class="font-medium text-foreground">{{ receiptData.buyer.name || receiptData.buyer.email }}</p>
+              <p v-if="receiptData.buyer.email && receiptData.buyer.email !== receiptData.buyer.name" class="text-muted-foreground">
+                {{ receiptData.buyer.email }}
+              </p>
+              <p v-if="receiptData.buyer.address" class="whitespace-pre-line text-muted-foreground">
+                {{ receiptData.buyer.address }}
+              </p>
+              <p v-if="receiptData.buyer.country" class="text-muted-foreground">{{ receiptData.buyer.country }}</p>
+              <p v-if="receiptData.buyer.tax_id" class="font-mono text-muted-foreground">
+                {{ t('payment.receipt.taxId') }}: {{ receiptData.buyer.tax_id }}
+              </p>
+              <p v-if="isBuyerBillingEmpty && !editingReceiptBilling" class="pt-1 text-amber-600 dark:text-amber-400">
+                {{ t('payment.receipt.billingEmptyPrompt') }}
+              </p>
+            </div>
+
+            <div class="space-y-1.5">
+              <p class="font-semibold uppercase tracking-wide text-muted-foreground">{{ t('payment.receipt.paymentDetails') }}</p>
+              <div class="flex justify-between gap-2">
+                <span class="text-muted-foreground">{{ t('payment.receipt.description') }}</span>
+                <span class="text-right font-medium text-foreground">{{ receiptData.item_description }}</span>
+              </div>
+              <div class="flex justify-between gap-2">
+                <span class="text-muted-foreground">{{ t('payment.receipt.creditIssued') }}</span>
+                <span class="font-semibold tabular-nums text-foreground">${{ receiptData.credit_amount.toFixed(2) }} USD</span>
+              </div>
+              <div class="flex justify-between gap-2">
+                <span class="text-muted-foreground">{{ t('payment.receipt.totalPaid') }}</span>
+                <span class="font-semibold tabular-nums text-foreground">
+                  {{ formatPaymentAmount(receiptData.pay_amount, receiptData.currency, locale) }}
+                </span>
+              </div>
+              <div v-if="receiptData.refund_amount > 0" class="flex justify-between gap-2 text-red-600 dark:text-red-400">
+                <span>{{ t('payment.receipt.refunded') }}</span>
+                <span class="font-semibold tabular-nums">
+                  -{{ formatPaymentAmount(receiptData.refund_amount, receiptData.currency, locale) }}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <p class="border-t border-border/70 pt-3 text-[11px] leading-5 text-muted-foreground">
+            {{ t('payment.receipt.nonTaxInvoiceNotice') }}
+          </p>
+        </div>
+
+        <!-- Inline Buyer Billing Info Editor -->
+        <div
+          v-if="editingReceiptBilling"
+          class="rounded-xl border border-border bg-card p-4 space-y-3"
+          data-testid="receipt-billing-editor"
+        >
+          <p class="text-sm font-medium text-foreground">{{ t('payment.receipt.editBillingTitle') }}</p>
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label class="mb-1 block text-xs font-medium text-muted-foreground">{{ t('profile.billing.name') }}</label>
+              <input
+                v-model="receiptBillingForm.billing_name"
+                type="text"
+                maxlength="200"
+                class="input text-sm"
+                :placeholder="t('profile.billing.namePlaceholder')"
+              />
+            </div>
+            <div>
+              <label class="mb-1 block text-xs font-medium text-muted-foreground">{{ t('profile.billing.country') }}</label>
+              <input
+                v-model="receiptBillingForm.billing_country"
+                type="text"
+                maxlength="100"
+                class="input text-sm"
+                :placeholder="t('profile.billing.countryPlaceholder')"
+              />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="mb-1 block text-xs font-medium text-muted-foreground">{{ t('profile.billing.taxId') }}</label>
+              <input
+                v-model="receiptBillingForm.billing_tax_id"
+                type="text"
+                maxlength="100"
+                class="input font-mono text-sm"
+                :placeholder="t('profile.billing.taxIdPlaceholder')"
+              />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="mb-1 block text-xs font-medium text-muted-foreground">{{ t('profile.billing.address') }}</label>
+              <textarea
+                v-model="receiptBillingForm.billing_address"
+                rows="2"
+                maxlength="1000"
+                class="input text-sm"
+                :placeholder="t('profile.billing.addressPlaceholder')"
+              />
+            </div>
+          </div>
+          <div class="flex justify-end gap-2">
+            <button
+              type="button"
+              class="btn btn-secondary btn-sm"
+              :disabled="receiptBillingSaving"
+              @click="editingReceiptBilling = false"
+            >
+              {{ t('common.cancel') }}
+            </button>
+            <button
+              type="button"
+              class="btn btn-primary btn-sm"
+              :disabled="receiptBillingSaving"
+              data-testid="save-receipt-billing-btn"
+              @click="saveReceiptBillingInfo"
+            >
+              {{ receiptBillingSaving ? t('common.saving') : t('payment.receipt.saveAndUpdate') }}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <template #footer>
+        <div class="flex flex-wrap items-center justify-end gap-2.5">
+          <button type="button" class="btn btn-secondary h-9 px-3.5 text-sm" @click="closeReceiptDialog">
+            {{ t('common.close') }}
+          </button>
+          <button
+            v-if="receiptData"
+            type="button"
+            class="btn btn-secondary inline-flex h-9 items-center gap-1.5 px-3.5 text-sm"
+            data-testid="print-receipt-btn"
+            @click="handlePrintReceipt"
+          >
+            <Printer class="size-4" aria-hidden="true" />
+            <span>{{ t('payment.receipt.printSavePdf') }}</span>
+          </button>
+          <button
+            v-if="receiptData"
+            type="button"
+            class="btn btn-primary inline-flex h-9 items-center gap-1.5 px-3.5 text-sm"
+            data-testid="confirm-download-receipt-pdf-btn"
+            @click="handleDownloadReceiptPdf"
+          >
+            <Download class="size-4" aria-hidden="true" />
+            <span>{{ t('payment.receipt.downloadPdf') }}</span>
+          </button>
+        </div>
+      </template>
+    </BaseDialog>
   </AppLayout>
 </template>
 
@@ -133,8 +347,16 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useAppStore } from '@/stores'
 import { paymentAPI, type RefundQuote } from '@/api/payment'
+import { userAPI } from '@/api/user'
 import { extractApiErrorCode, extractI18nErrorMessage } from '@/utils/apiError'
-import type { PaymentOrder } from '@/types/payment'
+import {
+  downloadReceiptPdf,
+  hasNonLatinReceiptContent,
+  openPrintableReceipt,
+  type ReceiptPdfLabels,
+} from '@/utils/receiptPdf'
+import type { OrderReceipt, PaymentOrder } from '@/types/payment'
+import { Download, FileText, Printer } from '@lucide/vue'
 import AAlert from '@arco-design/web-vue/es/alert'
 import '@arco-design/web-vue/es/alert/style/css.js'
 import AppLayout from '@/components/layout/AppLayout.vue'
@@ -162,7 +384,42 @@ const refundQuote = ref<RefundQuote | null>(null)
 const refundQuoteLoading = ref(false)
 const refundQuoteError = ref('')
 let refundQuoteRequest = 0
+const receiptOrder = ref<PaymentOrder | null>(null)
+const receiptData = ref<OrderReceipt | null>(null)
+const receiptLoading = ref(false)
+const receiptError = ref('')
+const editingReceiptBilling = ref(false)
+const receiptBillingSaving = ref(false)
+let receiptRequestSeq = 0
+const receiptBillingForm = reactive({
+  billing_name: '',
+  billing_address: '',
+  billing_country: '',
+  billing_tax_id: '',
+})
 const pagination = reactive({ page: 1, page_size: 20, total: 0 })
+
+const RECEIPT_ELIGIBLE_STATUSES = new Set([
+  'PAID',
+  'RECHARGING',
+  'COMPLETED',
+  'REFUND_REQUESTED',
+  'REFUNDING',
+  'REFUND_PENDING',
+  'PARTIALLY_REFUNDED',
+  'REFUNDED',
+  'REFUND_FAILED',
+])
+
+const isBuyerBillingEmpty = computed(() => {
+  if (!receiptData.value) return false
+  const buyer = receiptData.value.buyer
+  return !buyer.address?.trim() && !buyer.country?.trim() && !buyer.tax_id?.trim()
+})
+
+const receiptHasNonLatin = computed(() =>
+  receiptData.value ? hasNonLatinReceiptContent(receiptData.value) : false
+)
 
 const statusFilters = computed(() => [
   { value: '', label: t('common.all') },
@@ -263,6 +520,141 @@ function canRequestRefund(order: PaymentOrder): boolean {
   if (order.status !== 'COMPLETED' || order.order_type !== 'balance') return false
   if (!order.provider_instance_id) return false
   return refundEligibleProviders.value.has(order.provider_instance_id)
+}
+
+function canDownloadReceipt(order: PaymentOrder): boolean {
+  return RECEIPT_ELIGIBLE_STATUSES.has(order.status)
+}
+
+function formatReceiptDisplayDate(value?: string | null): string {
+  if (!value) return '-'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return value
+  return date.toISOString().replace('T', ' ').slice(0, 16) + ' UTC'
+}
+
+function syncReceiptBillingForm(receipt: OrderReceipt) {
+  receiptBillingForm.billing_name = receipt.buyer.name || ''
+  receiptBillingForm.billing_address = receipt.buyer.address || ''
+  receiptBillingForm.billing_country = receipt.buyer.country || ''
+  receiptBillingForm.billing_tax_id = receipt.buyer.tax_id || ''
+}
+
+function buildReceiptPdfLabels(): ReceiptPdfLabels {
+  return {
+    documentTitle: 'Payment Receipt',
+    receiptNumber: 'Receipt No.',
+    issuedDate: 'Issued',
+    paidDate: 'Paid',
+    billTo: 'BILL TO',
+    paymentDetails: 'PAYMENT DETAILS',
+    orderId: 'Order ID',
+    reference: 'Reference',
+    paymentMethod: 'Method',
+    currency: 'Currency',
+    taxId: 'Tax / VAT ID',
+    description: 'Description',
+    type: 'Type',
+    creditUsd: 'Credit (USD)',
+    amountPaid: 'Amount Paid',
+    bonusCredit: 'Promotional Bonus Credit',
+    refunded: 'Refunded Amount',
+    totalPaid: 'Total Paid',
+    creditIssued: 'API Credit Issued',
+    netPaid: 'Net Paid',
+    nonTaxInvoiceNotice:
+      'This Payment Receipt confirms payment received for prepaid API credits. It is not a VAT or tax invoice.',
+  }
+}
+
+function buildLocalizedPrintLabels(): ReceiptPdfLabels {
+  return {
+    documentTitle: t('payment.receipt.documentTitle'),
+    receiptNumber: t('payment.receipt.receiptNumber'),
+    issuedDate: t('payment.receipt.issuedDate'),
+    paidDate: t('payment.receipt.paidDate'),
+    billTo: t('payment.receipt.billTo'),
+    paymentDetails: t('payment.receipt.paymentDetails'),
+    orderId: t('payment.receipt.orderId'),
+    reference: t('payment.receipt.reference'),
+    paymentMethod: t('payment.receipt.paymentMethod'),
+    currency: t('payment.receipt.currency'),
+    taxId: t('payment.receipt.taxId'),
+    description: t('payment.receipt.description'),
+    type: t('payment.receipt.type'),
+    creditUsd: t('payment.receipt.creditUsd'),
+    amountPaid: t('payment.receipt.amountPaid'),
+    bonusCredit: t('payment.receipt.bonusCredit'),
+    refunded: t('payment.receipt.refunded'),
+    totalPaid: t('payment.receipt.totalPaid'),
+    creditIssued: t('payment.receipt.creditIssued'),
+    netPaid: t('payment.receipt.netPaid'),
+    nonTaxInvoiceNotice: t('payment.receipt.nonTaxInvoiceNotice'),
+  }
+}
+
+async function openReceiptDialog(order: PaymentOrder) {
+  const reqId = ++receiptRequestSeq
+  receiptOrder.value = order
+  receiptData.value = null
+  receiptError.value = ''
+  editingReceiptBilling.value = false
+  receiptLoading.value = true
+  try {
+    const { data } = await paymentAPI.getOrderReceipt(order.id)
+    if (reqId !== receiptRequestSeq) return
+    receiptData.value = data
+    syncReceiptBillingForm(data)
+  } catch (err: unknown) {
+    if (reqId !== receiptRequestSeq) return
+    receiptError.value = extractI18nErrorMessage(err, t, 'payment.errors', t('common.error'))
+  } finally {
+    if (reqId === receiptRequestSeq) receiptLoading.value = false
+  }
+}
+
+function closeReceiptDialog() {
+  if (receiptBillingSaving.value) return
+  receiptRequestSeq++
+  receiptOrder.value = null
+  receiptData.value = null
+  receiptError.value = ''
+  editingReceiptBilling.value = false
+}
+
+async function saveReceiptBillingInfo() {
+  if (!receiptOrder.value || receiptBillingSaving.value) return
+  receiptBillingSaving.value = true
+  try {
+    await userAPI.updateBillingProfile({
+      billing_name: receiptBillingForm.billing_name.trim(),
+      billing_address: receiptBillingForm.billing_address.trim(),
+      billing_country: receiptBillingForm.billing_country.trim(),
+      billing_tax_id: receiptBillingForm.billing_tax_id.trim(),
+    })
+    const { data } = await paymentAPI.getOrderReceipt(receiptOrder.value.id)
+    receiptData.value = data
+    syncReceiptBillingForm(data)
+    editingReceiptBilling.value = false
+    appStore.showSuccess(t('profile.billing.saveSuccess'))
+  } catch (err: unknown) {
+    appStore.showError(extractI18nErrorMessage(err, t, 'payment.errors', t('common.error')))
+  } finally {
+    receiptBillingSaving.value = false
+  }
+}
+
+function handleDownloadReceiptPdf() {
+  if (!receiptData.value) return
+  downloadReceiptPdf(receiptData.value, buildReceiptPdfLabels())
+}
+
+function handlePrintReceipt() {
+  if (!receiptData.value) return
+  const opened = openPrintableReceipt(receiptData.value, buildLocalizedPrintLabels())
+  if (!opened) {
+    appStore.showError(t('payment.receipt.popupBlocked'))
+  }
 }
 
 async function loadRefundEligibility() {

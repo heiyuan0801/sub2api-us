@@ -154,6 +154,13 @@ type SystemSettings struct {
 	SiteSubtitle                string
 	APIBaseURL                  string
 	ContactInfo                 string
+	SupportEmail                string
+	SupportDiscordURL           string
+	ReceiptMerchantName         string
+	ReceiptMerchantAddress      string
+	ReceiptMerchantEmail        string
+	ReceiptMerchantTaxID        string
+	ReceiptFooterNote           string
 	DocURL                      string
 	HomeContent                 string
 	CompactHomeEnabled          bool
@@ -356,6 +363,8 @@ type PublicSettings struct {
 	SiteSubtitle                        string
 	APIBaseURL                          string
 	ContactInfo                         string
+	SupportEmail                        string
+	SupportDiscordURL                   string
 	DocURL                              string
 	HomeContent                         string
 	CompactHomeEnabled                  bool

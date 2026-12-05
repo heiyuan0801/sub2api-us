@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"math"
+	"net/mail"
 	"net/url"
 	"strconv"
 	"strings"
@@ -478,11 +479,12 @@ func (s *PaymentService) invokeProvider(ctx context.Context, order *dbent.Paymen
 		return nil, err
 	}
 	providerReq := buildProviderCreatePaymentRequest(CreateOrderRequest{
-		PaymentType: req.PaymentType,
-		OpenID:      req.OpenID,
-		ClientIP:    req.ClientIP,
-		IsMobile:    req.IsMobile,
-		ReturnURL:   providerReturnURL,
+		PaymentType:  req.PaymentType,
+		OpenID:       req.OpenID,
+		ClientIP:     req.ClientIP,
+		IsMobile:     req.IsMobile,
+		ReturnURL:    providerReturnURL,
+		ReceiptEmail: resolvePaymentReceiptEmail(order.UserEmail),
 	}, sel, outTradeNo, payAmountStr, subject)
 	providerReq.AlipayMobilePrecreate = shouldUseAlipayMobilePrecreate(req, cfg, sel)
 	if sel.ProviderKey == payment.TypeBEpusdt {
@@ -567,7 +569,24 @@ func buildProviderCreatePaymentRequest(req CreateOrderRequest, sel *payment.Inst
 		ClientIP:           req.ClientIP,
 		IsMobile:           req.IsMobile,
 		InstanceSubMethods: selectedInstanceSupportedTypes(sel),
+		ReceiptEmail:       resolvePaymentReceiptEmail(req.ReceiptEmail),
 	}
+}
+
+func resolvePaymentReceiptEmail(raw string) string {
+	email := strings.TrimSpace(raw)
+	if email == "" || isReservedEmail(email) {
+		return ""
+	}
+	lower := strings.ToLower(email)
+	if strings.HasSuffix(lower, ".invalid") {
+		return ""
+	}
+	addr, err := mail.ParseAddress(email)
+	if err != nil || addr == nil || !strings.EqualFold(addr.Address, email) {
+		return ""
+	}
+	return email
 }
 
 func selectedInstanceSupportedTypes(sel *payment.InstanceSelection) string {

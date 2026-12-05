@@ -170,6 +170,11 @@ func BalanceNotifyExtraEmails(v string) predicate.User {
 	return predicate.User(sql.FieldEQ(FieldBalanceNotifyExtraEmails, v))
 }
 
+// BalanceNotifyWebhookURL applies equality check predicate on the "balance_notify_webhook_url" field. It's identical to BalanceNotifyWebhookURLEQ.
+func BalanceNotifyWebhookURL(v string) predicate.User {
+	return predicate.User(sql.FieldEQ(FieldBalanceNotifyWebhookURL, v))
+}
+
 // TotalRecharged applies equality check predicate on the "total_recharged" field. It's identical to TotalRechargedEQ.
 func TotalRecharged(v float64) predicate.User {
 	return predicate.User(sql.FieldEQ(FieldTotalRecharged, v))
@@ -178,6 +183,26 @@ func TotalRecharged(v float64) predicate.User {
 // RpmLimit applies equality check predicate on the "rpm_limit" field. It's identical to RpmLimitEQ.
 func RpmLimit(v int) predicate.User {
 	return predicate.User(sql.FieldEQ(FieldRpmLimit, v))
+}
+
+// BillingName applies equality check predicate on the "billing_name" field. It's identical to BillingNameEQ.
+func BillingName(v string) predicate.User {
+	return predicate.User(sql.FieldEQ(FieldBillingName, v))
+}
+
+// BillingAddress applies equality check predicate on the "billing_address" field. It's identical to BillingAddressEQ.
+func BillingAddress(v string) predicate.User {
+	return predicate.User(sql.FieldEQ(FieldBillingAddress, v))
+}
+
+// BillingCountry applies equality check predicate on the "billing_country" field. It's identical to BillingCountryEQ.
+func BillingCountry(v string) predicate.User {
+	return predicate.User(sql.FieldEQ(FieldBillingCountry, v))
+}
+
+// BillingTaxID applies equality check predicate on the "billing_tax_id" field. It's identical to BillingTaxIDEQ.
+func BillingTaxID(v string) predicate.User {
+	return predicate.User(sql.FieldEQ(FieldBillingTaxID, v))
 }
 
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
@@ -1320,6 +1345,71 @@ func BalanceNotifyExtraEmailsContainsFold(v string) predicate.User {
 	return predicate.User(sql.FieldContainsFold(FieldBalanceNotifyExtraEmails, v))
 }
 
+// BalanceNotifyWebhookURLEQ applies the EQ predicate on the "balance_notify_webhook_url" field.
+func BalanceNotifyWebhookURLEQ(v string) predicate.User {
+	return predicate.User(sql.FieldEQ(FieldBalanceNotifyWebhookURL, v))
+}
+
+// BalanceNotifyWebhookURLNEQ applies the NEQ predicate on the "balance_notify_webhook_url" field.
+func BalanceNotifyWebhookURLNEQ(v string) predicate.User {
+	return predicate.User(sql.FieldNEQ(FieldBalanceNotifyWebhookURL, v))
+}
+
+// BalanceNotifyWebhookURLIn applies the In predicate on the "balance_notify_webhook_url" field.
+func BalanceNotifyWebhookURLIn(vs ...string) predicate.User {
+	return predicate.User(sql.FieldIn(FieldBalanceNotifyWebhookURL, vs...))
+}
+
+// BalanceNotifyWebhookURLNotIn applies the NotIn predicate on the "balance_notify_webhook_url" field.
+func BalanceNotifyWebhookURLNotIn(vs ...string) predicate.User {
+	return predicate.User(sql.FieldNotIn(FieldBalanceNotifyWebhookURL, vs...))
+}
+
+// BalanceNotifyWebhookURLGT applies the GT predicate on the "balance_notify_webhook_url" field.
+func BalanceNotifyWebhookURLGT(v string) predicate.User {
+	return predicate.User(sql.FieldGT(FieldBalanceNotifyWebhookURL, v))
+}
+
+// BalanceNotifyWebhookURLGTE applies the GTE predicate on the "balance_notify_webhook_url" field.
+func BalanceNotifyWebhookURLGTE(v string) predicate.User {
+	return predicate.User(sql.FieldGTE(FieldBalanceNotifyWebhookURL, v))
+}
+
+// BalanceNotifyWebhookURLLT applies the LT predicate on the "balance_notify_webhook_url" field.
+func BalanceNotifyWebhookURLLT(v string) predicate.User {
+	return predicate.User(sql.FieldLT(FieldBalanceNotifyWebhookURL, v))
+}
+
+// BalanceNotifyWebhookURLLTE applies the LTE predicate on the "balance_notify_webhook_url" field.
+func BalanceNotifyWebhookURLLTE(v string) predicate.User {
+	return predicate.User(sql.FieldLTE(FieldBalanceNotifyWebhookURL, v))
+}
+
+// BalanceNotifyWebhookURLContains applies the Contains predicate on the "balance_notify_webhook_url" field.
+func BalanceNotifyWebhookURLContains(v string) predicate.User {
+	return predicate.User(sql.FieldContains(FieldBalanceNotifyWebhookURL, v))
+}
+
+// BalanceNotifyWebhookURLHasPrefix applies the HasPrefix predicate on the "balance_notify_webhook_url" field.
+func BalanceNotifyWebhookURLHasPrefix(v string) predicate.User {
+	return predicate.User(sql.FieldHasPrefix(FieldBalanceNotifyWebhookURL, v))
+}
+
+// BalanceNotifyWebhookURLHasSuffix applies the HasSuffix predicate on the "balance_notify_webhook_url" field.
+func BalanceNotifyWebhookURLHasSuffix(v string) predicate.User {
+	return predicate.User(sql.FieldHasSuffix(FieldBalanceNotifyWebhookURL, v))
+}
+
+// BalanceNotifyWebhookURLEqualFold applies the EqualFold predicate on the "balance_notify_webhook_url" field.
+func BalanceNotifyWebhookURLEqualFold(v string) predicate.User {
+	return predicate.User(sql.FieldEqualFold(FieldBalanceNotifyWebhookURL, v))
+}
+
+// BalanceNotifyWebhookURLContainsFold applies the ContainsFold predicate on the "balance_notify_webhook_url" field.
+func BalanceNotifyWebhookURLContainsFold(v string) predicate.User {
+	return predicate.User(sql.FieldContainsFold(FieldBalanceNotifyWebhookURL, v))
+}
+
 // TotalRechargedEQ applies the EQ predicate on the "total_recharged" field.
 func TotalRechargedEQ(v float64) predicate.User {
 	return predicate.User(sql.FieldEQ(FieldTotalRecharged, v))
@@ -1398,6 +1488,266 @@ func RpmLimitLT(v int) predicate.User {
 // RpmLimitLTE applies the LTE predicate on the "rpm_limit" field.
 func RpmLimitLTE(v int) predicate.User {
 	return predicate.User(sql.FieldLTE(FieldRpmLimit, v))
+}
+
+// BillingNameEQ applies the EQ predicate on the "billing_name" field.
+func BillingNameEQ(v string) predicate.User {
+	return predicate.User(sql.FieldEQ(FieldBillingName, v))
+}
+
+// BillingNameNEQ applies the NEQ predicate on the "billing_name" field.
+func BillingNameNEQ(v string) predicate.User {
+	return predicate.User(sql.FieldNEQ(FieldBillingName, v))
+}
+
+// BillingNameIn applies the In predicate on the "billing_name" field.
+func BillingNameIn(vs ...string) predicate.User {
+	return predicate.User(sql.FieldIn(FieldBillingName, vs...))
+}
+
+// BillingNameNotIn applies the NotIn predicate on the "billing_name" field.
+func BillingNameNotIn(vs ...string) predicate.User {
+	return predicate.User(sql.FieldNotIn(FieldBillingName, vs...))
+}
+
+// BillingNameGT applies the GT predicate on the "billing_name" field.
+func BillingNameGT(v string) predicate.User {
+	return predicate.User(sql.FieldGT(FieldBillingName, v))
+}
+
+// BillingNameGTE applies the GTE predicate on the "billing_name" field.
+func BillingNameGTE(v string) predicate.User {
+	return predicate.User(sql.FieldGTE(FieldBillingName, v))
+}
+
+// BillingNameLT applies the LT predicate on the "billing_name" field.
+func BillingNameLT(v string) predicate.User {
+	return predicate.User(sql.FieldLT(FieldBillingName, v))
+}
+
+// BillingNameLTE applies the LTE predicate on the "billing_name" field.
+func BillingNameLTE(v string) predicate.User {
+	return predicate.User(sql.FieldLTE(FieldBillingName, v))
+}
+
+// BillingNameContains applies the Contains predicate on the "billing_name" field.
+func BillingNameContains(v string) predicate.User {
+	return predicate.User(sql.FieldContains(FieldBillingName, v))
+}
+
+// BillingNameHasPrefix applies the HasPrefix predicate on the "billing_name" field.
+func BillingNameHasPrefix(v string) predicate.User {
+	return predicate.User(sql.FieldHasPrefix(FieldBillingName, v))
+}
+
+// BillingNameHasSuffix applies the HasSuffix predicate on the "billing_name" field.
+func BillingNameHasSuffix(v string) predicate.User {
+	return predicate.User(sql.FieldHasSuffix(FieldBillingName, v))
+}
+
+// BillingNameEqualFold applies the EqualFold predicate on the "billing_name" field.
+func BillingNameEqualFold(v string) predicate.User {
+	return predicate.User(sql.FieldEqualFold(FieldBillingName, v))
+}
+
+// BillingNameContainsFold applies the ContainsFold predicate on the "billing_name" field.
+func BillingNameContainsFold(v string) predicate.User {
+	return predicate.User(sql.FieldContainsFold(FieldBillingName, v))
+}
+
+// BillingAddressEQ applies the EQ predicate on the "billing_address" field.
+func BillingAddressEQ(v string) predicate.User {
+	return predicate.User(sql.FieldEQ(FieldBillingAddress, v))
+}
+
+// BillingAddressNEQ applies the NEQ predicate on the "billing_address" field.
+func BillingAddressNEQ(v string) predicate.User {
+	return predicate.User(sql.FieldNEQ(FieldBillingAddress, v))
+}
+
+// BillingAddressIn applies the In predicate on the "billing_address" field.
+func BillingAddressIn(vs ...string) predicate.User {
+	return predicate.User(sql.FieldIn(FieldBillingAddress, vs...))
+}
+
+// BillingAddressNotIn applies the NotIn predicate on the "billing_address" field.
+func BillingAddressNotIn(vs ...string) predicate.User {
+	return predicate.User(sql.FieldNotIn(FieldBillingAddress, vs...))
+}
+
+// BillingAddressGT applies the GT predicate on the "billing_address" field.
+func BillingAddressGT(v string) predicate.User {
+	return predicate.User(sql.FieldGT(FieldBillingAddress, v))
+}
+
+// BillingAddressGTE applies the GTE predicate on the "billing_address" field.
+func BillingAddressGTE(v string) predicate.User {
+	return predicate.User(sql.FieldGTE(FieldBillingAddress, v))
+}
+
+// BillingAddressLT applies the LT predicate on the "billing_address" field.
+func BillingAddressLT(v string) predicate.User {
+	return predicate.User(sql.FieldLT(FieldBillingAddress, v))
+}
+
+// BillingAddressLTE applies the LTE predicate on the "billing_address" field.
+func BillingAddressLTE(v string) predicate.User {
+	return predicate.User(sql.FieldLTE(FieldBillingAddress, v))
+}
+
+// BillingAddressContains applies the Contains predicate on the "billing_address" field.
+func BillingAddressContains(v string) predicate.User {
+	return predicate.User(sql.FieldContains(FieldBillingAddress, v))
+}
+
+// BillingAddressHasPrefix applies the HasPrefix predicate on the "billing_address" field.
+func BillingAddressHasPrefix(v string) predicate.User {
+	return predicate.User(sql.FieldHasPrefix(FieldBillingAddress, v))
+}
+
+// BillingAddressHasSuffix applies the HasSuffix predicate on the "billing_address" field.
+func BillingAddressHasSuffix(v string) predicate.User {
+	return predicate.User(sql.FieldHasSuffix(FieldBillingAddress, v))
+}
+
+// BillingAddressEqualFold applies the EqualFold predicate on the "billing_address" field.
+func BillingAddressEqualFold(v string) predicate.User {
+	return predicate.User(sql.FieldEqualFold(FieldBillingAddress, v))
+}
+
+// BillingAddressContainsFold applies the ContainsFold predicate on the "billing_address" field.
+func BillingAddressContainsFold(v string) predicate.User {
+	return predicate.User(sql.FieldContainsFold(FieldBillingAddress, v))
+}
+
+// BillingCountryEQ applies the EQ predicate on the "billing_country" field.
+func BillingCountryEQ(v string) predicate.User {
+	return predicate.User(sql.FieldEQ(FieldBillingCountry, v))
+}
+
+// BillingCountryNEQ applies the NEQ predicate on the "billing_country" field.
+func BillingCountryNEQ(v string) predicate.User {
+	return predicate.User(sql.FieldNEQ(FieldBillingCountry, v))
+}
+
+// BillingCountryIn applies the In predicate on the "billing_country" field.
+func BillingCountryIn(vs ...string) predicate.User {
+	return predicate.User(sql.FieldIn(FieldBillingCountry, vs...))
+}
+
+// BillingCountryNotIn applies the NotIn predicate on the "billing_country" field.
+func BillingCountryNotIn(vs ...string) predicate.User {
+	return predicate.User(sql.FieldNotIn(FieldBillingCountry, vs...))
+}
+
+// BillingCountryGT applies the GT predicate on the "billing_country" field.
+func BillingCountryGT(v string) predicate.User {
+	return predicate.User(sql.FieldGT(FieldBillingCountry, v))
+}
+
+// BillingCountryGTE applies the GTE predicate on the "billing_country" field.
+func BillingCountryGTE(v string) predicate.User {
+	return predicate.User(sql.FieldGTE(FieldBillingCountry, v))
+}
+
+// BillingCountryLT applies the LT predicate on the "billing_country" field.
+func BillingCountryLT(v string) predicate.User {
+	return predicate.User(sql.FieldLT(FieldBillingCountry, v))
+}
+
+// BillingCountryLTE applies the LTE predicate on the "billing_country" field.
+func BillingCountryLTE(v string) predicate.User {
+	return predicate.User(sql.FieldLTE(FieldBillingCountry, v))
+}
+
+// BillingCountryContains applies the Contains predicate on the "billing_country" field.
+func BillingCountryContains(v string) predicate.User {
+	return predicate.User(sql.FieldContains(FieldBillingCountry, v))
+}
+
+// BillingCountryHasPrefix applies the HasPrefix predicate on the "billing_country" field.
+func BillingCountryHasPrefix(v string) predicate.User {
+	return predicate.User(sql.FieldHasPrefix(FieldBillingCountry, v))
+}
+
+// BillingCountryHasSuffix applies the HasSuffix predicate on the "billing_country" field.
+func BillingCountryHasSuffix(v string) predicate.User {
+	return predicate.User(sql.FieldHasSuffix(FieldBillingCountry, v))
+}
+
+// BillingCountryEqualFold applies the EqualFold predicate on the "billing_country" field.
+func BillingCountryEqualFold(v string) predicate.User {
+	return predicate.User(sql.FieldEqualFold(FieldBillingCountry, v))
+}
+
+// BillingCountryContainsFold applies the ContainsFold predicate on the "billing_country" field.
+func BillingCountryContainsFold(v string) predicate.User {
+	return predicate.User(sql.FieldContainsFold(FieldBillingCountry, v))
+}
+
+// BillingTaxIDEQ applies the EQ predicate on the "billing_tax_id" field.
+func BillingTaxIDEQ(v string) predicate.User {
+	return predicate.User(sql.FieldEQ(FieldBillingTaxID, v))
+}
+
+// BillingTaxIDNEQ applies the NEQ predicate on the "billing_tax_id" field.
+func BillingTaxIDNEQ(v string) predicate.User {
+	return predicate.User(sql.FieldNEQ(FieldBillingTaxID, v))
+}
+
+// BillingTaxIDIn applies the In predicate on the "billing_tax_id" field.
+func BillingTaxIDIn(vs ...string) predicate.User {
+	return predicate.User(sql.FieldIn(FieldBillingTaxID, vs...))
+}
+
+// BillingTaxIDNotIn applies the NotIn predicate on the "billing_tax_id" field.
+func BillingTaxIDNotIn(vs ...string) predicate.User {
+	return predicate.User(sql.FieldNotIn(FieldBillingTaxID, vs...))
+}
+
+// BillingTaxIDGT applies the GT predicate on the "billing_tax_id" field.
+func BillingTaxIDGT(v string) predicate.User {
+	return predicate.User(sql.FieldGT(FieldBillingTaxID, v))
+}
+
+// BillingTaxIDGTE applies the GTE predicate on the "billing_tax_id" field.
+func BillingTaxIDGTE(v string) predicate.User {
+	return predicate.User(sql.FieldGTE(FieldBillingTaxID, v))
+}
+
+// BillingTaxIDLT applies the LT predicate on the "billing_tax_id" field.
+func BillingTaxIDLT(v string) predicate.User {
+	return predicate.User(sql.FieldLT(FieldBillingTaxID, v))
+}
+
+// BillingTaxIDLTE applies the LTE predicate on the "billing_tax_id" field.
+func BillingTaxIDLTE(v string) predicate.User {
+	return predicate.User(sql.FieldLTE(FieldBillingTaxID, v))
+}
+
+// BillingTaxIDContains applies the Contains predicate on the "billing_tax_id" field.
+func BillingTaxIDContains(v string) predicate.User {
+	return predicate.User(sql.FieldContains(FieldBillingTaxID, v))
+}
+
+// BillingTaxIDHasPrefix applies the HasPrefix predicate on the "billing_tax_id" field.
+func BillingTaxIDHasPrefix(v string) predicate.User {
+	return predicate.User(sql.FieldHasPrefix(FieldBillingTaxID, v))
+}
+
+// BillingTaxIDHasSuffix applies the HasSuffix predicate on the "billing_tax_id" field.
+func BillingTaxIDHasSuffix(v string) predicate.User {
+	return predicate.User(sql.FieldHasSuffix(FieldBillingTaxID, v))
+}
+
+// BillingTaxIDEqualFold applies the EqualFold predicate on the "billing_tax_id" field.
+func BillingTaxIDEqualFold(v string) predicate.User {
+	return predicate.User(sql.FieldEqualFold(FieldBillingTaxID, v))
+}
+
+// BillingTaxIDContainsFold applies the ContainsFold predicate on the "billing_tax_id" field.
+func BillingTaxIDContainsFold(v string) predicate.User {
+	return predicate.User(sql.FieldContainsFold(FieldBillingTaxID, v))
 }
 
 // HasAPIKeys applies the HasEdge predicate on the "api_keys" edge.

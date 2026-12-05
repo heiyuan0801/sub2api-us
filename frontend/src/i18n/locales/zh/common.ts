@@ -166,6 +166,8 @@ export default {
     dashboard: '仪表盘',
     announcements: '公告',
     apiKeys: 'API 密钥',
+    playground: '在线调试',
+    playgroundDescription: '实时流式测试 AI 模型，查看延迟、速度与节省费用估算',
     batchImage: '批量生图',
     usage: '使用记录',
     redeem: '兑换',

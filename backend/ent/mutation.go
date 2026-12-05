@@ -49698,10 +49698,15 @@ type UserMutation struct {
 	balance_notify_threshold      *float64
 	addbalance_notify_threshold   *float64
 	balance_notify_extra_emails   *string
+	balance_notify_webhook_url    *string
 	total_recharged               *float64
 	addtotal_recharged            *float64
 	rpm_limit                     *int
 	addrpm_limit                  *int
+	billing_name                  *string
+	billing_address               *string
+	billing_country               *string
+	billing_tax_id                *string
 	clearedFields                 map[string]struct{}
 	api_keys                      map[int64]struct{}
 	removedapi_keys               map[int64]struct{}
@@ -50832,6 +50837,42 @@ func (m *UserMutation) ResetBalanceNotifyExtraEmails() {
 	m.balance_notify_extra_emails = nil
 }
 
+// SetBalanceNotifyWebhookURL sets the "balance_notify_webhook_url" field.
+func (m *UserMutation) SetBalanceNotifyWebhookURL(s string) {
+	m.balance_notify_webhook_url = &s
+}
+
+// BalanceNotifyWebhookURL returns the value of the "balance_notify_webhook_url" field in the mutation.
+func (m *UserMutation) BalanceNotifyWebhookURL() (r string, exists bool) {
+	v := m.balance_notify_webhook_url
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldBalanceNotifyWebhookURL returns the old "balance_notify_webhook_url" field's value of the User entity.
+// If the User object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserMutation) OldBalanceNotifyWebhookURL(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldBalanceNotifyWebhookURL is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldBalanceNotifyWebhookURL requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldBalanceNotifyWebhookURL: %w", err)
+	}
+	return oldValue.BalanceNotifyWebhookURL, nil
+}
+
+// ResetBalanceNotifyWebhookURL resets all changes to the "balance_notify_webhook_url" field.
+func (m *UserMutation) ResetBalanceNotifyWebhookURL() {
+	m.balance_notify_webhook_url = nil
+}
+
 // SetTotalRecharged sets the "total_recharged" field.
 func (m *UserMutation) SetTotalRecharged(f float64) {
 	m.total_recharged = &f
@@ -50942,6 +50983,150 @@ func (m *UserMutation) AddedRpmLimit() (r int, exists bool) {
 func (m *UserMutation) ResetRpmLimit() {
 	m.rpm_limit = nil
 	m.addrpm_limit = nil
+}
+
+// SetBillingName sets the "billing_name" field.
+func (m *UserMutation) SetBillingName(s string) {
+	m.billing_name = &s
+}
+
+// BillingName returns the value of the "billing_name" field in the mutation.
+func (m *UserMutation) BillingName() (r string, exists bool) {
+	v := m.billing_name
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldBillingName returns the old "billing_name" field's value of the User entity.
+// If the User object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserMutation) OldBillingName(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldBillingName is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldBillingName requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldBillingName: %w", err)
+	}
+	return oldValue.BillingName, nil
+}
+
+// ResetBillingName resets all changes to the "billing_name" field.
+func (m *UserMutation) ResetBillingName() {
+	m.billing_name = nil
+}
+
+// SetBillingAddress sets the "billing_address" field.
+func (m *UserMutation) SetBillingAddress(s string) {
+	m.billing_address = &s
+}
+
+// BillingAddress returns the value of the "billing_address" field in the mutation.
+func (m *UserMutation) BillingAddress() (r string, exists bool) {
+	v := m.billing_address
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldBillingAddress returns the old "billing_address" field's value of the User entity.
+// If the User object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserMutation) OldBillingAddress(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldBillingAddress is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldBillingAddress requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldBillingAddress: %w", err)
+	}
+	return oldValue.BillingAddress, nil
+}
+
+// ResetBillingAddress resets all changes to the "billing_address" field.
+func (m *UserMutation) ResetBillingAddress() {
+	m.billing_address = nil
+}
+
+// SetBillingCountry sets the "billing_country" field.
+func (m *UserMutation) SetBillingCountry(s string) {
+	m.billing_country = &s
+}
+
+// BillingCountry returns the value of the "billing_country" field in the mutation.
+func (m *UserMutation) BillingCountry() (r string, exists bool) {
+	v := m.billing_country
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldBillingCountry returns the old "billing_country" field's value of the User entity.
+// If the User object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserMutation) OldBillingCountry(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldBillingCountry is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldBillingCountry requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldBillingCountry: %w", err)
+	}
+	return oldValue.BillingCountry, nil
+}
+
+// ResetBillingCountry resets all changes to the "billing_country" field.
+func (m *UserMutation) ResetBillingCountry() {
+	m.billing_country = nil
+}
+
+// SetBillingTaxID sets the "billing_tax_id" field.
+func (m *UserMutation) SetBillingTaxID(s string) {
+	m.billing_tax_id = &s
+}
+
+// BillingTaxID returns the value of the "billing_tax_id" field in the mutation.
+func (m *UserMutation) BillingTaxID() (r string, exists bool) {
+	v := m.billing_tax_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldBillingTaxID returns the old "billing_tax_id" field's value of the User entity.
+// If the User object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserMutation) OldBillingTaxID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldBillingTaxID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldBillingTaxID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldBillingTaxID: %w", err)
+	}
+	return oldValue.BillingTaxID, nil
+}
+
+// ResetBillingTaxID resets all changes to the "billing_tax_id" field.
+func (m *UserMutation) ResetBillingTaxID() {
+	m.billing_tax_id = nil
 }
 
 // AddAPIKeyIDs adds the "api_keys" edge to the APIKey entity by ids.
@@ -51680,7 +51865,7 @@ func (m *UserMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *UserMutation) Fields() []string {
-	fields := make([]string, 0, 25)
+	fields := make([]string, 0, 30)
 	if m.created_at != nil {
 		fields = append(fields, user.FieldCreatedAt)
 	}
@@ -51750,11 +51935,26 @@ func (m *UserMutation) Fields() []string {
 	if m.balance_notify_extra_emails != nil {
 		fields = append(fields, user.FieldBalanceNotifyExtraEmails)
 	}
+	if m.balance_notify_webhook_url != nil {
+		fields = append(fields, user.FieldBalanceNotifyWebhookURL)
+	}
 	if m.total_recharged != nil {
 		fields = append(fields, user.FieldTotalRecharged)
 	}
 	if m.rpm_limit != nil {
 		fields = append(fields, user.FieldRpmLimit)
+	}
+	if m.billing_name != nil {
+		fields = append(fields, user.FieldBillingName)
+	}
+	if m.billing_address != nil {
+		fields = append(fields, user.FieldBillingAddress)
+	}
+	if m.billing_country != nil {
+		fields = append(fields, user.FieldBillingCountry)
+	}
+	if m.billing_tax_id != nil {
+		fields = append(fields, user.FieldBillingTaxID)
 	}
 	return fields
 }
@@ -51810,10 +52010,20 @@ func (m *UserMutation) Field(name string) (ent.Value, bool) {
 		return m.BalanceNotifyThreshold()
 	case user.FieldBalanceNotifyExtraEmails:
 		return m.BalanceNotifyExtraEmails()
+	case user.FieldBalanceNotifyWebhookURL:
+		return m.BalanceNotifyWebhookURL()
 	case user.FieldTotalRecharged:
 		return m.TotalRecharged()
 	case user.FieldRpmLimit:
 		return m.RpmLimit()
+	case user.FieldBillingName:
+		return m.BillingName()
+	case user.FieldBillingAddress:
+		return m.BillingAddress()
+	case user.FieldBillingCountry:
+		return m.BillingCountry()
+	case user.FieldBillingTaxID:
+		return m.BillingTaxID()
 	}
 	return nil, false
 }
@@ -51869,10 +52079,20 @@ func (m *UserMutation) OldField(ctx context.Context, name string) (ent.Value, er
 		return m.OldBalanceNotifyThreshold(ctx)
 	case user.FieldBalanceNotifyExtraEmails:
 		return m.OldBalanceNotifyExtraEmails(ctx)
+	case user.FieldBalanceNotifyWebhookURL:
+		return m.OldBalanceNotifyWebhookURL(ctx)
 	case user.FieldTotalRecharged:
 		return m.OldTotalRecharged(ctx)
 	case user.FieldRpmLimit:
 		return m.OldRpmLimit(ctx)
+	case user.FieldBillingName:
+		return m.OldBillingName(ctx)
+	case user.FieldBillingAddress:
+		return m.OldBillingAddress(ctx)
+	case user.FieldBillingCountry:
+		return m.OldBillingCountry(ctx)
+	case user.FieldBillingTaxID:
+		return m.OldBillingTaxID(ctx)
 	}
 	return nil, fmt.Errorf("unknown User field %s", name)
 }
@@ -52043,6 +52263,13 @@ func (m *UserMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetBalanceNotifyExtraEmails(v)
 		return nil
+	case user.FieldBalanceNotifyWebhookURL:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetBalanceNotifyWebhookURL(v)
+		return nil
 	case user.FieldTotalRecharged:
 		v, ok := value.(float64)
 		if !ok {
@@ -52056,6 +52283,34 @@ func (m *UserMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetRpmLimit(v)
+		return nil
+	case user.FieldBillingName:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetBillingName(v)
+		return nil
+	case user.FieldBillingAddress:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetBillingAddress(v)
+		return nil
+	case user.FieldBillingCountry:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetBillingCountry(v)
+		return nil
+	case user.FieldBillingTaxID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetBillingTaxID(v)
 		return nil
 	}
 	return fmt.Errorf("unknown User field %s", name)
@@ -52289,11 +52544,26 @@ func (m *UserMutation) ResetField(name string) error {
 	case user.FieldBalanceNotifyExtraEmails:
 		m.ResetBalanceNotifyExtraEmails()
 		return nil
+	case user.FieldBalanceNotifyWebhookURL:
+		m.ResetBalanceNotifyWebhookURL()
+		return nil
 	case user.FieldTotalRecharged:
 		m.ResetTotalRecharged()
 		return nil
 	case user.FieldRpmLimit:
 		m.ResetRpmLimit()
+		return nil
+	case user.FieldBillingName:
+		m.ResetBillingName()
+		return nil
+	case user.FieldBillingAddress:
+		m.ResetBillingAddress()
+		return nil
+	case user.FieldBillingCountry:
+		m.ResetBillingCountry()
+		return nil
+	case user.FieldBillingTaxID:
+		m.ResetBillingTaxID()
 		return nil
 	}
 	return fmt.Errorf("unknown User field %s", name)

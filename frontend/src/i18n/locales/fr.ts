@@ -646,6 +646,8 @@ export default {
   nav: {
     dashboard: 'Tableau de bord',
     apiKeys: 'Clés API',
+    playground: 'Playground',
+    playgroundDescription: 'Testez les modèles IA en direct avec télémétrie en streaming et estimation d’économies',
     usage: 'Utilisation',
     profile: 'Profil',
     modelPlaza: 'Place des modèles',
@@ -752,7 +754,9 @@ export default {
       quickstart: 'Démarrage rapide',
       serviceStatus: 'État du service',
       support: 'Support',
-      terms: 'Conditions client'
+      terms: 'Conditions client',
+      privacy: 'Politique de confidentialité',
+      refundPolicy: 'Politique de remboursement'
     },
     quickstart: {
       documentTitle: 'Guide de démarrage rapide',
@@ -987,9 +991,92 @@ export default {
       emptyDocumentBadge: 'Contenu en attente',
       contactNoteTitle: 'Des questions sur les conditions ou la facturation ?',
       contactNoteEmpty: 'Les coordonnées publiques de l’opérateur ne sont pas encore configurées.',
+      corePoliciesTitle: 'Confidentialité et remboursements',
+      privacyCardHint: 'Zéro conservation des données pour les prompts et réponses',
+      refundCardHint: 'Éligibilité et remboursement en libre-service pour crédits inutilisés',
       backToQuickstart: 'Guide de démarrage rapide',
       goToSupport: 'Support',
       goToLogin: 'Se connecter'
+    },
+    privacy: {
+      documentTitle: 'Politique de confidentialité et zéro conservation',
+      eyebrow: 'Confidentialité et données',
+      title: 'Politique de confidentialité et zéro conservation',
+      subtitle: 'Comment {siteName} traite le trafic API, les métadonnées de facturation et les données de compte avec une stricte politique de zéro conservation des données d’inférence.',
+      zdrHighlightTitle: 'Zéro conservation des données pour les prompts et réponses API',
+      zdrHighlightBody: '{siteName} ne stocke pas vos prompts API, instructions système ou réponses de modèles dans des journaux persistants, et n’utilise jamais les données clients pour entraîner des modèles d’IA.',
+      sections: {
+        noStorage: {
+          title: '1. Ce que nous ne stockons ni n’utilisons pour l’entraînement',
+          body: '{siteName} fonctionne comme une passerelle API transparente axée sur la confidentialité des développeurs :',
+          itemPrompts: 'Les prompts, messages de chat, appels d’outils et réponses générées transitent en mémoire puis sont immédiatement supprimés après livraison.',
+          itemTraining: 'Les données d’inférence clients ne sont jamais conservées pour l’entraînement, l’affinage ou la création de jeux de données.',
+          itemTransit: 'Tout le trafic API entre votre application, notre passerelle et les fournisseurs de modèles est chiffré en transit via TLS.'
+        },
+        metadataLogged: {
+          title: '2. Métadonnées opérationnelles et de facturation enregistrées',
+          body: 'Pour garantir une facturation exacte, la limitation de débit et le diagnostic, nous enregistrons uniquement des métadonnées minimales sans contenu :',
+          itemUsage: 'Horodatage, ID de modèle, référence de clé API, compteurs de tokens (entrée/sortie/cache) et coût facturé en USD.',
+          itemDiagnostics: 'Code HTTP, latence et Request ID traçable (X-Client-Request-ID / X-Request-ID) pour le support.',
+          itemSecurity: 'Télémétrie IP temporaire et anti-abus nécessaire à la disponibilité de la passerelle et aux règles ACL.'
+        },
+        accountBilling: {
+          title: '3. Informations de compte, facturation et paiement',
+          body: 'Lorsque vous créez un compte ou rechargez votre solde sur {siteName}, nous conservons uniquement les informations nécessaires au service :',
+          itemProfile: 'E-mail du compte, connexions d’authentification, profil de facturation optionnel (nom/société, adresse, pays, n° TVA) utilisé uniquement pour les reçus de paiement, et historique des commandes.',
+          itemProcessors: 'Les numéros de carte et données de paiement sensibles sont traités directement par des prestataires certifiés PCI (Stripe, Airwallex, etc.) et ne sont jamais stockés sur nos serveurs.'
+        },
+        upstreamSecurity: {
+          title: '4. Fournisseurs d’IA et contrôles de sécurité',
+          body: 'Les requêtes acheminées par {siteName} sont transmises aux endpoints API commerciaux en amont. Protégez votre espace avec des clés API limitées, des plafonds de dépenses, la 2FA (TOTP) et les Passkeys.'
+        },
+        dataRights: {
+          title: '5. Vos contrôles et demandes de données',
+          body: 'Vous pouvez modifier ou effacer votre profil de facturation à tout moment dans Profil, révoquer vos clés API immédiatement ou contacter le support {siteName} pour exporter ou supprimer vos données.'
+        }
+      },
+      contactTitle: 'Questions sur la confidentialité et les données',
+      discordSupport: 'Support Discord'
+    },
+    refundPolicy: {
+      documentTitle: 'Politique de remboursement',
+      eyebrow: 'Facturation et remboursements',
+      title: 'Politique de remboursement',
+      subtitle: 'Règles claires et transparentes concernant le remboursement des crédits inutilisés, les demandes en libre-service et les délais sur {siteName}.',
+      summaryTitle: 'Remboursements équitables des crédits prépayés inutilisés',
+      summaryBody: 'Les crédits prépayés non utilisés sur {siteName} sont éligibles au remboursement sur votre moyen de paiement d’origine via les canaux compatibles, avec estimation instantanée depuis Mes commandes.',
+      sections: {
+        eligibility: {
+          title: '1. Cas éligibles au remboursement',
+          body: 'Vous pouvez demander un remboursement dans les situations suivantes :',
+          itemUnused: 'Crédits prépayés inutilisés issus de recharges complétées par un moyen éligible (comme Stripe).',
+          itemDuplicate: 'Doubles débits accidentels ou écarts de facturation vérifiés.',
+          itemPartial: 'Les remboursements partiels sont pris en charge lorsqu’une partie seulement du crédit a été consommée ; le devis reflète automatiquement le solde inutilisé.'
+        },
+        exclusions: {
+          title: '2. Éléments non remboursables',
+          itemConsumed: 'Crédits API déjà consommés par des requêtes de modèles et l’utilisation de tokens.',
+          itemBonus: 'Crédits promotionnels, bonus de recharge, remises de parrainage et codes promo/bons échangés.',
+          itemAbuse: 'Soldes de comptes suspendus pour fraude, abus de rétrofacturation ou violation des conditions client.'
+        },
+        selfService: {
+          title: '3. Procédure de remboursement en libre-service',
+          body: 'Les commandes de solde éligibles peuvent être remboursées directement depuis la console :',
+          step1: 'Connectez-vous et ouvrez Mes commandes dans votre tableau de bord.',
+          step2: 'Cliquez sur Demander un remboursement sur une commande éligible pour consulter le devis instantané.',
+          step3: 'Indiquez un bref motif et confirmez. Le solde inutilisé est déduit et le remboursement est envoyé vers le moyen de paiement d’origine.'
+        },
+        processing: {
+          title: '4. Délais de traitement et moyens de paiement',
+          body: 'Les remboursements par carte/Stripe approuvés sont déclenchés immédiatement et apparaissent généralement sous 5 à 10 jours ouvrés selon votre banque. Les paiements en cryptomonnaie (USDT) ou manuels peuvent nécessiter une vérification du support.'
+        },
+        disputes: {
+          title: '5. Questions et litiges de facturation',
+          body: 'En cas de prélèvement inattendu ou de question sur une commande {siteName}, contactez d’abord notre support ou ouvrez un ticket avant de déposer une contestation bancaire.'
+        }
+      },
+      openOrdersCta: 'Aller à Mes commandes',
+      contactTitle: 'Support facturation et remboursements'
     }
   },
   blog: {
@@ -1059,6 +1146,21 @@ export default {
       backPagesSubscribeBody: 'Les nouveaux articles dès leur publication dans votre lecteur RSS. Sans compte ni newsletter.',
       backPagesQuickstartPrompt: 'Nouveau sur {siteName} ?',
       backPagesQuickstartAction: 'Lire le démarrage rapide'
+    }
+  },
+  profile: {
+    balanceNotify: {
+      webhookUrl: 'URL d’alerte Webhook (Discord / Slack / JSON personnalisé)',
+      webhookUrlHint: 'Endpoint HTTPS public optionnel recevant des alertes JSON compatibles Discord/Slack lorsque votre solde passe sous le seuil. Laissez vide pour désactiver.',
+      webhookUrlPlaceholder: 'https://discord.com/api/webhooks/... ou https://hooks.slack.com/services/...',
+      webhookUrlInvalid: 'Veuillez saisir une URL webhook http:// ou https:// valide.',
+      webhookUrlTooLong: 'L’URL du webhook ne doit pas dépasser 500 caractères.',
+      webhookSaved: 'URL d’alerte Webhook enregistrée',
+      webhookCleared: 'URL d’alerte Webhook effacée',
+      webhookTestButton: 'Envoyer une alerte test',
+      webhookTesting: 'Envoi...',
+      webhookTestSuccess: 'Alerte Webhook de test envoyée avec succès',
+      webhookTestFailed: 'Échec de l’envoi de l’alerte Webhook de test'
     }
   }
 }

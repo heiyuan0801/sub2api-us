@@ -5,6 +5,7 @@ import type { UserSupportedModelPricing } from '@/api/channels'
 import Select from '@/components/common/Select.vue'
 import PlazaCatalog from '../PlazaCatalog.vue'
 import PlazaModelOverview from '../PlazaModelOverview.vue'
+import { computeSavingsPercent, inferModelCapabilities } from '../catalogPricing'
 import type { ModelPlazaGroup } from '@/api/modelPlaza'
 
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key, n: String, locale: 'en' }) }))
@@ -227,5 +228,89 @@ describe('PlazaCatalog provider navigation', () => {
     await wrapper.get('input[type="search"]').setValue('test-1')
     expect(wrapper.findAll('.offer-detail')[0].text()).toBe('gpt-test-1')
     expect(wrapper.find('.catalog-pagination').exists()).toBe(false)
+  })
+
+  it('renders Save XX% badges for discounted offers only and preserves strikethrough and rates', async () => {
+    const token: UserSupportedModelPricing = {
+      billing_mode: 'token',
+      input_price: 2e-6, output_price: 10e-6, cache_read_price: 0.2e-6, cache_write_price: null,
+      image_input_price: null, image_output_price: null, per_request_price: null,
+      intervals: [],
+    }
+    const discountedGroup = { ...group(1, 'anthropic', 'claude-sonnet-4-6'), rate_multiplier: 0.65 }
+    discountedGroup.models[0].pricing = token
+    const markupGroup = { ...group(2, 'anthropic', 'claude-sonnet-4-6'), rate_multiplier: 1.5 }
+    markupGroup.models[0].pricing = token
+    const parGroup = { ...group(3, 'anthropic', 'claude-sonnet-4-6'), rate_multiplier: 1 }
+    parGroup.models[0].pricing = token
+
+    const wrapper = catalog()
+    await wrapper.setProps({ response: { description: '', groups: [discountedGroup, markupGroup, parGroup] } })
+
+    const rows = wrapper.findAll('tbody tr')
+    expect(rows).toHaveLength(3)
+    expect(rows[0].findAll('[data-testid="quote-savings-badge"]').map(node => node.text())).toEqual([
+      'Save 35%', 'Save 35%', 'Save 35%',
+    ])
+    expect(rows[0].findAll('.quote-discounted-original').map(node => node.text())).toEqual(['$2.00', '$10.00', '$0.20'])
+    expect(rows[1].findAll('[data-testid="quote-savings-badge"]')).toHaveLength(0)
+    expect(rows[2].findAll('[data-testid="quote-savings-badge"]')).toHaveLength(0)
+  })
+
+  it('renders inferred Model Capabilities strip inside PlazaModelDetail', async () => {
+    const claudeGroup = group(1, 'anthropic', 'claude-sonnet-4-6')
+    claudeGroup.models[0].pricing = {
+      billing_mode: 'token',
+      input_price: 3e-6, output_price: 15e-6, cache_read_price: 0.3e-6, cache_write_price: 3.75e-6,
+      image_input_price: null, image_output_price: null, per_request_price: null,
+      intervals: [],
+    }
+    const wrapper = catalog()
+    await wrapper.setProps({ response: { description: '', groups: [claudeGroup] } })
+    const showModal = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, 'showModal')
+    Object.defineProperty(HTMLDialogElement.prototype, 'showModal', { configurable: true, value: vi.fn() })
+    try {
+      await wrapper.get('.offer-detail').trigger('click')
+      const strip = wrapper.get('[data-testid="model-capabilities"]')
+      expect(strip.text()).toContain('Model Capabilities')
+      expect(strip.find('[data-testid="model-capability-streaming"]').exists()).toBe(true)
+      expect(strip.find('[data-testid="model-capability-toolCalling"]').exists()).toBe(true)
+      expect(strip.find('[data-testid="model-capability-promptCaching"]').exists()).toBe(true)
+      expect(strip.find('[data-testid="model-capability-vision"]').exists()).toBe(true)
+      expect(strip.find('[data-testid="model-capability-reasoning"]').exists()).toBe(true)
+    } finally {
+      if (showModal) Object.defineProperty(HTMLDialogElement.prototype, 'showModal', showModal)
+      else Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal')
+    }
+  })
+
+  it('computes savings percentage and infers capabilities cleanly across billing modes', () => {
+    expect(computeSavingsPercent(10, 6.5)).toBe(35)
+    expect(computeSavingsPercent(10, 10)).toBeNull()
+    expect(computeSavingsPercent(10, 12)).toBeNull()
+    expect(computeSavingsPercent(0, 0)).toBeNull()
+    expect(computeSavingsPercent(null, 5)).toBeNull()
+
+    expect(inferModelCapabilities({
+      name: 'gpt-image-1',
+      platform: 'openai',
+      pricing: {
+        billing_mode: 'image',
+        input_price: null, output_price: null, cache_read_price: null, cache_write_price: null,
+        image_input_price: null, image_output_price: null, per_request_price: 0.04, intervals: [],
+      },
+      official_pricing: null,
+    })).toEqual([])
+
+    expect(inferModelCapabilities({
+      name: 'custom-chat-v1',
+      platform: 'openai',
+      pricing: {
+        billing_mode: 'token',
+        input_price: 1e-6, output_price: 2e-6, cache_read_price: 0, cache_write_price: null,
+        image_input_price: null, image_output_price: null, per_request_price: null, intervals: [],
+      },
+      official_pricing: null,
+    })).toEqual(['streaming', 'toolCalling'])
   })
 })

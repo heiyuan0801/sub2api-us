@@ -90,3 +90,9 @@ describe('AppSidebar MCP entry', () => {
     expect(componentSource).not.toMatch(/path: '\/settings\/mcp'[^\n]*PluginIcon/)
   })
 })
+
+describe('AppSidebar Playground entry', () => {
+  it('includes the /playground workspace item in user navigation', () => {
+    expect(componentSource).toMatch(/path: '\/playground'[^\n]*label: t\('nav\.playground'\)[^\n]*group: 'workspace'/)
+  })
+})

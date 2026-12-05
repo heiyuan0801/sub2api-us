@@ -2,6 +2,8 @@ package handler
 
 import (
 	"context"
+	"errors"
+	"io"
 	"strings"
 	"time"
 
@@ -77,10 +79,11 @@ type ChangePasswordRequest struct {
 
 // UpdateProfileRequest represents the update profile request payload
 type UpdateProfileRequest struct {
-	Username               *string  `json:"username"`
-	AvatarURL              *string  `json:"avatar_url"`
-	BalanceNotifyEnabled   *bool    `json:"balance_notify_enabled"`
-	BalanceNotifyThreshold *float64 `json:"balance_notify_threshold"`
+	Username                *string  `json:"username"`
+	AvatarURL               *string  `json:"avatar_url"`
+	BalanceNotifyEnabled    *bool    `json:"balance_notify_enabled"`
+	BalanceNotifyThreshold  *float64 `json:"balance_notify_threshold"`
+	BalanceNotifyWebhookURL *string  `json:"balance_notify_webhook_url"`
 }
 
 type userProfileResponse struct {
@@ -130,6 +133,59 @@ func (h *UserHandler) GetProfile(c *gin.Context) {
 	response.Success(c, profileResp)
 }
 
+// UpdateBillingProfileRequest represents the payload for updating buyer billing info.
+type UpdateBillingProfileRequest struct {
+	BillingName    string `json:"billing_name"`
+	BillingAddress string `json:"billing_address"`
+	BillingCountry string `json:"billing_country"`
+	BillingTaxID   string `json:"billing_tax_id"`
+}
+
+// GetBillingProfile returns the authenticated user's saved billing profile.
+// GET /api/v1/user/billing-profile
+func (h *UserHandler) GetBillingProfile(c *gin.Context) {
+	subject, ok := middleware2.GetAuthSubjectFromContext(c)
+	if !ok {
+		response.Unauthorized(c, "User not authenticated")
+		return
+	}
+
+	profile, err := h.userService.GetBillingProfile(c.Request.Context(), subject.UserID)
+	if err != nil {
+		response.ErrorFrom(c, err)
+		return
+	}
+	response.Success(c, profile)
+}
+
+// UpdateBillingProfile updates the authenticated user's saved billing profile.
+// PUT /api/v1/user/billing-profile
+func (h *UserHandler) UpdateBillingProfile(c *gin.Context) {
+	subject, ok := middleware2.GetAuthSubjectFromContext(c)
+	if !ok {
+		response.Unauthorized(c, "User not authenticated")
+		return
+	}
+
+	var req UpdateBillingProfileRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.BadRequest(c, "Invalid request: "+err.Error())
+		return
+	}
+
+	profile, err := h.userService.UpdateBillingProfile(c.Request.Context(), subject.UserID, service.UserBillingProfile{
+		BillingName:    req.BillingName,
+		BillingAddress: req.BillingAddress,
+		BillingCountry: req.BillingCountry,
+		BillingTaxID:   req.BillingTaxID,
+	})
+	if err != nil {
+		response.ErrorFrom(c, err)
+		return
+	}
+	response.Success(c, profile)
+}
+
 // ChangePassword handles changing user password
 // POST /api/v1/users/me/password
 func (h *UserHandler) ChangePassword(c *gin.Context) {
@@ -174,10 +230,11 @@ func (h *UserHandler) UpdateProfile(c *gin.Context) {
 	}
 
 	svcReq := service.UpdateProfileRequest{
-		Username:               req.Username,
-		AvatarURL:              req.AvatarURL,
-		BalanceNotifyEnabled:   req.BalanceNotifyEnabled,
-		BalanceNotifyThreshold: req.BalanceNotifyThreshold,
+		Username:                req.Username,
+		AvatarURL:               req.AvatarURL,
+		BalanceNotifyEnabled:    req.BalanceNotifyEnabled,
+		BalanceNotifyThreshold:  req.BalanceNotifyThreshold,
+		BalanceNotifyWebhookURL: req.BalanceNotifyWebhookURL,
 	}
 	updatedUser, err := h.userService.UpdateProfile(c.Request.Context(), subject.UserID, svcReq)
 	if err != nil {
@@ -192,6 +249,39 @@ func (h *UserHandler) UpdateProfile(c *gin.Context) {
 	}
 
 	response.Success(c, profileResp)
+}
+
+// TestBalanceNotifyWebhookRequest represents an optional body for testing a low-balance alert webhook.
+type TestBalanceNotifyWebhookRequest struct {
+	WebhookURL string `json:"webhook_url"`
+}
+
+// TestBalanceNotifyWebhook sends a test JSON alert payload to the provided or saved webhook URL.
+// POST /api/v1/user/balance-notify/test-webhook
+func (h *UserHandler) TestBalanceNotifyWebhook(c *gin.Context) {
+	subject, ok := middleware2.GetAuthSubjectFromContext(c)
+	if !ok {
+		response.Unauthorized(c, "User not authenticated")
+		return
+	}
+
+	var req TestBalanceNotifyWebhookRequest
+	if c.Request.Body != nil {
+		if err := c.ShouldBindJSON(&req); err != nil && !errors.Is(err, io.EOF) {
+			response.BadRequest(c, "Invalid request: "+err.Error())
+			return
+		}
+	}
+
+	statusCode, err := h.userService.TestBalanceNotifyWebhook(c.Request.Context(), subject.UserID, req.WebhookURL)
+	if err != nil {
+		response.ErrorFrom(c, err)
+		return
+	}
+	response.Success(c, gin.H{
+		"status_code": statusCode,
+		"message":     "Test webhook alert delivered",
+	})
 }
 
 // GetAffiliate returns the current user's affiliate details.

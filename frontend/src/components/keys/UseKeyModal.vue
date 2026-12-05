@@ -110,6 +110,45 @@
           </div>
         </div>
 
+        <!-- SDK Language Switcher -->
+        <div
+          v-if="activeClientTab === 'sdk'"
+          class="inline-flex rounded-lg bg-gray-100 p-1 dark:bg-dark-700"
+          role="tablist"
+          aria-label="SDK Language"
+        >
+          <button
+            type="button"
+            role="tab"
+            data-testid="use-key-sdk-python"
+            :aria-selected="sdkLang === 'python'"
+            :class="[
+              'rounded-md px-3 py-1.5 text-xs font-medium transition-colors',
+              sdkLang === 'python'
+                ? 'bg-white text-primary-700 shadow-sm dark:bg-dark-800 dark:text-primary-300'
+                : 'text-gray-600 hover:text-gray-900 dark:text-dark-300 dark:hover:text-white'
+            ]"
+            @click="sdkLang = 'python'"
+          >
+            {{ growthCopy.codingTools.sdkPythonTab }}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            data-testid="use-key-sdk-node"
+            :aria-selected="sdkLang === 'node'"
+            :class="[
+              'rounded-md px-3 py-1.5 text-xs font-medium transition-colors',
+              sdkLang === 'node'
+                ? 'bg-white text-primary-700 shadow-sm dark:bg-dark-800 dark:text-primary-300'
+                : 'text-gray-600 hover:text-gray-900 dark:text-dark-300 dark:hover:text-white'
+            ]"
+            @click="sdkLang = 'node'"
+          >
+            {{ growthCopy.codingTools.sdkNodeTab }}
+          </button>
+        </div>
+
         <!-- OS/Shell Tabs -->
         <div v-if="showShellTabs" class="overflow-x-auto border-b border-gray-200 dark:border-dark-700">
           <nav class="-mb-px flex min-w-max gap-4" aria-label="Tabs">
@@ -284,6 +323,12 @@ import {
   parseCodexCatalogModels,
   selectCodexConfigReasoningEffort
 } from '@/utils/codexCatalogConfig'
+import {
+  buildClineGuideBlocks,
+  buildCursorGuideBlocks,
+  buildSdkGuideBlocks,
+  getGrowthCopy,
+} from '@/features/overseas/growthCopy'
 
 interface Props {
   show: boolean
@@ -314,7 +359,10 @@ interface FileConfig {
 const props = defineProps<Props>()
 const emit = defineEmits<Emits>()
 
-const { t } = useI18n()
+const i18n = useI18n()
+const { t } = i18n
+const growthCopy = computed(() => getGrowthCopy(i18n.locale))
+const sdkLang = ref<'python' | 'node'>('python')
 const { copyToClipboard: clipboardCopy } = useClipboard()
 
 const copiedIndex = ref<number | null>(null)
@@ -469,6 +517,11 @@ const clientTabs = computed((): TabConfig[] => {
   if (props.claudeCodeOnly) {
     return [{ id: 'claude', label: t('keys.useKeyModal.cliTabs.claudeCode'), icon: TerminalIcon }]
   }
+  const overseasEditorTabs: TabConfig[] = [
+    { id: 'cursor', label: growthCopy.value.codingTools.tabs.cursor, icon: TerminalIcon },
+    { id: 'cline', label: growthCopy.value.codingTools.tabs.clineRoo, icon: TerminalIcon },
+    { id: 'sdk', label: growthCopy.value.codingTools.tabs.sdk, icon: TerminalIcon },
+  ]
   switch (props.platform) {
     case 'openai': {
       const tabs: TabConfig[] = [
@@ -479,27 +532,31 @@ const clientTabs = computed((): TabConfig[] => {
         tabs.push({ id: 'claude', label: t('keys.useKeyModal.cliTabs.claudeCode'), icon: TerminalIcon })
       }
       tabs.push({ id: 'opencode', label: t('keys.useKeyModal.cliTabs.opencode'), icon: TerminalIcon })
+      tabs.push(...overseasEditorTabs)
       return tabs
     }
     case 'gemini':
       return [
         { id: 'gemini', label: t('keys.useKeyModal.cliTabs.geminiCli'), icon: SparkleIcon },
         { id: 'codex', label: t('keys.useKeyModal.cliTabs.codexCli'), icon: TerminalIcon },
-        { id: 'opencode', label: t('keys.useKeyModal.cliTabs.opencode'), icon: TerminalIcon }
+        { id: 'opencode', label: t('keys.useKeyModal.cliTabs.opencode'), icon: TerminalIcon },
+        ...overseasEditorTabs
       ]
     case 'antigravity':
       return [
         { id: 'claude', label: t('keys.useKeyModal.cliTabs.claudeCode'), icon: TerminalIcon },
         { id: 'gemini', label: t('keys.useKeyModal.cliTabs.geminiCli'), icon: SparkleIcon },
         { id: 'codex', label: t('keys.useKeyModal.cliTabs.codexCli'), icon: TerminalIcon },
-        { id: 'opencode', label: t('keys.useKeyModal.cliTabs.opencode'), icon: TerminalIcon }
+        { id: 'opencode', label: t('keys.useKeyModal.cliTabs.opencode'), icon: TerminalIcon },
+        ...overseasEditorTabs
       ]
     case 'grok':
       return [
         { id: 'grok', label: t('keys.useKeyModal.cliTabs.grokCli'), icon: TerminalIcon },
         { id: 'claude', label: t('keys.useKeyModal.cliTabs.claudeCode'), icon: TerminalIcon },
         { id: 'codex', label: t('keys.useKeyModal.cliTabs.codexCli'), icon: TerminalIcon },
-        { id: 'opencode', label: t('keys.useKeyModal.cliTabs.opencode'), icon: TerminalIcon }
+        { id: 'opencode', label: t('keys.useKeyModal.cliTabs.opencode'), icon: TerminalIcon },
+        ...overseasEditorTabs
       ]
     case 'typesafe':
       return [
@@ -511,13 +568,15 @@ const clientTabs = computed((): TabConfig[] => {
       return [
         { id: 'claude', label: t('keys.useKeyModal.cliTabs.claudeCode'), icon: TerminalIcon },
         { id: 'codex', label: t('keys.useKeyModal.cliTabs.codexCli'), icon: TerminalIcon },
-        { id: 'opencode', label: t('keys.useKeyModal.cliTabs.opencode'), icon: TerminalIcon }
+        { id: 'opencode', label: t('keys.useKeyModal.cliTabs.opencode'), icon: TerminalIcon },
+        ...overseasEditorTabs
       ]
     default:
       return [
         { id: 'claude', label: t('keys.useKeyModal.cliTabs.claudeCode'), icon: TerminalIcon },
         { id: 'codex', label: t('keys.useKeyModal.cliTabs.codexCli'), icon: TerminalIcon },
-        { id: 'opencode', label: t('keys.useKeyModal.cliTabs.opencode'), icon: TerminalIcon }
+        { id: 'opencode', label: t('keys.useKeyModal.cliTabs.opencode'), icon: TerminalIcon },
+        ...overseasEditorTabs
       ]
   }
 })
@@ -535,7 +594,9 @@ const openaiTabs: TabConfig[] = [
   { id: 'windows', label: 'Windows', icon: WindowsIcon }
 ]
 
-const showShellTabs = computed(() => activeClientTab.value !== 'opencode')
+const showShellTabs = computed(() =>
+  !['opencode', 'cursor', 'cline', 'sdk'].includes(activeClientTab.value)
+)
 
 const showCodexAuthMode = computed(() =>
   props.platform === 'openai' &&
@@ -551,6 +612,15 @@ const currentTabs = computed(() => {
 })
 
 const platformDescription = computed(() => {
+  if (activeClientTab.value === 'cursor') {
+    return growthCopy.value.codingTools.descriptions.cursor
+  }
+  if (activeClientTab.value === 'cline') {
+    return growthCopy.value.codingTools.descriptions.clineRoo
+  }
+  if (activeClientTab.value === 'sdk') {
+    return growthCopy.value.codingTools.descriptions.sdk
+  }
   if (activeClientTab.value === 'codex' &&
     props.platform !== 'openai' &&
     props.platform !== 'grok' &&
@@ -655,7 +725,9 @@ const platformNote = computed(() => {
   }
 })
 
-const showPlatformNote = computed(() => activeClientTab.value !== 'opencode')
+const showPlatformNote = computed(() =>
+  !['opencode', 'cursor', 'cline', 'sdk'].includes(activeClientTab.value)
+)
 
 function resetCodexModelManifest() {
   codexModelManifestController?.abort()
@@ -756,6 +828,33 @@ const currentFiles = computed((): FileConfig[] => {
     const trimmed = baseRoot.replace(/\/+$/, '')
     return trimmed.endsWith('/v1beta') ? trimmed : `${trimmed}/v1beta`
   })()
+
+  if (activeClientTab.value === 'cursor') {
+    const targetRoot = props.platform === 'antigravity' ? `${baseRoot}/antigravity` : baseRoot
+    return buildCursorGuideBlocks(targetRoot, apiKey, i18n.locale).map(block => ({
+      path: block.label,
+      content: block.content,
+      hint: block.hint,
+    }))
+  }
+
+  if (activeClientTab.value === 'cline') {
+    const targetRoot = props.platform === 'antigravity' ? `${baseRoot}/antigravity` : baseRoot
+    return buildClineGuideBlocks(targetRoot, apiKey, i18n.locale).map(block => ({
+      path: block.label,
+      content: block.content,
+      hint: block.hint,
+    }))
+  }
+
+  if (activeClientTab.value === 'sdk') {
+    const targetRoot = props.platform === 'antigravity' ? `${baseRoot}/antigravity` : baseRoot
+    return buildSdkGuideBlocks(targetRoot, apiKey, sdkLang.value, i18n.locale).map(block => ({
+      path: block.label,
+      content: block.content,
+      hint: block.hint,
+    }))
+  }
 
   if (activeClientTab.value === 'opencode') {
     switch (props.platform) {

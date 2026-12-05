@@ -151,6 +151,65 @@
             {{ t('profile.balanceNotify.maxEmailsReached') }}
           </p>
         </div>
+
+        <!-- Webhook Alert URL (Discord / Slack / Custom JSON) -->
+        <div class="border-t border-gray-100 pt-5 dark:border-dark-700" data-testid="balance-notify-webhook-section">
+          <label for="balance-notify-webhook-url" class="input-label">
+            {{ t('profile.balanceNotify.webhookUrl') }}
+          </label>
+          <p class="mb-2 text-xs text-gray-500 dark:text-gray-400">
+            {{ t('profile.balanceNotify.webhookUrlHint') }}
+          </p>
+          <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <input
+              id="balance-notify-webhook-url"
+              v-model="webhookUrlInput"
+              type="url"
+              maxlength="500"
+              class="input flex-1 font-mono text-sm"
+              :placeholder="t('profile.balanceNotify.webhookUrlPlaceholder')"
+              data-testid="balance-notify-webhook-input"
+              @input="webhookValidationError = ''; webhookTestFeedback = null"
+            />
+            <div class="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                @click="handleWebhookUpdate"
+                :disabled="savingWebhook"
+                class="btn btn-primary btn-sm whitespace-nowrap"
+                data-testid="save-balance-webhook-btn"
+              >
+                {{ savingWebhook ? t('common.saving') : t('common.save') }}
+              </button>
+              <button
+                type="button"
+                @click="handleTestWebhook"
+                :disabled="testingWebhook || !webhookUrlInput.trim()"
+                class="btn btn-secondary btn-sm whitespace-nowrap"
+                data-testid="test-balance-webhook-btn"
+              >
+                {{ testingWebhook ? t('profile.balanceNotify.webhookTesting') : t('profile.balanceNotify.webhookTestButton') }}
+              </button>
+            </div>
+          </div>
+          <p
+            v-if="webhookValidationError"
+            class="mt-1.5 text-xs text-red-600 dark:text-red-400"
+            role="alert"
+            data-testid="balance-webhook-error"
+          >
+            {{ webhookValidationError }}
+          </p>
+          <p
+            v-else-if="webhookTestFeedback"
+            class="mt-1.5 text-xs"
+            :class="webhookTestFeedback.ok ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'"
+            :role="webhookTestFeedback.ok ? 'status' : 'alert'"
+            data-testid="balance-webhook-feedback"
+          >
+            {{ webhookTestFeedback.message }}
+          </p>
+        </div>
       </template>
     </div>
   </div>
@@ -181,6 +240,7 @@ const props = defineProps<{
   enabled: boolean
   threshold: number | null
   extraEmails: NotifyEmailEntry[]
+  webhookUrl?: string
   systemDefaultThreshold: number
   userEmail: string
 }>()
@@ -195,6 +255,11 @@ const emailEntries = ref<NotifyEmailEntry[]>([...props.extraEmails])
 const pendingEmails = ref<PendingEmail[]>([])
 const newEmail = ref('')
 const savingThreshold = ref(false)
+const webhookUrlInput = ref(props.webhookUrl ?? '')
+const savingWebhook = ref(false)
+const testingWebhook = ref(false)
+const webhookValidationError = ref('')
+const webhookTestFeedback = ref<{ ok: boolean; message: string } | null>(null)
 
 // State for verifying saved unverified emails
 const verifyingEmail = ref('')
@@ -212,6 +277,7 @@ const canAddMore = computed(() => {
 watch(() => props.enabled, (val) => { notifyEnabled.value = val })
 watch(() => props.threshold, (val) => { customThreshold.value = val })
 watch(() => props.extraEmails, (val) => { emailEntries.value = [...val] })
+watch(() => props.webhookUrl, (val) => { webhookUrlInput.value = val ?? '' })
 
 // When list is empty on mount, pre-fill the add input with user's email
 onMounted(() => {
@@ -249,6 +315,72 @@ const handleThresholdUpdate = async () => {
     appStore.showError(extractApiErrorMessage(err, t('common.error')))
   } finally {
     savingThreshold.value = false
+  }
+}
+
+function validateWebhookUrl(raw: string): string | null {
+  const trimmed = raw.trim()
+  if (!trimmed) return null
+  if (trimmed.length > 500) return t('profile.balanceNotify.webhookUrlTooLong')
+  try {
+    const parsed = new URL(trimmed)
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return t('profile.balanceNotify.webhookUrlInvalid')
+    }
+    return null
+  } catch {
+    return t('profile.balanceNotify.webhookUrlInvalid')
+  }
+}
+
+const handleWebhookUpdate = async () => {
+  if (savingWebhook.value) return
+  const trimmed = webhookUrlInput.value.trim()
+  const errMsg = validateWebhookUrl(trimmed)
+  if (errMsg) {
+    webhookValidationError.value = errMsg
+    return
+  }
+  webhookValidationError.value = ''
+  webhookTestFeedback.value = null
+  savingWebhook.value = true
+  try {
+    const updated = await userAPI.updateProfile({ balance_notify_webhook_url: trimmed })
+    authStore.user = updated
+    webhookUrlInput.value = updated.balance_notify_webhook_url ?? trimmed
+    appStore.showSuccess(trimmed ? t('profile.balanceNotify.webhookSaved') : t('profile.balanceNotify.webhookCleared'))
+  } catch (err: unknown) {
+    const msg = extractApiErrorMessage(err, t('common.error'))
+    webhookValidationError.value = msg
+    appStore.showError(msg)
+  } finally {
+    savingWebhook.value = false
+  }
+}
+
+const handleTestWebhook = async () => {
+  if (testingWebhook.value) return
+  const trimmed = webhookUrlInput.value.trim()
+  if (!trimmed) return
+  const errMsg = validateWebhookUrl(trimmed)
+  if (errMsg) {
+    webhookValidationError.value = errMsg
+    return
+  }
+  webhookValidationError.value = ''
+  webhookTestFeedback.value = null
+  testingWebhook.value = true
+  try {
+    const res = await userAPI.testBalanceNotifyWebhook(trimmed)
+    const okMsg = res?.message || t('profile.balanceNotify.webhookTestSuccess')
+    webhookTestFeedback.value = { ok: true, message: okMsg }
+    appStore.showSuccess(okMsg)
+  } catch (err: unknown) {
+    const failMsg = extractApiErrorMessage(err, t('profile.balanceNotify.webhookTestFailed'))
+    webhookTestFeedback.value = { ok: false, message: failMsg }
+    appStore.showError(failMsg)
+  } finally {
+    testingWebhook.value = false
   }
 }
 

@@ -7,6 +7,13 @@
     <span class="quote-current">
       <span v-if="showComparison" class="quote-label">{{ t(discounted ? 'publicSite.market.discountedPrice' : 'publicSite.market.appliedPrice') }}</span>
       <strong class="quote-value">{{ current }}</strong>
+      <span
+        v-if="savingsPercent != null"
+        class="quote-savings"
+        data-testid="quote-savings-badge"
+      >
+        {{ savingsBadgeText }}
+      </span>
     </span>
   </span>
 </template>
@@ -14,18 +21,30 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { formatCatalogPrice } from './catalogPricing'
+import { formatSavePercent } from '@/features/overseas/growthCopy'
+import { computeSavingsPercent, formatCatalogPrice } from './catalogPricing'
 
 const props = withDefaults(defineProps<{
   basePrice: number | null
   price: number | null
   scale?: number
 }>(), { scale: 1 })
-const { t } = useI18n()
+const i18n = useI18n()
+const { t } = i18n
 const original = computed(() => formatCatalogPrice(props.basePrice, props.scale))
 const current = computed(() => formatCatalogPrice(props.price, props.scale))
 const showComparison = computed(() => props.basePrice != null && props.price != null && original.value !== current.value)
 const discounted = computed(() => props.basePrice != null && props.price != null && props.price < props.basePrice)
+const savingsPercent = computed(() =>
+  showComparison.value && discounted.value
+    ? computeSavingsPercent(props.basePrice, props.price)
+    : null
+)
+const savingsBadgeText = computed(() =>
+  savingsPercent.value != null
+    ? formatSavePercent(i18n.locale, savingsPercent.value)
+    : ''
+)
 </script>
 
 <style scoped>
@@ -40,6 +59,24 @@ const discounted = computed(() => props.basePrice != null && props.price != null
 }
 .quote-original { display: block; margin-bottom: 3px; }
 .quote-discounted-original { text-decoration: line-through; }
-.quote-current { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0 5px; }
+.quote-current { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 3px 5px; }
 .quote-value { font-weight: inherit; }
+.quote-savings {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgb(22 163 74 / 12%);
+  color: var(--detail-success, #15803d);
+  font-family: var(--font-sans, inherit);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: normal;
+  line-height: 1.45;
+  white-space: nowrap;
+}
+:global(.dark) .quote-savings {
+  background: rgb(52 211 153 / 16%);
+  color: var(--detail-success, #34d399);
+}
 </style>

@@ -1,7 +1,73 @@
 <template>
   <AppLayout>
     <div class="space-y-6">
-      <UsageStatsCards v-if="usageStats" :stats="usageStats" :show-account-cost="false" :strike-standard-cost="true" />
+      <template v-if="usageStats">
+        <UsageStatsCards :stats="usageStats" :show-account-cost="false" :strike-standard-cost="true" />
+
+        <!-- Saved vs Official Highlight Card -->
+        <section
+          v-if="usageSavings"
+          data-testid="usage-saved-vs-official-card"
+          class="card border-emerald-500/25 bg-emerald-50/45 p-5 dark:border-emerald-500/25 dark:bg-emerald-500/10"
+        >
+        <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <div class="min-w-0 space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-sm font-semibold text-emerald-950 dark:text-emerald-100">
+                {{ usageSavingsCopy.title }}
+              </h2>
+              <span
+                v-if="usageSavings.savedPercent > 0"
+                data-testid="usage-saved-percent-badge"
+                class="inline-flex items-center rounded-full bg-emerald-600/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:bg-emerald-400/20 dark:text-emerald-300"
+              >
+                {{ formatTemplatePercent(usageSavingsCopy.savePercentTemplate, usageSavings.savedPercent) }}
+              </span>
+            </div>
+            <p class="text-xs text-emerald-800/80 dark:text-emerald-200/80">
+              {{ usageSavings.savedCost > 0 ? usageSavingsCopy.subtitle : usageSavingsCopy.noDiscountHint }}
+            </p>
+          </div>
+
+          <dl class="grid shrink-0 grid-cols-3 gap-4 sm:gap-6">
+            <div>
+              <dt class="text-[11px] font-medium text-emerald-800/80 dark:text-emerald-200/80">
+                {{ usageSavingsCopy.savedLabel }}
+              </dt>
+              <dd
+                data-testid="usage-saved-cost-value"
+                class="mt-0.5 text-xl font-bold tracking-tight tabular-nums text-emerald-700 dark:text-emerald-300"
+              >
+                ${{ usageSavings.savedCost.toFixed(4) }}
+              </dd>
+            </div>
+            <div>
+              <dt class="text-[11px] font-medium text-muted-foreground">
+                {{ usageSavingsCopy.officialCostLabel }}
+              </dt>
+              <dd
+                data-testid="usage-official-cost-value"
+                class="mt-0.5 text-base font-semibold tabular-nums text-muted-foreground"
+                :class="{ 'line-through': usageSavings.savedCost > 0 }"
+              >
+                ${{ usageSavings.officialCost.toFixed(4) }}
+              </dd>
+            </div>
+            <div>
+              <dt class="text-[11px] font-medium text-muted-foreground">
+                {{ usageSavingsCopy.actualCostLabel }}
+              </dt>
+              <dd
+                data-testid="usage-actual-cost-value"
+                class="mt-0.5 text-base font-semibold tabular-nums text-foreground"
+              >
+                ${{ usageSavings.actualCost.toFixed(4) }}
+              </dd>
+            </div>
+          </dl>
+        </div>
+        </section>
+      </template>
 
       <p v-else class="card p-4 text-sm text-gray-500" role="status">
         {{ endpointStatsLoading ? t('common.loading') : t('usage.statsUnavailable') }}
@@ -250,6 +316,8 @@ import '@arco-design/web-vue/es/popover/style/css.js'
 import { useAppStore } from '@/stores/app'
 import { FeatureFlags, resolveFeatureFlag } from '@/utils/featureFlags'
 import { keysAPI, usageAPI, userGroupsAPI } from '@/api'
+import type { UsageStatsWithSavings } from '@/api/usage'
+import { formatTemplatePercent, getWave2Copy } from '@/features/overseas/playgroundCopy'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import Pagination from '@/components/common/Pagination.vue'
 import Select, { type SelectOption } from '@/components/common/Select.vue'
@@ -275,19 +343,39 @@ import type {
   TrendDataPoint,
   UsageLog,
   UsageQueryParams,
-  UsageStatsResponse,
   UserErrorRequest,
 } from '@/types'
 import type { Column } from '@/components/common/types'
 import { COMMON_ERROR_STATUS_CODES } from '@/utils/errorBadges'
 
-const { t } = useI18n()
+const i18n = useI18n()
+const { t } = i18n
+const usageSavingsCopy = computed(() => getWave2Copy(i18n.locale).usageSavings)
 const appStore = useAppStore()
 
 type DistributionMetric = 'tokens' | 'actual_cost'
 type EndpointSource = 'inbound' | 'upstream' | 'path'
 
-const usageStats = ref<UsageStatsResponse | null>(null)
+const usageStats = ref<UsageStatsWithSavings | null>(null)
+const usageSavings = computed(() => {
+  const stats = usageStats.value
+  if (!stats) return null
+  const officialCost = Number.isFinite(stats.total_cost) ? stats.total_cost : 0
+  const rawActual = stats.actual_cost ?? stats.total_actual_cost
+  const actualCost = Number.isFinite(rawActual) ? rawActual : 0
+  const savedCost = typeof stats.saved_cost === 'number' && Number.isFinite(stats.saved_cost)
+    ? Math.max(0, stats.saved_cost)
+    : Math.max(0, officialCost - actualCost)
+  const savedPercent = typeof stats.saved_percent === 'number' && Number.isFinite(stats.saved_percent)
+    ? Math.max(0, Math.min(100, stats.saved_percent))
+    : (officialCost > 0 ? Math.round((savedCost / officialCost) * 1000) / 10 : 0)
+  return {
+    officialCost,
+    actualCost,
+    savedCost,
+    savedPercent,
+  }
+})
 const usageLogs = ref<UsageLog[]>([])
 const trendData = ref<TrendDataPoint[]>([])
 const requestedModelStats = ref<ModelStat[]>([])

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"html"
 	"log/slog"
+	"net/http"
 	"strconv"
 	"strings"
 	"time"
@@ -44,6 +45,7 @@ type BalanceNotifyService struct {
 	accountRepo              AccountQuotaReader
 	notificationEmailService *NotificationEmailService
 	usageNotifications       *usageNotificationWorker
+	webhookClient            *http.Client
 }
 
 // NewBalanceNotifyService creates a new BalanceNotifyService.
@@ -83,15 +85,20 @@ func (s *BalanceNotifyService) CheckBalanceAfterDeduction(ctx context.Context, u
 	if !crossedDownward(oldBalance, newBalance, effectiveThreshold) {
 		return
 	}
-	s.dispatchBalanceLowEmail(ctx, user, newBalance, effectiveThreshold, rechargeURL)
+	if s.emailService != nil {
+		s.dispatchBalanceLowEmail(ctx, user, newBalance, effectiveThreshold, rechargeURL)
+	}
+	if webhookURL := strings.TrimSpace(user.BalanceNotifyWebhookURL); webhookURL != "" {
+		s.dispatchBalanceLowWebhook(ctx, user, webhookURL, newBalance, effectiveThreshold)
+	}
 }
 
 // canNotifyBalance checks nil guards and user-level toggle.
 func (s *BalanceNotifyService) canNotifyBalance(user *User) bool {
-	if user == nil || s.emailService == nil || s.settingRepo == nil {
+	if user == nil || s.settingRepo == nil || !user.BalanceNotifyEnabled {
 		return false
 	}
-	return user.BalanceNotifyEnabled
+	return s.emailService != nil || strings.TrimSpace(user.BalanceNotifyWebhookURL) != ""
 }
 
 // resolveUserEffectiveThreshold reads global + user config, returns the effective threshold.

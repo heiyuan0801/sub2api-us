@@ -340,6 +340,20 @@ func (_c *UserCreate) SetNillableBalanceNotifyExtraEmails(v *string) *UserCreate
 	return _c
 }
 
+// SetBalanceNotifyWebhookURL sets the "balance_notify_webhook_url" field.
+func (_c *UserCreate) SetBalanceNotifyWebhookURL(v string) *UserCreate {
+	_c.mutation.SetBalanceNotifyWebhookURL(v)
+	return _c
+}
+
+// SetNillableBalanceNotifyWebhookURL sets the "balance_notify_webhook_url" field if the given value is not nil.
+func (_c *UserCreate) SetNillableBalanceNotifyWebhookURL(v *string) *UserCreate {
+	if v != nil {
+		_c.SetBalanceNotifyWebhookURL(*v)
+	}
+	return _c
+}
+
 // SetTotalRecharged sets the "total_recharged" field.
 func (_c *UserCreate) SetTotalRecharged(v float64) *UserCreate {
 	_c.mutation.SetTotalRecharged(v)
@@ -364,6 +378,62 @@ func (_c *UserCreate) SetRpmLimit(v int) *UserCreate {
 func (_c *UserCreate) SetNillableRpmLimit(v *int) *UserCreate {
 	if v != nil {
 		_c.SetRpmLimit(*v)
+	}
+	return _c
+}
+
+// SetBillingName sets the "billing_name" field.
+func (_c *UserCreate) SetBillingName(v string) *UserCreate {
+	_c.mutation.SetBillingName(v)
+	return _c
+}
+
+// SetNillableBillingName sets the "billing_name" field if the given value is not nil.
+func (_c *UserCreate) SetNillableBillingName(v *string) *UserCreate {
+	if v != nil {
+		_c.SetBillingName(*v)
+	}
+	return _c
+}
+
+// SetBillingAddress sets the "billing_address" field.
+func (_c *UserCreate) SetBillingAddress(v string) *UserCreate {
+	_c.mutation.SetBillingAddress(v)
+	return _c
+}
+
+// SetNillableBillingAddress sets the "billing_address" field if the given value is not nil.
+func (_c *UserCreate) SetNillableBillingAddress(v *string) *UserCreate {
+	if v != nil {
+		_c.SetBillingAddress(*v)
+	}
+	return _c
+}
+
+// SetBillingCountry sets the "billing_country" field.
+func (_c *UserCreate) SetBillingCountry(v string) *UserCreate {
+	_c.mutation.SetBillingCountry(v)
+	return _c
+}
+
+// SetNillableBillingCountry sets the "billing_country" field if the given value is not nil.
+func (_c *UserCreate) SetNillableBillingCountry(v *string) *UserCreate {
+	if v != nil {
+		_c.SetBillingCountry(*v)
+	}
+	return _c
+}
+
+// SetBillingTaxID sets the "billing_tax_id" field.
+func (_c *UserCreate) SetBillingTaxID(v string) *UserCreate {
+	_c.mutation.SetBillingTaxID(v)
+	return _c
+}
+
+// SetNillableBillingTaxID sets the "billing_tax_id" field if the given value is not nil.
+func (_c *UserCreate) SetNillableBillingTaxID(v *string) *UserCreate {
+	if v != nil {
+		_c.SetBillingTaxID(*v)
 	}
 	return _c
 }
@@ -666,6 +736,10 @@ func (_c *UserCreate) defaults() error {
 		v := user.DefaultBalanceNotifyExtraEmails
 		_c.mutation.SetBalanceNotifyExtraEmails(v)
 	}
+	if _, ok := _c.mutation.BalanceNotifyWebhookURL(); !ok {
+		v := user.DefaultBalanceNotifyWebhookURL
+		_c.mutation.SetBalanceNotifyWebhookURL(v)
+	}
 	if _, ok := _c.mutation.TotalRecharged(); !ok {
 		v := user.DefaultTotalRecharged
 		_c.mutation.SetTotalRecharged(v)
@@ -673,6 +747,22 @@ func (_c *UserCreate) defaults() error {
 	if _, ok := _c.mutation.RpmLimit(); !ok {
 		v := user.DefaultRpmLimit
 		_c.mutation.SetRpmLimit(v)
+	}
+	if _, ok := _c.mutation.BillingName(); !ok {
+		v := user.DefaultBillingName
+		_c.mutation.SetBillingName(v)
+	}
+	if _, ok := _c.mutation.BillingAddress(); !ok {
+		v := user.DefaultBillingAddress
+		_c.mutation.SetBillingAddress(v)
+	}
+	if _, ok := _c.mutation.BillingCountry(); !ok {
+		v := user.DefaultBillingCountry
+		_c.mutation.SetBillingCountry(v)
+	}
+	if _, ok := _c.mutation.BillingTaxID(); !ok {
+		v := user.DefaultBillingTaxID
+		_c.mutation.SetBillingTaxID(v)
 	}
 	return nil
 }
@@ -760,11 +850,46 @@ func (_c *UserCreate) check() error {
 	if _, ok := _c.mutation.BalanceNotifyExtraEmails(); !ok {
 		return &ValidationError{Name: "balance_notify_extra_emails", err: errors.New(`ent: missing required field "User.balance_notify_extra_emails"`)}
 	}
+	if _, ok := _c.mutation.BalanceNotifyWebhookURL(); !ok {
+		return &ValidationError{Name: "balance_notify_webhook_url", err: errors.New(`ent: missing required field "User.balance_notify_webhook_url"`)}
+	}
+	if v, ok := _c.mutation.BalanceNotifyWebhookURL(); ok {
+		if err := user.BalanceNotifyWebhookURLValidator(v); err != nil {
+			return &ValidationError{Name: "balance_notify_webhook_url", err: fmt.Errorf(`ent: validator failed for field "User.balance_notify_webhook_url": %w`, err)}
+		}
+	}
 	if _, ok := _c.mutation.TotalRecharged(); !ok {
 		return &ValidationError{Name: "total_recharged", err: errors.New(`ent: missing required field "User.total_recharged"`)}
 	}
 	if _, ok := _c.mutation.RpmLimit(); !ok {
 		return &ValidationError{Name: "rpm_limit", err: errors.New(`ent: missing required field "User.rpm_limit"`)}
+	}
+	if _, ok := _c.mutation.BillingName(); !ok {
+		return &ValidationError{Name: "billing_name", err: errors.New(`ent: missing required field "User.billing_name"`)}
+	}
+	if v, ok := _c.mutation.BillingName(); ok {
+		if err := user.BillingNameValidator(v); err != nil {
+			return &ValidationError{Name: "billing_name", err: fmt.Errorf(`ent: validator failed for field "User.billing_name": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.BillingAddress(); !ok {
+		return &ValidationError{Name: "billing_address", err: errors.New(`ent: missing required field "User.billing_address"`)}
+	}
+	if _, ok := _c.mutation.BillingCountry(); !ok {
+		return &ValidationError{Name: "billing_country", err: errors.New(`ent: missing required field "User.billing_country"`)}
+	}
+	if v, ok := _c.mutation.BillingCountry(); ok {
+		if err := user.BillingCountryValidator(v); err != nil {
+			return &ValidationError{Name: "billing_country", err: fmt.Errorf(`ent: validator failed for field "User.billing_country": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.BillingTaxID(); !ok {
+		return &ValidationError{Name: "billing_tax_id", err: errors.New(`ent: missing required field "User.billing_tax_id"`)}
+	}
+	if v, ok := _c.mutation.BillingTaxID(); ok {
+		if err := user.BillingTaxIDValidator(v); err != nil {
+			return &ValidationError{Name: "billing_tax_id", err: fmt.Errorf(`ent: validator failed for field "User.billing_tax_id": %w`, err)}
+		}
 	}
 	return nil
 }
@@ -885,6 +1010,10 @@ func (_c *UserCreate) createSpec() (*User, *sqlgraph.CreateSpec) {
 		_spec.SetField(user.FieldBalanceNotifyExtraEmails, field.TypeString, value)
 		_node.BalanceNotifyExtraEmails = value
 	}
+	if value, ok := _c.mutation.BalanceNotifyWebhookURL(); ok {
+		_spec.SetField(user.FieldBalanceNotifyWebhookURL, field.TypeString, value)
+		_node.BalanceNotifyWebhookURL = value
+	}
 	if value, ok := _c.mutation.TotalRecharged(); ok {
 		_spec.SetField(user.FieldTotalRecharged, field.TypeFloat64, value)
 		_node.TotalRecharged = value
@@ -892,6 +1021,22 @@ func (_c *UserCreate) createSpec() (*User, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.RpmLimit(); ok {
 		_spec.SetField(user.FieldRpmLimit, field.TypeInt, value)
 		_node.RpmLimit = value
+	}
+	if value, ok := _c.mutation.BillingName(); ok {
+		_spec.SetField(user.FieldBillingName, field.TypeString, value)
+		_node.BillingName = value
+	}
+	if value, ok := _c.mutation.BillingAddress(); ok {
+		_spec.SetField(user.FieldBillingAddress, field.TypeString, value)
+		_node.BillingAddress = value
+	}
+	if value, ok := _c.mutation.BillingCountry(); ok {
+		_spec.SetField(user.FieldBillingCountry, field.TypeString, value)
+		_node.BillingCountry = value
+	}
+	if value, ok := _c.mutation.BillingTaxID(); ok {
+		_spec.SetField(user.FieldBillingTaxID, field.TypeString, value)
+		_node.BillingTaxID = value
 	}
 	if nodes := _c.mutation.APIKeysIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
@@ -1481,6 +1626,18 @@ func (u *UserUpsert) UpdateBalanceNotifyExtraEmails() *UserUpsert {
 	return u
 }
 
+// SetBalanceNotifyWebhookURL sets the "balance_notify_webhook_url" field.
+func (u *UserUpsert) SetBalanceNotifyWebhookURL(v string) *UserUpsert {
+	u.Set(user.FieldBalanceNotifyWebhookURL, v)
+	return u
+}
+
+// UpdateBalanceNotifyWebhookURL sets the "balance_notify_webhook_url" field to the value that was provided on create.
+func (u *UserUpsert) UpdateBalanceNotifyWebhookURL() *UserUpsert {
+	u.SetExcluded(user.FieldBalanceNotifyWebhookURL)
+	return u
+}
+
 // SetTotalRecharged sets the "total_recharged" field.
 func (u *UserUpsert) SetTotalRecharged(v float64) *UserUpsert {
 	u.Set(user.FieldTotalRecharged, v)
@@ -1514,6 +1671,54 @@ func (u *UserUpsert) UpdateRpmLimit() *UserUpsert {
 // AddRpmLimit adds v to the "rpm_limit" field.
 func (u *UserUpsert) AddRpmLimit(v int) *UserUpsert {
 	u.Add(user.FieldRpmLimit, v)
+	return u
+}
+
+// SetBillingName sets the "billing_name" field.
+func (u *UserUpsert) SetBillingName(v string) *UserUpsert {
+	u.Set(user.FieldBillingName, v)
+	return u
+}
+
+// UpdateBillingName sets the "billing_name" field to the value that was provided on create.
+func (u *UserUpsert) UpdateBillingName() *UserUpsert {
+	u.SetExcluded(user.FieldBillingName)
+	return u
+}
+
+// SetBillingAddress sets the "billing_address" field.
+func (u *UserUpsert) SetBillingAddress(v string) *UserUpsert {
+	u.Set(user.FieldBillingAddress, v)
+	return u
+}
+
+// UpdateBillingAddress sets the "billing_address" field to the value that was provided on create.
+func (u *UserUpsert) UpdateBillingAddress() *UserUpsert {
+	u.SetExcluded(user.FieldBillingAddress)
+	return u
+}
+
+// SetBillingCountry sets the "billing_country" field.
+func (u *UserUpsert) SetBillingCountry(v string) *UserUpsert {
+	u.Set(user.FieldBillingCountry, v)
+	return u
+}
+
+// UpdateBillingCountry sets the "billing_country" field to the value that was provided on create.
+func (u *UserUpsert) UpdateBillingCountry() *UserUpsert {
+	u.SetExcluded(user.FieldBillingCountry)
+	return u
+}
+
+// SetBillingTaxID sets the "billing_tax_id" field.
+func (u *UserUpsert) SetBillingTaxID(v string) *UserUpsert {
+	u.Set(user.FieldBillingTaxID, v)
+	return u
+}
+
+// UpdateBillingTaxID sets the "billing_tax_id" field to the value that was provided on create.
+func (u *UserUpsert) UpdateBillingTaxID() *UserUpsert {
+	u.SetExcluded(user.FieldBillingTaxID)
 	return u
 }
 
@@ -1940,6 +2145,20 @@ func (u *UserUpsertOne) UpdateBalanceNotifyExtraEmails() *UserUpsertOne {
 	})
 }
 
+// SetBalanceNotifyWebhookURL sets the "balance_notify_webhook_url" field.
+func (u *UserUpsertOne) SetBalanceNotifyWebhookURL(v string) *UserUpsertOne {
+	return u.Update(func(s *UserUpsert) {
+		s.SetBalanceNotifyWebhookURL(v)
+	})
+}
+
+// UpdateBalanceNotifyWebhookURL sets the "balance_notify_webhook_url" field to the value that was provided on create.
+func (u *UserUpsertOne) UpdateBalanceNotifyWebhookURL() *UserUpsertOne {
+	return u.Update(func(s *UserUpsert) {
+		s.UpdateBalanceNotifyWebhookURL()
+	})
+}
+
 // SetTotalRecharged sets the "total_recharged" field.
 func (u *UserUpsertOne) SetTotalRecharged(v float64) *UserUpsertOne {
 	return u.Update(func(s *UserUpsert) {
@@ -1979,6 +2198,62 @@ func (u *UserUpsertOne) AddRpmLimit(v int) *UserUpsertOne {
 func (u *UserUpsertOne) UpdateRpmLimit() *UserUpsertOne {
 	return u.Update(func(s *UserUpsert) {
 		s.UpdateRpmLimit()
+	})
+}
+
+// SetBillingName sets the "billing_name" field.
+func (u *UserUpsertOne) SetBillingName(v string) *UserUpsertOne {
+	return u.Update(func(s *UserUpsert) {
+		s.SetBillingName(v)
+	})
+}
+
+// UpdateBillingName sets the "billing_name" field to the value that was provided on create.
+func (u *UserUpsertOne) UpdateBillingName() *UserUpsertOne {
+	return u.Update(func(s *UserUpsert) {
+		s.UpdateBillingName()
+	})
+}
+
+// SetBillingAddress sets the "billing_address" field.
+func (u *UserUpsertOne) SetBillingAddress(v string) *UserUpsertOne {
+	return u.Update(func(s *UserUpsert) {
+		s.SetBillingAddress(v)
+	})
+}
+
+// UpdateBillingAddress sets the "billing_address" field to the value that was provided on create.
+func (u *UserUpsertOne) UpdateBillingAddress() *UserUpsertOne {
+	return u.Update(func(s *UserUpsert) {
+		s.UpdateBillingAddress()
+	})
+}
+
+// SetBillingCountry sets the "billing_country" field.
+func (u *UserUpsertOne) SetBillingCountry(v string) *UserUpsertOne {
+	return u.Update(func(s *UserUpsert) {
+		s.SetBillingCountry(v)
+	})
+}
+
+// UpdateBillingCountry sets the "billing_country" field to the value that was provided on create.
+func (u *UserUpsertOne) UpdateBillingCountry() *UserUpsertOne {
+	return u.Update(func(s *UserUpsert) {
+		s.UpdateBillingCountry()
+	})
+}
+
+// SetBillingTaxID sets the "billing_tax_id" field.
+func (u *UserUpsertOne) SetBillingTaxID(v string) *UserUpsertOne {
+	return u.Update(func(s *UserUpsert) {
+		s.SetBillingTaxID(v)
+	})
+}
+
+// UpdateBillingTaxID sets the "billing_tax_id" field to the value that was provided on create.
+func (u *UserUpsertOne) UpdateBillingTaxID() *UserUpsertOne {
+	return u.Update(func(s *UserUpsert) {
+		s.UpdateBillingTaxID()
 	})
 }
 
@@ -2571,6 +2846,20 @@ func (u *UserUpsertBulk) UpdateBalanceNotifyExtraEmails() *UserUpsertBulk {
 	})
 }
 
+// SetBalanceNotifyWebhookURL sets the "balance_notify_webhook_url" field.
+func (u *UserUpsertBulk) SetBalanceNotifyWebhookURL(v string) *UserUpsertBulk {
+	return u.Update(func(s *UserUpsert) {
+		s.SetBalanceNotifyWebhookURL(v)
+	})
+}
+
+// UpdateBalanceNotifyWebhookURL sets the "balance_notify_webhook_url" field to the value that was provided on create.
+func (u *UserUpsertBulk) UpdateBalanceNotifyWebhookURL() *UserUpsertBulk {
+	return u.Update(func(s *UserUpsert) {
+		s.UpdateBalanceNotifyWebhookURL()
+	})
+}
+
 // SetTotalRecharged sets the "total_recharged" field.
 func (u *UserUpsertBulk) SetTotalRecharged(v float64) *UserUpsertBulk {
 	return u.Update(func(s *UserUpsert) {
@@ -2610,6 +2899,62 @@ func (u *UserUpsertBulk) AddRpmLimit(v int) *UserUpsertBulk {
 func (u *UserUpsertBulk) UpdateRpmLimit() *UserUpsertBulk {
 	return u.Update(func(s *UserUpsert) {
 		s.UpdateRpmLimit()
+	})
+}
+
+// SetBillingName sets the "billing_name" field.
+func (u *UserUpsertBulk) SetBillingName(v string) *UserUpsertBulk {
+	return u.Update(func(s *UserUpsert) {
+		s.SetBillingName(v)
+	})
+}
+
+// UpdateBillingName sets the "billing_name" field to the value that was provided on create.
+func (u *UserUpsertBulk) UpdateBillingName() *UserUpsertBulk {
+	return u.Update(func(s *UserUpsert) {
+		s.UpdateBillingName()
+	})
+}
+
+// SetBillingAddress sets the "billing_address" field.
+func (u *UserUpsertBulk) SetBillingAddress(v string) *UserUpsertBulk {
+	return u.Update(func(s *UserUpsert) {
+		s.SetBillingAddress(v)
+	})
+}
+
+// UpdateBillingAddress sets the "billing_address" field to the value that was provided on create.
+func (u *UserUpsertBulk) UpdateBillingAddress() *UserUpsertBulk {
+	return u.Update(func(s *UserUpsert) {
+		s.UpdateBillingAddress()
+	})
+}
+
+// SetBillingCountry sets the "billing_country" field.
+func (u *UserUpsertBulk) SetBillingCountry(v string) *UserUpsertBulk {
+	return u.Update(func(s *UserUpsert) {
+		s.SetBillingCountry(v)
+	})
+}
+
+// UpdateBillingCountry sets the "billing_country" field to the value that was provided on create.
+func (u *UserUpsertBulk) UpdateBillingCountry() *UserUpsertBulk {
+	return u.Update(func(s *UserUpsert) {
+		s.UpdateBillingCountry()
+	})
+}
+
+// SetBillingTaxID sets the "billing_tax_id" field.
+func (u *UserUpsertBulk) SetBillingTaxID(v string) *UserUpsertBulk {
+	return u.Update(func(s *UserUpsert) {
+		s.SetBillingTaxID(v)
+	})
+}
+
+// UpdateBillingTaxID sets the "billing_tax_id" field to the value that was provided on create.
+func (u *UserUpsertBulk) UpdateBillingTaxID() *UserUpsertBulk {
+	return u.Update(func(s *UserUpsert) {
+		s.UpdateBillingTaxID()
 	})
 }
 

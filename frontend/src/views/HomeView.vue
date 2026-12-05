@@ -169,6 +169,11 @@
         :show-model-plaza="showModelPlazaEntry"
         :show-monitor="showMonitor"
       />
+      <GatewaySavingsCalculator
+        :groups="marketGroups"
+        :start-path="startPath"
+        :is-authenticated="isAuthenticated"
+      />
       <GatewayHomeDetails
         :site-name="siteName"
         :providers="providers"
@@ -203,6 +208,7 @@ import PublicSiteHeader from '@/components/public/PublicSiteHeader.vue'
 import PublicSiteFooter from '@/components/public/PublicSiteFooter.vue'
 import GatewayDashboardDemo from '@/components/public/home/GatewayDashboardDemo.vue'
 import GatewayHomeFeatures from '@/components/public/home/GatewayHomeFeatures.vue'
+import GatewaySavingsCalculator from '@/components/public/home/GatewaySavingsCalculator.vue'
 import GatewayHomeDetails from '@/components/public/home/GatewayHomeDetails.vue'
 import { landingCopy } from '@/components/public/home/landingCopy'
 import { sanitizeUrl } from '@/utils/url'

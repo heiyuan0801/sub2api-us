@@ -2,18 +2,36 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import ProfileBalanceNotifyCard from '../ProfileBalanceNotifyCard.vue'
 
-const { sendNotifyEmailCode, verifyNotifyEmail, getProfile } = vi.hoisted(() => ({
+const {
+  sendNotifyEmailCode,
+  verifyNotifyEmail,
+  getProfile,
+  updateProfile,
+  testBalanceNotifyWebhook,
+  showSuccess,
+  showError
+} = vi.hoisted(() => ({
   sendNotifyEmailCode: vi.fn(),
   verifyNotifyEmail: vi.fn(),
-  getProfile: vi.fn()
+  getProfile: vi.fn(),
+  updateProfile: vi.fn(),
+  testBalanceNotifyWebhook: vi.fn(),
+  showSuccess: vi.fn(),
+  showError: vi.fn()
 }))
 
 vi.mock('@/api', () => ({
-  userAPI: { sendNotifyEmailCode, verifyNotifyEmail, getProfile }
+  userAPI: {
+    sendNotifyEmailCode,
+    verifyNotifyEmail,
+    getProfile,
+    updateProfile,
+    testBalanceNotifyWebhook
+  }
 }))
 vi.mock('@/stores/auth', () => ({ useAuthStore: () => ({ user: null }) }))
 vi.mock('@/stores/app', () => ({
-  useAppStore: () => ({ showSuccess: vi.fn(), showError: vi.fn() })
+  useAppStore: () => ({ showSuccess, showError })
 }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 
@@ -110,5 +128,63 @@ describe('ProfileBalanceNotifyCard', () => {
     expect(pendingEmails(wrapper)).toEqual([emails[2]])
     expect((pendingRows(wrapper)[0]!.get('input').element as HTMLInputElement).value).toBe('123456')
     expect(getProfile).toHaveBeenCalledTimes(2)
+  })
+
+  it('validates, saves, clears, and tests low-balance webhook alert URL', async () => {
+    updateProfile.mockImplementation(async (payload: Record<string, unknown>) => ({
+      balance_notify_webhook_url: payload.balance_notify_webhook_url ?? ''
+    }))
+    testBalanceNotifyWebhook.mockResolvedValueOnce({
+      status_code: 200,
+      message: 'Test webhook alert delivered'
+    })
+
+    const wrapper = mount(ProfileBalanceNotifyCard, {
+      props: {
+        enabled: true,
+        threshold: 10,
+        extraEmails: [],
+        webhookUrl: '',
+        systemDefaultThreshold: 5,
+        userEmail: 'dev@example.com'
+      }
+    })
+
+    // Invalid protocol rejected client-side
+    const input = wrapper.get('[data-testid="balance-notify-webhook-input"]')
+    await input.setValue('ftp://invalid.example/hook')
+    await wrapper.get('[data-testid="save-balance-webhook-btn"]').trigger('click')
+    await flushPromises()
+    expect(updateProfile).not.toHaveBeenCalled()
+    expect(wrapper.get('[data-testid="balance-webhook-error"]').text()).toBe('profile.balanceNotify.webhookUrlInvalid')
+
+    // Valid Discord webhook saves cleanly
+    await input.setValue('https://discord.com/api/webhooks/12345/abcdef')
+    await wrapper.get('[data-testid="save-balance-webhook-btn"]').trigger('click')
+    await flushPromises()
+    expect(updateProfile).toHaveBeenLastCalledWith({
+      balance_notify_webhook_url: 'https://discord.com/api/webhooks/12345/abcdef'
+    })
+    expect(showSuccess).toHaveBeenCalledWith('profile.balanceNotify.webhookSaved')
+
+    // Send Test Alert succeeds
+    await wrapper.get('[data-testid="test-balance-webhook-btn"]').trigger('click')
+    await flushPromises()
+    expect(testBalanceNotifyWebhook).toHaveBeenCalledWith('https://discord.com/api/webhooks/12345/abcdef')
+    expect(wrapper.get('[data-testid="balance-webhook-feedback"]').text()).toBe('Test webhook alert delivered')
+
+    // Send Test Alert failure surfaces clear error feedback
+    testBalanceNotifyWebhook.mockRejectedValueOnce({ response: { data: { message: 'Webhook blocked by SSRF policy' } } })
+    await wrapper.get('[data-testid="test-balance-webhook-btn"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-testid="balance-webhook-feedback"]').text()).toBe('Webhook blocked by SSRF policy')
+    expect(showError).toHaveBeenCalledWith('Webhook blocked by SSRF policy')
+
+    // Clearing saves empty string
+    await input.setValue('')
+    await wrapper.get('[data-testid="save-balance-webhook-btn"]').trigger('click')
+    await flushPromises()
+    expect(updateProfile).toHaveBeenLastCalledWith({ balance_notify_webhook_url: '' })
+    expect(showSuccess).toHaveBeenCalledWith('profile.balanceNotify.webhookCleared')
   })
 })

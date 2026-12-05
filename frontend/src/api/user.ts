@@ -11,6 +11,7 @@ import {
 } from './auth'
 import type {
   User,
+  UserBillingProfile,
   ChangePasswordRequest,
   NotifyEmailEntry,
   UserAuthProvider,
@@ -39,6 +40,7 @@ export async function updateProfile(profile: {
   balance_notify_enabled?: boolean
   balance_notify_threshold?: number | null
   balance_notify_extra_emails?: NotifyEmailEntry[]
+  balance_notify_webhook_url?: string
 }): Promise<User> {
   const { data } = await apiClient.put<User>('/user', profile)
   return data
@@ -94,6 +96,20 @@ export async function removeNotifyEmail(email: string): Promise<void> {
  */
 export async function toggleNotifyEmail(email: string, disabled: boolean): Promise<User> {
   const { data } = await apiClient.put<User>('/user/notify-email/toggle', { email, disabled })
+  return data
+}
+
+/**
+ * Send a test low-balance webhook alert (Discord / Slack / custom JSON endpoint)
+ */
+export async function testBalanceNotifyWebhook(
+  webhookUrl?: string
+): Promise<{ status_code: number; message: string }> {
+  const payload = webhookUrl?.trim() ? { webhook_url: webhookUrl.trim() } : {}
+  const { data } = await apiClient.post<{ status_code: number; message: string }>(
+    '/user/balance-notify/test-webhook',
+    payload
+  )
   return data
 }
 
@@ -194,14 +210,35 @@ export async function getMyPlatformQuotas(): Promise<PlatformQuotasResponse> {
   return data
 }
 
+/**
+ * Get current user's billing profile (used on Payment Receipts)
+ */
+export async function getBillingProfile(): Promise<UserBillingProfile> {
+  const { data } = await apiClient.get<UserBillingProfile>('/user/billing-profile')
+  return data
+}
+
+/**
+ * Update current user's billing profile (used on Payment Receipts)
+ */
+export async function updateBillingProfile(
+  profile: Partial<UserBillingProfile>
+): Promise<UserBillingProfile> {
+  const { data } = await apiClient.put<UserBillingProfile>('/user/billing-profile', profile)
+  return data
+}
+
 export const userAPI = {
   getProfile,
   updateProfile,
+  getBillingProfile,
+  updateBillingProfile,
   changePassword,
   sendNotifyEmailCode,
   verifyNotifyEmail,
   removeNotifyEmail,
   toggleNotifyEmail,
+  testBalanceNotifyWebhook,
   sendEmailBindingCode,
   bindEmailIdentity,
   unbindAuthIdentity,

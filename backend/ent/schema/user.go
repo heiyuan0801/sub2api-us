@@ -113,6 +113,9 @@ func (User) Fields() []ent.Field {
 		field.String("balance_notify_extra_emails").
 			SchemaType(map[string]string{dialect.Postgres: "text"}).
 			Default("[]"),
+		field.String("balance_notify_webhook_url").
+			MaxLen(500).
+			Default(""),
 		field.Float("total_recharged").
 			SchemaType(map[string]string{dialect.Postgres: "decimal(20,8)"}).
 			Default(0),
@@ -120,6 +123,20 @@ func (User) Fields() []ent.Field {
 		// 用户级每分钟请求数上限（0 = 不限制）。仅当所在分组未设置 rpm_limit 时作为兜底生效。
 		field.Int("rpm_limit").
 			Default(0),
+
+		// 可选的收据抬头 / 账单信息（用于支付收据导出）
+		field.String("billing_name").
+			MaxLen(200).
+			Default(""),
+		field.String("billing_address").
+			SchemaType(map[string]string{dialect.Postgres: "text"}).
+			Default(""),
+		field.String("billing_country").
+			MaxLen(100).
+			Default(""),
+		field.String("billing_tax_id").
+			MaxLen(100).
+			Default(""),
 	}
 }
 

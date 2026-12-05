@@ -141,6 +141,7 @@ const landingMenus = computed(() => [
   { label: copy.value.products, items: [
     { label: t('publicHome.services.title'), to: '#features' },
     { label: t('publicHome.quickstart.createKey.title'), to: '/keys' },
+    { label: t('nav.playground'), to: '/playground' },
     { label: t('publicHome.actions.dashboard'), to: dashboardTarget.value },
   ] },
   { label: copy.value.resources, items: [

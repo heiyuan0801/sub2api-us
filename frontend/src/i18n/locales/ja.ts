@@ -634,6 +634,8 @@ export default {
   "nav": {
     "dashboard": "ダッシュボード",
     "apiKeys": "APIキー",
+    "playground": "プレイグラウンド",
+    "playgroundDescription": "ストリーミング応答とコスト削減をリアルタイムでテスト",
     "usage": "利用履歴",
     "profile": "プロフィール",
     "modelPlaza": "モデル広場",
@@ -740,7 +742,9 @@ export default {
       "quickstart": "クイックスタート",
       "serviceStatus": "サービスステータス",
       "support": "サポート",
-      "terms": "利用規約"
+      "terms": "利用規約",
+      "privacy": "プライバシーポリシー",
+      "refundPolicy": "返金ポリシー"
     },
     "quickstart": {
       "documentTitle": "クイックスタートガイド",
@@ -975,9 +979,92 @@ export default {
       "emptyDocumentBadge": "本文未登録",
       "contactNoteTitle": "規約や課金に関するお問い合わせ",
       "contactNoteEmpty": "公開連絡先はまだ設定されていません。",
+      "corePoliciesTitle": "プライバシーおよび返金ポリシー",
+      "privacyCardHint": "プロンプト・出力のゼロデータ保持ポリシー",
+      "refundCardHint": "未使用クレジットの返金条件とセルフサービス手順",
       "backToQuickstart": "クイックスタート",
       "goToSupport": "サポート",
       "goToLogin": "ログイン"
+    },
+    "privacy": {
+      "documentTitle": "プライバシーとゼロデータ保持ポリシー",
+      "eyebrow": "プライバシーとデータ管理",
+      "title": "プライバシーとゼロデータ保持ポリシー",
+      "subtitle": "{siteName} における API トラフィック、課金メタデータ、およびアカウント情報の厳格なゼロデータ保持（Zero Data Retention）方針をご説明します。",
+      "zdrHighlightTitle": "API プロンプトおよび生成結果のゼロデータ保持",
+      "zdrHighlightBody": "{siteName} は API プロンプト、システム指示、モデルの生成結果を永続ログに保存せず、顧客の推論データを AI モデルの学習に使用することもありません。",
+      "sections": {
+        "noStorage": {
+          "title": "1. 保存および学習に使用しないデータ",
+          "body": "{siteName} は開発者のプライバシーを重視するパススルー API ゲートウェイとして動作します：",
+          "itemPrompts": "プロンプト、チャットメッセージ、ツール呼び出し、生成された出力はメモリ上でストリーミング転送され、配信後直ちに破棄されます。",
+          "itemTraining": "顧客の推論ペイロードがモデルの学習、ファインチューニング、またはデータセット作成のために保持されることはありません。",
+          "itemTransit": "お客様のアプリケーション、当ゲートウェイ、および上流モデルプロバイダー間の通信はすべて TLS で暗号化されます。"
+        },
+        "metadataLogged": {
+          "title": "2. 記録する課金・運用メタデータ",
+          "body": "正確な課金計算、レート制限、障害調査のため、内容を含まない最小限のメタデータのみを記録します：",
+          "itemUsage": "リクエスト日時、モデル ID、API キー参照、入力/出力/キャッシュトークン数、および USD 課金額。",
+          "itemDiagnostics": "HTTP ステータスコード、レイテンシ、サポート調査用のリクエスト ID（X-Client-Request-ID / X-Request-ID）。",
+          "itemSecurity": "ゲートウェイの可用性保護および ACL 適用に必要な一時的な IP・不正利用防止テレメトリ。"
+        },
+        "accountBilling": {
+          "title": "3. アカウント・請求および決済情報",
+          "body": "{siteName} でアカウントを作成または残高をチャージする際、サービス運営に必要な最小限の情報のみを保存します：",
+          "itemProfile": "アカウントメール、認証連携、領収書（Payment Receipt）発行用の任意請求先情報（会社名/氏名、住所、国、VAT/税番号）、および注文履歴。",
+          "itemProcessors": "カード番号などの機密決済情報は PCI 準拠の決済代行業者（Stripe、Airwallex 等）が直接処理し、当社サーバーには保存されません。"
+        },
+        "upstreamSecurity": {
+          "title": "4. 上流 AI プロバイダーとセキュリティ管理",
+          "body": "{siteName} 経由のリクエストは商用 AI API エンドポイントへ転送されます。スコープ付き API キー、利用上限、2 段階認証（TOTP）、パスキーでワークスペースを保護できます。"
+        },
+        "dataRights": {
+          "title": "5. お客様の管理権限とデータ請求",
+          "body": "プロフィール設定からいつでも請求先情報の更新・削除や API キーの即時失効が可能です。アカウントデータのエクスポートや削除は {siteName} サポートまでお問い合わせください。"
+        }
+      },
+      "contactTitle": "プライバシーおよびデータ保護に関するお問い合わせ",
+      "discordSupport": "Discord サポート"
+    },
+    "refundPolicy": {
+      "documentTitle": "返金ポリシー",
+      "eyebrow": "課金と返金",
+      "title": "返金ポリシー",
+      "subtitle": "{siteName} における未使用クレジットの返金条件、セルフサービス申請手順、および処理期間をご案内します。",
+      "summaryTitle": "未使用プリペイドクレジットの透明な返金対応",
+      "summaryBody": "{siteName} の返金対応決済手段でチャージされた未使用クレジットは、元の決済方法への返金対象となり、注文履歴ページから即座に返金見積もりを確認できます。",
+      "sections": {
+        "eligibility": {
+          "title": "1. 返金対象となるケース",
+          "body": "以下の場合に返金を申請できます：",
+          "itemUnused": "返金対応決済手段（Stripe 等）で完了した残高チャージ注文のうち未使用のプリペイドクレジット。",
+          "itemDuplicate": "誤操作による重複課金、または確認されたプラットフォーム側の課金エラー。",
+          "itemPartial": "一部使用済み注文に対する部分返金にも対応しており、残存未使用クレジットに基づく見積もりが自動算出されます。"
+        },
+        "exclusions": {
+          "title": "2. 返金対象外となる項目",
+          "itemConsumed": "モデル API リクエストおよびトークン消費により既に使用されたクレジット。",
+          "itemBonus": "プロモーションクレジット、チャージボーナス、紹介リベート、および引き換えコードによる付与分。",
+          "itemAbuse": "不正行為、チャージバック悪用、または利用規約違反により停止されたアカウントの残高。"
+        },
+        "selfService": {
+          "title": "3. セルフサービス返金手順",
+          "body": "対象の残高チャージ注文はコンソールから直接返金申請できます：",
+          "step1": "ログインしてダッシュボードの「注文履歴」を開きます。",
+          "step2": "対象の完了済み残高注文で「返金を申請」をクリックし、即時に算出される返金対象クレジットと返金額を確認します。",
+          "step3": "簡単な理由を入力して確定すると、未使用クレジットが差し引かれ、元の決済手段へ返金処理が開始されます。"
+        },
+        "processing": {
+          "title": "4. 処理期間と決済手段について",
+          "body": "承認されたカード/Stripe 返金は直ちに開始され、通常 5〜10 営業日以内にカード明細へ反映されます（発行会社により異なります）。暗号資産（USDT）等の決済手段はサポート確認が必要な場合があります。"
+        },
+        "disputes": {
+          "title": "5. 請求に関するご質問と異議申し立て",
+          "body": "{siteName} のご請求に心当たりがない場合や注文についてご不明点がある場合は、カード会社へチャージバックを申請する前にサポートまたはチケットでお問い合わせください。"
+        }
+      },
+      "openOrdersCta": "注文履歴を開く",
+      "contactTitle": "請求・返金サポート"
     }
   },
   "blog": {
@@ -1047,6 +1134,21 @@ export default {
       "backPagesSubscribeBody": "新しい記事を RSS リーダーで受け取れます。アカウント登録は不要です。",
       "backPagesQuickstartPrompt": "{siteName} は初めてですか？",
       "backPagesQuickstartAction": "クイックスタートを見る"
+    }
+  },
+  "profile": {
+    "balanceNotify": {
+      "webhookUrl": "Webhook アラート URL（Discord / Slack / カスタム JSON）",
+      "webhookUrlHint": "残高がしきい値を下回った際に Discord/Slack 互換の JSON 通知を受け取る任意の公開 HTTPS Webhook URL。空欄にすると無効になります。",
+      "webhookUrlPlaceholder": "https://discord.com/api/webhooks/... または https://hooks.slack.com/services/...",
+      "webhookUrlInvalid": "有効な http:// または https:// の Webhook URL を入力してください。",
+      "webhookUrlTooLong": "Webhook URL は 500 文字以内で入力してください。",
+      "webhookSaved": "Webhook アラート URL を保存しました",
+      "webhookCleared": "Webhook アラート URL を削除しました",
+      "webhookTestButton": "テスト通知を送信",
+      "webhookTesting": "送信中...",
+      "webhookTestSuccess": "テスト Webhook 通知を送信しました",
+      "webhookTestFailed": "テスト Webhook 通知の送信に失敗しました"
     }
   }
 }

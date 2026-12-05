@@ -223,6 +223,62 @@ describe('Public portal views & in-site status pill', () => {
     wrapper.unmount()
   })
 
+  it('QuickstartView renders all 6 mainstream AI coding tool setup tabs with Base URL and local API key preview', async () => {
+    mocks.publicSettings.api_base_url = 'https://gateway.example.invalid/v1/'
+    const wrapper = mount(QuickstartView, {
+      global: { stubs: { PublicSiteHeader: true, PublicSiteFooter: true } },
+    })
+    await flushPromises()
+
+    const guides = wrapper.get('[data-testid="quickstart-tool-guides"]')
+    for (const id of ['claude-code', 'codex-cli', 'cursor', 'cline-roo', 'opencode', 'sdk']) {
+      expect(guides.find(`[data-testid="quickstart-tool-tab-${id}"]`).exists()).toBe(true)
+    }
+
+    // Default tab: Claude Code uses root URL without /v1
+    expect(guides.text()).toContain('ANTHROPIC_BASE_URL="https://gateway.example.invalid"')
+    expect(guides.text()).not.toContain('/v1/v1')
+
+    // Local preview key substitutes into snippets
+    await guides.get('[data-testid="quickstart-preview-key-input"]').setValue('sk-live-preview-123')
+    expect(guides.text()).toContain('ANTHROPIC_AUTH_TOKEN="sk-live-preview-123"')
+
+    // Codex CLI tab
+    await guides.get('[data-testid="quickstart-tool-tab-codex-cli"]').trigger('click')
+    expect(guides.text()).toContain('base_url = "https://gateway.example.invalid/v1"')
+    expect(guides.text()).toContain('export SUB2API_API_KEY="sk-live-preview-123"')
+
+    // Cursor tab
+    await guides.get('[data-testid="quickstart-tool-tab-cursor"]').trigger('click')
+    expect(guides.text()).toContain('Override OpenAI Base URL: https://gateway.example.invalid/v1')
+    expect(guides.text()).toContain('OpenAI API Key: sk-live-preview-123')
+
+    // Cline / Roo Code tab
+    await guides.get('[data-testid="quickstart-tool-tab-cline-roo"]').trigger('click')
+    expect(guides.text()).toContain('API Provider: OpenAI Compatible')
+    expect(guides.text()).toContain('Base URL: https://gateway.example.invalid/v1')
+
+    // OpenCode tab
+    await guides.get('[data-testid="quickstart-tool-tab-opencode"]').trigger('click')
+    expect(guides.text()).toContain('"baseURL": "https://gateway.example.invalid/v1"')
+    expect(guides.text()).toContain('"apiKey": "sk-live-preview-123"')
+
+    // OpenAI / Anthropic SDK tab with Python and Node toggle
+    await guides.get('[data-testid="quickstart-tool-tab-sdk"]').trigger('click')
+    expect(guides.text()).toContain('from openai import OpenAI')
+    expect(guides.text()).toContain('base_url="https://gateway.example.invalid/v1"')
+    expect(guides.text()).toContain('base_url="https://gateway.example.invalid"')
+
+    await guides.get('[data-testid="quickstart-sdk-lang-node"]').trigger('click')
+    expect(guides.text()).toContain('import OpenAI from "openai"')
+    expect(guides.text()).toContain('import Anthropic from "@anthropic-ai/sdk"')
+
+    // Copy snippet button works
+    await guides.get('[data-testid="quickstart-tool-copy-sdk-openai-node"]').trigger('click')
+    expect(mocks.copyToClipboard).toHaveBeenCalledWith(expect.stringContaining('sk-live-preview-123'))
+    wrapper.unmount()
+  })
+
   it('WebsiteStatusLink links to in-site /status and probes real local readiness', async () => {
     globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input)

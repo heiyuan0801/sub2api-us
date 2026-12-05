@@ -410,6 +410,7 @@ import {
   Signal,
   Sparkles,
   Tag,
+  Terminal,
   Ticket,
   TrendingUp,
   User,
@@ -555,6 +556,7 @@ function buildSelfNavItems(withDashboard: boolean): NavItem[] {
   }
   items.push(
     { path: '/keys', label: t('nav.apiKeys'), icon: KeyRound, group: 'workspace' },
+    { path: '/playground', label: t('nav.playground'), icon: Terminal, group: 'workspace' },
     { path: '/usage', label: t('nav.usage'), icon: FileText, hideInSimpleMode: true, group: 'workspace' },
     { path: '/batch-image', label: t('nav.batchImage'), icon: Image, hideInSimpleMode: true, featureFlag: flagBatchImageAccess, group: 'workspace' },
     { path: '/available-channels', label: t('nav.availableChannels'), icon: Radio, hideInSimpleMode: true, featureFlag: flagAvailableChannels, group: 'services' },

@@ -404,6 +404,20 @@ func (_u *UserUpdate) SetNillableBalanceNotifyExtraEmails(v *string) *UserUpdate
 	return _u
 }
 
+// SetBalanceNotifyWebhookURL sets the "balance_notify_webhook_url" field.
+func (_u *UserUpdate) SetBalanceNotifyWebhookURL(v string) *UserUpdate {
+	_u.mutation.SetBalanceNotifyWebhookURL(v)
+	return _u
+}
+
+// SetNillableBalanceNotifyWebhookURL sets the "balance_notify_webhook_url" field if the given value is not nil.
+func (_u *UserUpdate) SetNillableBalanceNotifyWebhookURL(v *string) *UserUpdate {
+	if v != nil {
+		_u.SetBalanceNotifyWebhookURL(*v)
+	}
+	return _u
+}
+
 // SetTotalRecharged sets the "total_recharged" field.
 func (_u *UserUpdate) SetTotalRecharged(v float64) *UserUpdate {
 	_u.mutation.ResetTotalRecharged()
@@ -443,6 +457,62 @@ func (_u *UserUpdate) SetNillableRpmLimit(v *int) *UserUpdate {
 // AddRpmLimit adds value to the "rpm_limit" field.
 func (_u *UserUpdate) AddRpmLimit(v int) *UserUpdate {
 	_u.mutation.AddRpmLimit(v)
+	return _u
+}
+
+// SetBillingName sets the "billing_name" field.
+func (_u *UserUpdate) SetBillingName(v string) *UserUpdate {
+	_u.mutation.SetBillingName(v)
+	return _u
+}
+
+// SetNillableBillingName sets the "billing_name" field if the given value is not nil.
+func (_u *UserUpdate) SetNillableBillingName(v *string) *UserUpdate {
+	if v != nil {
+		_u.SetBillingName(*v)
+	}
+	return _u
+}
+
+// SetBillingAddress sets the "billing_address" field.
+func (_u *UserUpdate) SetBillingAddress(v string) *UserUpdate {
+	_u.mutation.SetBillingAddress(v)
+	return _u
+}
+
+// SetNillableBillingAddress sets the "billing_address" field if the given value is not nil.
+func (_u *UserUpdate) SetNillableBillingAddress(v *string) *UserUpdate {
+	if v != nil {
+		_u.SetBillingAddress(*v)
+	}
+	return _u
+}
+
+// SetBillingCountry sets the "billing_country" field.
+func (_u *UserUpdate) SetBillingCountry(v string) *UserUpdate {
+	_u.mutation.SetBillingCountry(v)
+	return _u
+}
+
+// SetNillableBillingCountry sets the "billing_country" field if the given value is not nil.
+func (_u *UserUpdate) SetNillableBillingCountry(v *string) *UserUpdate {
+	if v != nil {
+		_u.SetBillingCountry(*v)
+	}
+	return _u
+}
+
+// SetBillingTaxID sets the "billing_tax_id" field.
+func (_u *UserUpdate) SetBillingTaxID(v string) *UserUpdate {
+	_u.mutation.SetBillingTaxID(v)
+	return _u
+}
+
+// SetNillableBillingTaxID sets the "billing_tax_id" field if the given value is not nil.
+func (_u *UserUpdate) SetNillableBillingTaxID(v *string) *UserUpdate {
+	if v != nil {
+		_u.SetBillingTaxID(*v)
+	}
 	return _u
 }
 
@@ -993,6 +1063,26 @@ func (_u *UserUpdate) check() error {
 			return &ValidationError{Name: "signup_source", err: fmt.Errorf(`ent: validator failed for field "User.signup_source": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.BalanceNotifyWebhookURL(); ok {
+		if err := user.BalanceNotifyWebhookURLValidator(v); err != nil {
+			return &ValidationError{Name: "balance_notify_webhook_url", err: fmt.Errorf(`ent: validator failed for field "User.balance_notify_webhook_url": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.BillingName(); ok {
+		if err := user.BillingNameValidator(v); err != nil {
+			return &ValidationError{Name: "billing_name", err: fmt.Errorf(`ent: validator failed for field "User.billing_name": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.BillingCountry(); ok {
+		if err := user.BillingCountryValidator(v); err != nil {
+			return &ValidationError{Name: "billing_country", err: fmt.Errorf(`ent: validator failed for field "User.billing_country": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.BillingTaxID(); ok {
+		if err := user.BillingTaxIDValidator(v); err != nil {
+			return &ValidationError{Name: "billing_tax_id", err: fmt.Errorf(`ent: validator failed for field "User.billing_tax_id": %w`, err)}
+		}
+	}
 	return nil
 }
 
@@ -1104,6 +1194,9 @@ func (_u *UserUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.BalanceNotifyExtraEmails(); ok {
 		_spec.SetField(user.FieldBalanceNotifyExtraEmails, field.TypeString, value)
 	}
+	if value, ok := _u.mutation.BalanceNotifyWebhookURL(); ok {
+		_spec.SetField(user.FieldBalanceNotifyWebhookURL, field.TypeString, value)
+	}
 	if value, ok := _u.mutation.TotalRecharged(); ok {
 		_spec.SetField(user.FieldTotalRecharged, field.TypeFloat64, value)
 	}
@@ -1115,6 +1208,18 @@ func (_u *UserUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.AddedRpmLimit(); ok {
 		_spec.AddField(user.FieldRpmLimit, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.BillingName(); ok {
+		_spec.SetField(user.FieldBillingName, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.BillingAddress(); ok {
+		_spec.SetField(user.FieldBillingAddress, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.BillingCountry(); ok {
+		_spec.SetField(user.FieldBillingCountry, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.BillingTaxID(); ok {
+		_spec.SetField(user.FieldBillingTaxID, field.TypeString, value)
 	}
 	if _u.mutation.APIKeysCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -2097,6 +2202,20 @@ func (_u *UserUpdateOne) SetNillableBalanceNotifyExtraEmails(v *string) *UserUpd
 	return _u
 }
 
+// SetBalanceNotifyWebhookURL sets the "balance_notify_webhook_url" field.
+func (_u *UserUpdateOne) SetBalanceNotifyWebhookURL(v string) *UserUpdateOne {
+	_u.mutation.SetBalanceNotifyWebhookURL(v)
+	return _u
+}
+
+// SetNillableBalanceNotifyWebhookURL sets the "balance_notify_webhook_url" field if the given value is not nil.
+func (_u *UserUpdateOne) SetNillableBalanceNotifyWebhookURL(v *string) *UserUpdateOne {
+	if v != nil {
+		_u.SetBalanceNotifyWebhookURL(*v)
+	}
+	return _u
+}
+
 // SetTotalRecharged sets the "total_recharged" field.
 func (_u *UserUpdateOne) SetTotalRecharged(v float64) *UserUpdateOne {
 	_u.mutation.ResetTotalRecharged()
@@ -2136,6 +2255,62 @@ func (_u *UserUpdateOne) SetNillableRpmLimit(v *int) *UserUpdateOne {
 // AddRpmLimit adds value to the "rpm_limit" field.
 func (_u *UserUpdateOne) AddRpmLimit(v int) *UserUpdateOne {
 	_u.mutation.AddRpmLimit(v)
+	return _u
+}
+
+// SetBillingName sets the "billing_name" field.
+func (_u *UserUpdateOne) SetBillingName(v string) *UserUpdateOne {
+	_u.mutation.SetBillingName(v)
+	return _u
+}
+
+// SetNillableBillingName sets the "billing_name" field if the given value is not nil.
+func (_u *UserUpdateOne) SetNillableBillingName(v *string) *UserUpdateOne {
+	if v != nil {
+		_u.SetBillingName(*v)
+	}
+	return _u
+}
+
+// SetBillingAddress sets the "billing_address" field.
+func (_u *UserUpdateOne) SetBillingAddress(v string) *UserUpdateOne {
+	_u.mutation.SetBillingAddress(v)
+	return _u
+}
+
+// SetNillableBillingAddress sets the "billing_address" field if the given value is not nil.
+func (_u *UserUpdateOne) SetNillableBillingAddress(v *string) *UserUpdateOne {
+	if v != nil {
+		_u.SetBillingAddress(*v)
+	}
+	return _u
+}
+
+// SetBillingCountry sets the "billing_country" field.
+func (_u *UserUpdateOne) SetBillingCountry(v string) *UserUpdateOne {
+	_u.mutation.SetBillingCountry(v)
+	return _u
+}
+
+// SetNillableBillingCountry sets the "billing_country" field if the given value is not nil.
+func (_u *UserUpdateOne) SetNillableBillingCountry(v *string) *UserUpdateOne {
+	if v != nil {
+		_u.SetBillingCountry(*v)
+	}
+	return _u
+}
+
+// SetBillingTaxID sets the "billing_tax_id" field.
+func (_u *UserUpdateOne) SetBillingTaxID(v string) *UserUpdateOne {
+	_u.mutation.SetBillingTaxID(v)
+	return _u
+}
+
+// SetNillableBillingTaxID sets the "billing_tax_id" field if the given value is not nil.
+func (_u *UserUpdateOne) SetNillableBillingTaxID(v *string) *UserUpdateOne {
+	if v != nil {
+		_u.SetBillingTaxID(*v)
+	}
 	return _u
 }
 
@@ -2699,6 +2874,26 @@ func (_u *UserUpdateOne) check() error {
 			return &ValidationError{Name: "signup_source", err: fmt.Errorf(`ent: validator failed for field "User.signup_source": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.BalanceNotifyWebhookURL(); ok {
+		if err := user.BalanceNotifyWebhookURLValidator(v); err != nil {
+			return &ValidationError{Name: "balance_notify_webhook_url", err: fmt.Errorf(`ent: validator failed for field "User.balance_notify_webhook_url": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.BillingName(); ok {
+		if err := user.BillingNameValidator(v); err != nil {
+			return &ValidationError{Name: "billing_name", err: fmt.Errorf(`ent: validator failed for field "User.billing_name": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.BillingCountry(); ok {
+		if err := user.BillingCountryValidator(v); err != nil {
+			return &ValidationError{Name: "billing_country", err: fmt.Errorf(`ent: validator failed for field "User.billing_country": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.BillingTaxID(); ok {
+		if err := user.BillingTaxIDValidator(v); err != nil {
+			return &ValidationError{Name: "billing_tax_id", err: fmt.Errorf(`ent: validator failed for field "User.billing_tax_id": %w`, err)}
+		}
+	}
 	return nil
 }
 
@@ -2827,6 +3022,9 @@ func (_u *UserUpdateOne) sqlSave(ctx context.Context) (_node *User, err error) {
 	if value, ok := _u.mutation.BalanceNotifyExtraEmails(); ok {
 		_spec.SetField(user.FieldBalanceNotifyExtraEmails, field.TypeString, value)
 	}
+	if value, ok := _u.mutation.BalanceNotifyWebhookURL(); ok {
+		_spec.SetField(user.FieldBalanceNotifyWebhookURL, field.TypeString, value)
+	}
 	if value, ok := _u.mutation.TotalRecharged(); ok {
 		_spec.SetField(user.FieldTotalRecharged, field.TypeFloat64, value)
 	}
@@ -2838,6 +3036,18 @@ func (_u *UserUpdateOne) sqlSave(ctx context.Context) (_node *User, err error) {
 	}
 	if value, ok := _u.mutation.AddedRpmLimit(); ok {
 		_spec.AddField(user.FieldRpmLimit, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.BillingName(); ok {
+		_spec.SetField(user.FieldBillingName, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.BillingAddress(); ok {
+		_spec.SetField(user.FieldBillingAddress, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.BillingCountry(); ok {
+		_spec.SetField(user.FieldBillingCountry, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.BillingTaxID(); ok {
+		_spec.SetField(user.FieldBillingTaxID, field.TypeString, value)
 	}
 	if _u.mutation.APIKeysCleared() {
 		edge := &sqlgraph.EdgeSpec{

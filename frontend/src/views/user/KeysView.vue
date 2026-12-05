@@ -733,7 +733,12 @@
           </div>
           -->
 
-          <div class="space-y-4">
+          <div class="space-y-3">
+            <KeySpendCapPresets
+              v-model="formData.quota"
+              variant="quota"
+              test-id-prefix="quota-cap-preset"
+            />
             <div>
               <div class="relative">
                 <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">$</span>
@@ -845,8 +850,14 @@
             </div>
 
             <!-- Daily Limit -->
-            <div>
-              <label class="input-label">{{ t('keys.rateLimit1d') }}</label>
+            <div class="space-y-2">
+              <label class="input-label mb-0">{{ t('keys.rateLimit1d') }}</label>
+              <KeySpendCapPresets
+                v-model="formData.rate_limit_1d"
+                variant="daily"
+                :show-helper="false"
+                test-id-prefix="daily-cap-preset"
+              />
               <div class="relative">
                 <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">$</span>
                 <input
@@ -1262,6 +1273,7 @@ import '@arco-design/web-vue/es/checkbox/style/css.js'
 import '@arco-design/web-vue/es/popover/style/css.js'
 import BulkEditKeysModal from '@/components/keys/BulkEditKeysModal.vue'
 import AggregateKeyGroups from '@/components/keys/AggregateKeyGroups.vue'
+import KeySpendCapPresets from '@/components/keys/KeySpendCapPresets.vue'
 import MagpieImportModal from '@/components/keys/MagpieImportModal.vue'
 	import DataTable from '@/components/common/DataTable.vue'
 	import Pagination from '@/components/common/Pagination.vue'

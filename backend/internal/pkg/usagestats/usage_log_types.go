@@ -1,7 +1,31 @@
 // Package usagestats provides types for usage statistics and reporting.
 package usagestats
 
-import "time"
+import (
+	"math"
+	"time"
+)
+
+// ComputeSavings calculates USD saved and percentage saved (0-100 rounded to 1 decimal)
+// comparing official/standard cost against actual billed cost.
+func ComputeSavings(totalCost, actualCost float64) (float64, float64) {
+	if totalCost <= 0 || math.IsNaN(totalCost) || math.IsInf(totalCost, 0) ||
+		math.IsNaN(actualCost) || math.IsInf(actualCost, 0) {
+		return 0, 0
+	}
+	saved := totalCost - actualCost
+	if saved <= 0 {
+		return 0, 0
+	}
+	percent := math.Round((saved/totalCost)*1000) / 10
+	if percent < 0 {
+		percent = 0
+	}
+	if percent > 100 {
+		percent = 100
+	}
+	return saved, percent
+}
 
 const (
 	ModelSourceRequested = "requested"
@@ -233,8 +257,11 @@ type UserDashboardStats struct {
 	TotalCacheCreationTokens int64   `json:"total_cache_creation_tokens"`
 	TotalCacheReadTokens     int64   `json:"total_cache_read_tokens"`
 	TotalTokens              int64   `json:"total_tokens"`
-	TotalCost                float64 `json:"total_cost"`        // 累计标准计费
-	TotalActualCost          float64 `json:"total_actual_cost"` // 累计实际扣除
+	TotalCost                float64 `json:"total_cost"`         // 累计标准计费
+	TotalActualCost          float64 `json:"total_actual_cost"`  // 累计实际扣除
+	ActualCost               float64 `json:"actual_cost"`        // 累计实际扣除（别名）
+	SavedCost                float64 `json:"saved_cost"`         // 累计节省费用
+	SavedPercent             float64 `json:"saved_percent"`      // 累计节省百分比 (0-100, 1位小数)
 
 	// 今日 Token 使用统计
 	TodayRequests            int64   `json:"today_requests"`
@@ -243,8 +270,10 @@ type UserDashboardStats struct {
 	TodayCacheCreationTokens int64   `json:"today_cache_creation_tokens"`
 	TodayCacheReadTokens     int64   `json:"today_cache_read_tokens"`
 	TodayTokens              int64   `json:"today_tokens"`
-	TodayCost                float64 `json:"today_cost"`        // 今日标准计费
-	TodayActualCost          float64 `json:"today_actual_cost"` // 今日实际扣除
+	TodayCost                float64 `json:"today_cost"`          // 今日标准计费
+	TodayActualCost          float64 `json:"today_actual_cost"`   // 今日实际扣除
+	TodaySavedCost           float64 `json:"today_saved_cost"`    // 今日节省费用
+	TodaySavedPercent        float64 `json:"today_saved_percent"` // 今日节省百分比 (0-100, 1位小数)
 
 	// 性能统计
 	AverageDurationMs float64 `json:"average_duration_ms"`
@@ -255,6 +284,16 @@ type UserDashboardStats struct {
 
 	// 按"有效平台"维度拆分（与 ops 路径口径一致：group.platform 优先，否则 account.platform）
 	ByPlatform []PlatformDashboardStats `json:"by_platform,omitempty"`
+}
+
+// PopulateSavings fills ActualCost, SavedCost, SavedPercent, TodaySavedCost, and TodaySavedPercent.
+func (s *UserDashboardStats) PopulateSavings() {
+	if s == nil {
+		return
+	}
+	s.ActualCost = s.TotalActualCost
+	s.SavedCost, s.SavedPercent = ComputeSavings(s.TotalCost, s.TotalActualCost)
+	s.TodaySavedCost, s.TodaySavedPercent = ComputeSavings(s.TodayCost, s.TodayActualCost)
 }
 
 // PlatformDashboardStats 单个平台的用量明细。
@@ -301,11 +340,23 @@ type UsageStats struct {
 	TotalTokens              int64          `json:"total_tokens"`
 	TotalCost                float64        `json:"total_cost"`
 	TotalActualCost          float64        `json:"total_actual_cost"`
+	ActualCost               float64        `json:"actual_cost"`
+	SavedCost                float64        `json:"saved_cost"`
+	SavedPercent             float64        `json:"saved_percent"`
 	TotalAccountCost         *float64       `json:"total_account_cost,omitempty"`
 	AverageDurationMs        float64        `json:"average_duration_ms"`
 	Endpoints                []EndpointStat `json:"endpoints,omitempty"`
 	UpstreamEndpoints        []EndpointStat `json:"upstream_endpoints,omitempty"`
 	EndpointPaths            []EndpointStat `json:"endpoint_paths,omitempty"`
+}
+
+// PopulateSavings fills ActualCost, SavedCost, and SavedPercent from TotalCost and TotalActualCost.
+func (s *UsageStats) PopulateSavings() {
+	if s == nil {
+		return
+	}
+	s.ActualCost = s.TotalActualCost
+	s.SavedCost, s.SavedPercent = ComputeSavings(s.TotalCost, s.TotalActualCost)
 }
 
 // PlatformUsage 表示某用户/某 API key 在单个"有效平台"维度的用量明细。

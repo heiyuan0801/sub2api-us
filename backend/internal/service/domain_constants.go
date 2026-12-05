@@ -379,6 +379,13 @@ const (
 	SettingKeySiteSubtitle                = "site_subtitle"                 // 网站副标题
 	SettingKeyAPIBaseURL                  = "api_base_url"                  // API端点地址（用于客户端配置和导入）
 	SettingKeyContactInfo                 = "contact_info"                  // 客服联系方式
+	SettingKeySupportEmail                = "support_email"                 // 海外客服邮箱
+	SettingKeySupportDiscordURL           = "support_discord_url"           // Discord 社区/支持链接
+	SettingKeyReceiptMerchantName         = "receipt_merchant_name"         // 收据卖方名称（为空则回退 site_name）
+	SettingKeyReceiptMerchantAddress      = "receipt_merchant_address"      // 收据卖方地址
+	SettingKeyReceiptMerchantEmail        = "receipt_merchant_email"        // 收据卖方联系邮箱
+	SettingKeyReceiptMerchantTaxID        = "receipt_merchant_tax_id"       // 收据卖方税号/注册号
+	SettingKeyReceiptFooterNote           = "receipt_footer_note"           // 收据底部说明文案
 	SettingKeyDocURL                      = "doc_url"                       // 文档链接
 	SettingKeyHomeContent                 = "home_content"                  // 首页内容（支持 Markdown/HTML，或 URL 作为 iframe src）
 	SettingKeyCompactHomeEnabled          = "compact_home_enabled"          // 是否启用内置简洁首页

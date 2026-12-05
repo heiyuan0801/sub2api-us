@@ -332,6 +332,27 @@ func diffSettings(before *service.SystemSettings, after *service.SystemSettings,
 	if before.ContactInfo != after.ContactInfo {
 		changed = append(changed, "contact_info")
 	}
+	if before.SupportEmail != after.SupportEmail {
+		changed = append(changed, "support_email")
+	}
+	if before.SupportDiscordURL != after.SupportDiscordURL {
+		changed = append(changed, "support_discord_url")
+	}
+	if before.ReceiptMerchantName != after.ReceiptMerchantName {
+		changed = append(changed, "receipt_merchant_name")
+	}
+	if before.ReceiptMerchantAddress != after.ReceiptMerchantAddress {
+		changed = append(changed, "receipt_merchant_address")
+	}
+	if before.ReceiptMerchantEmail != after.ReceiptMerchantEmail {
+		changed = append(changed, "receipt_merchant_email")
+	}
+	if before.ReceiptMerchantTaxID != after.ReceiptMerchantTaxID {
+		changed = append(changed, "receipt_merchant_tax_id")
+	}
+	if before.ReceiptFooterNote != after.ReceiptFooterNote {
+		changed = append(changed, "receipt_footer_note")
+	}
 	if before.DocURL != after.DocURL {
 		changed = append(changed, "doc_url")
 	}

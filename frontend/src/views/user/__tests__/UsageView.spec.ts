@@ -711,3 +711,57 @@ describe('UsageView subscription feature flag', () => {
     wrapper.unmount()
   })
 })
+
+describe('UsageView Saved vs Official card', () => {
+  it('renders backend saved_cost and saved_percent prominently', async () => {
+    getStats.mockResolvedValueOnce({
+      total_requests: 12,
+      total_input_tokens: 50000,
+      total_output_tokens: 10000,
+      total_cache_tokens: 0,
+      total_cache_read_tokens: 0,
+      total_cache_creation_tokens: 0,
+      total_tokens: 60000,
+      total_cost: 10,
+      total_actual_cost: 6.5,
+      actual_cost: 6.5,
+      saved_cost: 3.5,
+      saved_percent: 35,
+      average_duration_ms: 420,
+    })
+
+    const wrapper = mountUsageView()
+    await flushPromises()
+
+    const card = wrapper.get('[data-testid="usage-saved-vs-official-card"]')
+    expect(card.text()).toContain('Saved vs Official')
+    expect(card.get('[data-testid="usage-saved-cost-value"]').text()).toBe('$3.5000')
+    expect(card.get('[data-testid="usage-saved-percent-badge"]').text()).toBe('Save 35%')
+    expect(card.get('[data-testid="usage-official-cost-value"]').text()).toBe('$10.0000')
+    expect(card.get('[data-testid="usage-actual-cost-value"]').text()).toBe('$6.5000')
+    wrapper.unmount()
+  })
+
+  it('falls back safely to Math.max(0, total_cost - actual_cost) when backend savings fields are absent', async () => {
+    getStats.mockResolvedValueOnce({
+      total_requests: 4,
+      total_input_tokens: 10000,
+      total_output_tokens: 2000,
+      total_cache_tokens: 0,
+      total_cache_read_tokens: 0,
+      total_cache_creation_tokens: 0,
+      total_tokens: 12000,
+      total_cost: 20,
+      total_actual_cost: 15,
+      average_duration_ms: 300,
+    })
+
+    const wrapper = mountUsageView()
+    await flushPromises()
+
+    const card = wrapper.get('[data-testid="usage-saved-vs-official-card"]')
+    expect(card.get('[data-testid="usage-saved-cost-value"]').text()).toBe('$5.0000')
+    expect(card.get('[data-testid="usage-saved-percent-badge"]').text()).toBe('Save 25%')
+    wrapper.unmount()
+  })
+})

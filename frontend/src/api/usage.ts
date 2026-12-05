@@ -30,6 +30,12 @@ export interface PlatformDashboardStats {
   today_actual_cost: number
 }
 
+export interface UsageStatsWithSavings extends UsageStatsResponse {
+  actual_cost?: number
+  saved_cost?: number
+  saved_percent?: number
+}
+
 export interface UserDashboardStats {
   total_api_keys: number
   active_api_keys: number
@@ -41,6 +47,9 @@ export interface UserDashboardStats {
   total_tokens: number
   total_cost: number // 标准计费
   total_actual_cost: number // 实际扣除
+  actual_cost?: number
+  saved_cost?: number
+  saved_percent?: number
   today_requests: number
   today_input_tokens: number
   today_output_tokens: number
@@ -49,6 +58,8 @@ export interface UserDashboardStats {
   today_tokens: number
   today_cost: number // 今日标准计费
   today_actual_cost: number // 今日实际扣除
+  today_saved_cost?: number
+  today_saved_percent?: number
   average_duration_ms: number
   rpm: number // 近5分钟平均每分钟请求数
   tpm: number // 近5分钟平均每分钟Token数
@@ -170,7 +181,7 @@ export async function query(
 export async function getStats(
   paramsOrPeriod: (UsageQueryParams & { period?: string; timezone?: string }) | string = 'today',
   apiKeyId?: number
-): Promise<UsageStatsResponse> {
+): Promise<UsageStatsWithSavings> {
   const params: Record<string, unknown> = typeof paramsOrPeriod === 'string'
     ? { period: paramsOrPeriod }
     : { ...paramsOrPeriod }
@@ -179,7 +190,7 @@ export async function getStats(
     params.api_key_id = apiKeyId
   }
 
-  const { data } = await apiClient.get<UsageStatsResponse>('/usage/stats', {
+  const { data } = await apiClient.get<UsageStatsWithSavings>('/usage/stats', {
     params
   })
   return data
@@ -196,7 +207,7 @@ export async function getStatsByDateRange(
   startDate: string,
   endDate: string,
   apiKeyId?: number
-): Promise<UsageStatsResponse> {
+): Promise<UsageStatsWithSavings> {
   const params: Record<string, unknown> = {
     start_date: startDate,
     end_date: endDate
@@ -206,7 +217,7 @@ export async function getStatsByDateRange(
     params.api_key_id = apiKeyId
   }
 
-  const { data } = await apiClient.get<UsageStatsResponse>('/usage/stats', {
+  const { data } = await apiClient.get<UsageStatsWithSavings>('/usage/stats', {
     params
   })
   return data

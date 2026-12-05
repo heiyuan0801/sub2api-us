@@ -887,3 +887,53 @@ describe('PaymentView subscription feature flag', () => {
     wrapper.unmount()
   })
 })
+
+describe('PaymentView overseas top-up UX', () => {
+  it('uses overseas-friendly USD preset amounts, prefixes balance with $, and shows 1:1 USD/USDT parity note', async () => {
+    routeState.path = '/purchase'
+    routeState.query = {}
+    getCheckoutInfo.mockReset().mockResolvedValue(checkoutInfoFixture({
+      balance_recharge_multiplier: 1,
+    }))
+
+    const wrapper = shallowMount(PaymentView, {
+      global: {
+        stubs: {
+          AppLayout: { template: '<div><slot /></div>' },
+          Teleport: true,
+          Transition: false,
+        },
+      },
+    })
+    await flushPromises()
+
+    expect(wrapper.getComponent(AmountInput).props('amounts')).toEqual([5, 10, 25, 50, 100, 250, 500])
+    expect(wrapper.get('[data-testid="current-balance-value"]').text()).toBe('$0.00')
+    const parityNote = wrapper.get('[data-testid="overseas-usd-parity-note"]')
+    expect(parityNote.text()).toContain('1:1 USD / USDT Billing')
+    expect(parityNote.text()).toContain('$1 paid = $1.00 API credit')
+    wrapper.unmount()
+  })
+
+  it('omits 1:1 parity note when a custom non-1 balance recharge multiplier is configured', async () => {
+    routeState.path = '/purchase'
+    routeState.query = {}
+    getCheckoutInfo.mockReset().mockResolvedValue(checkoutInfoFixture({
+      balance_recharge_multiplier: 0.5,
+    }))
+
+    const wrapper = shallowMount(PaymentView, {
+      global: {
+        stubs: {
+          AppLayout: { template: '<div><slot /></div>' },
+          Teleport: true,
+          Transition: false,
+        },
+      },
+    })
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="overseas-usd-parity-note"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+})

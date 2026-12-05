@@ -66,6 +66,13 @@ export interface UserProfileSourceContext {
   provider_label?: string | null
 }
 
+export interface UserBillingProfile {
+  billing_name: string
+  billing_address: string
+  billing_country: string
+  billing_tax_id: string
+}
+
 export interface User {
   id: number
   username: string
@@ -97,6 +104,7 @@ export interface User {
   balance_notify_enabled: boolean
   balance_notify_threshold: number | null
   balance_notify_extra_emails: NotifyEmailEntry[]
+  balance_notify_webhook_url?: string
   subscriptions?: UserSubscription[] // User's active subscriptions
   last_active_at?: string | null
   created_at: string
@@ -241,6 +249,8 @@ export interface PublicSettings {
   site_subtitle: string
   api_base_url: string
   contact_info: string
+  support_discord_url?: string
+  support_email?: string
   doc_url: string
   home_content: string
   compact_home_enabled: boolean

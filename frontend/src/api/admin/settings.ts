@@ -486,6 +486,13 @@ export interface SystemSettings {
   site_subtitle: string;
   api_base_url: string;
   contact_info: string;
+  support_discord_url?: string;
+  support_email?: string;
+  receipt_merchant_name?: string;
+  receipt_merchant_address?: string;
+  receipt_merchant_email?: string;
+  receipt_merchant_tax_id?: string;
+  receipt_footer_note?: string;
   doc_url: string;
   home_content: string;
   compact_home_enabled: boolean;
@@ -838,6 +845,13 @@ export interface UpdateSettingsRequest {
   site_subtitle?: string;
   api_base_url?: string;
   contact_info?: string;
+  support_discord_url?: string;
+  support_email?: string;
+  receipt_merchant_name?: string;
+  receipt_merchant_address?: string;
+  receipt_merchant_email?: string;
+  receipt_merchant_tax_id?: string;
+  receipt_footer_note?: string;
   doc_url?: string;
   home_content?: string;
   compact_home_enabled?: boolean;

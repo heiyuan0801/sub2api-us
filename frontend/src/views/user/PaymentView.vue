@@ -55,8 +55,11 @@
                 </div>
                 <div class="sm:text-right">
                   <p class="text-xs font-medium text-muted-foreground">{{ t('payment.currentBalance') }}</p>
-                  <p class="mt-1 text-xl font-semibold tracking-tight tabular-nums text-emerald-600 dark:text-emerald-400">
-                    {{ user?.balance?.toFixed(2) || '0.00' }}
+                  <p
+                    data-testid="current-balance-value"
+                    class="mt-1 text-xl font-semibold tracking-tight tabular-nums text-emerald-600 dark:text-emerald-400"
+                  >
+                    ${{ Number.isFinite(user?.balance) ? user!.balance.toFixed(2) : '0.00' }}
                   </p>
                 </div>
               </div>
@@ -75,7 +78,7 @@
               ></div>
               <AmountInput
                 v-model="amount"
-                :amounts="[10, 20, 50, 100, 200, 500, 1000, 2000, 5000]"
+                :amounts="[5, 10, 25, 50, 100, 250, 500]"
                 :min="globalMinAmount"
                 :max="globalMaxAmount"
                 :bonus-tiers="rechargeBonusTiers"
@@ -84,6 +87,18 @@
                 :currency="selectedCurrency"
               />
               <p v-if="amountError" class="mt-2 text-xs text-amber-600 dark:text-amber-400">{{ amountError }}</p>
+              <div
+                v-if="balanceRechargeMultiplier === 1"
+                data-testid="overseas-usd-parity-note"
+                class="mt-4 flex flex-wrap items-start gap-2.5 rounded-lg border border-emerald-500/20 bg-emerald-50/70 px-3.5 py-2.5 text-xs leading-relaxed text-emerald-900 dark:border-emerald-500/25 dark:bg-emerald-500/10 dark:text-emerald-100"
+              >
+                <span class="inline-flex shrink-0 items-center rounded-md bg-emerald-600/10 px-2 py-0.5 font-semibold text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300">
+                  {{ growthCopy.payment.parityBadge }}
+                </span>
+                <p class="min-w-0 flex-1 text-emerald-800 dark:text-emerald-200">
+                  {{ growthCopy.payment.parityNote }}
+                </p>
+              </div>
             </div>
             <div v-if="enabledMethods.length >= 1" class="card p-5 sm:p-6">
               <PaymentMethodSelector
@@ -336,6 +351,7 @@ import { planValiditySuffix as validitySuffixOf } from '@/components/payment/val
 import type { PaymentMethodOption } from '@/components/payment/PaymentMethodSelector.vue'
 import { buildPaymentErrorToastMessage, describePaymentScenarioError } from './paymentUx'
 import { hasWechatResumeQuery, parseWechatResumeRoute, stripWechatResumeQuery } from './paymentWechatResume'
+import { getGrowthCopy } from '@/features/overseas/growthCopy'
 
 const i18n = useI18n()
 const { t } = i18n
@@ -638,6 +654,7 @@ const localeCode = computed(() => {
   }
   return undefined
 })
+const growthCopy = computed(() => getGrowthCopy(localeCode.value))
 
 function currencyFractionDigits(currency: string): number {
   try {

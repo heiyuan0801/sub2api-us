@@ -59,22 +59,87 @@
         </CardContent>
       </Card>
 
+      <!-- Core Trust Policies -->
+      <section class="mt-8 space-y-3" data-testid="terms-related-policies">
+        <h2 class="text-base font-semibold">
+          {{ t('publicPortal.terms.corePoliciesTitle') }}
+        </h2>
+        <div class="grid gap-3 sm:grid-cols-2">
+          <RouterLink
+            :to="localizedPublicPath('/privacy', locale)"
+            class="flex items-center justify-between gap-4 rounded-lg border border-border bg-card p-4 transition-colors hover:bg-accent/50"
+          >
+            <div class="flex min-w-0 items-center gap-3">
+              <ShieldCheck class="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+              <div class="min-w-0">
+                <p class="truncate text-sm font-medium text-foreground">{{ t('publicPortal.nav.privacy') }}</p>
+                <p class="truncate text-xs text-muted-foreground">{{ t('publicPortal.terms.privacyCardHint') }}</p>
+              </div>
+            </div>
+            <ArrowUpRight class="size-3.5 shrink-0 text-primary" aria-hidden="true" />
+          </RouterLink>
+          <RouterLink
+            :to="localizedPublicPath('/refund-policy', locale)"
+            class="flex items-center justify-between gap-4 rounded-lg border border-border bg-card p-4 transition-colors hover:bg-accent/50"
+          >
+            <div class="flex min-w-0 items-center gap-3">
+              <RotateCcw class="size-4 shrink-0 text-primary" aria-hidden="true" />
+              <div class="min-w-0">
+                <p class="truncate text-sm font-medium text-foreground">{{ t('publicPortal.nav.refundPolicy') }}</p>
+                <p class="truncate text-xs text-muted-foreground">{{ t('publicPortal.terms.refundCardHint') }}</p>
+              </div>
+            </div>
+            <ArrowUpRight class="size-3.5 shrink-0 text-primary" aria-hidden="true" />
+          </RouterLink>
+        </div>
+      </section>
+
       <!-- Configured contact info for policy inquiries -->
       <Card class="mt-6">
         <CardHeader class="pb-2">
           <CardTitle class="text-base">{{ t('publicPortal.terms.contactNoteTitle') }}</CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent class="space-y-3">
           <p v-if="contactInfo" class="whitespace-pre-line break-words text-sm leading-6 text-muted-foreground">
             {{ contactInfo }}
           </p>
-          <p v-else class="text-sm text-muted-foreground">
+          <div v-if="supportEmail || supportDiscordUrl" class="flex flex-wrap gap-4 text-sm">
+            <a
+              v-if="supportEmail"
+              :href="`mailto:${supportEmail}`"
+              class="inline-flex items-center gap-1.5 font-medium text-primary hover:underline"
+            >
+              <Mail class="size-4" aria-hidden="true" />
+              {{ supportEmail }}
+            </a>
+            <a
+              v-if="supportDiscordUrl"
+              :href="supportDiscordUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center gap-1.5 font-medium text-primary hover:underline"
+            >
+              <MessageCircle class="size-4" aria-hidden="true" />
+              {{ t('publicPortal.privacy.discordSupport') }}
+            </a>
+          </div>
+          <p v-if="!contactInfo && !supportEmail && !supportDiscordUrl" class="text-sm text-muted-foreground">
             {{ t('publicPortal.terms.contactNoteEmpty') }}
           </p>
         </CardContent>
       </Card>
 
       <div class="mt-8 flex flex-wrap gap-3">
+        <Button as-child variant="outline" size="sm">
+          <RouterLink :to="localizedPublicPath('/privacy', locale)">
+            {{ t('publicPortal.nav.privacy') }}
+          </RouterLink>
+        </Button>
+        <Button as-child variant="outline" size="sm">
+          <RouterLink :to="localizedPublicPath('/refund-policy', locale)">
+            {{ t('publicPortal.nav.refundPolicy') }}
+          </RouterLink>
+        </Button>
         <Button as-child variant="outline" size="sm">
           <RouterLink :to="localizedPublicPath('/quickstart', locale)">
             {{ t('publicPortal.terms.backToQuickstart') }}
@@ -101,7 +166,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { ArrowUpRight, FileClock, FileText } from '@lucide/vue'
+import { ArrowUpRight, FileClock, FileText, Mail, MessageCircle, RotateCcw, ShieldCheck } from '@lucide/vue'
 import PublicSiteHeader from '@/components/public/PublicSiteHeader.vue'
 import PublicSiteFooter from '@/components/public/PublicSiteFooter.vue'
 import { Badge } from '@/components/ui/badge'
@@ -111,6 +176,7 @@ import { localizedPublicPath } from '@/i18n/localeConfig'
 import { useAppStore } from '@/stores/app'
 import { useAuthStore } from '@/stores/auth'
 import { indexablePublicQuery, writePageHead } from '@/utils/publicSeo'
+import { sanitizeUrl } from '@/utils/url'
 
 const { t, locale } = useI18n()
 const route = useRoute()
@@ -123,6 +189,11 @@ const siteName = computed(() => settings.value?.site_name || appStore.siteName |
 const documents = computed(() => (settings.value?.login_agreement_documents ?? []).filter(doc => doc.content_md?.trim()))
 const updatedAt = computed(() => settings.value?.login_agreement_updated_at?.trim() || '')
 const contactInfo = computed(() => settings.value?.contact_info?.trim() || '')
+const supportEmail = computed(() => {
+  const email = settings.value?.support_email?.trim() || ''
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : ''
+})
+const supportDiscordUrl = computed(() => sanitizeUrl(settings.value?.support_discord_url || ''))
 
 watch(
   [locale, siteName, () => appStore.backendModeEnabled, () => route.fullPath],

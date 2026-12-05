@@ -24,6 +24,7 @@
         <a v-if="isLanding" href="#features">{{ t('publicHome.services.title') }}</a>
         <RouterLink v-if="showModels" :to="localizedPublicPath('/model-plaza', locale)">{{ t(isLanding ? 'publicSite.market.heading' : 'publicSite.nav.models') }}</RouterLink>
         <RouterLink v-if="isLanding" to="/keys">{{ t('keys.title') }}</RouterLink>
+        <RouterLink to="/playground">{{ t('nav.playground') }}</RouterLink>
         <RouterLink v-if="isLanding && showMonitor" to="/monitor">{{ t('nav.channelStatus') }}</RouterLink>
         <RouterLink :to="dashboardTarget">{{ t('publicSite.nav.console') }}</RouterLink>
         <RouterLink to="/key-usage">{{ t('publicSite.footer.usage') }}</RouterLink>
@@ -31,6 +32,8 @@
       <div class="public-footer-column">
         <h2>{{ t('publicSite.footer.agreements') }}</h2>
         <RouterLink :to="localizedPublicPath('/terms', locale)">{{ t('publicPortal.nav.terms') }}</RouterLink>
+        <RouterLink :to="localizedPublicPath('/privacy', locale)">{{ t('publicPortal.nav.privacy') }}</RouterLink>
+        <RouterLink :to="localizedPublicPath('/refund-policy', locale)">{{ t('publicPortal.nav.refundPolicy') }}</RouterLink>
         <RouterLink v-for="document in documents" :key="document.id" :to="`/legal/${encodeURIComponent(document.id)}`">{{ document.title }}</RouterLink>
       </div>
       <div v-if="isLanding && showModels" class="public-footer-column">
@@ -43,9 +46,11 @@
         <h2>{{ t('publicSite.market.providers') }}</h2>
         <RouterLink v-for="provider in providers" :key="provider.name" :to="providerLink(provider.name)">{{ platformLabel(provider.name) }}</RouterLink>
       </div>
-      <div v-if="contactInfo" class="public-footer-column public-footer-contact">
+      <div v-if="hasContactColumn" class="public-footer-column public-footer-contact">
         <h2>{{ t('publicSite.footer.contact') }}</h2>
-        <p>{{ contactInfo }}</p>
+        <p v-if="contactInfo">{{ contactInfo }}</p>
+        <a v-if="supportEmail" :href="`mailto:${supportEmail}`">{{ supportEmail }}</a>
+        <a v-if="supportDiscordUrl" :href="supportDiscordUrl" target="_blank" rel="noopener noreferrer">{{ t('publicPortal.privacy.discordSupport') }}</a>
       </div>
     </div>
     <div class="public-footer-bottom">
@@ -78,13 +83,19 @@ const siteLogo = computed(() => sanitizeUrl(settings.value?.site_logo || appStor
 const siteSubtitle = computed(() => settings.value?.site_subtitle || t('publicSite.footer.subtitle'))
 const docUrl = computed(() => sanitizeUrl(settings.value?.doc_url || appStore.docUrl || ''))
 const contactInfo = computed(() => settings.value?.contact_info?.trim() || '')
+const supportEmail = computed(() => {
+  const email = settings.value?.support_email?.trim() || ''
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : ''
+})
+const supportDiscordUrl = computed(() => sanitizeUrl(settings.value?.support_discord_url || ''))
+const hasContactColumn = computed(() => Boolean(contactInfo.value || supportEmail.value || supportDiscordUrl.value))
 const documents = computed(() => settings.value?.login_agreement_documents ?? [])
 const isLanding = computed(() => props.variant === 'landing')
 const copy = computed(() => landingCopy(locale.value))
 const showModels = computed(() => isFeatureFlagEnabled(FeatureFlags.modelPlaza) && (authStore.isAuthenticated || settings.value?.model_plaza_require_auth !== true))
 const showMonitor = computed(() => isFeatureFlagEnabled(FeatureFlags.channelMonitor))
 const footerColumns = computed(() =>
-  3 + Number(Boolean(contactInfo.value)) +
+  3 + Number(hasContactColumn.value) +
   Number(isLanding.value && showModels.value) +
   Number(isLanding.value && showModels.value && Boolean(props.providers?.length)),
 )

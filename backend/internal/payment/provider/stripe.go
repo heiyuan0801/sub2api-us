@@ -119,6 +119,9 @@ func (s *Stripe) CreatePayment(ctx context.Context, req payment.CreatePaymentReq
 		Description:        stripe.String(req.Subject),
 		Metadata:           map[string]string{"orderId": req.OrderID},
 	}
+	if receiptEmail := strings.TrimSpace(req.ReceiptEmail); receiptEmail != "" {
+		params.ReceiptEmail = stripe.String(receiptEmail)
+	}
 
 	// WeChat Pay requires payment_method_options with client type
 	if hasStripeMethod(methods, "wechat_pay") {

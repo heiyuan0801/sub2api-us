@@ -32,6 +32,8 @@
         </div>
       </div>
 
+      <ProfileBillingCard v-if="user" />
+
       <ProfilePasswordForm />
 
       <ProfileBalanceNotifyCard
@@ -39,6 +41,7 @@
         :enabled="user.balance_notify_enabled ?? true"
         :threshold="user.balance_notify_threshold"
         :extra-emails="user.balance_notify_extra_emails ?? []"
+        :webhook-url="user.balance_notify_webhook_url ?? ''"
         :system-default-threshold="systemDefaultThreshold"
         :user-email="user.email"
       />
@@ -55,6 +58,7 @@ import { useI18n } from 'vue-i18n'
 import { Icon } from '@/components/icons'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import ProfileBalanceNotifyCard from '@/components/user/profile/ProfileBalanceNotifyCard.vue'
+import ProfileBillingCard from '@/components/user/profile/ProfileBillingCard.vue'
 import ProfileInfoCard from '@/components/user/profile/ProfileInfoCard.vue'
 import ProfilePasswordForm from '@/components/user/profile/ProfilePasswordForm.vue'
 import ProfileTotpCard from '@/components/user/profile/ProfileTotpCard.vue'

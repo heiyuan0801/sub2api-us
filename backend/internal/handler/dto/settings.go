@@ -154,6 +154,13 @@ type SystemSettings struct {
 	SiteSubtitle                string           `json:"site_subtitle"`
 	APIBaseURL                  string           `json:"api_base_url"`
 	ContactInfo                 string           `json:"contact_info"`
+	SupportEmail                string           `json:"support_email"`
+	SupportDiscordURL           string           `json:"support_discord_url"`
+	ReceiptMerchantName         string           `json:"receipt_merchant_name"`
+	ReceiptMerchantAddress      string           `json:"receipt_merchant_address"`
+	ReceiptMerchantEmail        string           `json:"receipt_merchant_email"`
+	ReceiptMerchantTaxID        string           `json:"receipt_merchant_tax_id"`
+	ReceiptFooterNote           string           `json:"receipt_footer_note"`
 	DocURL                      string           `json:"doc_url"`
 	HomeContent                 string           `json:"home_content"`
 	CompactHomeEnabled          bool             `json:"compact_home_enabled"`
@@ -394,6 +401,8 @@ type PublicSettings struct {
 	SiteSubtitle                        string                   `json:"site_subtitle"`
 	APIBaseURL                          string                   `json:"api_base_url"`
 	ContactInfo                         string                   `json:"contact_info"`
+	SupportEmail                        string                   `json:"support_email"`
+	SupportDiscordURL                   string                   `json:"support_discord_url"`
 	DocURL                              string                   `json:"doc_url"`
 	HomeContent                         string                   `json:"home_content"`
 	CompactHomeEnabled                  bool                     `json:"compact_home_enabled"`

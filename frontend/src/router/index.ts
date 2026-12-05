@@ -118,6 +118,26 @@ const routes: RouteRecordRaw[] = [
     }
   },
   {
+    path: '/privacy',
+    name: 'PrivacyPolicy',
+    component: () => import('@/views/public/PrivacyView.vue'),
+    meta: {
+      requiresAuth: false,
+      title: 'Privacy & Zero Data Retention Policy',
+      titleKey: 'publicPortal.privacy.documentTitle'
+    }
+  },
+  {
+    path: '/refund-policy',
+    name: 'RefundPolicy',
+    component: () => import('@/views/public/RefundPolicyView.vue'),
+    meta: {
+      requiresAuth: false,
+      title: 'Refund Policy',
+      titleKey: 'publicPortal.refundPolicy.documentTitle'
+    }
+  },
+  {
     path: '/login',
     name: 'Login',
     component: () => import('@/views/auth/LoginView.vue'),
@@ -309,6 +329,18 @@ const routes: RouteRecordRaw[] = [
       title: 'API Keys',
       titleKey: 'keys.title',
       descriptionKey: 'keys.description'
+    }
+  },
+  {
+    path: '/playground',
+    name: 'Playground',
+    component: () => import('@/views/user/PlaygroundView.vue'),
+    meta: {
+      requiresAuth: true,
+      requiresAdmin: false,
+      title: 'Playground',
+      titleKey: 'nav.playground',
+      descriptionKey: 'nav.playgroundDescription'
     }
   },
   {

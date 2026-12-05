@@ -11,7 +11,8 @@ import type {
   CheckoutInfoResponse,
   CreateOrderRequest,
   CreateOrderResult,
-  PaymentOrder
+  PaymentOrder,
+  OrderReceipt
 } from '@/types/payment'
 import type { BasePaginationResponse } from '@/types'
 
@@ -63,6 +64,11 @@ export const paymentAPI = {
   /** Get a specific order by ID */
   getOrder(id: number) {
     return apiClient.get<PaymentOrder>(`/payment/orders/${id}`)
+  },
+
+  /** Get structured Payment Receipt data for a paid/completed/refunded order */
+  getOrderReceipt(id: number) {
+    return apiClient.get<OrderReceipt>(`/payment/orders/${id}/receipt`)
   },
 
   /** Cancel a pending order */
