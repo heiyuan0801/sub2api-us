@@ -97,14 +97,38 @@
         <Card>
           <CardHeader class="pb-2">
             <CardTitle class="flex items-center gap-2 text-base">
-              <UserCheck class="size-4 text-primary" aria-hidden="true" />
-              {{ t('publicPortal.privacy.sections.dataRights.title') }}
+              <Cookie class="size-4 text-primary" aria-hidden="true" />
+              {{ t('publicPortal.privacy.sections.cookies.title') }}
             </CardTitle>
           </CardHeader>
           <CardContent>
             <p class="text-sm leading-6 text-muted-foreground">
+              {{ t('publicPortal.privacy.sections.cookies.body', { siteName }) }}
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader class="pb-2">
+            <CardTitle class="flex items-center gap-2 text-base">
+              <UserCheck class="size-4 text-primary" aria-hidden="true" />
+              {{ t('publicPortal.privacy.sections.dataRights.title') }}
+            </CardTitle>
+          </CardHeader>
+          <CardContent class="space-y-3">
+            <p class="text-sm leading-6 text-muted-foreground">
               {{ t('publicPortal.privacy.sections.dataRights.body', { siteName }) }}
             </p>
+            <p class="text-sm leading-6 text-muted-foreground">
+              {{ t('publicPortal.privacy.sections.dataRights.gdprSelfService') }}
+            </p>
+            <div>
+              <Button as-child variant="outline" size="sm">
+                <RouterLink :to="authStore.isAuthenticated ? '/profile' : { path: '/login', query: { redirect: '/profile' } }">
+                  {{ t('publicPortal.privacy.sections.dataRights.managePrivacyCta') }}
+                </RouterLink>
+              </Button>
+            </div>
           </CardContent>
         </Card>
       </div>
@@ -182,6 +206,7 @@ import { computed, onMounted, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import {
+  Cookie,
   CreditCard,
   Database,
   EyeOff,

@@ -417,6 +417,18 @@ func (f TeamMemberFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, 
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.TeamMemberMutation", m)
 }
 
+// The TrialCreditGrantFunc type is an adapter to allow the use of ordinary
+// function as TrialCreditGrant mutator.
+type TrialCreditGrantFunc func(context.Context, *ent.TrialCreditGrantMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f TrialCreditGrantFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.TrialCreditGrantMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.TrialCreditGrantMutation", m)
+}
+
 // The UsageCleanupTaskFunc type is an adapter to allow the use of ordinary
 // function as UsageCleanupTask mutator.
 type UsageCleanupTaskFunc func(context.Context, *ent.UsageCleanupTaskMutation) (ent.Value, error)

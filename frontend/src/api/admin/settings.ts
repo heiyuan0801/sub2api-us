@@ -493,6 +493,13 @@ export interface SystemSettings {
   receipt_merchant_email?: string;
   receipt_merchant_tax_id?: string;
   receipt_footer_note?: string;
+  jp_tokushoho_content_md?: string;
+  trial_credit_enabled?: boolean;
+  trial_credit_signup_amount?: number;
+  trial_credit_require_email_verified?: boolean;
+  trial_credit_oauth_bind_amount?: number;
+  trial_credit_oauth_providers?: string;
+  trial_credit_max_per_user?: number;
   doc_url: string;
   home_content: string;
   compact_home_enabled: boolean;
@@ -852,6 +859,13 @@ export interface UpdateSettingsRequest {
   receipt_merchant_email?: string;
   receipt_merchant_tax_id?: string;
   receipt_footer_note?: string;
+  jp_tokushoho_content_md?: string;
+  trial_credit_enabled?: boolean;
+  trial_credit_signup_amount?: number;
+  trial_credit_require_email_verified?: boolean;
+  trial_credit_oauth_bind_amount?: number;
+  trial_credit_oauth_providers?: string;
+  trial_credit_max_per_user?: number;
   doc_url?: string;
   home_content?: string;
   compact_home_enabled?: boolean;

@@ -43,6 +43,7 @@ export interface OrderReceiptData {
 }
 
 export interface ReceiptPdfLabels {
+  locale?: string
   documentTitle?: string
   receiptNumber?: string
   issuedDate?: string
@@ -68,6 +69,7 @@ export interface ReceiptPdfLabels {
 }
 
 const DEFAULT_LABELS: Required<ReceiptPdfLabels> = {
+  locale: 'en',
   documentTitle: 'Payment Receipt',
   receiptNumber: 'Receipt No.',
   issuedDate: 'Issued',
@@ -707,11 +709,17 @@ function escapeHtml(value: string): string {
 /**
  * Builds a clean, XSS-safe printable HTML document for browser Print / Save as PDF,
  * supporting full Unicode / CJK scripts cleanly.
+ * When `customLabels.locale` is Japanese (`ja`), renders an authentic Japanese 領収書 layout.
  */
 export function buildPrintableReceiptHtml(
   receipt: OrderReceiptData,
   customLabels: ReceiptPdfLabels = {}
 ): string {
+  const isJapanese = (customLabels.locale || '').trim().toLowerCase().startsWith('ja')
+  if (isJapanese) {
+    return buildJapaneseRyoshushoHtml(receipt)
+  }
+
   const labels = { ...DEFAULT_LABELS, ...customLabels }
   const docTitle = escapeHtml((receipt.document_title || labels.documentTitle || 'Payment Receipt').trim())
   const sellerName = escapeHtml((receipt.seller.name || 'API Service Provider').trim())
@@ -950,6 +958,211 @@ export function buildPrintableReceiptHtml(
 
     <div class="notice">
       <p>${escapeHtml(labels.nonTaxInvoiceNotice)}</p>
+      ${sellerFooter ? `<p>${sellerFooter}</p>` : ''}
+    </div>
+  </div>
+</body>
+</html>`
+}
+
+/**
+ * Renders an authentic Japanese 領収書 (Ryoshusho) printable HTML document
+ * with all dynamic fields strictly HTML-escaped.
+ */
+function buildJapaneseRyoshushoHtml(receipt: OrderReceiptData): string {
+  const sellerName = escapeHtml((receipt.seller.name || 'APIサービス提供者').trim())
+  const sellerAddress = escapeHtml(receipt.seller.address || '').replace(/\n/g, '<br />')
+  const sellerEmail = escapeHtml(receipt.seller.email || '')
+  const sellerTaxId = escapeHtml(receipt.seller.tax_id || '')
+  const sellerFooter = escapeHtml(receipt.seller.footer_note || '').replace(/\n/g, '<br />')
+
+  const buyerName = escapeHtml((receipt.buyer.name || receipt.buyer.email || 'お客様').trim())
+  const buyerEmail = escapeHtml(receipt.buyer.email || '')
+  const buyerAddress = escapeHtml(receipt.buyer.address || '').replace(/\n/g, '<br />')
+  const buyerCountry = escapeHtml(receipt.buyer.country || '')
+  const buyerTaxId = escapeHtml(receipt.buyer.tax_id || '')
+
+  const itemDesc = escapeHtml(receipt.item_description || `${receipt.seller.name || 'API'} クレジットチャージ`)
+  const issuedDate = escapeHtml(formatReceiptDate(receipt.issued_at))
+  const paidDate = receipt.paid_at ? escapeHtml(formatReceiptDate(receipt.paid_at)) : ''
+  const netPaid = Math.max(0, receipt.pay_amount - (receipt.refund_amount || 0))
+  const statusText = escapeHtml(formatStatusLabel(receipt.status))
+
+  const refundRow =
+    receipt.refund_amount && receipt.refund_amount > 0
+      ? `<div class="meta-row"><span>返金済額</span><span class="red">${escapeHtml(formatMoney(-receipt.refund_amount, receipt.currency))}</span></div>`
+      : ''
+
+  return `<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <title>領収書 - ${escapeHtml(receipt.receipt_number)}</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 32px;
+      font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", "Meiryo", "Noto Sans JP", sans-serif;
+      color: #0f172a;
+      background: #f8fafc;
+    }
+    .sheet {
+      max-width: 780px;
+      margin: 0 auto;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-top: 6px solid #1e293b;
+      border-radius: 6px;
+      padding: 40px 44px;
+    }
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+    .title {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: 0.35em;
+      margin: 0;
+      color: #0f172a;
+    }
+    .doc-meta {
+      text-align: right;
+      font-size: 12px;
+      color: #475569;
+      line-height: 1.7;
+    }
+    .doc-meta strong { color: #0f172a; }
+    .addressee {
+      font-size: 18px;
+      font-weight: 600;
+      border-bottom: 2px solid #0f172a;
+      padding-bottom: 8px;
+      margin: 8px 0 6px;
+      display: inline-block;
+      min-width: 320px;
+    }
+    .buyer-sub { font-size: 12px; color: #475569; margin: 2px 0; line-height: 1.5; }
+    .amount-box {
+      margin: 24px 0;
+      padding: 20px 24px;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      text-align: center;
+    }
+    .amount-label { font-size: 12px; color: #475569; margin: 0 0 6px; letter-spacing: 0.1em; }
+    .amount-value { font-size: 28px; font-weight: 700; margin: 0; letter-spacing: 0.03em; }
+    .proviso {
+      margin: 10px 0 0;
+      font-size: 13px;
+      color: #334155;
+    }
+    .statement {
+      font-size: 13px;
+      color: #334155;
+      margin: 0 0 24px;
+      text-align: center;
+    }
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 28px;
+      margin-top: 20px;
+      padding-top: 20px;
+      border-top: 1px solid #e2e8f0;
+    }
+    .section-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: #64748b;
+      letter-spacing: 0.08em;
+      margin: 0 0 10px;
+    }
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12.5px;
+      padding: 4px 0;
+      border-bottom: 1px dotted #e2e8f0;
+    }
+    .meta-row span:first-child { color: #64748b; }
+    .meta-row span:last-child { font-weight: 600; text-align: right; word-break: break-all; }
+    .red { color: #b91c1c; }
+    .issuer-name { font-size: 15px; font-weight: 700; margin: 0 0 6px; }
+    .issuer-line { font-size: 12.5px; color: #475569; margin: 2px 0; line-height: 1.6; }
+    .notice {
+      margin-top: 28px;
+      padding: 12px 16px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      font-size: 11.5px;
+      line-height: 1.65;
+      color: #475569;
+    }
+    .notice p { margin: 0; }
+    .notice p + p { margin-top: 4px; color: #334155; }
+    @media print {
+      body { background: #ffffff; padding: 0; }
+      .sheet { border: none; border-radius: 0; padding: 16px 0; max-width: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="sheet">
+    <div class="top-bar">
+      <h1 class="title">領収書</h1>
+      <div class="doc-meta">
+        <div>領収書番号：<strong>${escapeHtml(receipt.receipt_number)}</strong></div>
+        <div>発行日：${issuedDate}</div>
+        ${paidDate ? `<div>お支払日：${paidDate}</div>` : ''}
+        <div>ステータス：${statusText}</div>
+      </div>
+    </div>
+
+    <div>
+      <div class="addressee">宛名：${buyerName} 様</div>
+      ${buyerEmail && buyerEmail !== buyerName ? `<p class="buyer-sub">${buyerEmail}</p>` : ''}
+      ${buyerAddress ? `<p class="buyer-sub">${buyerAddress}</p>` : ''}
+      ${buyerCountry ? `<p class="buyer-sub">${buyerCountry}</p>` : ''}
+      ${buyerTaxId ? `<p class="buyer-sub">登録番号 / Tax ID：${buyerTaxId}</p>` : ''}
+    </div>
+
+    <div class="amount-box">
+      <p class="amount-label">領収金額</p>
+      <p class="amount-value">${escapeHtml(formatMoney(netPaid, receipt.currency))}</p>
+      <p class="proviso">但し API利用料として（${itemDesc}）</p>
+    </div>
+
+    <p class="statement">上記正に領収いたしました。</p>
+
+    <div class="two-col">
+      <div>
+        <p class="section-title">お取引明細</p>
+        <div class="meta-row"><span>注文番号</span><span>#${receipt.order_id}</span></div>
+        <div class="meta-row"><span>取引参照番号</span><span>${escapeHtml(receipt.out_trade_no || '-')}</span></div>
+        <div class="meta-row"><span>お支払方法</span><span>${escapeHtml(formatMethodLabel(receipt.payment_method))}</span></div>
+        <div class="meta-row"><span>付与クレジット</span><span>${escapeHtml(formatUsd(receipt.credit_amount))} USD</span></div>
+        <div class="meta-row"><span>お支払金額</span><span>${escapeHtml(formatMoney(receipt.pay_amount, receipt.currency))}</span></div>
+        ${refundRow}
+      </div>
+      <div>
+        <p class="section-title">発行元</p>
+        <p class="issuer-name">${sellerName}</p>
+        ${sellerAddress ? `<p class="issuer-line">${sellerAddress}</p>` : ''}
+        ${sellerEmail ? `<p class="issuer-line">メール：${sellerEmail}</p>` : ''}
+        ${sellerTaxId ? `<p class="issuer-line">登録番号 / Tax ID：${sellerTaxId}</p>` : ''}
+      </div>
+    </div>
+
+    <div class="notice">
+      <p>※ 本書は領収書（Payment Receipt）であり、適格請求書（インボイス）または税務上のインボイスではありません。</p>
       ${sellerFooter ? `<p>${sellerFooter}</p>` : ''}
     </div>
   </div>

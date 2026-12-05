@@ -1045,7 +1045,14 @@ func TestAPIContracts(t *testing.T) {
 					"wechat_connect_redirect_url": "",
 					"wechat_connect_frontend_redirect_url": "/auth/wechat/callback",
 					"wechat_connect_scopes": "snsapi_login",
-					"allow_user_view_error_requests": false
+					"allow_user_view_error_requests": false,
+					"trial_credit_enabled": false,
+					"trial_credit_signup_amount": 0,
+					"trial_credit_require_email_verified": true,
+					"trial_credit_oauth_bind_amount": 0,
+					"trial_credit_oauth_providers": "google,github",
+					"trial_credit_max_per_user": 1,
+					"jp_tokushoho_content_md": ""
 				}
 			}`,
 		},
@@ -1410,7 +1417,14 @@ func TestAPIContracts(t *testing.T) {
 					"auth_source_default_dingtalk_grant_on_signup": false,
 					"auth_source_default_dingtalk_grant_on_first_bind": false,
 					"force_email_on_third_party_signup": false,
-					"allow_user_view_error_requests": false
+					"allow_user_view_error_requests": false,
+					"trial_credit_enabled": false,
+					"trial_credit_signup_amount": 0,
+					"trial_credit_require_email_verified": true,
+					"trial_credit_oauth_bind_amount": 0,
+					"trial_credit_oauth_providers": "google,github",
+					"trial_credit_max_per_user": 1,
+					"jp_tokushoho_content_md": ""
 				}
 			}`,
 		},

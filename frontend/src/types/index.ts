@@ -73,6 +73,18 @@ export interface UserBillingProfile {
   billing_tax_id: string
 }
 
+export interface TrialCreditStatus {
+  enabled: boolean
+  signup_amount: number
+  oauth_bind_amount: number
+  oauth_providers: string[]
+  max_per_user: number
+  signup_claimed: boolean
+  oauth_bind_claimed: boolean
+  total_claimed: number
+  remaining_claimable: number
+}
+
 export interface User {
   id: number
   username: string
@@ -251,6 +263,14 @@ export interface PublicSettings {
   contact_info: string
   support_discord_url?: string
   support_email?: string
+  receipt_merchant_name?: string
+  receipt_merchant_address?: string
+  receipt_merchant_email?: string
+  jp_tokushoho_content_md?: string
+  trial_credit_enabled?: boolean
+  trial_credit_signup_amount?: number
+  trial_credit_oauth_bind_amount?: number
+  trial_credit_oauth_providers?: string
   doc_url: string
   home_content: string
   compact_home_enabled: boolean

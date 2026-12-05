@@ -746,7 +746,8 @@ export default {
       "support": "지원",
       "terms": "고객 약관",
       "privacy": "개인정보 처리방침",
-      "refundPolicy": "환불 정책"
+      "refundPolicy": "환불 정책",
+      "tokushoho": "특정상거래법 표기 (일본)"
     },
     "quickstart": {
       "documentTitle": "빠른 시작 가이드",
@@ -1020,9 +1021,15 @@ export default {
           "title": "4. 업스트림 AI 제공자 및 보안 제어",
           "body": "{siteName}를 통해 라우팅된 요청은 업스트림 상용 AI API 엔드포인트로 전달됩니다. 범위 지정 API 키, 사용량 한도, 2단계 인증(TOTP) 및 패스키로 워크스페이스를 보호할 수 있습니다."
         },
+        "cookies": {
+          "title": "5. 필수 쿠키만 사용",
+          "body": "{siteName}는 인증 세션, 보안 토큰, 테마 및 언어 설정에 필요한 필수 쿠키와 로컬 스토리지만 사용하며 제3자 광고 추적기는 사용하지 않습니다."
+        },
         "dataRights": {
-          "title": "5. 사용자의 데이터 제어권",
-          "body": "프로필 설정에서 언제든지 청구 정보를 수정·삭제하거나 API 키를 즉시 폐기할 수 있으며, 계정 데이터 내보내기 또는 삭제는 {siteName} 지원팀에 문의해 주세요."
+          "title": "6. 사용자의 데이터 제어권 및 GDPR 셀프 서비스",
+          "body": "프로필 설정에서 언제든지 청구 정보를 수정·삭제하거나 API 키를 즉시 폐기할 수 있으며 개인정보 문의는 {siteName} 지원팀에 연락해 주세요.",
+          "gdprSelfService": "GDPR 및 관련 개인정보 보호법에 따라 프로필 설정에서 계정 데이터를 JSON으로 직접 내보내거나 계정을 영구 삭제할 수 있습니다.",
+          "managePrivacyCta": "프로필에서 개인정보 및 데이터 관리 열기"
         }
       },
       "contactTitle": "개인정보 및 데이터 보호 문의",
@@ -1067,6 +1074,32 @@ export default {
       },
       "openOrdersCta": "내 주문으로 이동",
       "contactTitle": "결제 및 환불 지원"
+    },
+    "tokushoho": {
+      "documentTitle": "특정상거래법 표기",
+      "eyebrow": "법적 고지 (일본)",
+      "title": "特定商取引法に基づく表記",
+      "subtitle": "일본에서 {siteName}를 이용하는 고객을 위한 법정 상거래 표기입니다.",
+      "fields": {
+        "seller": "사업자",
+        "serviceName": "서비스명",
+        "address": "사업장 주소",
+        "contact": "문의처",
+        "price": "서비스 요금",
+        "priceValue": "모델 광장 및 충전 페이지에 모델·플랜별 USD 가격 표시",
+        "additionalFees": "추가 비용",
+        "additionalFeesValue": "인터넷 연결 및 통신 비용은 고객 부담이며 결제 수수료가 있는 경우 결제 전 표시됩니다.",
+        "paymentMethods": "결제 수단",
+        "paymentMethodsValue": "신용/체크카드(Stripe, 활성 시 Apple Pay / Google Pay / JCB 포함) 및 결제 화면에 표시된 수단.",
+        "paymentTiming": "결제 시점",
+        "paymentTimingValue": "잔액 충전 또는 구독 구매 시 선결제. 자동 충전 설정 시 임계값 미만일 때 자동 결제됩니다.",
+        "deliveryTiming": "서비스 제공 시점",
+        "deliveryTimingValue": "결제 확인 즉시 API 크레딧 또는 구독이 제공됩니다.",
+        "returns": "취소 및 환불",
+        "returnsValue": "미사용 선불 잔액은 환불 정책에 따라 환불 요청할 수 있습니다.",
+        "disclosedUponRequest": "지원 이메일로 요청 시 지체 없이 공개합니다.",
+        "contactViaSupport": "지원 페이지를 통해 문의해 주세요."
+      }
     }
   },
   "blog": {
@@ -1151,6 +1184,36 @@ export default {
       "webhookTesting": "전송 중...",
       "webhookTestSuccess": "테스트 Webhook 알림이 전송되었습니다",
       "webhookTestFailed": "테스트 Webhook 알림 전송에 실패했습니다"
+    },
+    "gdpr": {
+      "title": "개인정보 및 데이터 관리 (GDPR)",
+      "description": "계정 데이터의 JSON 사본을 다운로드하거나 계정을 영구적으로 삭제할 수 있습니다.",
+      "exportTitle": "내 계정 데이터 내보내기",
+      "exportDescription": "프로필, 청구 정보, 연동 계정, 마스킹된 API 키 정보, 주문 내역 및 팀 멤버십이 포함된 JSON 파일을 다운로드합니다(비밀번호/시크릿 제외).",
+      "exportButton": "내 데이터 내보내기 (JSON)",
+      "exporting": "내보내는 중...",
+      "exportSuccess": "계정 데이터 내보내기 파일이 다운로드되었습니다",
+      "deleteTitle": "계정 삭제",
+      "deleteDescription": "계정을 영구 비활성화하고 모든 API 키 폐기 및 저장된 결제 수단을 해제합니다. 이 작업은 되돌릴 수 없습니다.",
+      "deleteButton": "계정 삭제",
+      "deleteModalTitle": "계정 영구 삭제",
+      "deleteWarning": "모든 API 키가 즉시 폐기되고 자동 충전 카드가 해제되며 계정이 영구적으로 비활성화됩니다.",
+      "confirmEmailLabel": "확인을 위해 계정 이메일을 입력하세요",
+      "confirmEmailPlaceholder": "정확한 이메일 주소 입력",
+      "passwordLabel": "현재 비밀번호 (OAuth 전용 계정은 선택)",
+      "passwordPlaceholder": "현재 비밀번호 입력",
+      "confirmDeleteButton": "계정 삭제 확인",
+      "deleting": "삭제 중...",
+      "deleteSuccess": "계정이 삭제되었습니다",
+      "adminForbidden": "관리자 계정은 스스로 삭제할 수 없습니다.",
+      "teamOwnershipActive": "계정을 삭제하기 전에 다른 멤버가 있는 소유 팀을 삭제하거나 정리하세요.",
+      "emailMismatch": "입력한 이메일이 계정 이메일과 일치하지 않습니다."
+    },
+    "trialCredit": {
+      "claimableTitle": "무료 체험 크레딧 받기",
+      "claimableDescription": "아래에서 {providers} 계정을 연동하면 최대 ${amount} USD 무료 체험 크레딧이 자동 지급됩니다.",
+      "claimedBadge": "체험 크레딧 지급됨",
+      "claimedDescription": "이 계정에서 총 ${amount} USD 체험 크레딧을 받았습니다."
     }
   },
   "teams": {

@@ -32,6 +32,11 @@ func RegisterUserRoutes(
 			user.GET("/profile", h.User.GetProfile)
 			user.GET("/billing-profile", h.User.GetBillingProfile)
 			user.PUT("/billing-profile", h.User.UpdateBillingProfile)
+			if h.GDPR != nil {
+				user.GET("/trial-credit-status", h.GDPR.GetTrialCreditStatus)
+				user.GET("/gdpr/export", h.GDPR.ExportData)
+				user.POST("/gdpr/delete-account", h.GDPR.DeleteAccount)
+			}
 			if h.MCPOAuth != nil {
 				user.GET("/mcp/config", h.MCPOAuth.ConnectionConfig)
 				user.GET("/mcp/grants", h.MCPOAuth.ListGrants)

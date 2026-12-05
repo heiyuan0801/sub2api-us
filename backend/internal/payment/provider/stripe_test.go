@@ -235,3 +235,60 @@ func TestStripeAutoTopUpMethods(t *testing.T) {
 	require.NoError(t, prov.DetachPaymentMethod(context.Background(), "pm_test_1"))
 	require.Equal(t, "/v1/payment_methods/pm_test_1/detach", backend.detachedPath)
 }
+
+func TestStripeCreatePaymentAutomaticPaymentMethods(t *testing.T) {
+	t.Run("enabled omits payment_method_types and sets automatic_payment_methods", func(t *testing.T) {
+		backend := &stripePaymentIntentBackend{}
+		client := stripe.NewClient("sk_test", stripe.WithBackends(&stripe.Backends{API: backend}))
+		prov := &Stripe{
+			config: map[string]string{
+				"currency":                "USD",
+				"automaticPaymentMethods": "true",
+			},
+			initialized: true,
+			sc:          client,
+		}
+
+		resp, err := prov.CreatePayment(context.Background(), payment.CreatePaymentRequest{
+			OrderID:            "sub2_auto_pm_1",
+			Amount:             "15.00",
+			PaymentType:        payment.TypeStripe,
+			Subject:            "Top-up",
+			InstanceSubMethods: "card,wxpay",
+		})
+		require.NoError(t, err)
+		require.Equal(t, "pi_test_123", resp.TradeNo)
+		require.Len(t, backend.params, 1)
+		require.NotNil(t, backend.params[0].AutomaticPaymentMethods)
+		require.NotNil(t, backend.params[0].AutomaticPaymentMethods.Enabled)
+		require.True(t, *backend.params[0].AutomaticPaymentMethods.Enabled)
+		require.Empty(t, backend.params[0].PaymentMethodTypes)
+		require.Nil(t, backend.params[0].PaymentMethodOptions)
+	})
+
+	t.Run("default false preserves explicit payment_method_types", func(t *testing.T) {
+		backend := &stripePaymentIntentBackend{}
+		client := stripe.NewClient("sk_test", stripe.WithBackends(&stripe.Backends{API: backend}))
+		prov := &Stripe{
+			config: map[string]string{
+				"currency": "USD",
+			},
+			initialized: true,
+			sc:          client,
+		}
+
+		_, err := prov.CreatePayment(context.Background(), payment.CreatePaymentRequest{
+			OrderID:            "sub2_explicit_pm_1",
+			Amount:             "15.00",
+			PaymentType:        payment.TypeStripe,
+			Subject:            "Top-up",
+			InstanceSubMethods: "card,link",
+		})
+		require.NoError(t, err)
+		require.Len(t, backend.params, 1)
+		require.Nil(t, backend.params[0].AutomaticPaymentMethods)
+		require.Len(t, backend.params[0].PaymentMethodTypes, 2)
+		require.Equal(t, "card", *backend.params[0].PaymentMethodTypes[0])
+		require.Equal(t, "link", *backend.params[0].PaymentMethodTypes[1])
+	})
+}

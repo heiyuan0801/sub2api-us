@@ -746,7 +746,8 @@ export default {
       "support": "サポート",
       "terms": "利用規約",
       "privacy": "プライバシーポリシー",
-      "refundPolicy": "返金ポリシー"
+      "refundPolicy": "返金ポリシー",
+      "tokushoho": "特定商取引法に基づく表記"
     },
     "quickstart": {
       "documentTitle": "クイックスタートガイド",
@@ -1020,9 +1021,15 @@ export default {
           "title": "4. 上流 AI プロバイダーとセキュリティ管理",
           "body": "{siteName} 経由のリクエストは商用 AI API エンドポイントへ転送されます。スコープ付き API キー、利用上限、2 段階認証（TOTP）、パスキーでワークスペースを保護できます。"
         },
+        "cookies": {
+          "title": "5. 必須 Cookie のみを使用",
+          "body": "{siteName} は認証セッション、セキュリティトークン、テーマ設定および言語選択に必要な最小限の Cookie・ローカルストレージのみを使用します。第三者の広告トラッカーやクロスサイト追跡 Cookie は使用しません。"
+        },
         "dataRights": {
-          "title": "5. お客様の管理権限とデータ請求",
-          "body": "プロフィール設定からいつでも請求先情報の更新・削除や API キーの即時失効が可能です。アカウントデータのエクスポートや削除は {siteName} サポートまでお問い合わせください。"
+          "title": "6. お客様の管理権限と GDPR セルフサービス",
+          "body": "プロフィール設定からいつでも請求先情報の更新・削除や API キーの即時失効が可能です。プライバシーに関するお問い合わせは {siteName} サポートまでご連絡ください。",
+          "gdprSelfService": "GDPR および適用されるプライバシー法に基づき、プロフィール設定からアカウントデータの JSON エクスポートやアカウントの完全削除をセルフサービスで実行できます。",
+          "managePrivacyCta": "プロフィールでプライバシー・データ設定を開く"
         }
       },
       "contactTitle": "プライバシーおよびデータ保護に関するお問い合わせ",
@@ -1067,6 +1074,32 @@ export default {
       },
       "openOrdersCta": "注文履歴を開く",
       "contactTitle": "請求・返金サポート"
+    },
+    "tokushoho": {
+      "documentTitle": "特定商取引法に基づく表記",
+      "eyebrow": "法定表記（日本）",
+      "title": "特定商取引法に基づく表記",
+      "subtitle": "日本国内から {siteName} をご利用のお客様向けの特定商取引法に基づく表記です。",
+      "fields": {
+        "seller": "販売事業者",
+        "serviceName": "サービス名称",
+        "address": "所在地",
+        "contact": "お問い合わせ先",
+        "price": "販売価格",
+        "priceValue": "モデル広場およびチャージ画面にて各モデル・プランの USD 価格を表示",
+        "additionalFees": "商品代金以外の必要料金",
+        "additionalFeesValue": "インターネット接続・通信費はお客様のご負担となります。決済手数料が発生する場合は決済画面にて事前に表示されます。",
+        "paymentMethods": "お支払方法",
+        "paymentMethodsValue": "クレジットカード・デビットカード（Stripe、対応時は Apple Pay / Google Pay / JCB を含む）および決済画面に表示される決済手段。",
+        "paymentTiming": "お支払時期",
+        "paymentTimingValue": "残高チャージまたはサブスクリプション購入時に前払い決済。オートチャージ有効時は設定しきい値を下回った際に自動決済されます。",
+        "deliveryTiming": "サービスの提供時期",
+        "deliveryTimingValue": "決済完了確認後、直ちに API クレジットまたはサブスクリプションが付与されます。",
+        "returns": "返品・キャンセル・返金",
+        "returnsValue": "未使用のプリペイド残高は当サイトの返金ポリシーに基づき返金申請が可能です。",
+        "disclosedUponRequest": "サポート窓口までご請求いただいた場合、遅滞なく開示いたします。",
+        "contactViaSupport": "サポートページよりお問い合わせください。"
+      }
     }
   },
   "blog": {
@@ -1151,6 +1184,36 @@ export default {
       "webhookTesting": "送信中...",
       "webhookTestSuccess": "テスト Webhook 通知を送信しました",
       "webhookTestFailed": "テスト Webhook 通知の送信に失敗しました"
+    },
+    "gdpr": {
+      "title": "プライバシーとデータ管理（GDPR）",
+      "description": "アカウントデータの JSON コピーをダウンロードするか、アカウントを完全に削除できます。",
+      "exportTitle": "アカウントデータをエクスポート",
+      "exportDescription": "プロフィール、請求情報、連携 ID、マスク済み API キー情報、注文履歴、チーム所属を含む JSON ファイルをダウンロードします（パスワードや秘密鍵は含まれません）。",
+      "exportButton": "データをエクスポート（JSON）",
+      "exporting": "エクスポート中...",
+      "exportSuccess": "アカウントデータをダウンロードしました",
+      "deleteTitle": "アカウントを削除",
+      "deleteDescription": "アカウントを永久に無効化し、すべての API キーの失効と保存済み決済手段の解除を行います。この操作は取り消せません。",
+      "deleteButton": "アカウントを削除",
+      "deleteModalTitle": "アカウントを完全に削除",
+      "deleteWarning": "すべての API キーが即時失効し、オートチャージ用カードが解除され、アカウントは永久に利用できなくなります。",
+      "confirmEmailLabel": "確認のためアカウントのメールアドレスを入力してください",
+      "confirmEmailPlaceholder": "登録メールアドレスを入力",
+      "passwordLabel": "現在のパスワード（OAuth 専用アカウントは省略可）",
+      "passwordPlaceholder": "現在のパスワードを入力",
+      "confirmDeleteButton": "アカウント削除を確定",
+      "deleting": "削除中...",
+      "deleteSuccess": "アカウントを削除しました",
+      "adminForbidden": "管理者アカウントはセルフ削除できません。",
+      "teamOwnershipActive": "他のメンバーが参加している所有チームを削除または移譲してからアカウントを削除してください。",
+      "emailMismatch": "入力されたメールアドレスが一致しません。"
+    },
+    "trialCredit": {
+      "claimableTitle": "無料トライアルクレジットを受け取れます",
+      "claimableDescription": "下記から {providers} を連携すると、最大 ${amount} USD の無料トライアルクレジットが自動付与されます。",
+      "claimedBadge": "トライアル付与済み",
+      "claimedDescription": "このアカウントでは合計 ${amount} USD のトライアルクレジットを受け取り済みです。"
     }
   },
   "teams": {

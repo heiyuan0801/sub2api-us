@@ -770,3 +770,14 @@ const AdminAPIKeyPrefix = "admin-"
 // SettingKeyAllowUserViewErrorRequests controls whether end users can view
 // their own failed requests on the usage page. Default false (opt-in).
 const SettingKeyAllowUserViewErrorRequests = "allow_user_view_error_requests"
+
+// Admin-configurable trial credits (anti-abuse) and JP Tokushoho legal disclosure.
+const (
+	SettingKeyTrialCreditEnabled              = "trial_credit_enabled"
+	SettingKeyTrialCreditSignupAmount         = "trial_credit_signup_amount"
+	SettingKeyTrialCreditRequireEmailVerified = "trial_credit_require_email_verified"
+	SettingKeyTrialCreditOAuthBindAmount      = "trial_credit_oauth_bind_amount"
+	SettingKeyTrialCreditOAuthProviders       = "trial_credit_oauth_providers"
+	SettingKeyTrialCreditMaxPerUser           = "trial_credit_max_per_user"
+	SettingKeyJpTokushohoContentMD            = "jp_tokushoho_content_md"
+)

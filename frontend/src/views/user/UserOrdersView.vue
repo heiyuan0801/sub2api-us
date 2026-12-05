@@ -569,6 +569,7 @@ function buildReceiptPdfLabels(): ReceiptPdfLabels {
 
 function buildLocalizedPrintLabels(): ReceiptPdfLabels {
   return {
+    locale: locale.value,
     documentTitle: t('payment.receipt.documentTitle'),
     receiptNumber: t('payment.receipt.receiptNumber'),
     issuedDate: t('payment.receipt.issuedDate'),

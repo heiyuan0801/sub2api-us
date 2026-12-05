@@ -440,6 +440,10 @@ func (h *AuthHandler) completeEmailOAuthRegistration(c *gin.Context, provider st
 		response.ErrorFrom(c, infraerrors.InternalServer("PENDING_AUTH_BIND_APPLY_FAILED", "failed to consume pending oauth session").WithCause(err))
 		return
 	}
+	if trialSvc := h.authService.TrialCreditService(); trialSvc != nil {
+		_, _ = trialSvc.GrantSignupBonusIfEligible(c.Request.Context(), user.ID, user.Email, true)
+		_, _ = trialSvc.GrantOAuthBonusIfEligible(c.Request.Context(), user.ID, session.ProviderType, session.ProviderSubject)
+	}
 	h.authService.ApplyOAuthSignupPromoCode(c.Request.Context(), user.ID, pendingOAuthPromoCode(session))
 	h.authService.RecordSuccessfulLogin(c.Request.Context(), user.ID)
 	clearCookies()

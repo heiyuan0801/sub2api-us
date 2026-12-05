@@ -364,6 +364,15 @@ type SystemSettings struct {
 
 	// 允许终端用户在用量页查看自己的失败请求
 	AllowUserViewErrorRequests bool `json:"allow_user_view_error_requests"`
+
+	// Admin-configurable trial credits & JP Tokushoho legal disclosure
+	TrialCreditEnabled              bool    `json:"trial_credit_enabled"`
+	TrialCreditSignupAmount         float64 `json:"trial_credit_signup_amount"`
+	TrialCreditRequireEmailVerified bool    `json:"trial_credit_require_email_verified"`
+	TrialCreditOAuthBindAmount      float64 `json:"trial_credit_oauth_bind_amount"`
+	TrialCreditOAuthProviders       string  `json:"trial_credit_oauth_providers"`
+	TrialCreditMaxPerUser           float64 `json:"trial_credit_max_per_user"`
+	JpTokushohoContentMD            string  `json:"jp_tokushoho_content_md"`
 }
 
 type DefaultSubscriptionSetting struct {
@@ -460,6 +469,15 @@ type PublicSettings struct {
 	RiskControlEnabled bool `json:"risk_control_enabled"`
 
 	AllowUserViewErrorRequests bool `json:"allow_user_view_error_requests"`
+
+	TrialCreditEnabled         bool    `json:"trial_credit_enabled"`
+	TrialCreditSignupAmount    float64 `json:"trial_credit_signup_amount"`
+	TrialCreditOAuthBindAmount float64 `json:"trial_credit_oauth_bind_amount"`
+	TrialCreditOAuthProviders  string  `json:"trial_credit_oauth_providers"`
+	JpTokushohoContentMD       string  `json:"jp_tokushoho_content_md"`
+	ReceiptMerchantName        string  `json:"receipt_merchant_name"`
+	ReceiptMerchantAddress     string  `json:"receipt_merchant_address"`
+	ReceiptMerchantEmail       string  `json:"receipt_merchant_email"`
 }
 
 type LoginAgreementDocument struct {

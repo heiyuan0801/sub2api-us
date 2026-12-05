@@ -3791,6 +3791,136 @@
 
         <!-- Tab: Users -->
         <div v-show="activeTab === 'users'" class="space-y-6">
+          <!-- Trial Credits (Signup & OAuth Bind Bonus) -->
+          <div class="card" data-testid="trial-credits-settings-card">
+            <div
+              class="border-b border-gray-100 px-6 py-4 dark:border-dark-700"
+            >
+              <h2 class="text-lg font-semibold text-gray-900 dark:text-white">
+                {{ t("admin.settings.trialCredits.title") }}
+              </h2>
+              <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                {{ t("admin.settings.trialCredits.description") }}
+              </p>
+            </div>
+            <div class="space-y-5 p-6">
+              <div class="flex items-center justify-between">
+                <div>
+                  <label class="font-medium text-gray-900 dark:text-white">
+                    {{ t("admin.settings.trialCredits.enabled") }}
+                  </label>
+                  <p class="text-sm text-gray-500 dark:text-gray-400">
+                    {{ t("admin.settings.trialCredits.enabledHint") }}
+                  </p>
+                </div>
+                <Toggle
+                  v-model="form.trial_credit_enabled"
+                  data-testid="trial-credit-enabled-toggle"
+                />
+              </div>
+
+              <div class="grid grid-cols-1 gap-6 border-t border-gray-100 pt-5 dark:border-dark-700 md:grid-cols-3">
+                <div>
+                  <label class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                    {{ t("admin.settings.trialCredits.signupAmount") }}
+                  </label>
+                  <input
+                    v-model.number="form.trial_credit_signup_amount"
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="0.01"
+                    class="input"
+                    data-testid="trial-credit-signup-amount-input"
+                  />
+                  <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
+                    {{ t("admin.settings.trialCredits.signupAmountHint") }}
+                  </p>
+                </div>
+
+                <div>
+                  <label class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                    {{ t("admin.settings.trialCredits.oauthBindAmount") }}
+                  </label>
+                  <input
+                    v-model.number="form.trial_credit_oauth_bind_amount"
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="0.01"
+                    class="input"
+                    data-testid="trial-credit-oauth-amount-input"
+                  />
+                  <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
+                    {{ t("admin.settings.trialCredits.oauthBindAmountHint") }}
+                  </p>
+                </div>
+
+                <div>
+                  <label class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                    {{ t("admin.settings.trialCredits.maxPerUser") }}
+                  </label>
+                  <input
+                    v-model.number="form.trial_credit_max_per_user"
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="0.01"
+                    class="input"
+                    data-testid="trial-credit-max-per-user-input"
+                  />
+                  <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
+                    {{ t("admin.settings.trialCredits.maxPerUserHint") }}
+                  </p>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between border-t border-gray-100 pt-4 dark:border-dark-700">
+                <div>
+                  <label class="font-medium text-gray-900 dark:text-white">
+                    {{ t("admin.settings.trialCredits.requireEmailVerified") }}
+                  </label>
+                  <p class="text-sm text-gray-500 dark:text-gray-400">
+                    {{ t("admin.settings.trialCredits.requireEmailVerifiedHint") }}
+                  </p>
+                </div>
+                <Toggle
+                  v-model="form.trial_credit_require_email_verified"
+                  data-testid="trial-credit-require-email-verified-toggle"
+                />
+              </div>
+
+              <div class="border-t border-gray-100 pt-4 dark:border-dark-700">
+                <label class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                  {{ t("admin.settings.trialCredits.oauthProviders") }}
+                </label>
+                <div class="flex flex-wrap gap-4">
+                  <label class="inline-flex cursor-pointer items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+                    <input
+                      v-model="trialCreditGoogleEnabled"
+                      type="checkbox"
+                      class="rounded border-gray-300 text-primary-600 focus:ring-primary-500"
+                      data-testid="trial-credit-provider-google"
+                    />
+                    <span>Google</span>
+                  </label>
+                  <label class="inline-flex cursor-pointer items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+                    <input
+                      v-model="trialCreditGithubEnabled"
+                      type="checkbox"
+                      class="rounded border-gray-300 text-primary-600 focus:ring-primary-500"
+                      data-testid="trial-credit-provider-github"
+                    />
+                    <span>GitHub</span>
+                  </label>
+                </div>
+                <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
+                  {{ t("admin.settings.trialCredits.oauthProvidersHint") }}
+                </p>
+              </div>
+            </div>
+          </div>
+
           <!-- Default Settings -->
           <div class="card">
             <div
@@ -6854,6 +6984,23 @@
                       :placeholder="t('admin.settings.receiptSupport.merchantAddressPlaceholder')"
                     ></textarea>
                   </div>
+                  <div class="md:col-span-2 border-t border-gray-100 pt-5 dark:border-dark-700">
+                    <label
+                      class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
+                    >
+                      {{ t("admin.settings.receiptSupport.jpTokushohoTitle") }}
+                    </label>
+                    <textarea
+                      v-model="form.jp_tokushoho_content_md"
+                      rows="5"
+                      class="input font-mono text-xs"
+                      :placeholder="t('admin.settings.receiptSupport.jpTokushohoPlaceholder')"
+                      data-testid="jp-tokushoho-textarea"
+                    ></textarea>
+                    <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
+                      {{ t("admin.settings.receiptSupport.jpTokushohoHint") }}
+                    </p>
+                  </div>
                 </div>
               </div>
             </div>
@@ -9831,6 +9978,8 @@ type SettingsForm = Omit<
   channel_monitor_hide_throughput: boolean;
   channel_monitor_show_quota: boolean;
   channel_monitor_hide_user_ranking: boolean;
+  trial_credit_enabled: boolean;
+  trial_credit_require_email_verified: boolean;
   smtp_password: string;
   turnstile_secret_key: string;
   tencent_captcha_app_secret_key: string;
@@ -9928,6 +10077,13 @@ const form = reactive<SettingsForm>({
   receipt_merchant_email: "",
   receipt_merchant_tax_id: "",
   receipt_footer_note: "",
+  jp_tokushoho_content_md: "",
+  trial_credit_enabled: false,
+  trial_credit_signup_amount: 0,
+  trial_credit_require_email_verified: true,
+  trial_credit_oauth_bind_amount: 0,
+  trial_credit_oauth_providers: "google,github",
+  trial_credit_max_per_user: 1,
   doc_url: "",
   home_content: "",
   compact_home_enabled: false,
@@ -11159,6 +11315,33 @@ const claudeSyncedVersionLabel = computed(() => {
   });
 });
 
+function parseTrialCreditProviders(csv?: string): Set<string> {
+  return new Set(
+    (csv || "")
+      .split(",")
+      .map((item) => item.trim().toLowerCase())
+      .filter((item) => item === "google" || item === "github"),
+  );
+}
+
+function setTrialCreditProvider(provider: "google" | "github", enabled: boolean) {
+  const next = parseTrialCreditProviders(form.trial_credit_oauth_providers);
+  if (enabled) next.add(provider);
+  else next.delete(provider);
+  const ordered = (["google", "github"] as const).filter((p) => next.has(p));
+  form.trial_credit_oauth_providers = ordered.join(",");
+}
+
+const trialCreditGoogleEnabled = computed({
+  get: () => parseTrialCreditProviders(form.trial_credit_oauth_providers).has("google"),
+  set: (val: boolean) => setTrialCreditProvider("google", val),
+});
+
+const trialCreditGithubEnabled = computed({
+  get: () => parseTrialCreditProviders(form.trial_credit_oauth_providers).has("github"),
+  set: (val: boolean) => setTrialCreditProvider("github", val),
+});
+
 async function loadSettings() {
   loading.value = true;
   loadFailed.value = false;
@@ -11642,6 +11825,13 @@ async function saveSettings() {
       receipt_merchant_email: (form.receipt_merchant_email || "").trim(),
       receipt_merchant_tax_id: (form.receipt_merchant_tax_id || "").trim(),
       receipt_footer_note: (form.receipt_footer_note || "").trim(),
+      jp_tokushoho_content_md: (form.jp_tokushoho_content_md || "").trim(),
+      trial_credit_enabled: Boolean(form.trial_credit_enabled),
+      trial_credit_signup_amount: Math.min(100, Math.max(0, Number(form.trial_credit_signup_amount) || 0)),
+      trial_credit_require_email_verified: form.trial_credit_require_email_verified !== false,
+      trial_credit_oauth_bind_amount: Math.min(100, Math.max(0, Number(form.trial_credit_oauth_bind_amount) || 0)),
+      trial_credit_oauth_providers: (form.trial_credit_oauth_providers || "").trim(),
+      trial_credit_max_per_user: Math.min(100, Math.max(0, Number(form.trial_credit_max_per_user) || 0)),
       doc_url: form.doc_url,
       home_content: form.home_content,
       compact_home_enabled: form.compact_home_enabled,

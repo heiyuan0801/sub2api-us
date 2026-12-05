@@ -34,15 +34,19 @@ describe('Playground & overseas compliance routes', () => {
     expect(router.currentRoute.value.query.redirect).toBe('/playground')
   })
 
-  it('registers /privacy and /refund-policy as public routes', async () => {
+  it('registers /privacy, /refund-policy, and /legal/tokushoho as public routes', async () => {
     const { default: router } = await import('@/router')
     const privacy = router.getRoutes().find(route => route.name === 'PrivacyPolicy')
     const refund = router.getRoutes().find(route => route.name === 'RefundPolicy')
+    const tokushoho = router.getRoutes().find(route => route.name === 'JapanTokushoho')
 
     expect(privacy?.path).toBe('/privacy')
     expect(privacy?.meta.requiresAuth).toBe(false)
     expect(refund?.path).toBe('/refund-policy')
     expect(refund?.meta.requiresAuth).toBe(false)
+    expect(tokushoho?.path).toBe('/legal/tokushoho')
+    expect(tokushoho?.meta.requiresAuth).toBe(false)
+    expect(router.resolve('/legal/tokushoho').name).toBe('JapanTokushoho')
   })
 
   it('registers /teams and /teams/invite/:token as authenticated user routes', async () => {

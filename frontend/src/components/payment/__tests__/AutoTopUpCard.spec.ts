@@ -138,6 +138,7 @@ describe('AutoTopUpCard', () => {
 
     expect(wrapper.get('[data-testid="auto-topup-status-badge"]').text()).toBe('Paused')
     expect(wrapper.get('[data-testid="auto-topup-paused-banner"]').exists()).toBe(true)
+    expect(wrapper.get('[data-testid="auto-topup-sca-hint"]').text()).toContain('3D Secure')
     expect(wrapper.get('[data-testid="auto-topup-last-error"]').text()).toContain('Your card has insufficient funds.')
 
     await wrapper.get('[data-testid="auto-topup-reenable-btn"]').trigger('click')

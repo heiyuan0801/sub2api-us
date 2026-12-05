@@ -129,4 +129,28 @@ describe('receiptPdf', () => {
     expect(html).toContain('&lt;img src=x onerror=alert(1)&gt;')
     expect(html).toContain('Payment Receipt')
   })
+
+  it('renders authentic Japanese 領収書 layout with HTML escaping when locale is ja', () => {
+    const jpReceipt: OrderReceiptData = {
+      ...sampleReceipt,
+      buyer: {
+        ...sampleReceipt.buyer,
+        name: '株式会社テスト <script>alert(1)</script>',
+      },
+      seller: {
+        ...sampleReceipt.seller,
+        name: 'クラウドゲートウェイ株式会社',
+      },
+    }
+
+    const html = buildPrintableReceiptHtml(jpReceipt, { locale: 'ja' })
+    expect(html).toContain('<html lang="ja">')
+    expect(html).toContain('領収書')
+    expect(html).toContain('宛名：株式会社テスト &lt;script&gt;alert(1)&lt;/script&gt; 様')
+    expect(html).toContain('但し API利用料として')
+    expect(html).toContain('発行日')
+    expect(html).toContain('領収金額')
+    expect(html).toContain('適格請求書（インボイス）')
+    expect(html).not.toContain('<script>')
+  })
 })

@@ -85,6 +85,9 @@ export interface GrowthCopy {
     unlimited: string
     helperText: string
   }
+  registerTrial: {
+    badgeTemplate: string
+  }
 }
 
 const EN_COPY: GrowthCopy = {
@@ -159,6 +162,9 @@ const EN_COPY: GrowthCopy = {
     dailyPresetsLabel: 'Quick daily cap (USD)',
     unlimited: 'Unlimited',
     helperText: 'Protect your balance from runaway agent loops.',
+  },
+  registerTrial: {
+    badgeTemplate: 'New accounts can claim up to ${amount} free trial credit',
   },
 }
 
@@ -235,6 +241,9 @@ const ZH_COPY: GrowthCopy = {
     unlimited: '不限额',
     helperText: '防止 Agent 异常循环消耗过多余额。',
   },
+  registerTrial: {
+    badgeTemplate: '新账号最高可领 ${amount} 免费体验额度',
+  },
 }
 
 const ZH_TW_COPY: GrowthCopy = {
@@ -309,6 +318,9 @@ const ZH_TW_COPY: GrowthCopy = {
     dailyPresetsLabel: '快速每日上限（USD）',
     unlimited: '無上限',
     helperText: '防止 Agent 失控迴圈耗盡您的帳戶餘額。',
+  },
+  registerTrial: {
+    badgeTemplate: '新帳號最高可領 ${amount} 免費體驗額度',
   },
 }
 
@@ -385,6 +397,9 @@ const JA_COPY: GrowthCopy = {
     unlimited: '無制限',
     helperText: 'エージェントの暴走ループから残高を保護します。',
   },
+  registerTrial: {
+    badgeTemplate: '新規アカウントは最大 ${amount} の無料トライアルクレジットを獲得できます',
+  },
 }
 
 const KO_COPY: GrowthCopy = {
@@ -459,6 +474,9 @@ const KO_COPY: GrowthCopy = {
     dailyPresetsLabel: '빠른 일일 한도 (USD)',
     unlimited: '무제한',
     helperText: '에이전트 무한 루프로부터 잔액을 보호합니다.',
+  },
+  registerTrial: {
+    badgeTemplate: '신규 계정은 최대 ${amount} 무료 체험 크레딧을 받을 수 있습니다',
   },
 }
 
@@ -535,6 +553,9 @@ const ES_COPY: GrowthCopy = {
     unlimited: 'Sin límite',
     helperText: 'Protege tu saldo frente a bucles descontrolados de agentes.',
   },
+  registerTrial: {
+    badgeTemplate: 'Las cuentas nuevas pueden reclamar hasta ${amount} en crédito de prueba gratis',
+  },
 }
 
 const FR_COPY: GrowthCopy = {
@@ -609,6 +630,9 @@ const FR_COPY: GrowthCopy = {
     dailyPresetsLabel: 'Plafond quotidien rapide (USD)',
     unlimited: 'Illimité',
     helperText: 'Protégez votre solde contre les boucles d’agents incontrôlées.',
+  },
+  registerTrial: {
+    badgeTemplate: 'Les nouveaux comptes peuvent obtenir jusqu’à ${amount} de crédit d’essai gratuit',
   },
 }
 
@@ -685,6 +709,9 @@ const DE_COPY: GrowthCopy = {
     unlimited: 'Unbegrenzt',
     helperText: 'Schützt dein Guthaben vor außer Kontrolle geratenen Agent-Schleifen.',
   },
+  registerTrial: {
+    badgeTemplate: 'Neue Konten erhalten bis zu ${amount} kostenloses Startguthaben',
+  },
 }
 
 const PT_BR_COPY: GrowthCopy = {
@@ -759,6 +786,9 @@ const PT_BR_COPY: GrowthCopy = {
     dailyPresetsLabel: 'Limite diário rápido (USD)',
     unlimited: 'Ilimitado',
     helperText: 'Proteja seu saldo contra loops descontrolados de agentes.',
+  },
+  registerTrial: {
+    badgeTemplate: 'Novas contas podem resgatar até ${amount} em crédito de teste grátis',
   },
 }
 

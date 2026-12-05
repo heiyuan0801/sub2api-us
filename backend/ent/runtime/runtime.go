@@ -40,6 +40,7 @@ import (
 	"github.com/Wei-Shaw/sub2api/ent/teaminvite"
 	"github.com/Wei-Shaw/sub2api/ent/teammember"
 	"github.com/Wei-Shaw/sub2api/ent/tlsfingerprintprofile"
+	"github.com/Wei-Shaw/sub2api/ent/trialcreditgrant"
 	"github.com/Wei-Shaw/sub2api/ent/usagecleanuptask"
 	"github.com/Wei-Shaw/sub2api/ent/usagelog"
 	"github.com/Wei-Shaw/sub2api/ent/user"
@@ -2115,6 +2116,70 @@ func init() {
 	teammember.DefaultUpdatedAt = teammemberDescUpdatedAt.Default.(func() time.Time)
 	// teammember.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
 	teammember.UpdateDefaultUpdatedAt = teammemberDescUpdatedAt.UpdateDefault.(func() time.Time)
+	trialcreditgrantFields := schema.TrialCreditGrant{}.Fields()
+	_ = trialcreditgrantFields
+	// trialcreditgrantDescGrantType is the schema descriptor for grant_type field.
+	trialcreditgrantDescGrantType := trialcreditgrantFields[1].Descriptor()
+	// trialcreditgrant.GrantTypeValidator is a validator for the "grant_type" field. It is called by the builders before save.
+	trialcreditgrant.GrantTypeValidator = func() func(string) error {
+		validators := trialcreditgrantDescGrantType.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(grant_type string) error {
+			for _, fn := range fns {
+				if err := fn(grant_type); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// trialcreditgrantDescProvider is the schema descriptor for provider field.
+	trialcreditgrantDescProvider := trialcreditgrantFields[2].Descriptor()
+	// trialcreditgrant.ProviderValidator is a validator for the "provider" field. It is called by the builders before save.
+	trialcreditgrant.ProviderValidator = func() func(string) error {
+		validators := trialcreditgrantDescProvider.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(provider string) error {
+			for _, fn := range fns {
+				if err := fn(provider); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// trialcreditgrantDescProviderSubject is the schema descriptor for provider_subject field.
+	trialcreditgrantDescProviderSubject := trialcreditgrantFields[3].Descriptor()
+	// trialcreditgrant.ProviderSubjectValidator is a validator for the "provider_subject" field. It is called by the builders before save.
+	trialcreditgrant.ProviderSubjectValidator = func() func(string) error {
+		validators := trialcreditgrantDescProviderSubject.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(provider_subject string) error {
+			for _, fn := range fns {
+				if err := fn(provider_subject); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// trialcreditgrantDescAmount is the schema descriptor for amount field.
+	trialcreditgrantDescAmount := trialcreditgrantFields[4].Descriptor()
+	// trialcreditgrant.DefaultAmount holds the default value on creation for the amount field.
+	trialcreditgrant.DefaultAmount = trialcreditgrantDescAmount.Default.(float64)
+	// trialcreditgrantDescCreatedAt is the schema descriptor for created_at field.
+	trialcreditgrantDescCreatedAt := trialcreditgrantFields[5].Descriptor()
+	// trialcreditgrant.DefaultCreatedAt holds the default value on creation for the created_at field.
+	trialcreditgrant.DefaultCreatedAt = trialcreditgrantDescCreatedAt.Default.(func() time.Time)
 	usagecleanuptaskMixin := schema.UsageCleanupTask{}.Mixin()
 	usagecleanuptaskMixinFields0 := usagecleanuptaskMixin[0].Fields()
 	_ = usagecleanuptaskMixinFields0

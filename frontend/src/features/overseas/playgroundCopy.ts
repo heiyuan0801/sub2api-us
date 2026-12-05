@@ -72,6 +72,11 @@ export interface PlaygroundAndGrowthWave2Copy {
     missingKeyError: string
     missingModelError: string
     missingPromptError: string
+    trialBannerTitleTemplate: string
+    trialBannerGenericTemplate: string
+    trialBannerSubtitle: string
+    trialLinkProfileCta: string
+    trialTopUpCta: string
   }
   usageSavings: {
     title: string
@@ -156,6 +161,11 @@ const EN: PlaygroundAndGrowthWave2Copy = {
     missingKeyError: 'Please select an active API key before sending a request.',
     missingModelError: 'Please choose or enter a model ID.',
     missingPromptError: 'Please enter a prompt to test.',
+    trialBannerTitleTemplate: 'Claim ${amount} free trial credit by linking {providers} in Profile',
+    trialBannerGenericTemplate: 'Claim ${amount} free trial credit in your account',
+    trialBannerSubtitle: 'Your balance is $0.00. Link your account to unlock starter API credit or top up directly.',
+    trialLinkProfileCta: 'Link in Profile',
+    trialTopUpCta: 'Top Up',
   },
   usageSavings: {
     title: 'Saved vs Official',
@@ -240,6 +250,11 @@ const ZH: PlaygroundAndGrowthWave2Copy = {
     missingKeyError: '请先选择一个启用中的 API Key。',
     missingModelError: '请选择或输入一个模型 ID。',
     missingPromptError: '请输入提示词内容。',
+    trialBannerTitleTemplate: '前往个人资料绑定 {providers}，即可领取 ${amount} 免费体验额度',
+    trialBannerGenericTemplate: '您有 ${amount} 免费体验额度待领取',
+    trialBannerSubtitle: '当前余额为 $0.00，绑定第三方账号即可解锁体验额度，或直接充值使用。',
+    trialLinkProfileCta: '前往个人资料绑定',
+    trialTopUpCta: '立即充值',
   },
   usageSavings: {
     title: '较官方节省',
@@ -324,6 +339,11 @@ const ZH_TW: PlaygroundAndGrowthWave2Copy = {
     missingKeyError: '發送前請先選擇啟用中的 API Key。',
     missingModelError: '請選擇或輸入模型 ID。',
     missingPromptError: '請輸入測試提示詞。',
+    trialBannerTitleTemplate: '前往個人資料綁定 {providers}，即可領取 ${amount} 免費體驗額度',
+    trialBannerGenericTemplate: '您尚有 ${amount} 免費體驗額度可領取',
+    trialBannerSubtitle: '目前餘額為 $0.00，綁定帳號即可獲得體驗額度，或直接儲值使用。',
+    trialLinkProfileCta: '前往個人資料',
+    trialTopUpCta: '前往儲值',
   },
   usageSavings: {
     title: '較官方節省',
@@ -408,6 +428,11 @@ const JA: PlaygroundAndGrowthWave2Copy = {
     missingKeyError: '送信前に有効な API キーを選択してください。',
     missingModelError: 'モデル ID を選択または入力してください。',
     missingPromptError: 'プロンプトを入力してください。',
+    trialBannerTitleTemplate: 'プロフィールで {providers} を連携して ${amount} の無料トライアルクレジットを獲得',
+    trialBannerGenericTemplate: '${amount} の無料トライアルクレジットを受け取れます',
+    trialBannerSubtitle: '残高が $0.00 です。アカウント連携で無料クレジットを受け取るか、残高をチャージしてください。',
+    trialLinkProfileCta: 'プロフィールで連携',
+    trialTopUpCta: '残高チャージ',
   },
   usageSavings: {
     title: '公式料金からの削減額',
@@ -492,6 +517,11 @@ const KO: PlaygroundAndGrowthWave2Copy = {
     missingKeyError: '요청 전에 활성 API 키를 선택해 주세요.',
     missingModelError: '모델 ID를 선택하거나 입력해 주세요.',
     missingPromptError: '테스트할 프롬프트를 입력해 주세요.',
+    trialBannerTitleTemplate: '프로필에서 {providers} 계정을 연동하고 ${amount} 무료 체험 크레딧을 받으세요',
+    trialBannerGenericTemplate: '${amount} 무료 체험 크레딧을 받을 수 있습니다',
+    trialBannerSubtitle: '현재 잔액이 $0.00입니다. 계정을 연동해 무료 크레딧을 받거나 바로 충전하세요.',
+    trialLinkProfileCta: '프로필에서 연동',
+    trialTopUpCta: '잔액 충전',
   },
   usageSavings: {
     title: '공식가 대비 절감액',
@@ -576,6 +606,11 @@ const ES: PlaygroundAndGrowthWave2Copy = {
     missingKeyError: 'Selecciona una API Key activa antes de enviar.',
     missingModelError: 'Selecciona o introduce un Model ID.',
     missingPromptError: 'Introduce un prompt para probar.',
+    trialBannerTitleTemplate: 'Reclama ${amount} de crédito gratis vinculando {providers} en Perfil',
+    trialBannerGenericTemplate: 'Reclama ${amount} de crédito de prueba gratis',
+    trialBannerSubtitle: 'Tu saldo es $0.00. Vincula tu cuenta para obtener crédito inicial o recarga directamente.',
+    trialLinkProfileCta: 'Vincular en Perfil',
+    trialTopUpCta: 'Recargar saldo',
   },
   usageSavings: {
     title: 'Ahorro vs Oficial',
@@ -660,6 +695,11 @@ const FR: PlaygroundAndGrowthWave2Copy = {
     missingKeyError: 'Sélectionnez une clé API active avant d’envoyer.',
     missingModelError: 'Sélectionnez ou saisissez un Model ID.',
     missingPromptError: 'Saisissez un prompt à tester.',
+    trialBannerTitleTemplate: 'Réclamez ${amount} de crédit gratuit en liant {providers} dans Profil',
+    trialBannerGenericTemplate: 'Réclamez ${amount} de crédit d’essai gratuit',
+    trialBannerSubtitle: 'Votre solde est à 0,00 $. Liez votre compte ou rechargez directement.',
+    trialLinkProfileCta: 'Lier dans Profil',
+    trialTopUpCta: 'Recharger',
   },
   usageSavings: {
     title: 'Économies vs Officiel',
@@ -744,6 +784,11 @@ const DE: PlaygroundAndGrowthWave2Copy = {
     missingKeyError: 'Bitte wähle vor dem Senden einen aktiven API-Key.',
     missingModelError: 'Bitte wähle oder gib eine Modell-ID ein.',
     missingPromptError: 'Bitte gib einen Prompt ein.',
+    trialBannerTitleTemplate: 'Sichere dir ${amount} kostenloses Startguthaben durch Verknüpfen von {providers} im Profil',
+    trialBannerGenericTemplate: 'Sichere dir ${amount} kostenloses Startguthaben',
+    trialBannerSubtitle: 'Dein Guthaben beträgt $0.00. Verknüpfe dein Konto im Profil oder lade direkt auf.',
+    trialLinkProfileCta: 'Im Profil verknüpfen',
+    trialTopUpCta: 'Aufladen',
   },
   usageSavings: {
     title: 'Ersparnis vs. Offiziell',
@@ -828,6 +873,11 @@ const PT_BR: PlaygroundAndGrowthWave2Copy = {
     missingKeyError: 'Selecione uma API Key ativa antes de enviar.',
     missingModelError: 'Selecione ou digite um Model ID.',
     missingPromptError: 'Digite um prompt para testar.',
+    trialBannerTitleTemplate: 'Resgate ${amount} em crédito grátis vinculando {providers} no Perfil',
+    trialBannerGenericTemplate: 'Resgate ${amount} em crédito de teste grátis',
+    trialBannerSubtitle: 'Seu saldo é $0.00. Vincule sua conta no Perfil ou faça uma recarga.',
+    trialLinkProfileCta: 'Vincular no Perfil',
+    trialTopUpCta: 'Recarregar',
   },
   usageSavings: {
     title: 'Economia vs Oficial',

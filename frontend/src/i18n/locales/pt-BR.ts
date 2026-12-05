@@ -758,7 +758,8 @@ export default {
       support: 'Suporte',
       terms: 'Termos do cliente',
       privacy: 'Política de privacidade',
-      refundPolicy: 'Política de reembolso'
+      refundPolicy: 'Política de reembolso',
+      tokushoho: 'Divulgação comercial (Japão)'
     },
     quickstart: {
       documentTitle: 'Guia de início rápido',
@@ -1032,9 +1033,15 @@ export default {
           title: '4. Provedores de IA e controles de segurança',
           body: 'Solicitações roteadas pelo {siteName} são encaminhadas a endpoints comerciais de API de IA. Proteja sua conta com chaves de API limitadas, tetos de gasto, 2FA (TOTP) e Passkeys.'
         },
+        cookies: {
+          title: '5. Apenas cookies essenciais',
+          body: 'O {siteName} usa apenas cookies e armazenamento local estritamente necessários para autenticação, segurança, tema e idioma. Não usamos rastreadores publicitários de terceiros.'
+        },
         dataRights: {
-          title: '5. Seus controles e solicitações de dados',
-          body: 'Você pode atualizar ou limpar seu perfil de cobrança a qualquer momento no Perfil, revogar chaves de API imediatamente ou contatar o suporte do {siteName} para exportar ou excluir sua conta.'
+          title: '6. Seus controles e direitos GDPR em autoatendimento',
+          body: 'Você pode atualizar ou limpar seu perfil de cobrança no Perfil, revogar chaves de API imediatamente ou contatar o suporte do {siteName} para dúvidas de privacidade.',
+          gdprSelfService: 'De acordo com o GDPR e leis aplicáveis, você pode exportar uma cópia JSON dos seus dados de conta ou excluir sua conta permanentemente diretamente no Perfil.',
+          managePrivacyCta: 'Abrir controles de privacidade no Perfil'
         }
       },
       contactTitle: 'Dúvidas sobre privacidade e proteção de dados',
@@ -1079,6 +1086,32 @@ export default {
       },
       openOrdersCta: 'Ir para Meus pedidos',
       contactTitle: 'Suporte de faturamento e reembolsos'
+    },
+    tokushoho: {
+      documentTitle: 'Divulgação Comercial Legal (Japão)',
+      eyebrow: 'Aviso legal (Japão)',
+      title: '特定商取引法に基づく表記',
+      subtitle: 'Divulgação comercial estatutária para clientes no Japão que utilizam o {siteName}.',
+      fields: {
+        seller: 'Operador comercial',
+        serviceName: 'Nome do serviço',
+        address: 'Endereço comercial',
+        contact: 'Contato / Suporte',
+        price: 'Preços',
+        priceValue: 'Exibidos por modelo e plano em USD na Praça de modelos e na página de recarga',
+        additionalFees: 'Taxas adicionais',
+        additionalFeesValue: 'Custos de conexão à Internet são de responsabilidade do cliente; eventuais taxas de pagamento são mostradas antes da finalização.',
+        paymentMethods: 'Métodos de pagamento',
+        paymentMethodsValue: 'Cartões de crédito/débito (Stripe, incluindo Apple Pay / Google Pay / JCB quando habilitados) e outros métodos exibidos no checkout.',
+        paymentTiming: 'Momento do pagamento',
+        paymentTimingValue: 'Pré-pago no momento da recarga ou assinatura; a recarga automática cobra quando o saldo fica abaixo do limite configurado.',
+        deliveryTiming: 'Entrega do serviço',
+        deliveryTimingValue: 'Créditos de API e assinaturas são liberados imediatamente após a confirmação do pagamento.',
+        returns: 'Cancelamentos e reembolsos',
+        returnsValue: 'Créditos pré-pagos não utilizados podem ser reembolsados conforme nossa Política de reembolso.',
+        disclosedUponRequest: 'Informado prontamente mediante solicitação via e-mail de suporte.',
+        contactViaSupport: 'Entre em contato conosco pela página de Suporte.'
+      }
     }
   },
   blog: {
@@ -1163,6 +1196,36 @@ export default {
       webhookTesting: 'Enviando...',
       webhookTestSuccess: 'Alerta Webhook de teste entregue com sucesso',
       webhookTestFailed: 'Falha ao entregar o alerta Webhook de teste'
+    },
+    gdpr: {
+      title: 'Privacidade e controle de dados (GDPR)',
+      description: 'Baixe uma cópia JSON portável dos dados da sua conta ou exclua sua conta permanentemente.',
+      exportTitle: 'Exportar meus dados da conta',
+      exportDescription: 'Baixa um arquivo JSON contendo perfil, dados de cobrança, identidades vinculadas, metadados mascarados de chaves de API, pedidos e equipes (sem senhas ou segredos).',
+      exportButton: 'Exportar meus dados (JSON)',
+      exporting: 'Exportando...',
+      exportSuccess: 'Exportação dos dados baixada',
+      deleteTitle: 'Excluir conta',
+      deleteDescription: 'Desativa permanentemente sua conta, revoga todas as chaves de API e desconecta métodos de pagamento salvos. Esta ação não pode ser desfeita.',
+      deleteButton: 'Excluir conta',
+      deleteModalTitle: 'Excluir sua conta permanentemente',
+      deleteWarning: 'Todas as suas chaves de API serão revogadas imediatamente, o cartão de recarga automática será removido e sua conta será desativada permanentemente.',
+      confirmEmailLabel: 'Digite o e-mail da sua conta para confirmar',
+      confirmEmailPlaceholder: 'Digite seu endereço de e-mail exato',
+      passwordLabel: 'Senha atual (opcional para contas somente OAuth)',
+      passwordPlaceholder: 'Digite sua senha atual',
+      confirmDeleteButton: 'Confirmar exclusão da conta',
+      deleting: 'Excluindo...',
+      deleteSuccess: 'Sua conta foi excluída',
+      adminForbidden: 'Contas de administrador não podem ser autoexcluídas.',
+      teamOwnershipActive: 'Exclua ou transfira equipes com outros membros ativos antes de excluir sua conta.',
+      emailMismatch: 'O e-mail informado não corresponde ao da sua conta.'
+    },
+    trialCredit: {
+      claimableTitle: 'Crédito de teste gratuito disponível',
+      claimableDescription: 'Vincule {providers} abaixo para receber automaticamente até ${amount} USD em crédito de teste gratuito.',
+      claimedBadge: 'Crédito de teste resgatado',
+      claimedDescription: 'Você resgatou ${amount} USD em créditos de teste nesta conta.'
     }
   },
   teams: {

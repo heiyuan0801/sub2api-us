@@ -34,6 +34,11 @@
         <RouterLink :to="localizedPublicPath('/terms', locale)">{{ t('publicPortal.nav.terms') }}</RouterLink>
         <RouterLink :to="localizedPublicPath('/privacy', locale)">{{ t('publicPortal.nav.privacy') }}</RouterLink>
         <RouterLink :to="localizedPublicPath('/refund-policy', locale)">{{ t('publicPortal.nav.refundPolicy') }}</RouterLink>
+        <RouterLink
+          v-if="showTokushoho"
+          :to="localizedPublicPath('/legal/tokushoho', locale)"
+          data-testid="footer-tokushoho-link"
+        >{{ t('publicPortal.nav.tokushoho') }}</RouterLink>
         <RouterLink v-for="document in documents" :key="document.id" :to="`/legal/${encodeURIComponent(document.id)}`">{{ document.title }}</RouterLink>
       </div>
       <div v-if="isLanding && showModels" class="public-footer-column">
@@ -89,6 +94,9 @@ const supportEmail = computed(() => {
 })
 const supportDiscordUrl = computed(() => sanitizeUrl(settings.value?.support_discord_url || ''))
 const hasContactColumn = computed(() => Boolean(contactInfo.value || supportEmail.value || supportDiscordUrl.value))
+const showTokushoho = computed(() =>
+  locale.value === 'ja' || Boolean(settings.value?.jp_tokushoho_content_md?.trim())
+)
 const documents = computed(() => settings.value?.login_agreement_documents ?? [])
 const isLanding = computed(() => props.variant === 'landing')
 const copy = computed(() => landingCopy(locale.value))

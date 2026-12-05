@@ -82,6 +82,8 @@ type Tx struct {
 	TeamInvite *TeamInviteClient
 	// TeamMember is the client for interacting with the TeamMember builders.
 	TeamMember *TeamMemberClient
+	// TrialCreditGrant is the client for interacting with the TrialCreditGrant builders.
+	TrialCreditGrant *TrialCreditGrantClient
 	// UsageCleanupTask is the client for interacting with the UsageCleanupTask builders.
 	UsageCleanupTask *UsageCleanupTaskClient
 	// UsageLog is the client for interacting with the UsageLog builders.
@@ -265,6 +267,7 @@ func (tx *Tx) init() {
 	tx.Team = NewTeamClient(tx.config)
 	tx.TeamInvite = NewTeamInviteClient(tx.config)
 	tx.TeamMember = NewTeamMemberClient(tx.config)
+	tx.TrialCreditGrant = NewTrialCreditGrantClient(tx.config)
 	tx.UsageCleanupTask = NewUsageCleanupTaskClient(tx.config)
 	tx.UsageLog = NewUsageLogClient(tx.config)
 	tx.User = NewUserClient(tx.config)

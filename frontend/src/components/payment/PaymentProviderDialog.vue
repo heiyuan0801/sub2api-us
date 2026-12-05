@@ -210,6 +210,42 @@
               {{ t(field.hintKey) }}
             </p>
           </div>
+
+          <!-- Stripe Automatic Payment Methods toggle -->
+          <div
+            v-if="form.provider_key === 'stripe'"
+            data-testid="stripe-automatic-payment-methods-row"
+            class="rounded-lg border border-gray-200 bg-gray-50/70 p-3 dark:border-dark-600 dark:bg-dark-800/50"
+          >
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0 space-y-0.5">
+                <p class="text-xs font-semibold text-gray-900 dark:text-white">
+                  {{ autoTopUpCopy.stripeAutoMethodsLabel }}
+                </p>
+                <p class="text-xs leading-relaxed text-gray-500 dark:text-gray-400">
+                  {{ autoTopUpCopy.stripeAutoMethodsHint }}
+                </p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                data-testid="stripe-automatic-payment-methods-toggle"
+                :aria-checked="config.automaticPaymentMethods === 'true'"
+                :class="[
+                  'relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none',
+                  config.automaticPaymentMethods === 'true' ? 'bg-primary-600' : 'bg-gray-200 dark:bg-dark-600',
+                ]"
+                @click="toggleStripeAutomaticPaymentMethods"
+              >
+                <span
+                  :class="[
+                    'pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow transition duration-200',
+                    config.automaticPaymentMethods === 'true' ? 'translate-x-4' : 'translate-x-0',
+                  ]"
+                />
+              </button>
+            </div>
+          </div>
         </div>
 
         <!-- Callback URLs (each = editable URL + fixed path) -->
@@ -315,6 +351,7 @@ import type { SelectOption } from '@/components/common/Select.vue'
 import ToggleSwitch from './ToggleSwitch.vue'
 import type { ProviderInstance } from '@/types/payment'
 import type { EasyPayCustomMethod, TypeOption } from './providerConfig'
+import { getAutoTopUpCopy } from '@/features/overseas/autoTopUpCopy'
 import {
   PROVIDER_CONFIG_FIELDS,
   PROVIDER_SUPPORTED_TYPES,
@@ -382,7 +419,9 @@ const emit = defineEmits<{
   }]
 }>()
 
-const { t } = useI18n()
+const i18n = useI18n()
+const { t } = i18n
+const autoTopUpCopy = computed(() => getAutoTopUpCopy(i18n.locale))
 
 interface PaymentGuideItem {
   title: string
@@ -572,6 +611,10 @@ function isTypeSelected(type: string): boolean {
   return form.supported_types.includes(type)
 }
 
+function toggleStripeAutomaticPaymentMethods() {
+  config.automaticPaymentMethods = config.automaticPaymentMethods === 'true' ? 'false' : 'true'
+}
+
 function toggleType(type: string) {
   if (form.supported_types.includes(type)) {
     form.supported_types = form.supported_types.filter(t => t !== type)
@@ -720,6 +763,9 @@ function handleSave() {
     filteredConfig.customMethods = serializeEasyPayCustomMethods(normalizedEasyPayCustomMethods())
   }
   if (form.provider_key === 'bepusdt') filteredConfig.pid = '1000'
+  if (form.provider_key === 'stripe') {
+    filteredConfig.automaticPaymentMethods = config.automaticPaymentMethods === 'true' ? 'true' : 'false'
+  }
 
   // Inject computed callback URLs (each URL = independent base + fixed path)
   // If base URL is empty, auto-fill with current domain

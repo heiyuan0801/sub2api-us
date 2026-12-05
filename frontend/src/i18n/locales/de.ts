@@ -758,7 +758,8 @@ export default {
       support: 'Support',
       terms: 'Kundenbedingungen',
       privacy: 'Datenschutzrichtlinie',
-      refundPolicy: 'Rückerstattungsrichtlinie'
+      refundPolicy: 'Rückerstattungsrichtlinie',
+      tokushoho: 'Gesetzliche Angaben (Japan)'
     },
     quickstart: {
       documentTitle: 'Schnellstart-Anleitung',
@@ -1032,9 +1033,15 @@ export default {
           title: '4. Upstream-KI-Anbieter und Sicherheitskontrollen',
           body: 'Über {siteName} geroutete Anfragen werden an kommerzielle KI-API-Endpunkte weitergeleitet. Schützen Sie Ihren Workspace zusätzlich mit eingeschränkten API-Keys, Ausgabenlimits, 2FA (TOTP) und Passkeys.'
         },
+        cookies: {
+          title: '5. Nur technisch notwendige Cookies',
+          body: '{siteName} verwendet ausschließlich technisch notwendige Cookies und lokalen Speicher für Sitzungen, Sicherheit, Design und Sprache. Wir setzen keine Werbe-Tracker von Drittanbietern ein.'
+        },
         dataRights: {
-          title: '5. Ihre Kontrollmöglichkeiten und Datenanfragen',
-          body: 'Sie können Ihr Abrechnungsprofil jederzeit im Profil aktualisieren oder löschen, API-Keys sofort widerrufen oder den {siteName}-Support für Datenexport oder Kontolöschung kontaktieren.'
+          title: '6. Ihre Kontrollmöglichkeiten & DSGVO-Self-Service',
+          body: 'Sie können Ihr Abrechnungsprofil im Profil aktualisieren, API-Keys sofort widerrufen oder den {siteName}-Support bei Datenschutzfragen kontaktieren.',
+          gdprSelfService: 'Gemäß DSGVO können Sie direkt in Ihren Profileinstellungen eine maschinenlesbare JSON-Kopie Ihrer Kontodaten exportieren oder Ihr Konto dauerhaft löschen.',
+          managePrivacyCta: 'Datenschutz- & Datenkontrollen im Profil öffnen'
         }
       },
       contactTitle: 'Anfragen zu Datenschutz & Datensicherheit',
@@ -1079,6 +1086,32 @@ export default {
       },
       openOrdersCta: 'Zu Meine Bestellungen',
       contactTitle: 'Abrechnungs- und Erstattungs-Support'
+    },
+    tokushoho: {
+      documentTitle: 'Angaben nach japanischem Handelsrecht (Tokushoho)',
+      eyebrow: 'Gesetzliche Angaben (Japan)',
+      title: '特定商取引法に基づく表記',
+      subtitle: 'Gesetzliche Handelsangaben für Kunden in Japan, die {siteName} nutzen.',
+      fields: {
+        seller: 'Betreiber',
+        serviceName: 'Dienstname',
+        address: 'Geschäftsadresse',
+        contact: 'Kontakt / Support',
+        price: 'Preise',
+        priceValue: 'Pro Modell und Plan in USD in der Modell-Plaza und auf der Aufladeseite angezeigt',
+        additionalFees: 'Zusätzliche Gebühren',
+        additionalFeesValue: 'Internet- und Kommunikationskosten trägt der Kunde; etwaige Zahlungsgebühren werden vor dem Checkout angezeigt.',
+        paymentMethods: 'Zahlungsmethoden',
+        paymentMethodsValue: 'Kredit-/Debitkarten (Stripe inkl. Apple Pay / Google Pay / JCB sofern aktiviert) sowie weitere beim Checkout angezeigte Methoden.',
+        paymentTiming: 'Zahlungszeitpunkt',
+        paymentTimingValue: 'Vorauszahlung bei Guthabenaufladung oder Abonnement; Auto Top-Up belastet automatisch unter dem festgelegten Schwellenwert.',
+        deliveryTiming: 'Bereitstellung',
+        deliveryTimingValue: 'API-Guthaben und Abonnements werden sofort nach Zahlungsbestätigung bereitgestellt.',
+        returns: 'Stornierung & Rückerstattung',
+        returnsValue: 'Ungenutztes Prepaid-Guthaben kann gemäß unserer Rückerstattungsrichtlinie erstattet werden.',
+        disclosedUponRequest: 'Wird auf Anfrage über unsere Support-E-Mail unverzüglich mitgeteilt.',
+        contactViaSupport: 'Bitte kontaktieren Sie uns über die Support-Seite.'
+      }
     }
   },
   blog: {
@@ -1163,6 +1196,36 @@ export default {
       webhookTesting: 'Wird gesendet...',
       webhookTestSuccess: 'Test-Webhook-Warnung erfolgreich zugestellt',
       webhookTestFailed: 'Test-Webhook-Warnung konnte nicht zugestellt werden'
+    },
+    gdpr: {
+      title: 'Datenschutz & Datenkontrolle (DSGVO)',
+      description: 'Laden Sie eine portable JSON-Kopie Ihrer Kontodaten herunter oder löschen Sie Ihr Konto dauerhaft.',
+      exportTitle: 'Meine Kontodaten exportieren',
+      exportDescription: 'Lädt ein JSON-Archiv mit Profil, Abrechnungsdaten, verknüpften Identitäten, maskierten API-Key-Metadaten, Bestellungen und Team-Mitgliedschaften herunter (ohne Passwörter/Secrets).',
+      exportButton: 'Meine Daten exportieren (JSON)',
+      exporting: 'Exportiere...',
+      exportSuccess: 'Kontodaten-Export heruntergeladen',
+      deleteTitle: 'Konto löschen',
+      deleteDescription: 'Deaktiviert Ihr Konto dauerhaft, widerruft alle API-Schlüssel und entfernt gespeicherte Zahlungsmethoden. Dies kann nicht rückgängig gemacht werden.',
+      deleteButton: 'Konto löschen',
+      deleteModalTitle: 'Konto dauerhaft löschen',
+      deleteWarning: 'Alle Ihre API-Schlüssel werden sofort widerrufen, Auto-Top-Up-Karten entfernt und Ihr Konto dauerhaft deaktiviert.',
+      confirmEmailLabel: 'Geben Sie Ihre Konto-E-Mail zur Bestätigung ein',
+      confirmEmailPlaceholder: 'Exakte E-Mail-Adresse eingeben',
+      passwordLabel: 'Aktuelles Passwort (optional für reine OAuth-Konten)',
+      passwordPlaceholder: 'Aktuelles Passwort eingeben',
+      confirmDeleteButton: 'Kontolöschung bestätigen',
+      deleting: 'Lösche...',
+      deleteSuccess: 'Ihr Konto wurde gelöscht',
+      adminForbidden: 'Administrator-Konten können nicht selbst gelöscht werden.',
+      teamOwnershipActive: 'Bitte löschen oder übertragen Sie Teams mit weiteren aktiven Mitgliedern vor der Kontolöschung.',
+      emailMismatch: 'Die eingegebene E-Mail stimmt nicht mit Ihrem Konto überein.'
+    },
+    trialCredit: {
+      claimableTitle: 'Kostenloses Testguthaben verfügbar',
+      claimableDescription: 'Verknüpfen Sie unten {providers}, um automatisch bis zu ${amount} USD kostenloses Testguthaben zu erhalten.',
+      claimedBadge: 'Testguthaben erhalten',
+      claimedDescription: 'Sie haben insgesamt ${amount} USD Testguthaben auf diesem Konto erhalten.'
     }
   },
   teams: {

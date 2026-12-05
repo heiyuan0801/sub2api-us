@@ -1167,7 +1167,21 @@ func applyPendingOAuthBinding(
 	if err := applyPendingOAuthBindingTx(txCtx, tx, authService, userService, session, decision, overrideUserID, forceBind, applyFirstBindDefaults); err != nil {
 		return err
 	}
-	return tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return err
+	}
+	if trialSvc := authService.TrialCreditService(); trialSvc != nil {
+		var targetUserID int64
+		if overrideUserID != nil && *overrideUserID > 0 {
+			targetUserID = *overrideUserID
+		} else if session.TargetUserID != nil && *session.TargetUserID > 0 {
+			targetUserID = *session.TargetUserID
+		}
+		if targetUserID > 0 {
+			_, _ = trialSvc.GrantOAuthBonusIfEligible(ctx, targetUserID, session.ProviderType, session.ProviderSubject)
+		}
+	}
+	return nil
 }
 
 func applyPendingOAuthBindingTx(
@@ -1891,6 +1905,10 @@ func (h *AuthHandler) createPendingOAuthAccount(c *gin.Context, provider string)
 		}
 		response.ErrorFrom(c, infraerrors.InternalServer("PENDING_AUTH_BIND_APPLY_FAILED", "failed to bind pending oauth identity").WithCause(err))
 		return
+	}
+	if trialSvc := h.authService.TrialCreditService(); trialSvc != nil {
+		_, _ = trialSvc.GrantSignupBonusIfEligible(c.Request.Context(), user.ID, user.Email, true)
+		_, _ = trialSvc.GrantOAuthBonusIfEligible(c.Request.Context(), user.ID, session.ProviderType, session.ProviderSubject)
 	}
 
 	h.authService.ApplyOAuthSignupPromoCode(c.Request.Context(), user.ID, pendingOAuthPromoCode(session))

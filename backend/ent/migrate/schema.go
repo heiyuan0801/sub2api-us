@@ -1714,6 +1714,44 @@ var (
 			},
 		},
 	}
+	// TrialCreditGrantsColumns holds the columns for the "trial_credit_grants" table.
+	TrialCreditGrantsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "user_id", Type: field.TypeInt64},
+		{Name: "grant_type", Type: field.TypeString, Size: 32},
+		{Name: "provider", Type: field.TypeString, Size: 32},
+		{Name: "provider_subject", Type: field.TypeString, Size: 255},
+		{Name: "amount", Type: field.TypeFloat64, Default: 0, SchemaType: map[string]string{"postgres": "decimal(20,8)"}},
+		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "timestamptz"}},
+	}
+	// TrialCreditGrantsTable holds the schema information for the "trial_credit_grants" table.
+	TrialCreditGrantsTable = &schema.Table{
+		Name:       "trial_credit_grants",
+		Columns:    TrialCreditGrantsColumns,
+		PrimaryKey: []*schema.Column{TrialCreditGrantsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "trialcreditgrant_user_id_grant_type",
+				Unique:  true,
+				Columns: []*schema.Column{TrialCreditGrantsColumns[1], TrialCreditGrantsColumns[2]},
+			},
+			{
+				Name:    "trialcreditgrant_provider_provider_subject",
+				Unique:  true,
+				Columns: []*schema.Column{TrialCreditGrantsColumns[3], TrialCreditGrantsColumns[4]},
+			},
+			{
+				Name:    "trialcreditgrant_user_id",
+				Unique:  false,
+				Columns: []*schema.Column{TrialCreditGrantsColumns[1]},
+			},
+			{
+				Name:    "trialcreditgrant_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{TrialCreditGrantsColumns[6]},
+			},
+		},
+	}
 	// UsageCleanupTasksColumns holds the columns for the "usage_cleanup_tasks" table.
 	UsageCleanupTasksColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true},
@@ -2282,6 +2320,7 @@ var (
 		TeamsTable,
 		TeamInvitesTable,
 		TeamMembersTable,
+		TrialCreditGrantsTable,
 		UsageCleanupTasksTable,
 		UsageLogsTable,
 		UsersTable,
@@ -2419,6 +2458,9 @@ func init() {
 	}
 	TeamMembersTable.Annotation = &entsql.Annotation{
 		Table: "team_members",
+	}
+	TrialCreditGrantsTable.Annotation = &entsql.Annotation{
+		Table: "trial_credit_grants",
 	}
 	UsageCleanupTasksTable.Annotation = &entsql.Annotation{
 		Table: "usage_cleanup_tasks",

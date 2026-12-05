@@ -746,7 +746,8 @@ export default {
       "support": "技術支援",
       "terms": "客戶條款",
       "privacy": "隱私政策",
-      "refundPolicy": "退款政策"
+      "refundPolicy": "退款政策",
+      "tokushoho": "特定商業交易法揭露（日本）"
     },
     "quickstart": {
       "documentTitle": "快速開始指南",
@@ -1020,9 +1021,15 @@ export default {
           "title": "4. 上游模型商與安全控制",
           "body": "經由 {siteName} 路由的請求會轉發至上游商業 AI API 端點。您可透過專案隔離的 API 金鑰、消費上限、雙重驗證（TOTP）與通行金鑰進一步保護工作區。"
         },
+        "cookies": {
+          "title": "5. 僅使用必要 Cookie",
+          "body": "{siteName} 僅使用維持登入工作階段、安全權杖、佈景主題與語言偏好的必要 Cookie 與本地儲存，不使用任何第三方廣告追蹤器。"
+        },
         "dataRights": {
-          "title": "5. 您的資料控制權",
-          "body": "您可隨時於個人資料頁修改或清除帳單資訊、立即撤銷 API 金鑰，或聯絡 {siteName} 支援團隊申請帳戶資料匯出或刪除。"
+          "title": "6. 您的資料控制權與 GDPR 自助服務",
+          "body": "您可隨時於個人資料頁修改或清除帳單資訊、立即撤銷 API 金鑰，或聯絡 {siteName} 支援團隊諮詢隱私問題。",
+          "gdprSelfService": "依據 GDPR 與適用隱私法規，您可直接於個人資料頁匯出 JSON 格式的帳戶資料，或永久刪除帳戶。",
+          "managePrivacyCta": "前往個人資料管理隱私與資料"
         }
       },
       "contactTitle": "隱私與資料保護諮詢",
@@ -1067,6 +1074,32 @@ export default {
       },
       "openOrdersCta": "前往我的訂單",
       "contactTitle": "帳單與退款支援"
+    },
+    "tokushoho": {
+      "documentTitle": "特定商業交易法揭露",
+      "eyebrow": "法定揭露（日本）",
+      "title": "特定商取引法に基づく表記",
+      "subtitle": "提供予日本地區使用 {siteName} 服務之客戶的法定商業揭露資訊。",
+      "fields": {
+        "seller": "經營者",
+        "serviceName": "服務名稱",
+        "address": "營業地址",
+        "contact": "聯絡方式",
+        "price": "服務價格",
+        "priceValue": "於模型廣場與儲值頁面以 USD 標示各模型與方案價格",
+        "additionalFees": "商品價格以外的必要費用",
+        "additionalFeesValue": "網路連線與通訊費用由客戶負擔；如有金流手續費將於結帳前明示。",
+        "paymentMethods": "付款方式",
+        "paymentMethodsValue": "信用卡/簽帳金融卡（Stripe，含已啟用之 Apple Pay / Google Pay / JCB）及結帳頁提供之其他方式。",
+        "paymentTiming": "付款時間",
+        "paymentTimingValue": "餘額儲值或訂閱購買時即時預付；啟用自動儲值時於餘額低於門檻自動扣款。",
+        "deliveryTiming": "服務提供時間",
+        "deliveryTimingValue": "付款確認後立即發放 API 額度與訂閱權限。",
+        "returns": "退換與取消政策",
+        "returnsValue": "未使用之預付餘額可依本站退款政策申請退款。",
+        "disclosedUponRequest": "若經由客服信箱提出請求，我們將即時揭露。",
+        "contactViaSupport": "請透過技術支援頁面與我們聯繫。"
+      }
     }
   },
   "blog": {
@@ -1151,6 +1184,36 @@ export default {
       "webhookTesting": "傳送中...",
       "webhookTestSuccess": "測試 Webhook 告警傳送成功",
       "webhookTestFailed": "測試 Webhook 告警傳送失敗"
+    },
+    "gdpr": {
+      "title": "隱私與資料控制（GDPR）",
+      "description": "下載可攜式 JSON 帳戶資料副本，或申請永久刪除您的帳戶。",
+      "exportTitle": "匯出我的帳戶資料",
+      "exportDescription": "下載包含個人資料、帳單資訊、已綁定身分、遮罩 API 金鑰中繼資料、訂單與團隊成員身分的 JSON 檔案（不含密碼或密鑰）。",
+      "exportButton": "匯出我的資料（JSON）",
+      "exporting": "匯出中...",
+      "exportSuccess": "已下載帳戶資料匯出檔案",
+      "deleteTitle": "刪除帳戶",
+      "deleteDescription": "永久停用帳戶、撤銷所有 API 金鑰並解除已儲存之付款方式。此操作無法復原。",
+      "deleteButton": "刪除帳戶",
+      "deleteModalTitle": "永久刪除您的帳戶",
+      "deleteWarning": "此操作將立即撤銷您所有的 API 金鑰、解除自動儲值卡片，並永久停用帳戶。",
+      "confirmEmailLabel": "請輸入您的帳戶電子郵件以確認",
+      "confirmEmailPlaceholder": "輸入完整的帳戶電子郵件",
+      "passwordLabel": "目前密碼（純 OAuth 帳戶可留空）",
+      "passwordPlaceholder": "輸入目前密碼",
+      "confirmDeleteButton": "確認刪除帳戶",
+      "deleting": "刪除中...",
+      "deleteSuccess": "您的帳戶已刪除",
+      "adminForbidden": "管理員帳戶無法自助刪除。",
+      "teamOwnershipActive": "請先解散或移除您擁有的多人活躍團隊後再刪除帳戶。",
+      "emailMismatch": "輸入的電子郵件與您的帳戶電子郵件不符。"
+    },
+    "trialCredit": {
+      "claimableTitle": "可領取免費試用額度",
+      "claimableDescription": "在下方綁定 {providers} 即可自動領取最高 ${amount} USD 免費試用額度。",
+      "claimedBadge": "已領取試用額度",
+      "claimedDescription": "本帳戶已累計領取 ${amount} USD 試用額度。"
     }
   },
   "teams": {

@@ -65,6 +65,38 @@
         </RouterLink>
       </div>
 
+      <!-- Free Trial Credit Discovery Banner (when balance <= 0 and claimable trial credit remains) -->
+      <div
+        v-if="showTrialCreditBanner"
+        data-testid="playground-trial-credit-banner"
+        class="card flex flex-col items-start justify-between gap-4 border-emerald-500/30 bg-emerald-50/70 p-4 sm:flex-row sm:items-center dark:border-emerald-500/25 dark:bg-emerald-500/10"
+      >
+        <div class="space-y-1">
+          <p class="text-sm font-semibold text-emerald-950 dark:text-emerald-100">
+            {{ trialBannerHeadline }}
+          </p>
+          <p class="text-xs leading-5 text-emerald-800 dark:text-emerald-200">
+            {{ copy.trialBannerSubtitle }}
+          </p>
+        </div>
+        <div class="flex shrink-0 flex-wrap items-center gap-2">
+          <RouterLink
+            to="/profile"
+            data-testid="playground-trial-profile-link"
+            class="btn btn-primary px-3 py-1.5 text-xs"
+          >
+            {{ copy.trialLinkProfileCta }}
+          </RouterLink>
+          <RouterLink
+            to="/purchase"
+            data-testid="playground-trial-purchase-link"
+            class="btn btn-secondary px-3 py-1.5 text-xs"
+          >
+            {{ copy.trialTopUpCta }}
+          </RouterLink>
+        </div>
+      </div>
+
       <!-- Main Workspace -->
       <div class="grid gap-5 lg:grid-cols-12">
         <!-- Left Config & Prompt Panel -->
@@ -364,15 +396,18 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { getActivePinia } from 'pinia'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { Check, Copy, KeyRound, Play, Square, Terminal } from '@lucide/vue'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import { keysAPI } from '@/api'
+import { apiClient } from '@/api/client'
 import { getModelPlaza, type ModelPlazaGroup } from '@/api/modelPlaza'
 import { buildGatewayUrl } from '@/api/url'
 import { useClipboard } from '@/composables/useClipboard'
 import { useAppStore } from '@/stores/app'
+import { useAuthStore } from '@/stores/auth'
 import type { ApiKey } from '@/types'
 import { BILLING_MODE_TOKEN } from '@/constants/channel'
 import { catalogPrices, computeSavingsPercent, modelRate } from '@/components/modelPlaza/catalogPricing'
@@ -403,11 +438,25 @@ interface PlaygroundModelOffer {
 const i18n = useI18n()
 const copy = computed(() => getWave2Copy(i18n.locale).playground)
 const appStore = useAppStore()
+const authStore = getActivePinia() ? useAuthStore() : null
 const { copyToClipboard } = useClipboard()
+
+interface TrialCreditStatus {
+  enabled: boolean
+  signup_amount: number
+  oauth_bind_amount: number
+  oauth_providers: string[] | string
+  max_per_user: number
+  signup_claimed: boolean
+  oauth_bind_claimed: boolean
+  total_claimed: number
+  remaining_claimable: number
+}
 
 const loadingInit = ref(true)
 const apiKeys = ref<ApiKey[]>([])
 const plazaGroups = ref<ModelPlazaGroup[]>([])
+const trialCreditStatus = ref<TrialCreditStatus | null>(null)
 
 const selectedKeyId = ref<number | ''>('')
 const selectedModelKey = ref('')
@@ -438,6 +487,43 @@ const activeKeys = computed(() => apiKeys.value.filter(item => item.status === '
 const selectedKey = computed<ApiKey | null>(() =>
   activeKeys.value.find(item => item.id === selectedKeyId.value) ?? null
 )
+
+const showTrialCreditBanner = computed(() => {
+  const statusData = trialCreditStatus.value
+  if (!statusData?.enabled || !(statusData.remaining_claimable > 0)) return false
+  const balance = authStore?.user?.balance
+  if (typeof balance !== 'number') return false
+  return balance <= 0
+})
+
+function formatTrialProviders(raw: string[] | string | undefined): string {
+  const list = Array.isArray(raw)
+    ? raw
+    : typeof raw === 'string'
+      ? raw.split(',')
+      : []
+  const names = list
+    .map(item => item.trim().toLowerCase())
+    .filter(Boolean)
+    .map(item => (item === 'google' ? 'Google' : item === 'github' ? 'GitHub' : item))
+  const unique = [...new Set(names)]
+  if (unique.length === 0) return ''
+  if (unique.length === 1) return unique[0]
+  return unique.join(' / ')
+}
+
+const trialBannerHeadline = computed(() => {
+  const statusData = trialCreditStatus.value
+  if (!statusData) return ''
+  const amount = statusData.remaining_claimable.toFixed(2)
+  const providers = formatTrialProviders(statusData.oauth_providers)
+  if (!statusData.oauth_bind_claimed && statusData.oauth_bind_amount > 0 && providers) {
+    return copy.value.trialBannerTitleTemplate
+      .replace('{amount}', amount)
+      .replace('{providers}', providers)
+  }
+  return copy.value.trialBannerGenericTemplate.replace('{amount}', amount)
+})
 
 function formatPricePerM(perToken: number | null): string | null {
   if (perToken == null || !Number.isFinite(perToken)) return null
@@ -893,9 +979,10 @@ async function copyClaudeEnv() {
 onMounted(async () => {
   loadingInit.value = true
   try {
-    const [keysResult, plazaResult] = await Promise.allSettled([
+    const [keysResult, plazaResult, trialResult] = await Promise.allSettled([
       keysAPI.list(1, 100),
       getModelPlaza(),
+      apiClient.get<TrialCreditStatus>('/user/trial-credit-status'),
     ])
     if (keysResult.status === 'fulfilled') {
       apiKeys.value = keysResult.value.items ?? []
@@ -904,6 +991,9 @@ onMounted(async () => {
     }
     if (plazaResult.status === 'fulfilled') {
       plazaGroups.value = plazaResult.value.groups ?? []
+    }
+    if (trialResult.status === 'fulfilled' && trialResult.value?.data) {
+      trialCreditStatus.value = trialResult.value.data
     }
   } finally {
     loadingInit.value = false

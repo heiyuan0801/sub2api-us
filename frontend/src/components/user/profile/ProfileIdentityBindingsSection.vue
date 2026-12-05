@@ -22,6 +22,41 @@
         </p>
       </div>
 
+      <!-- Trial Credit OAuth Bind Bonus Banner -->
+      <div
+        v-if="showTrialCreditClaimableBanner"
+        class="mx-0 rounded-xl border border-emerald-200 bg-emerald-50/80 px-4 py-3 text-sm dark:border-emerald-800/60 dark:bg-emerald-950/30"
+        :class="props.embedded ? '' : 'mx-6 my-4'"
+        data-testid="trial-credit-claimable-banner"
+      >
+        <p class="font-semibold text-emerald-800 dark:text-emerald-300">
+          {{ t('profile.trialCredit.claimableTitle') }}
+        </p>
+        <p class="mt-0.5 text-xs text-emerald-700/90 dark:text-emerald-300/80">
+          {{
+            t('profile.trialCredit.claimableDescription', {
+              amount: trialCreditClaimableAmount.toFixed(2),
+              providers: trialCreditProvidersLabel,
+            })
+          }}
+        </p>
+      </div>
+      <div
+        v-else-if="showTrialCreditClaimedBanner"
+        class="flex items-center gap-2 rounded-xl border border-border/70 bg-muted/40 px-4 py-2.5 text-xs text-muted-foreground"
+        :class="props.embedded ? '' : 'mx-6 my-4'"
+        data-testid="trial-credit-claimed-banner"
+      >
+        <span class="badge badge-success">{{ t('profile.trialCredit.claimedBadge') }}</span>
+        <span>
+          {{
+            t('profile.trialCredit.claimedDescription', {
+              amount: (trialCreditStatus?.total_claimed ?? 0).toFixed(2),
+            })
+          }}
+        </span>
+      </div>
+
       <div
         v-for="item in providerItems"
         :key="item.provider"
@@ -196,7 +231,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import {
@@ -206,13 +241,14 @@ import {
 } from '@/api/auth'
 import {
   bindEmailIdentity,
+  getTrialCreditStatus,
   sendEmailBindingCode,
   startOAuthBinding,
   unbindAuthIdentity,
 } from '@/api/user'
 import Icon from '@/components/icons/Icon.vue'
 import { useAppStore, useAuthStore } from '@/stores'
-import type { User, UserAuthBindingStatus, UserAuthProvider } from '@/types'
+import type { TrialCreditStatus, User, UserAuthBindingStatus, UserAuthProvider } from '@/types'
 
 type BindableProvider = Exclude<UserAuthProvider, 'email'>
 
@@ -248,6 +284,7 @@ const appStore = useAppStore()
 const authStore = useAuthStore()
 
 const localUser = ref<User | null>(null)
+const trialCreditStatus = ref<TrialCreditStatus | null>(null)
 const isSendingEmailCode = ref(false)
 const isBindingEmail = ref(false)
 const isEmailBindingFormDirty = ref(false)
@@ -668,4 +705,40 @@ async function bindEmail(): Promise<void> {
     isBindingEmail.value = false
   }
 }
+const trialCreditClaimableAmount = computed(() => {
+  const status = trialCreditStatus.value
+  if (!status || !status.enabled) return 0
+  return Math.min(status.oauth_bind_amount || 0, status.remaining_claimable || 0)
+})
+
+const trialCreditProvidersLabel = computed(() => {
+  const list = trialCreditStatus.value?.oauth_providers || []
+  return list
+    .map((p) => (p === 'google' ? 'Google' : p === 'github' ? 'GitHub' : p))
+    .join(' / ')
+})
+
+const showTrialCreditClaimableBanner = computed(() => {
+  const status = trialCreditStatus.value
+  if (!status || !status.enabled) return false
+  return (
+    !status.oauth_bind_claimed &&
+    trialCreditClaimableAmount.value > 0 &&
+    (status.oauth_providers?.length ?? 0) > 0
+  )
+})
+
+const showTrialCreditClaimedBanner = computed(() => {
+  const status = trialCreditStatus.value
+  if (!status || !status.enabled) return false
+  return status.total_claimed > 0 && (status.oauth_bind_claimed || status.remaining_claimable <= 0)
+})
+
+onMounted(async () => {
+  try {
+    trialCreditStatus.value = await getTrialCreditStatus()
+  } catch {
+    // Ignore when trial credit status endpoint is unavailable
+  }
+})
 </script>

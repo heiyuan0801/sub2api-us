@@ -306,3 +306,45 @@ describe('PaymentProviderDialog payment guide', () => {
     expect(wrapper.emitted('save')).toBeUndefined()
   })
 })
+
+describe('PaymentProviderDialog Stripe automaticPaymentMethods toggle', () => {
+  it('shows the toggle only for Stripe and saves config.automaticPaymentMethods as "true" / "false"', async () => {
+    const stripeProvider = providerFactory({
+      provider_key: 'stripe',
+      name: 'Stripe Overseas',
+      config: {
+        publishableKey: 'pk_live_123',
+        currency: 'USD',
+        automaticPaymentMethods: 'false',
+      },
+      supported_types: ['card'],
+    })
+
+    const wrapper = mountDialog({ editing: stripeProvider })
+    ;(wrapper.vm as unknown as { loadProvider: (provider: ProviderInstance) => void }).loadProvider(stripeProvider)
+    await nextTick()
+
+    const toggle = wrapper.get('[data-testid="stripe-automatic-payment-methods-toggle"]')
+    expect(toggle.attributes('aria-checked')).toBe('false')
+    expect(wrapper.get('[data-testid="stripe-automatic-payment-methods-row"]').text()).toContain('Apple Pay')
+
+    await toggle.trigger('click')
+    expect(toggle.attributes('aria-checked')).toBe('true')
+
+    await wrapper.find('form').trigger('submit.prevent')
+    const saved = wrapper.emitted('save')?.[0]?.[0] as { config: Record<string, string> }
+    expect(saved.config.automaticPaymentMethods).toBe('true')
+
+    // Toggle back off and verify explicit "false" is saved
+    await toggle.trigger('click')
+    await wrapper.find('form').trigger('submit.prevent')
+    const savedOff = wrapper.emitted('save')?.[1]?.[0] as { config: Record<string, string> }
+    expect(savedOff.config.automaticPaymentMethods).toBe('false')
+    wrapper.unmount()
+
+    // Non-Stripe providers do not render the Stripe toggle
+    const airwallexWrapper = mountDialog({ editing: providerFactory({ provider_key: 'airwallex' }) })
+    expect(airwallexWrapper.find('[data-testid="stripe-automatic-payment-methods-toggle"]').exists()).toBe(false)
+    airwallexWrapper.unmount()
+  })
+})

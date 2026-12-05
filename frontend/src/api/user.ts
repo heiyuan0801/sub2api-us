@@ -12,6 +12,7 @@ import {
 import type {
   User,
   UserBillingProfile,
+  TrialCreditStatus,
   ChangePasswordRequest,
   NotifyEmailEntry,
   UserAuthProvider,
@@ -228,11 +229,46 @@ export async function updateBillingProfile(
   return data
 }
 
+/**
+ * Get current user's trial credit eligibility and claimed status
+ */
+export async function getTrialCreditStatus(): Promise<TrialCreditStatus> {
+  const { data } = await apiClient.get<TrialCreditStatus>('/user/trial-credit-status')
+  return data
+}
+
+/**
+ * Download portable GDPR JSON export of the current user's account data
+ */
+export async function exportGdprData(): Promise<Blob> {
+  const { data } = await apiClient.get<Blob>('/user/gdpr/export', {
+    responseType: 'blob',
+  })
+  if (data instanceof Blob) {
+    return data
+  }
+  return new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
+}
+
+/**
+ * Permanently delete the current user's account under GDPR self-service
+ */
+export async function deleteGdprAccount(payload: {
+  confirm_email: string
+  password?: string
+}): Promise<{ deleted: boolean }> {
+  const { data } = await apiClient.post<{ deleted: boolean }>('/user/gdpr/delete-account', payload)
+  return data
+}
+
 export const userAPI = {
   getProfile,
   updateProfile,
   getBillingProfile,
   updateBillingProfile,
+  getTrialCreditStatus,
+  exportGdprData,
+  deleteGdprAccount,
   changePassword,
   sendNotifyEmailCode,
   verifyNotifyEmail,

@@ -104,32 +104,37 @@ func (s *Stripe) CreatePayment(ctx context.Context, req payment.CreatePaymentReq
 		return nil, fmt.Errorf("stripe create payment: %w", err)
 	}
 
-	// Collect all Stripe payment_method_types from the instance's configured sub-methods
-	methods := resolveStripeMethodTypes(req.InstanceSubMethods)
-
-	pmTypes := make([]*string, len(methods))
-	for i, m := range methods {
-		pmTypes[i] = stripe.String(m)
-	}
-
 	params := &stripe.PaymentIntentCreateParams{
-		Amount:             stripe.Int64(amountInMinorUnit),
-		Currency:           stripe.String(strings.ToLower(currency)),
-		PaymentMethodTypes: pmTypes,
-		Description:        stripe.String(req.Subject),
-		Metadata:           map[string]string{"orderId": req.OrderID},
+		Amount:      stripe.Int64(amountInMinorUnit),
+		Currency:    stripe.String(strings.ToLower(currency)),
+		Description: stripe.String(req.Subject),
+		Metadata:    map[string]string{"orderId": req.OrderID},
+	}
+	if strings.EqualFold(strings.TrimSpace(s.config["automaticPaymentMethods"]), "true") {
+		params.AutomaticPaymentMethods = &stripe.PaymentIntentCreateAutomaticPaymentMethodsParams{
+			Enabled: stripe.Bool(true),
+		}
+	} else {
+		// Collect all Stripe payment_method_types from the instance's configured sub-methods
+		methods := resolveStripeMethodTypes(req.InstanceSubMethods)
+
+		pmTypes := make([]*string, len(methods))
+		for i, m := range methods {
+			pmTypes[i] = stripe.String(m)
+		}
+		params.PaymentMethodTypes = pmTypes
+
+		// WeChat Pay requires payment_method_options with client type
+		if hasStripeMethod(methods, "wechat_pay") {
+			params.PaymentMethodOptions = &stripe.PaymentIntentCreatePaymentMethodOptionsParams{
+				WeChatPay: &stripe.PaymentIntentCreatePaymentMethodOptionsWeChatPayParams{
+					Client: stripe.String("web"),
+				},
+			}
+		}
 	}
 	if receiptEmail := strings.TrimSpace(req.ReceiptEmail); receiptEmail != "" {
 		params.ReceiptEmail = stripe.String(receiptEmail)
-	}
-
-	// WeChat Pay requires payment_method_options with client type
-	if hasStripeMethod(methods, "wechat_pay") {
-		params.PaymentMethodOptions = &stripe.PaymentIntentCreatePaymentMethodOptionsParams{
-			WeChatPay: &stripe.PaymentIntentCreatePaymentMethodOptionsWeChatPayParams{
-				Client: stripe.String("web"),
-			},
-		}
 	}
 
 	params.SetIdempotencyKey(fmt.Sprintf("pi-%s", req.OrderID))

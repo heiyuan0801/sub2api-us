@@ -48,6 +48,7 @@
 
       <ProfileTotpCard />
       <ProfilePasskeyCard :enabled="passkeyEnabled" />
+      <ProfileGdprCard v-if="user" :user-email="user.email" />
     </div>
   </AppLayout>
 </template>
@@ -59,6 +60,7 @@ import { Icon } from '@/components/icons'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import ProfileBalanceNotifyCard from '@/components/user/profile/ProfileBalanceNotifyCard.vue'
 import ProfileBillingCard from '@/components/user/profile/ProfileBillingCard.vue'
+import ProfileGdprCard from '@/components/user/profile/ProfileGdprCard.vue'
 import ProfileInfoCard from '@/components/user/profile/ProfileInfoCard.vue'
 import ProfilePasswordForm from '@/components/user/profile/ProfilePasswordForm.vue'
 import ProfileTotpCard from '@/components/user/profile/ProfileTotpCard.vue'

@@ -49,6 +49,7 @@ import (
 	"github.com/Wei-Shaw/sub2api/ent/teaminvite"
 	"github.com/Wei-Shaw/sub2api/ent/teammember"
 	"github.com/Wei-Shaw/sub2api/ent/tlsfingerprintprofile"
+	"github.com/Wei-Shaw/sub2api/ent/trialcreditgrant"
 	"github.com/Wei-Shaw/sub2api/ent/usagecleanuptask"
 	"github.com/Wei-Shaw/sub2api/ent/usagelog"
 	"github.com/Wei-Shaw/sub2api/ent/user"
@@ -135,6 +136,8 @@ type Client struct {
 	TeamInvite *TeamInviteClient
 	// TeamMember is the client for interacting with the TeamMember builders.
 	TeamMember *TeamMemberClient
+	// TrialCreditGrant is the client for interacting with the TrialCreditGrant builders.
+	TrialCreditGrant *TrialCreditGrantClient
 	// UsageCleanupTask is the client for interacting with the UsageCleanupTask builders.
 	UsageCleanupTask *UsageCleanupTaskClient
 	// UsageLog is the client for interacting with the UsageLog builders.
@@ -198,6 +201,7 @@ func (c *Client) init() {
 	c.Team = NewTeamClient(c.config)
 	c.TeamInvite = NewTeamInviteClient(c.config)
 	c.TeamMember = NewTeamMemberClient(c.config)
+	c.TrialCreditGrant = NewTrialCreditGrantClient(c.config)
 	c.UsageCleanupTask = NewUsageCleanupTaskClient(c.config)
 	c.UsageLog = NewUsageLogClient(c.config)
 	c.User = NewUserClient(c.config)
@@ -333,6 +337,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		Team:                          NewTeamClient(cfg),
 		TeamInvite:                    NewTeamInviteClient(cfg),
 		TeamMember:                    NewTeamMemberClient(cfg),
+		TrialCreditGrant:              NewTrialCreditGrantClient(cfg),
 		UsageCleanupTask:              NewUsageCleanupTaskClient(cfg),
 		UsageLog:                      NewUsageLogClient(cfg),
 		User:                          NewUserClient(cfg),
@@ -395,6 +400,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		Team:                          NewTeamClient(cfg),
 		TeamInvite:                    NewTeamInviteClient(cfg),
 		TeamMember:                    NewTeamMemberClient(cfg),
+		TrialCreditGrant:              NewTrialCreditGrantClient(cfg),
 		UsageCleanupTask:              NewUsageCleanupTaskClient(cfg),
 		UsageLog:                      NewUsageLogClient(cfg),
 		User:                          NewUserClient(cfg),
@@ -442,7 +448,7 @@ func (c *Client) Use(hooks ...Hook) {
 		c.PaymentProviderInstance, c.PendingAuthSession, c.PromoCode, c.PromoCodeUsage,
 		c.Proxy, c.RedeemCode, c.SecuritySecret, c.Setting, c.SubscriptionPlan,
 		c.TLSFingerprintProfile, c.Team, c.TeamInvite, c.TeamMember,
-		c.UsageCleanupTask, c.UsageLog, c.User, c.UserAllowedGroup,
+		c.TrialCreditGrant, c.UsageCleanupTask, c.UsageLog, c.User, c.UserAllowedGroup,
 		c.UserAttributeDefinition, c.UserAttributeValue, c.UserAutoTopUpConfig,
 		c.UserPlatformQuota, c.UserSubscription,
 	} {
@@ -463,7 +469,7 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.PaymentProviderInstance, c.PendingAuthSession, c.PromoCode, c.PromoCodeUsage,
 		c.Proxy, c.RedeemCode, c.SecuritySecret, c.Setting, c.SubscriptionPlan,
 		c.TLSFingerprintProfile, c.Team, c.TeamInvite, c.TeamMember,
-		c.UsageCleanupTask, c.UsageLog, c.User, c.UserAllowedGroup,
+		c.TrialCreditGrant, c.UsageCleanupTask, c.UsageLog, c.User, c.UserAllowedGroup,
 		c.UserAttributeDefinition, c.UserAttributeValue, c.UserAutoTopUpConfig,
 		c.UserPlatformQuota, c.UserSubscription,
 	} {
@@ -542,6 +548,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.TeamInvite.mutate(ctx, m)
 	case *TeamMemberMutation:
 		return c.TeamMember.mutate(ctx, m)
+	case *TrialCreditGrantMutation:
+		return c.TrialCreditGrant.mutate(ctx, m)
 	case *UsageCleanupTaskMutation:
 		return c.UsageCleanupTask.mutate(ctx, m)
 	case *UsageLogMutation:
@@ -5784,6 +5792,139 @@ func (c *TeamMemberClient) mutate(ctx context.Context, m *TeamMemberMutation) (V
 	}
 }
 
+// TrialCreditGrantClient is a client for the TrialCreditGrant schema.
+type TrialCreditGrantClient struct {
+	config
+}
+
+// NewTrialCreditGrantClient returns a client for the TrialCreditGrant from the given config.
+func NewTrialCreditGrantClient(c config) *TrialCreditGrantClient {
+	return &TrialCreditGrantClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `trialcreditgrant.Hooks(f(g(h())))`.
+func (c *TrialCreditGrantClient) Use(hooks ...Hook) {
+	c.hooks.TrialCreditGrant = append(c.hooks.TrialCreditGrant, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `trialcreditgrant.Intercept(f(g(h())))`.
+func (c *TrialCreditGrantClient) Intercept(interceptors ...Interceptor) {
+	c.inters.TrialCreditGrant = append(c.inters.TrialCreditGrant, interceptors...)
+}
+
+// Create returns a builder for creating a TrialCreditGrant entity.
+func (c *TrialCreditGrantClient) Create() *TrialCreditGrantCreate {
+	mutation := newTrialCreditGrantMutation(c.config, OpCreate)
+	return &TrialCreditGrantCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of TrialCreditGrant entities.
+func (c *TrialCreditGrantClient) CreateBulk(builders ...*TrialCreditGrantCreate) *TrialCreditGrantCreateBulk {
+	return &TrialCreditGrantCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *TrialCreditGrantClient) MapCreateBulk(slice any, setFunc func(*TrialCreditGrantCreate, int)) *TrialCreditGrantCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &TrialCreditGrantCreateBulk{err: fmt.Errorf("calling to TrialCreditGrantClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*TrialCreditGrantCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &TrialCreditGrantCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for TrialCreditGrant.
+func (c *TrialCreditGrantClient) Update() *TrialCreditGrantUpdate {
+	mutation := newTrialCreditGrantMutation(c.config, OpUpdate)
+	return &TrialCreditGrantUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *TrialCreditGrantClient) UpdateOne(_m *TrialCreditGrant) *TrialCreditGrantUpdateOne {
+	mutation := newTrialCreditGrantMutation(c.config, OpUpdateOne, withTrialCreditGrant(_m))
+	return &TrialCreditGrantUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *TrialCreditGrantClient) UpdateOneID(id int64) *TrialCreditGrantUpdateOne {
+	mutation := newTrialCreditGrantMutation(c.config, OpUpdateOne, withTrialCreditGrantID(id))
+	return &TrialCreditGrantUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for TrialCreditGrant.
+func (c *TrialCreditGrantClient) Delete() *TrialCreditGrantDelete {
+	mutation := newTrialCreditGrantMutation(c.config, OpDelete)
+	return &TrialCreditGrantDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *TrialCreditGrantClient) DeleteOne(_m *TrialCreditGrant) *TrialCreditGrantDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *TrialCreditGrantClient) DeleteOneID(id int64) *TrialCreditGrantDeleteOne {
+	builder := c.Delete().Where(trialcreditgrant.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &TrialCreditGrantDeleteOne{builder}
+}
+
+// Query returns a query builder for TrialCreditGrant.
+func (c *TrialCreditGrantClient) Query() *TrialCreditGrantQuery {
+	return &TrialCreditGrantQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeTrialCreditGrant},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a TrialCreditGrant entity by its id.
+func (c *TrialCreditGrantClient) Get(ctx context.Context, id int64) (*TrialCreditGrant, error) {
+	return c.Query().Where(trialcreditgrant.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *TrialCreditGrantClient) GetX(ctx context.Context, id int64) *TrialCreditGrant {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *TrialCreditGrantClient) Hooks() []Hook {
+	return c.hooks.TrialCreditGrant
+}
+
+// Interceptors returns the client interceptors.
+func (c *TrialCreditGrantClient) Interceptors() []Interceptor {
+	return c.inters.TrialCreditGrant
+}
+
+func (c *TrialCreditGrantClient) mutate(ctx context.Context, m *TrialCreditGrantMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&TrialCreditGrantCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&TrialCreditGrantUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&TrialCreditGrantUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&TrialCreditGrantDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown TrialCreditGrant mutation op: %q", m.Op())
+	}
+}
+
 // UsageCleanupTaskClient is a client for the UsageCleanupTask schema.
 type UsageCleanupTaskClient struct {
 	config
@@ -7414,9 +7555,10 @@ type (
 		Group, IdempotencyRecord, IdentityAdoptionDecision, PaymentAuditLog,
 		PaymentOrder, PaymentProviderInstance, PendingAuthSession, PromoCode,
 		PromoCodeUsage, Proxy, RedeemCode, SecuritySecret, Setting, SubscriptionPlan,
-		TLSFingerprintProfile, Team, TeamInvite, TeamMember, UsageCleanupTask,
-		UsageLog, User, UserAllowedGroup, UserAttributeDefinition, UserAttributeValue,
-		UserAutoTopUpConfig, UserPlatformQuota, UserSubscription []ent.Hook
+		TLSFingerprintProfile, Team, TeamInvite, TeamMember, TrialCreditGrant,
+		UsageCleanupTask, UsageLog, User, UserAllowedGroup, UserAttributeDefinition,
+		UserAttributeValue, UserAutoTopUpConfig, UserPlatformQuota,
+		UserSubscription []ent.Hook
 	}
 	inters struct {
 		APIKey, Account, AccountGroup, Announcement, AnnouncementRead, AuthIdentity,
@@ -7426,9 +7568,10 @@ type (
 		Group, IdempotencyRecord, IdentityAdoptionDecision, PaymentAuditLog,
 		PaymentOrder, PaymentProviderInstance, PendingAuthSession, PromoCode,
 		PromoCodeUsage, Proxy, RedeemCode, SecuritySecret, Setting, SubscriptionPlan,
-		TLSFingerprintProfile, Team, TeamInvite, TeamMember, UsageCleanupTask,
-		UsageLog, User, UserAllowedGroup, UserAttributeDefinition, UserAttributeValue,
-		UserAutoTopUpConfig, UserPlatformQuota, UserSubscription []ent.Interceptor
+		TLSFingerprintProfile, Team, TeamInvite, TeamMember, TrialCreditGrant,
+		UsageCleanupTask, UsageLog, User, UserAllowedGroup, UserAttributeDefinition,
+		UserAttributeValue, UserAutoTopUpConfig, UserPlatformQuota,
+		UserSubscription []ent.Interceptor
 	}
 )
 

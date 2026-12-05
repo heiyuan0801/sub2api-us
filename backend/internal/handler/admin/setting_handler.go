@@ -406,8 +406,15 @@ func (h *SettingHandler) GetSettings(c *gin.Context) {
 
 		AffiliateEnabled: settings.AffiliateEnabled,
 
-		AccountSchedulingThresholds: settings.AccountSchedulingThresholds,
-		AllowUserViewErrorRequests:  settings.AllowUserViewErrorRequests,
+		AccountSchedulingThresholds:     settings.AccountSchedulingThresholds,
+		AllowUserViewErrorRequests:      settings.AllowUserViewErrorRequests,
+		TrialCreditEnabled:              settings.TrialCreditEnabled,
+		TrialCreditSignupAmount:         settings.TrialCreditSignupAmount,
+		TrialCreditRequireEmailVerified: settings.TrialCreditRequireEmailVerified,
+		TrialCreditOAuthBindAmount:      settings.TrialCreditOAuthBindAmount,
+		TrialCreditOAuthProviders:       settings.TrialCreditOAuthProviders,
+		TrialCreditMaxPerUser:           settings.TrialCreditMaxPerUser,
+		JpTokushohoContentMD:            settings.JpTokushohoContentMD,
 	}
 
 	// OpenAI fast policy (stored under a dedicated setting key)

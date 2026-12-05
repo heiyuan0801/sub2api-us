@@ -4,10 +4,31 @@ import PlaygroundView from '../PlaygroundView.vue'
 import type { ApiKey } from '@/types'
 import type { ModelPlazaResponse } from '@/api/modelPlaza'
 
-const { listKeys, getModelPlazaMock, copyToClipboardMock } = vi.hoisted(() => ({
+const { listKeys, getModelPlazaMock, copyToClipboardMock, apiClientGetMock, authUserState } = vi.hoisted(() => ({
   listKeys: vi.fn(),
   getModelPlazaMock: vi.fn(),
   copyToClipboardMock: vi.fn().mockResolvedValue(true),
+  apiClientGetMock: vi.fn(),
+  authUserState: { balance: 10 as number },
+}))
+
+vi.mock('pinia', async (importOriginal) => ({
+  ...await importOriginal<typeof import('pinia')>(),
+  getActivePinia: () => ({}),
+}))
+
+vi.mock('@/stores/auth', () => ({
+  useAuthStore: () => ({
+    get user() {
+      return { id: 1, balance: authUserState.balance }
+    },
+  }),
+}))
+
+vi.mock('@/api/client', () => ({
+  apiClient: {
+    get: apiClientGetMock,
+  },
 }))
 
 vi.mock('vue-i18n', async (importOriginal) => ({
@@ -160,8 +181,10 @@ describe('PlaygroundView', () => {
 
   beforeEach(() => {
     vi.clearAllMocks()
+    authUserState.balance = 10
     listKeys.mockResolvedValue({ items: [makeKey()], total: 1, page: 1, page_size: 100, pages: 1 })
     getModelPlazaMock.mockResolvedValue(plazaFixture)
+    apiClientGetMock.mockResolvedValue({ data: { enabled: false, remaining_claimable: 0 } })
   })
 
   afterEach(() => {
@@ -278,5 +301,56 @@ describe('PlaygroundView', () => {
     expect(wrapper.get('[data-testid="playground-response-output"]').text()).toBe('Hi from Claude')
     expect(wrapper.get('[data-testid="telemetry-tokens"]').text()).toBe('80 / 20')
     wrapper.unmount()
+  })
+
+  it('shows trial credit discovery banner when balance <= 0 and remaining_claimable > 0', async () => {
+    authUserState.balance = 0
+    apiClientGetMock.mockResolvedValueOnce({
+      data: {
+        enabled: true,
+        signup_amount: 0,
+        oauth_bind_amount: 1,
+        oauth_providers: ['google', 'github'],
+        max_per_user: 1,
+        signup_claimed: false,
+        oauth_bind_claimed: false,
+        total_claimed: 0,
+        remaining_claimable: 1,
+      },
+    })
+
+    const wrapper = mount(PlaygroundView, {
+      global: { stubs: { AppLayout: AppLayoutStub, RouterLink: RouterLinkStub } },
+    })
+    await flushPromises()
+
+    const banner = wrapper.get('[data-testid="playground-trial-credit-banner"]')
+    expect(banner.text()).toContain('$1.00')
+    expect(banner.text()).toContain('Google / GitHub')
+    expect(wrapper.get('[data-testid="playground-trial-profile-link"]').attributes('href')).toBe('/profile')
+    expect(wrapper.get('[data-testid="playground-trial-purchase-link"]').attributes('href')).toBe('/purchase')
+    wrapper.unmount()
+
+    // Hidden when balance > 0
+    authUserState.balance = 5
+    apiClientGetMock.mockResolvedValueOnce({
+      data: {
+        enabled: true,
+        signup_amount: 0,
+        oauth_bind_amount: 1,
+        oauth_providers: ['google'],
+        max_per_user: 1,
+        signup_claimed: false,
+        oauth_bind_claimed: false,
+        total_claimed: 0,
+        remaining_claimable: 1,
+      },
+    })
+    const wrapperFunded = mount(PlaygroundView, {
+      global: { stubs: { AppLayout: AppLayoutStub, RouterLink: RouterLinkStub } },
+    })
+    await flushPromises()
+    expect(wrapperFunded.find('[data-testid="playground-trial-credit-banner"]').exists()).toBe(false)
+    wrapperFunded.unmount()
   })
 })

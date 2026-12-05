@@ -70,6 +70,15 @@ func (s *AuthService) BindEmailIdentity(
 			return nil, err
 		}
 		s.revokeEmailIdentitySessions(ctx, userID)
+		if s.trialCreditService != nil {
+			if granted, err := s.trialCreditService.GrantSignupBonusIfEligible(ctx, currentUser.ID, normalizedEmail, true); err != nil {
+				logger.LegacyPrintf("service.auth", "[Auth] Failed to grant signup trial credit after email bind for user %d: %v", currentUser.ID, err)
+			} else if granted > 0 {
+				if updatedUser, err := s.userRepo.GetByID(ctx, currentUser.ID); err == nil {
+					currentUser = updatedUser
+				}
+			}
+		}
 		return currentUser, nil
 	}
 
@@ -89,6 +98,15 @@ func (s *AuthService) BindEmailIdentity(
 	}
 
 	s.revokeEmailIdentitySessions(ctx, userID)
+	if s.trialCreditService != nil {
+		if granted, err := s.trialCreditService.GrantSignupBonusIfEligible(ctx, currentUser.ID, normalizedEmail, true); err != nil {
+			logger.LegacyPrintf("service.auth", "[Auth] Failed to grant signup trial credit after email bind for user %d: %v", currentUser.ID, err)
+		} else if granted > 0 {
+			if updatedUser, err := s.userRepo.GetByID(ctx, currentUser.ID); err == nil {
+				currentUser = updatedUser
+			}
+		}
+	}
 	return currentUser, nil
 }
 

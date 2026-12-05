@@ -31,6 +31,7 @@ export interface AutoTopUpCopy {
   neverTriggered: string
   pausedTitle: string
   pausedDescription: string
+  pausedScaHint: string
   pausedErrorPrefix: string
   reEnableButton: string
   saveSettingsButton: string
@@ -48,6 +49,8 @@ export interface AutoTopUpCopy {
   setupFailed: string
   customLabel: string
   safetyNote: string
+  stripeAutoMethodsLabel: string
+  stripeAutoMethodsHint: string
 }
 
 const EN: AutoTopUpCopy = {
@@ -81,6 +84,7 @@ const EN: AutoTopUpCopy = {
   neverTriggered: 'Never',
   pausedTitle: 'Auto Top-Up paused after repeated card failures',
   pausedDescription: 'Update your card or resolve the billing issue, then re-enable Auto Top-Up.',
+  pausedScaHint: 'If your European bank required 3D Secure verification, update your card to re-authorize.',
   pausedErrorPrefix: 'Last error:',
   reEnableButton: 'Re-enable Auto Top-Up',
   saveSettingsButton: 'Save Auto Top-Up Settings',
@@ -98,6 +102,8 @@ const EN: AutoTopUpCopy = {
   setupFailed: 'Could not verify card. Please check your card details and try again.',
   customLabel: 'Custom',
   safetyNote: 'Protected by a 5-minute charge cooldown, monthly spend cap, and automatic pause after 3 consecutive failures.',
+  stripeAutoMethodsLabel: 'Enable Stripe Automatic Payment Methods (Apple Pay, Google Pay, iDEAL, SEPA, JCB, Link)',
+  stripeAutoMethodsHint: 'Delegates available payment methods to your Stripe Dashboard instead of hardcoding payment_method_types.',
 }
 
 const ZH: AutoTopUpCopy = {
@@ -131,6 +137,7 @@ const ZH: AutoTopUpCopy = {
   neverTriggered: '从未触发',
   pausedTitle: '连续扣款失败，自动充值已自动暂停',
   pausedDescription: '请更换有效银行卡或排查发卡行限制后重新开启自动充值。',
+  pausedScaHint: '如您的欧洲发卡行要求 3D Secure (SCA) 验证，请点击“更换银行卡”重新完成授权。',
   pausedErrorPrefix: '最近错误：',
   reEnableButton: '重新开启自动充值',
   saveSettingsButton: '保存自动充值设置',
@@ -148,6 +155,8 @@ const ZH: AutoTopUpCopy = {
   setupFailed: '银行卡验证失败，请检查卡片信息后重试。',
   customLabel: '自定义',
   safetyNote: '内置 5 分钟防重复冷却、月度封顶保护及连续失败 3 次自动暂停机制。',
+  stripeAutoMethodsLabel: '启用 Stripe 自动支付方式（Apple Pay、Google Pay、iDEAL、SEPA、JCB、Link）',
+  stripeAutoMethodsHint: '开启后由 Stripe 后台统一控制可用支付方式，不再写死 payment_method_types。',
 }
 
 const ZH_TW: AutoTopUpCopy = {
@@ -181,6 +190,7 @@ const ZH_TW: AutoTopUpCopy = {
   neverTriggered: '尚未觸發',
   pausedTitle: '因連續扣款失敗，自動儲值已暫停',
   pausedDescription: '請更新卡片或排除帳單問題後重新啟用。',
+  pausedScaHint: '若您的歐洲發卡銀行要求 3D Secure (SCA) 驗證，請更新卡片以重新授權。',
   pausedErrorPrefix: '最近錯誤：',
   reEnableButton: '重新啟用自動儲值',
   saveSettingsButton: '儲存自動儲值設定',
@@ -198,6 +208,8 @@ const ZH_TW: AutoTopUpCopy = {
   setupFailed: '卡片驗證失敗，請檢查資訊後重試。',
   customLabel: '自訂',
   safetyNote: '內建 5 分鐘冷卻時間、月度安全上限與連續失敗 3 次自動暫停保護。',
+  stripeAutoMethodsLabel: '啟用 Stripe 自動付款方式（Apple Pay、Google Pay、iDEAL、SEPA、JCB、Link）',
+  stripeAutoMethodsHint: '啟用後將由 Stripe 後台自動控制支援的付款方式，不寫死 payment_method_types。',
 }
 
 const JA: AutoTopUpCopy = {
@@ -231,6 +243,7 @@ const JA: AutoTopUpCopy = {
   neverTriggered: '未実行',
   pausedTitle: '連続決済エラーによりオートチャージを一時停止しました',
   pausedDescription: 'カードを更新または問題を確認してから再有効化してください。',
+  pausedScaHint: '欧州のカード発行会社による 3D Secure 認証が必要な場合は、カードを更新して再認証してください。',
   pausedErrorPrefix: '直近のエラー:',
   reEnableButton: 'オートチャージを再開',
   saveSettingsButton: '設定を保存',
@@ -248,6 +261,8 @@ const JA: AutoTopUpCopy = {
   setupFailed: 'カードの認証に失敗しました。カード情報をご確認ください。',
   customLabel: 'カスタム',
   safetyNote: '5 分間のクールダウン、月間上限、3 回連続失敗時の自動停止で保護されています。',
+  stripeAutoMethodsLabel: 'Stripe 自動決済手段を有効にする（Apple Pay・Google Pay・iDEAL・SEPA・JCB・Link）',
+  stripeAutoMethodsHint: '有効にすると Stripe ダッシュボードで設定した決済手段が自動的に利用されます。',
 }
 
 const KO: AutoTopUpCopy = {
@@ -281,6 +296,7 @@ const KO: AutoTopUpCopy = {
   neverTriggered: '기록 없음',
   pausedTitle: '연속 결제 실패로 자동 충전이 일시 중지되었습니다',
   pausedDescription: '카드를 업데이트하거나 결제 문제를 해결한 뒤 다시 활성화하세요.',
+  pausedScaHint: '유럽 은행에서 3D Secure(SCA) 인증을 요구한 경우 카드를 업데이트하여 다시 승인해 주세요.',
   pausedErrorPrefix: '최근 오류:',
   reEnableButton: '자동 충전 다시 활성화',
   saveSettingsButton: '자동 충전 설정 저장',
@@ -298,6 +314,8 @@ const KO: AutoTopUpCopy = {
   setupFailed: '카드 인증에 실패했습니다. 카드 정보를 확인해 주세요.',
   customLabel: '직접 입력',
   safetyNote: '5분 재충전 쿨다운, 월간 한도, 3회 연속 실패 시 자동 중지로 보호됩니다.',
+  stripeAutoMethodsLabel: 'Stripe 자동 결제 수단 활성화 (Apple Pay, Google Pay, iDEAL, SEPA, JCB, Link)',
+  stripeAutoMethodsHint: '활성화하면 payment_method_types 대신 Stripe 대시보드 설정으로 결제 수단을 자동 관리합니다.',
 }
 
 const ES: AutoTopUpCopy = {
@@ -331,6 +349,7 @@ const ES: AutoTopUpCopy = {
   neverTriggered: 'Nunca',
   pausedTitle: 'Recarga automática pausada tras fallos consecutivos',
   pausedDescription: 'Actualiza tu tarjeta o resuelve el problema y vuelve a activarla.',
+  pausedScaHint: 'Si tu banco europeo solicitó verificación 3D Secure (SCA), actualiza tu tarjeta para volver a autorizarla.',
   pausedErrorPrefix: 'Último error:',
   reEnableButton: 'Reactivar recarga automática',
   saveSettingsButton: 'Guardar configuración',
@@ -348,6 +367,8 @@ const ES: AutoTopUpCopy = {
   setupFailed: 'No se pudo verificar la tarjeta. Revisa los datos e inténtalo de nuevo.',
   customLabel: 'Personalizado',
   safetyNote: 'Protegido con espera mínima de 5 minutos, tope mensual y pausa automática tras 3 fallos seguidos.',
+  stripeAutoMethodsLabel: 'Activar métodos de pago automáticos de Stripe (Apple Pay, Google Pay, iDEAL, SEPA, JCB, Link)',
+  stripeAutoMethodsHint: 'Permite que tu panel de Stripe gestione los métodos de pago automáticamente.',
 }
 
 const FR: AutoTopUpCopy = {
@@ -381,6 +402,7 @@ const FR: AutoTopUpCopy = {
   neverTriggered: 'Jamais',
   pausedTitle: 'Rechargement automatique en pause après des échecs répétés',
   pausedDescription: 'Mettez à jour votre carte puis réactivez le rechargement automatique.',
+  pausedScaHint: 'Si votre banque européenne a demandé une vérification 3D Secure (SCA), mettez à jour votre carte pour réautoriser.',
   pausedErrorPrefix: 'Dernière erreur :',
   reEnableButton: 'Réactiver le rechargement',
   saveSettingsButton: 'Enregistrer les paramètres',
@@ -398,6 +420,8 @@ const FR: AutoTopUpCopy = {
   setupFailed: 'Vérification de la carte impossible. Vérifiez vos informations.',
   customLabel: 'Personnalisé',
   safetyNote: 'Protégé par un délai de 5 min, un plafond mensuel et une pause automatique après 3 échecs.',
+  stripeAutoMethodsLabel: 'Activer les moyens de paiement automatiques Stripe (Apple Pay, Google Pay, iDEAL, SEPA, JCB, Link)',
+  stripeAutoMethodsHint: 'Laisse votre tableau de bord Stripe gérer automatiquement les moyens de paiement disponibles.',
 }
 
 const DE: AutoTopUpCopy = {
@@ -431,6 +455,7 @@ const DE: AutoTopUpCopy = {
   neverTriggered: 'Nie',
   pausedTitle: 'Automatisches Aufladen nach wiederholten Fehlern pausiert',
   pausedDescription: 'Aktualisiere deine Karte und aktiviere das automatische Aufladen erneut.',
+  pausedScaHint: 'Falls deine europäische Bank eine 3D-Secure-Bestätigung (SCA) verlangt hat, aktualisiere deine Karte zur erneuten Autorisierung.',
   pausedErrorPrefix: 'Letzter Fehler:',
   reEnableButton: 'Erneut aktivieren',
   saveSettingsButton: 'Einstellungen speichern',
@@ -448,6 +473,8 @@ const DE: AutoTopUpCopy = {
   setupFailed: 'Karte konnte nicht verifiziert werden. Bitte Angaben prüfen.',
   customLabel: 'Benutzerdefiniert',
   safetyNote: 'Geschützt durch 5-Minuten-Cooldown, Monatslimit und automatische Pause nach 3 Fehlversuchen.',
+  stripeAutoMethodsLabel: 'Stripe Automatic Payment Methods aktivieren (Apple Pay, Google Pay, iDEAL, SEPA, JCB, Link)',
+  stripeAutoMethodsHint: 'Überlässt die Steuerung der verfügbaren Zahlungsmethoden deinem Stripe-Dashboard.',
 }
 
 const PT_BR: AutoTopUpCopy = {
@@ -481,6 +508,7 @@ const PT_BR: AutoTopUpCopy = {
   neverTriggered: 'Nunca',
   pausedTitle: 'Recarga automática pausada após falhas consecutivas',
   pausedDescription: 'Atualize seu cartão ou resolva o problema e reative a recarga automática.',
+  pausedScaHint: 'Se o seu banco europeu exigiu verificação 3D Secure (SCA), atualize seu cartão para reautorizar.',
   pausedErrorPrefix: 'Último erro:',
   reEnableButton: 'Reativar recarga automática',
   saveSettingsButton: 'Salvar configurações',
@@ -498,6 +526,8 @@ const PT_BR: AutoTopUpCopy = {
   setupFailed: 'Não foi possível verificar o cartão. Confira os dados e tente novamente.',
   customLabel: 'Personalizado',
   safetyNote: 'Protegido por intervalo mínimo de 5 min, limite mensal e pausa automática após 3 falhas seguidas.',
+  stripeAutoMethodsLabel: 'Ativar Métodos de Pagamento Automáticos do Stripe (Apple Pay, Google Pay, iDEAL, SEPA, JCB, Link)',
+  stripeAutoMethodsHint: 'Delega os métodos de pagamento ao painel do Stripe em vez de fixar payment_method_types.',
 }
 
 const COPY_BY_LOCALE: Record<GrowthLocale, AutoTopUpCopy> = {

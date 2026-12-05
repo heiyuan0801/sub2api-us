@@ -244,6 +244,14 @@ func (s *SettingService) GetPublicSettings(ctx context.Context) (*PublicSettings
 		SettingKeyAffiliateEnabled,
 		SettingKeyRiskControlEnabled,
 		SettingKeyAllowUserViewErrorRequests,
+		SettingKeyTrialCreditEnabled,
+		SettingKeyTrialCreditSignupAmount,
+		SettingKeyTrialCreditOAuthBindAmount,
+		SettingKeyTrialCreditOAuthProviders,
+		SettingKeyJpTokushohoContentMD,
+		SettingKeyReceiptMerchantName,
+		SettingKeyReceiptMerchantAddress,
+		SettingKeyReceiptMerchantEmail,
 	}
 
 	settings, err := s.settingRepo.GetMultiple(ctx, keys)
@@ -382,6 +390,20 @@ func (s *SettingService) GetPublicSettings(ctx context.Context) (*PublicSettings
 		RiskControlEnabled: settings[SettingKeyRiskControlEnabled] == "true",
 
 		AllowUserViewErrorRequests: settings[SettingKeyAllowUserViewErrorRequests] == "true",
+
+		TrialCreditEnabled:         settings[SettingKeyTrialCreditEnabled] == "true",
+		TrialCreditSignupAmount:    parseTrialCreditAmount(settings[SettingKeyTrialCreditSignupAmount], 0),
+		TrialCreditOAuthBindAmount: parseTrialCreditAmount(settings[SettingKeyTrialCreditOAuthBindAmount], 0),
+		TrialCreditOAuthProviders: func() string {
+			if raw, ok := settings[SettingKeyTrialCreditOAuthProviders]; ok {
+				return NormalizeTrialCreditOAuthProviders(raw)
+			}
+			return "google,github"
+		}(),
+		JpTokushohoContentMD:   strings.TrimSpace(settings[SettingKeyJpTokushohoContentMD]),
+		ReceiptMerchantName:    strings.TrimSpace(settings[SettingKeyReceiptMerchantName]),
+		ReceiptMerchantAddress: strings.TrimSpace(settings[SettingKeyReceiptMerchantAddress]),
+		ReceiptMerchantEmail:   strings.TrimSpace(settings[SettingKeyReceiptMerchantEmail]),
 	}, nil
 }
 
@@ -649,8 +671,16 @@ type PublicSettingsInjectionPayload struct {
 	ModelPlazaRequireAuth         bool `json:"model_plaza_require_auth"`
 	PluginManagementEnabled       bool `json:"plugin_management_enabled"`
 	AffiliateEnabled              bool `json:"affiliate_enabled"`
-	RiskControlEnabled            bool `json:"risk_control_enabled"`
-	AllowUserViewErrorRequests    bool `json:"allow_user_view_error_requests"`
+	RiskControlEnabled            bool    `json:"risk_control_enabled"`
+	AllowUserViewErrorRequests    bool    `json:"allow_user_view_error_requests"`
+	TrialCreditEnabled            bool    `json:"trial_credit_enabled"`
+	TrialCreditSignupAmount       float64 `json:"trial_credit_signup_amount"`
+	TrialCreditOAuthBindAmount    float64 `json:"trial_credit_oauth_bind_amount"`
+	TrialCreditOAuthProviders     string  `json:"trial_credit_oauth_providers"`
+	JpTokushohoContentMD          string  `json:"jp_tokushoho_content_md"`
+	ReceiptMerchantName           string  `json:"receipt_merchant_name"`
+	ReceiptMerchantAddress        string  `json:"receipt_merchant_address"`
+	ReceiptMerchantEmail          string  `json:"receipt_merchant_email"`
 }
 
 // GetPublicSettingsForInjection returns public settings in a format suitable for HTML injection.
@@ -738,6 +768,14 @@ func (s *SettingService) GetPublicSettingsForInjection(ctx context.Context) (any
 		AffiliateEnabled:                     settings.AffiliateEnabled,
 		RiskControlEnabled:                   settings.RiskControlEnabled,
 		AllowUserViewErrorRequests:           settings.AllowUserViewErrorRequests,
+		TrialCreditEnabled:                   settings.TrialCreditEnabled,
+		TrialCreditSignupAmount:              settings.TrialCreditSignupAmount,
+		TrialCreditOAuthBindAmount:           settings.TrialCreditOAuthBindAmount,
+		TrialCreditOAuthProviders:            settings.TrialCreditOAuthProviders,
+		JpTokushohoContentMD:                 settings.JpTokushohoContentMD,
+		ReceiptMerchantName:                  settings.ReceiptMerchantName,
+		ReceiptMerchantAddress:               settings.ReceiptMerchantAddress,
+		ReceiptMerchantEmail:                 settings.ReceiptMerchantEmail,
 	}, nil
 }
 

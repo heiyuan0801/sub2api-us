@@ -108,6 +108,9 @@ type TeamInvite func(*sql.Selector)
 // TeamMember is the predicate function for teammember builders.
 type TeamMember func(*sql.Selector)
 
+// TrialCreditGrant is the predicate function for trialcreditgrant builders.
+type TrialCreditGrant func(*sql.Selector)
+
 // UsageCleanupTask is the predicate function for usagecleanuptask builders.
 type UsageCleanupTask func(*sql.Selector)
 

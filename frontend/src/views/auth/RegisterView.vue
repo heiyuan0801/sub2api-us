@@ -48,6 +48,16 @@
         </p>
       </div>
 
+      <!-- Trial Credit Incentive Badge (when enabled in public settings) -->
+      <div
+        v-if="registrationEnabled && trialCreditBadgeText"
+        data-testid="register-trial-credit-badge"
+        class="flex items-center gap-2 rounded-xl border border-emerald-500/25 bg-emerald-50/75 px-3.5 py-2.5 text-xs font-medium text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-200"
+      >
+        <Icon name="gift" size="sm" class="shrink-0 text-emerald-600 dark:text-emerald-400" />
+        <span>{{ trialCreditBadgeText }}</span>
+      </div>
+
       <!-- Registration Disabled Message -->
       <div
         v-if="!registrationEnabled && settingsLoaded"
@@ -386,6 +396,7 @@ import {
   resolveAffiliateReferralCode
 } from '@/utils/oauthAffiliate'
 import type { LoginAgreementDocument } from '@/types'
+import { getGrowthCopy } from '@/features/overseas/growthCopy'
 
 const { t, locale } = useI18n()
 const LOGIN_AGREEMENT_STORAGE_KEY = 'sub2api_login_agreement_consent'
@@ -416,6 +427,11 @@ const emailVerifyEnabled = ref<boolean>(false)
 const promoCodeEnabled = ref<boolean>(
   appStore.cachedPublicSettings?.promo_code_enabled === true
 )
+const initialCachedSettings = appStore.cachedPublicSettings as Record<string, unknown> | null
+const trialCreditEnabled = ref<boolean>(initialCachedSettings?.trial_credit_enabled === true)
+const trialCreditSignupAmount = ref<number>(Number(initialCachedSettings?.trial_credit_signup_amount ?? 0) || 0)
+const trialCreditOAuthBindAmount = ref<number>(Number(initialCachedSettings?.trial_credit_oauth_bind_amount ?? 0) || 0)
+const trialCreditMaxPerUser = ref<number>(Number(initialCachedSettings?.trial_credit_max_per_user ?? 0) || 0)
 const invitationCodeEnabled = ref<boolean>(false)
 const affiliateEnabled = ref<boolean>(false)
 const turnstileEnabled = ref<boolean>(false)
@@ -538,6 +554,26 @@ const pageCopy = computed(() => ({
   submit: emailVerifyEnabled.value ? t('auth.continue') : t('publicSite.auth.registerSubmit')
 }))
 
+const trialCreditUpToAmount = computed(() => {
+  if (!trialCreditEnabled.value) return 0
+  const signup = Math.max(0, trialCreditSignupAmount.value)
+  const oauth = Math.max(0, trialCreditOAuthBindAmount.value)
+  const combined = signup + oauth
+  if (combined <= 0) return 0
+  if (trialCreditMaxPerUser.value > 0) {
+    return Math.min(combined, trialCreditMaxPerUser.value)
+  }
+  return combined
+})
+
+const trialCreditBadgeText = computed(() => {
+  if (trialCreditUpToAmount.value <= 0) return ''
+  return getGrowthCopy(locale).registerTrial.badgeTemplate.replace(
+    '{amount}',
+    trialCreditUpToAmount.value.toFixed(2),
+  )
+})
+
 watch(validationToastMessage, (value, previousValue) => {
   if (value && value !== previousValue) {
     appStore.showError(value)
@@ -580,6 +616,11 @@ onMounted(async () => {
     oidcOAuthProviderName.value = settings.oidc_oauth_provider_name || 'OIDC'
     githubOAuthEnabled.value = settings.github_oauth_enabled
     googleOAuthEnabled.value = settings.google_oauth_enabled
+    const extraSettings = settings as unknown as Record<string, unknown>
+    trialCreditEnabled.value = extraSettings.trial_credit_enabled === true
+    trialCreditSignupAmount.value = Number(extraSettings.trial_credit_signup_amount ?? 0) || 0
+    trialCreditOAuthBindAmount.value = Number(extraSettings.trial_credit_oauth_bind_amount ?? 0) || 0
+    trialCreditMaxPerUser.value = Number(extraSettings.trial_credit_max_per_user ?? 0) || 0
     registrationEmailSuffixWhitelist.value = normalizeRegistrationEmailSuffixWhitelist(
       settings.registration_email_suffix_whitelist || []
     )

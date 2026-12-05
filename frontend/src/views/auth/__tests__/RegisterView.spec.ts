@@ -352,4 +352,33 @@ describe('RegisterView', () => {
     )
     expect(showErrorMock).not.toHaveBeenCalled()
   })
+
+  it('shows subtle trial credit incentive badge when trial credits are enabled in public settings', async () => {
+    getPublicSettingsMock.mockResolvedValueOnce({
+      ...publicSettings,
+      trial_credit_enabled: true,
+      trial_credit_signup_amount: 0.5,
+      trial_credit_oauth_bind_amount: 1.0,
+      trial_credit_oauth_providers: ['google', 'github'],
+    })
+
+    const wrapper = mountRegister()
+    await flushPromises()
+
+    const badge = wrapper.get('[data-testid="register-trial-credit-badge"]')
+    expect(badge.text()).toContain('$1.50')
+    expect(badge.text()).toContain('free trial credit')
+    wrapper.unmount()
+
+    // Hidden when disabled
+    getPublicSettingsMock.mockResolvedValueOnce({
+      ...publicSettings,
+      trial_credit_enabled: false,
+      trial_credit_signup_amount: 1.0,
+    })
+    const disabledWrapper = mountRegister()
+    await flushPromises()
+    expect(disabledWrapper.find('[data-testid="register-trial-credit-badge"]').exists()).toBe(false)
+    disabledWrapper.unmount()
+  })
 })

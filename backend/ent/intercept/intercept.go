@@ -43,6 +43,7 @@ import (
 	"github.com/Wei-Shaw/sub2api/ent/teaminvite"
 	"github.com/Wei-Shaw/sub2api/ent/teammember"
 	"github.com/Wei-Shaw/sub2api/ent/tlsfingerprintprofile"
+	"github.com/Wei-Shaw/sub2api/ent/trialcreditgrant"
 	"github.com/Wei-Shaw/sub2api/ent/usagecleanuptask"
 	"github.com/Wei-Shaw/sub2api/ent/usagelog"
 	"github.com/Wei-Shaw/sub2api/ent/user"
@@ -1028,6 +1029,33 @@ func (f TraverseTeamMember) Traverse(ctx context.Context, q ent.Query) error {
 	return fmt.Errorf("unexpected query type %T. expect *ent.TeamMemberQuery", q)
 }
 
+// The TrialCreditGrantFunc type is an adapter to allow the use of ordinary function as a Querier.
+type TrialCreditGrantFunc func(context.Context, *ent.TrialCreditGrantQuery) (ent.Value, error)
+
+// Query calls f(ctx, q).
+func (f TrialCreditGrantFunc) Query(ctx context.Context, q ent.Query) (ent.Value, error) {
+	if q, ok := q.(*ent.TrialCreditGrantQuery); ok {
+		return f(ctx, q)
+	}
+	return nil, fmt.Errorf("unexpected query type %T. expect *ent.TrialCreditGrantQuery", q)
+}
+
+// The TraverseTrialCreditGrant type is an adapter to allow the use of ordinary function as Traverser.
+type TraverseTrialCreditGrant func(context.Context, *ent.TrialCreditGrantQuery) error
+
+// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
+func (f TraverseTrialCreditGrant) Intercept(next ent.Querier) ent.Querier {
+	return next
+}
+
+// Traverse calls f(ctx, q).
+func (f TraverseTrialCreditGrant) Traverse(ctx context.Context, q ent.Query) error {
+	if q, ok := q.(*ent.TrialCreditGrantQuery); ok {
+		return f(ctx, q)
+	}
+	return fmt.Errorf("unexpected query type %T. expect *ent.TrialCreditGrantQuery", q)
+}
+
 // The UsageCleanupTaskFunc type is an adapter to allow the use of ordinary function as a Querier.
 type UsageCleanupTaskFunc func(context.Context, *ent.UsageCleanupTaskQuery) (ent.Value, error)
 
@@ -1342,6 +1370,8 @@ func NewQuery(q ent.Query) (Query, error) {
 		return &query[*ent.TeamInviteQuery, predicate.TeamInvite, teaminvite.OrderOption]{typ: ent.TypeTeamInvite, tq: q}, nil
 	case *ent.TeamMemberQuery:
 		return &query[*ent.TeamMemberQuery, predicate.TeamMember, teammember.OrderOption]{typ: ent.TypeTeamMember, tq: q}, nil
+	case *ent.TrialCreditGrantQuery:
+		return &query[*ent.TrialCreditGrantQuery, predicate.TrialCreditGrant, trialcreditgrant.OrderOption]{typ: ent.TypeTrialCreditGrant, tq: q}, nil
 	case *ent.UsageCleanupTaskQuery:
 		return &query[*ent.UsageCleanupTaskQuery, predicate.UsageCleanupTask, usagecleanuptask.OrderOption]{typ: ent.TypeUsageCleanupTask, tq: q}, nil
 	case *ent.UsageLogQuery:

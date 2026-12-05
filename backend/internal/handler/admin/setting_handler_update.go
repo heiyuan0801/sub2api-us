@@ -399,6 +399,14 @@ type UpdateSettingsRequest struct {
 	AuthSourceDingTalkPlatformQuotas map[string]*service.DefaultPlatformQuotaSetting `json:"auth_source_default_dingtalk_platform_quotas"`
 
 	AllowUserViewErrorRequests *bool `json:"allow_user_view_error_requests"`
+
+	TrialCreditEnabled              *bool    `json:"trial_credit_enabled"`
+	TrialCreditSignupAmount         *float64 `json:"trial_credit_signup_amount"`
+	TrialCreditRequireEmailVerified *bool    `json:"trial_credit_require_email_verified"`
+	TrialCreditOAuthBindAmount      *float64 `json:"trial_credit_oauth_bind_amount"`
+	TrialCreditOAuthProviders       *string  `json:"trial_credit_oauth_providers"`
+	TrialCreditMaxPerUser           *float64 `json:"trial_credit_max_per_user"`
+	JpTokushohoContentMD            *string  `json:"jp_tokushoho_content_md"`
 }
 
 // UpdateSettings 更新系统设置
@@ -1321,6 +1329,66 @@ func (h *SettingHandler) UpdateSettings(c *gin.Context) {
 		receiptFooterNote = strings.TrimSpace(*req.ReceiptFooterNote)
 	}
 
+	// Trial credits & JP Tokushoho disclosure validation
+	trialCreditEnabled := previousSettings.TrialCreditEnabled
+	if req.TrialCreditEnabled != nil {
+		trialCreditEnabled = *req.TrialCreditEnabled
+	}
+	trialCreditSignupAmount := previousSettings.TrialCreditSignupAmount
+	if req.TrialCreditSignupAmount != nil {
+		if !(*req.TrialCreditSignupAmount >= 0 && *req.TrialCreditSignupAmount <= 100) {
+			response.BadRequest(c, "trial_credit_signup_amount must be between 0 and 100")
+			return
+		}
+		trialCreditSignupAmount = *req.TrialCreditSignupAmount
+	}
+	trialCreditRequireEmailVerified := previousSettings.TrialCreditRequireEmailVerified
+	if req.TrialCreditRequireEmailVerified != nil {
+		trialCreditRequireEmailVerified = *req.TrialCreditRequireEmailVerified
+	}
+	trialCreditOAuthBindAmount := previousSettings.TrialCreditOAuthBindAmount
+	if req.TrialCreditOAuthBindAmount != nil {
+		if !(*req.TrialCreditOAuthBindAmount >= 0 && *req.TrialCreditOAuthBindAmount <= 100) {
+			response.BadRequest(c, "trial_credit_oauth_bind_amount must be between 0 and 100")
+			return
+		}
+		trialCreditOAuthBindAmount = *req.TrialCreditOAuthBindAmount
+	}
+	trialCreditOAuthProviders := previousSettings.TrialCreditOAuthProviders
+	if req.TrialCreditOAuthProviders != nil {
+		rawProviders := strings.TrimSpace(*req.TrialCreditOAuthProviders)
+		if rawProviders != "" {
+			for _, item := range strings.Split(rawProviders, ",") {
+				norm := strings.ToLower(strings.TrimSpace(item))
+				if norm == "" {
+					continue
+				}
+				if norm != "google" && norm != "github" {
+					response.BadRequest(c, "trial_credit_oauth_providers may only contain google and github")
+					return
+				}
+			}
+		}
+		trialCreditOAuthProviders = service.NormalizeTrialCreditOAuthProviders(rawProviders)
+	}
+	trialCreditMaxPerUser := previousSettings.TrialCreditMaxPerUser
+	if req.TrialCreditMaxPerUser != nil {
+		if !(*req.TrialCreditMaxPerUser >= 0 && *req.TrialCreditMaxPerUser <= 100) {
+			response.BadRequest(c, "trial_credit_max_per_user must be between 0 and 100")
+			return
+		}
+		trialCreditMaxPerUser = *req.TrialCreditMaxPerUser
+	}
+	jpTokushohoContentMD := previousSettings.JpTokushohoContentMD
+	if req.JpTokushohoContentMD != nil {
+		trimmed := strings.TrimSpace(*req.JpTokushohoContentMD)
+		if len(trimmed) > 65536 {
+			response.BadRequest(c, "jp_tokushoho_content_md exceeds maximum length of 65536 bytes")
+			return
+		}
+		jpTokushohoContentMD = trimmed
+	}
+
 	// 自定义菜单项验证
 	const (
 		maxCustomMenuItems    = 20
@@ -1744,6 +1812,13 @@ func (h *SettingHandler) UpdateSettings(c *gin.Context) {
 			}
 			return previousSettings.AllowUserViewErrorRequests
 		}(),
+		TrialCreditEnabled:              trialCreditEnabled,
+		TrialCreditSignupAmount:         trialCreditSignupAmount,
+		TrialCreditRequireEmailVerified: trialCreditRequireEmailVerified,
+		TrialCreditOAuthBindAmount:      trialCreditOAuthBindAmount,
+		TrialCreditOAuthProviders:       trialCreditOAuthProviders,
+		TrialCreditMaxPerUser:           trialCreditMaxPerUser,
+		JpTokushohoContentMD:            jpTokushohoContentMD,
 		OpsMonitoringEnabled: func() bool {
 			if req.OpsMonitoringEnabled != nil {
 				return *req.OpsMonitoringEnabled
@@ -2525,8 +2600,15 @@ func (h *SettingHandler) UpdateSettings(c *gin.Context) {
 		CyberSessionBlockEnabled:    updatedSettings.CyberSessionBlockEnabled,
 		CyberPolicyUserAllowlist:    updatedSettings.CyberPolicyUserAllowlist,
 		CyberSessionBlockTTLSeconds: updatedSettings.CyberSessionBlockTTLSeconds,
-		AccountSchedulingThresholds: updatedSettings.AccountSchedulingThresholds,
-		AllowUserViewErrorRequests:  updatedSettings.AllowUserViewErrorRequests,
+		AccountSchedulingThresholds:     updatedSettings.AccountSchedulingThresholds,
+		AllowUserViewErrorRequests:      updatedSettings.AllowUserViewErrorRequests,
+		TrialCreditEnabled:              updatedSettings.TrialCreditEnabled,
+		TrialCreditSignupAmount:         updatedSettings.TrialCreditSignupAmount,
+		TrialCreditRequireEmailVerified: updatedSettings.TrialCreditRequireEmailVerified,
+		TrialCreditOAuthBindAmount:      updatedSettings.TrialCreditOAuthBindAmount,
+		TrialCreditOAuthProviders:       updatedSettings.TrialCreditOAuthProviders,
+		TrialCreditMaxPerUser:           updatedSettings.TrialCreditMaxPerUser,
+		JpTokushohoContentMD:            updatedSettings.JpTokushohoContentMD,
 	}
 	if fastPolicy, err := h.settingService.GetOpenAIFastPolicySettings(c.Request.Context()); err != nil {
 		slog.Error("openai_fast_policy_settings_get_failed", "error", err)

@@ -81,6 +81,9 @@
           <div class="space-y-1">
             <p class="font-semibold">{{ copy.pausedTitle }}</p>
             <p class="text-red-800/90 dark:text-red-200/90">{{ copy.pausedDescription }}</p>
+            <p data-testid="auto-topup-sca-hint" class="text-red-800/90 dark:text-red-200/90">
+              {{ copy.pausedScaHint }}
+            </p>
             <p v-if="config.last_error" data-testid="auto-topup-last-error" class="font-mono text-[11px] text-red-700 dark:text-red-300">
               {{ copy.pausedErrorPrefix }} {{ config.last_error }}
             </p>

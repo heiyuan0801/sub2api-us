@@ -265,6 +265,16 @@ const routes: RouteRecordRaw[] = [
     }
   },
   {
+    path: '/legal/tokushoho',
+    name: 'JapanTokushoho',
+    component: () => import('@/views/public/TokushohoView.vue'),
+    meta: {
+      requiresAuth: false,
+      title: 'Specified Commercial Transactions Act Disclosure',
+      titleKey: 'publicPortal.tokushoho.documentTitle'
+    }
+  },
+  {
     path: '/legal/:documentId',
     name: 'LegalDocument',
     component: () => import('@/views/public/LegalDocumentView.vue'),

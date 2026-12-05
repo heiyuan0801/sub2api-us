@@ -73,6 +73,7 @@ type Handlers struct {
 	PaymentWebhook   *PaymentWebhookHandler
 	AutoTopUp        *AutoTopUpHandler
 	Team             *TeamHandler
+	GDPR             *GDPRHandler
 	AvailableChannel *AvailableChannelHandler
 	ModelPlaza       *ModelPlazaHandler
 	AsyncImage       *AsyncImageHandler

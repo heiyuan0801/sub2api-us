@@ -353,6 +353,27 @@ func diffSettings(before *service.SystemSettings, after *service.SystemSettings,
 	if before.ReceiptFooterNote != after.ReceiptFooterNote {
 		changed = append(changed, "receipt_footer_note")
 	}
+	if before.TrialCreditEnabled != after.TrialCreditEnabled {
+		changed = append(changed, "trial_credit_enabled")
+	}
+	if before.TrialCreditSignupAmount != after.TrialCreditSignupAmount {
+		changed = append(changed, "trial_credit_signup_amount")
+	}
+	if before.TrialCreditRequireEmailVerified != after.TrialCreditRequireEmailVerified {
+		changed = append(changed, "trial_credit_require_email_verified")
+	}
+	if before.TrialCreditOAuthBindAmount != after.TrialCreditOAuthBindAmount {
+		changed = append(changed, "trial_credit_oauth_bind_amount")
+	}
+	if before.TrialCreditOAuthProviders != after.TrialCreditOAuthProviders {
+		changed = append(changed, "trial_credit_oauth_providers")
+	}
+	if before.TrialCreditMaxPerUser != after.TrialCreditMaxPerUser {
+		changed = append(changed, "trial_credit_max_per_user")
+	}
+	if before.JpTokushohoContentMD != after.JpTokushohoContentMD {
+		changed = append(changed, "jp_tokushoho_content_md")
+	}
 	if before.DocURL != after.DocURL {
 		changed = append(changed, "doc_url")
 	}

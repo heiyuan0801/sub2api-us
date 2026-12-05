@@ -758,7 +758,8 @@ export default {
       support: 'Support',
       terms: 'Conditions client',
       privacy: 'Politique de confidentialité',
-      refundPolicy: 'Politique de remboursement'
+      refundPolicy: 'Politique de remboursement',
+      tokushoho: 'Mentions commerciales (Japon)'
     },
     quickstart: {
       documentTitle: 'Guide de démarrage rapide',
@@ -1032,9 +1033,15 @@ export default {
           title: '4. Fournisseurs d’IA et contrôles de sécurité',
           body: 'Les requêtes acheminées par {siteName} sont transmises aux endpoints API commerciaux en amont. Protégez votre espace avec des clés API limitées, des plafonds de dépenses, la 2FA (TOTP) et les Passkeys.'
         },
+        cookies: {
+          title: '5. Cookies essentiels uniquement',
+          body: '{siteName} utilise uniquement les cookies et stockages locaux strictement nécessaires à la session, la sécurité, le thème et la langue. Aucun traceur publicitaire tiers n’est utilisé.'
+        },
         dataRights: {
-          title: '5. Vos contrôles et demandes de données',
-          body: 'Vous pouvez modifier ou effacer votre profil de facturation à tout moment dans Profil, révoquer vos clés API immédiatement ou contacter le support {siteName} pour exporter ou supprimer vos données.'
+          title: '6. Vos contrôles et droits RGPD en libre-service',
+          body: 'Vous pouvez modifier ou effacer votre profil de facturation, révoquer vos clés API immédiatement ou contacter le support {siteName} pour toute question de confidentialité.',
+          gdprSelfService: 'Conformément au RGPD, vous pouvez exporter une copie JSON de vos données de compte ou supprimer définitivement votre compte depuis votre Profil.',
+          managePrivacyCta: 'Ouvrir les contrôles de confidentialité dans Profil'
         }
       },
       contactTitle: 'Questions sur la confidentialité et les données',
@@ -1079,6 +1086,32 @@ export default {
       },
       openOrdersCta: 'Aller à Mes commandes',
       contactTitle: 'Support facturation et remboursements'
+    },
+    tokushoho: {
+      documentTitle: 'Mentions légales commerciales (Japon)',
+      eyebrow: 'Divulgation légale (Japon)',
+      title: '特定商取引法に基づく表記',
+      subtitle: 'Mentions commerciales légales pour les clients au Japon utilisant {siteName}.',
+      fields: {
+        seller: 'Opérateur',
+        serviceName: 'Nom du service',
+        address: 'Adresse commerciale',
+        contact: 'Contact / Support',
+        price: 'Tarifs',
+        priceValue: 'Affichés en USD par modèle et forfait sur la Place des modèles et la page de recharge',
+        additionalFees: 'Frais supplémentaires',
+        additionalFeesValue: 'Les frais de connexion Internet sont à la charge du client ; les éventuels frais de paiement sont affichés avant validation.',
+        paymentMethods: 'Moyens de paiement',
+        paymentMethodsValue: 'Cartes bancaires (Stripe, dont Apple Pay / Google Pay / JCB si activés) et autres moyens affichés lors du paiement.',
+        paymentTiming: 'Moment du paiement',
+        paymentTimingValue: 'Prépaiement lors de la recharge ou souscription ; la recharge automatique débite sous le seuil configuré.',
+        deliveryTiming: 'Livraison du service',
+        deliveryTimingValue: 'Les crédits API et abonnements sont activés immédiatement après confirmation du paiement.',
+        returns: 'Annulations et remboursements',
+        returnsValue: 'Les crédits prépayés inutilisés peuvent être remboursés selon notre Politique de remboursement.',
+        disclosedUponRequest: 'Communiquée sans délai sur demande via notre e-mail de support.',
+        contactViaSupport: 'Veuillez nous contacter via la page Support.'
+      }
     }
   },
   blog: {
@@ -1163,6 +1196,36 @@ export default {
       webhookTesting: 'Envoi...',
       webhookTestSuccess: 'Alerte Webhook de test envoyée avec succès',
       webhookTestFailed: 'Échec de l’envoi de l’alerte Webhook de test'
+    },
+    gdpr: {
+      title: 'Confidentialité et gestion des données (RGPD)',
+      description: 'Téléchargez une copie JSON portable de vos données de compte ou supprimez définitivement votre compte.',
+      exportTitle: 'Exporter mes données de compte',
+      exportDescription: 'Télécharge une archive JSON contenant votre profil, facturation, identités liées, métadonnées masquées de clés API, commandes et équipes (sans mots de passe ni secrets).',
+      exportButton: 'Exporter mes données (JSON)',
+      exporting: 'Export en cours...',
+      exportSuccess: 'Export des données téléchargé',
+      deleteTitle: 'Supprimer le compte',
+      deleteDescription: 'Désactive définitivement votre compte, révoque toutes les clés API et détache les cartes enregistrées. Action irréversible.',
+      deleteButton: 'Supprimer le compte',
+      deleteModalTitle: 'Supprimer définitivement votre compte',
+      deleteWarning: 'Toutes vos clés API seront immédiatement révoquées, la carte de recharge automatique détachée et votre compte désactivé définitivement.',
+      confirmEmailLabel: 'Saisissez votre e-mail de compte pour confirmer',
+      confirmEmailPlaceholder: 'Saisissez votre adresse e-mail exacte',
+      passwordLabel: 'Mot de passe actuel (optionnel pour comptes OAuth uniquement)',
+      passwordPlaceholder: 'Saisissez votre mot de passe actuel',
+      confirmDeleteButton: 'Confirmer la suppression',
+      deleting: 'Suppression...',
+      deleteSuccess: 'Votre compte a été supprimé',
+      adminForbidden: 'Les comptes administrateur ne peuvent pas s’auto-supprimer.',
+      teamOwnershipActive: 'Supprimez ou transférez vos équipes comptant d’autres membres actifs avant de supprimer votre compte.',
+      emailMismatch: 'L’e-mail saisi ne correspond pas à votre compte.'
+    },
+    trialCredit: {
+      claimableTitle: 'Crédit d’essai gratuit disponible',
+      claimableDescription: 'Associez {providers} ci-dessous pour recevoir automatiquement jusqu’à ${amount} USD de crédit d’essai.',
+      claimedBadge: 'Crédit d’essai reçu',
+      claimedDescription: 'Vous avez reçu ${amount} USD de crédits d’essai sur ce compte.'
     }
   },
   teams: {

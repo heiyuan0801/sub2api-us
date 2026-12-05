@@ -566,6 +566,14 @@ func (s *SettingService) buildSystemSettingsUpdates(ctx context.Context, setting
 
 	updates[SettingKeyAllowUserViewErrorRequests] = strconv.FormatBool(settings.AllowUserViewErrorRequests)
 
+	updates[SettingKeyTrialCreditEnabled] = strconv.FormatBool(settings.TrialCreditEnabled)
+	updates[SettingKeyTrialCreditSignupAmount] = strconv.FormatFloat(clampTrialCreditAmount(settings.TrialCreditSignupAmount), 'f', -1, 64)
+	updates[SettingKeyTrialCreditRequireEmailVerified] = strconv.FormatBool(settings.TrialCreditRequireEmailVerified)
+	updates[SettingKeyTrialCreditOAuthBindAmount] = strconv.FormatFloat(clampTrialCreditAmount(settings.TrialCreditOAuthBindAmount), 'f', -1, 64)
+	updates[SettingKeyTrialCreditOAuthProviders] = NormalizeTrialCreditOAuthProviders(settings.TrialCreditOAuthProviders)
+	updates[SettingKeyTrialCreditMaxPerUser] = strconv.FormatFloat(clampTrialCreditAmount(settings.TrialCreditMaxPerUser), 'f', -1, 64)
+	updates[SettingKeyJpTokushohoContentMD] = strings.TrimSpace(settings.JpTokushohoContentMD)
+
 	return updates, nil
 }
 

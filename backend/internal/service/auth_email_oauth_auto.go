@@ -145,6 +145,26 @@ func (s *AuthService) loginOrRegisterVerifiedEmailOAuth(
 	} else {
 		user = s.applyOAuthSignupPromoCode(ctx, user, promoCode)
 	}
+	if s.trialCreditService != nil {
+		grantedTotal := 0.0
+		if created {
+			if granted, err := s.trialCreditService.GrantSignupBonusIfEligible(ctx, user.ID, email, input.EmailVerified); err != nil {
+				logger.LegacyPrintf("service.auth", "[Auth] Failed to grant signup trial credit for %s user %d: %v", providerType, user.ID, err)
+			} else {
+				grantedTotal += granted
+			}
+		}
+		if granted, err := s.trialCreditService.GrantOAuthBonusIfEligible(ctx, user.ID, providerType, providerSubject); err != nil {
+			logger.LegacyPrintf("service.auth", "[Auth] Failed to grant %s oauth trial credit for user %d: %v", providerType, user.ID, err)
+		} else {
+			grantedTotal += granted
+		}
+		if grantedTotal > 0 {
+			if updatedUser, err := s.userRepo.GetByID(ctx, user.ID); err == nil {
+				user = updatedUser
+			}
+		}
+	}
 	s.RecordSuccessfulLogin(ctx, user.ID)
 
 	tokenPair, err := s.GenerateTokenPair(ctx, user, "")

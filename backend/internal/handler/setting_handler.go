@@ -126,6 +126,15 @@ func (h *SettingHandler) GetPublicSettings(c *gin.Context) {
 		RiskControlEnabled: settings.RiskControlEnabled,
 
 		AllowUserViewErrorRequests: settings.AllowUserViewErrorRequests,
+
+		TrialCreditEnabled:         settings.TrialCreditEnabled,
+		TrialCreditSignupAmount:    settings.TrialCreditSignupAmount,
+		TrialCreditOAuthBindAmount: settings.TrialCreditOAuthBindAmount,
+		TrialCreditOAuthProviders:  settings.TrialCreditOAuthProviders,
+		JpTokushohoContentMD:       settings.JpTokushohoContentMD,
+		ReceiptMerchantName:        settings.ReceiptMerchantName,
+		ReceiptMerchantAddress:     settings.ReceiptMerchantAddress,
+		ReceiptMerchantEmail:       settings.ReceiptMerchantEmail,
 	})
 }
 
