@@ -44,4 +44,20 @@ describe('Playground & overseas compliance routes', () => {
     expect(refund?.path).toBe('/refund-policy')
     expect(refund?.meta.requiresAuth).toBe(false)
   })
+
+  it('registers /teams and /teams/invite/:token as authenticated user routes', async () => {
+    const { default: router } = await import('@/router')
+    const teams = router.getRoutes().find(route => route.name === 'Teams')
+    const invite = router.getRoutes().find(route => route.name === 'TeamInviteAccept')
+
+    expect(teams?.path).toBe('/teams')
+    expect(teams?.meta.requiresAuth).toBe(true)
+    expect(teams?.meta.requiresAdmin).toBe(false)
+    expect(teams?.meta.titleKey).toBe('nav.teams')
+
+    expect(invite?.path).toBe('/teams/invite/:token')
+    expect(invite?.meta.requiresAuth).toBe(true)
+    expect(invite?.meta.requiresAdmin).toBe(false)
+    expect(invite?.meta.titleKey).toBe('teams.invitePage.title')
+  })
 })

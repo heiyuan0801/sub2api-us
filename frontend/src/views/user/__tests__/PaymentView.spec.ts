@@ -4,6 +4,7 @@ import PaymentView from '../PaymentView.vue'
 import { PAYMENT_RECOVERY_STORAGE_KEY } from '@/components/payment/paymentFlow'
 import { formatPaymentAmount } from '@/components/payment/currency'
 import AmountInput from '@/components/payment/AmountInput.vue'
+import AutoTopUpCard from '@/components/payment/AutoTopUpCard.vue'
 import SubscriptionPlanCard from '@/components/payment/SubscriptionPlanCard.vue'
 import en from '@/i18n/locales/en'
 import zh from '@/i18n/locales/zh'
@@ -935,5 +936,42 @@ describe('PaymentView overseas top-up UX', () => {
 
     expect(wrapper.find('[data-testid="overseas-usd-parity-note"]').exists()).toBe(false)
     wrapper.unmount()
+  })
+
+  it('mounts AutoTopUpCard in the recharge tab only when Stripe is enabled on checkout', async () => {
+    routeState.path = '/purchase'
+    routeState.query = {}
+    getCheckoutInfo.mockReset().mockResolvedValue(checkoutInfoFixture({
+      stripe_publishable_key: '',
+    }))
+
+    const wrapperWithoutStripe = shallowMount(PaymentView, {
+      global: {
+        stubs: {
+          AppLayout: { template: '<div><slot /></div>' },
+          Teleport: true,
+          Transition: false,
+        },
+      },
+    })
+    await flushPromises()
+    expect(wrapperWithoutStripe.findComponent(AutoTopUpCard).exists()).toBe(false)
+    wrapperWithoutStripe.unmount()
+
+    getCheckoutInfo.mockReset().mockResolvedValue(checkoutInfoFixture({
+      stripe_publishable_key: 'pk_live_overseas',
+    }))
+    const wrapperWithStripe = shallowMount(PaymentView, {
+      global: {
+        stubs: {
+          AppLayout: { template: '<div><slot /></div>' },
+          Teleport: true,
+          Transition: false,
+        },
+      },
+    })
+    await flushPromises()
+    expect(wrapperWithStripe.findComponent(AutoTopUpCard).exists()).toBe(true)
+    wrapperWithStripe.unmount()
   })
 })

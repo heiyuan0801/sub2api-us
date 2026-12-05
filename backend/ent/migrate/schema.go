@@ -35,6 +35,8 @@ var (
 		{Name: "window_5h_start", Type: field.TypeTime, Nullable: true},
 		{Name: "window_1d_start", Type: field.TypeTime, Nullable: true},
 		{Name: "window_7d_start", Type: field.TypeTime, Nullable: true},
+		{Name: "team_id", Type: field.TypeInt64, Nullable: true},
+		{Name: "member_user_id", Type: field.TypeInt64, Nullable: true},
 		{Name: "group_id", Type: field.TypeInt64, Nullable: true},
 		{Name: "user_id", Type: field.TypeInt64},
 	}
@@ -46,13 +48,13 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "api_keys_groups_api_keys",
-				Columns:    []*schema.Column{APIKeysColumns[24]},
+				Columns:    []*schema.Column{APIKeysColumns[26]},
 				RefColumns: []*schema.Column{GroupsColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
 				Symbol:     "api_keys_users_api_keys",
-				Columns:    []*schema.Column{APIKeysColumns[25]},
+				Columns:    []*schema.Column{APIKeysColumns[27]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -61,12 +63,12 @@ var (
 			{
 				Name:    "apikey_user_id",
 				Unique:  false,
-				Columns: []*schema.Column{APIKeysColumns[25]},
+				Columns: []*schema.Column{APIKeysColumns[27]},
 			},
 			{
 				Name:    "apikey_group_id",
 				Unique:  false,
-				Columns: []*schema.Column{APIKeysColumns[24]},
+				Columns: []*schema.Column{APIKeysColumns[26]},
 			},
 			{
 				Name:    "apikey_status",
@@ -92,6 +94,11 @@ var (
 				Name:    "apikey_expires_at",
 				Unique:  false,
 				Columns: []*schema.Column{APIKeysColumns[14]},
+			},
+			{
+				Name:    "apikey_team_id_member_user_id",
+				Unique:  false,
+				Columns: []*schema.Column{APIKeysColumns[24], APIKeysColumns[25]},
 			},
 		},
 	}
@@ -1607,6 +1614,106 @@ var (
 		Columns:    TLSFingerprintProfilesColumns,
 		PrimaryKey: []*schema.Column{TLSFingerprintProfilesColumns[0]},
 	}
+	// TeamsColumns holds the columns for the "teams" table.
+	TeamsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "name", Type: field.TypeString, Size: 120},
+		{Name: "owner_user_id", Type: field.TypeInt64},
+		{Name: "monthly_budget", Type: field.TypeFloat64, Default: 0, SchemaType: map[string]string{"postgres": "decimal(20,2)"}},
+		{Name: "status", Type: field.TypeString, Size: 20, Default: "active"},
+		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "timestamptz"}},
+		{Name: "updated_at", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "timestamptz"}},
+	}
+	// TeamsTable holds the schema information for the "teams" table.
+	TeamsTable = &schema.Table{
+		Name:       "teams",
+		Columns:    TeamsColumns,
+		PrimaryKey: []*schema.Column{TeamsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "team_owner_user_id",
+				Unique:  false,
+				Columns: []*schema.Column{TeamsColumns[2]},
+			},
+			{
+				Name:    "team_status",
+				Unique:  false,
+				Columns: []*schema.Column{TeamsColumns[4]},
+			},
+		},
+	}
+	// TeamInvitesColumns holds the columns for the "team_invites" table.
+	TeamInvitesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "team_id", Type: field.TypeInt64},
+		{Name: "inviter_user_id", Type: field.TypeInt64},
+		{Name: "email", Type: field.TypeString, Size: 255},
+		{Name: "role", Type: field.TypeString, Size: 20, Default: "member"},
+		{Name: "budget_limit", Type: field.TypeFloat64, Default: 0, SchemaType: map[string]string{"postgres": "decimal(20,2)"}},
+		{Name: "token", Type: field.TypeString, Unique: true, Size: 64},
+		{Name: "status", Type: field.TypeString, Size: 20, Default: "pending"},
+		{Name: "expires_at", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "timestamptz"}},
+		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "timestamptz"}},
+		{Name: "updated_at", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "timestamptz"}},
+	}
+	// TeamInvitesTable holds the schema information for the "team_invites" table.
+	TeamInvitesTable = &schema.Table{
+		Name:       "team_invites",
+		Columns:    TeamInvitesColumns,
+		PrimaryKey: []*schema.Column{TeamInvitesColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "teaminvite_team_id",
+				Unique:  false,
+				Columns: []*schema.Column{TeamInvitesColumns[1]},
+			},
+			{
+				Name:    "teaminvite_email",
+				Unique:  false,
+				Columns: []*schema.Column{TeamInvitesColumns[3]},
+			},
+			{
+				Name:    "teaminvite_status",
+				Unique:  false,
+				Columns: []*schema.Column{TeamInvitesColumns[7]},
+			},
+		},
+	}
+	// TeamMembersColumns holds the columns for the "team_members" table.
+	TeamMembersColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "team_id", Type: field.TypeInt64},
+		{Name: "user_id", Type: field.TypeInt64},
+		{Name: "role", Type: field.TypeString, Size: 20, Default: "member"},
+		{Name: "budget_limit", Type: field.TypeFloat64, Default: 0, SchemaType: map[string]string{"postgres": "decimal(20,2)"}},
+		{Name: "status", Type: field.TypeString, Size: 20, Default: "active"},
+		{Name: "joined_at", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "timestamptz"}},
+		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "timestamptz"}},
+		{Name: "updated_at", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "timestamptz"}},
+	}
+	// TeamMembersTable holds the schema information for the "team_members" table.
+	TeamMembersTable = &schema.Table{
+		Name:       "team_members",
+		Columns:    TeamMembersColumns,
+		PrimaryKey: []*schema.Column{TeamMembersColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "teammember_team_id_user_id",
+				Unique:  true,
+				Columns: []*schema.Column{TeamMembersColumns[1], TeamMembersColumns[2]},
+			},
+			{
+				Name:    "teammember_team_id",
+				Unique:  false,
+				Columns: []*schema.Column{TeamMembersColumns[1]},
+			},
+			{
+				Name:    "teammember_user_id",
+				Unique:  false,
+				Columns: []*schema.Column{TeamMembersColumns[2]},
+			},
+		},
+	}
 	// UsageCleanupTasksColumns holds the columns for the "usage_cleanup_tasks" table.
 	UsageCleanupTasksColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true},
@@ -1969,6 +2076,40 @@ var (
 			},
 		},
 	}
+	// UserAutoTopupConfigsColumns holds the columns for the "user_auto_topup_configs" table.
+	UserAutoTopupConfigsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "user_id", Type: field.TypeInt64, Unique: true},
+		{Name: "enabled", Type: field.TypeBool, Default: false},
+		{Name: "provider_instance_id", Type: field.TypeString, Size: 64, Default: ""},
+		{Name: "stripe_customer_id", Type: field.TypeString, Size: 128, Default: ""},
+		{Name: "stripe_payment_method_id", Type: field.TypeString, Size: 128, Default: ""},
+		{Name: "card_brand", Type: field.TypeString, Size: 32, Default: ""},
+		{Name: "card_last4", Type: field.TypeString, Size: 8, Default: ""},
+		{Name: "card_exp_month", Type: field.TypeInt, Default: 0},
+		{Name: "card_exp_year", Type: field.TypeInt, Default: 0},
+		{Name: "threshold_amount", Type: field.TypeFloat64, Default: 10, SchemaType: map[string]string{"postgres": "decimal(20,2)"}},
+		{Name: "topup_amount", Type: field.TypeFloat64, Default: 50, SchemaType: map[string]string{"postgres": "decimal(20,2)"}},
+		{Name: "monthly_cap", Type: field.TypeFloat64, Default: 250, SchemaType: map[string]string{"postgres": "decimal(20,2)"}},
+		{Name: "consecutive_failures", Type: field.TypeInt, Default: 0},
+		{Name: "last_error", Type: field.TypeString, Default: "", SchemaType: map[string]string{"postgres": "text"}},
+		{Name: "last_triggered_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "timestamptz"}},
+		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "timestamptz"}},
+		{Name: "updated_at", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "timestamptz"}},
+	}
+	// UserAutoTopupConfigsTable holds the schema information for the "user_auto_topup_configs" table.
+	UserAutoTopupConfigsTable = &schema.Table{
+		Name:       "user_auto_topup_configs",
+		Columns:    UserAutoTopupConfigsColumns,
+		PrimaryKey: []*schema.Column{UserAutoTopupConfigsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "userautotopupconfig_enabled",
+				Unique:  false,
+				Columns: []*schema.Column{UserAutoTopupConfigsColumns[2]},
+			},
+		},
+	}
 	// UserPlatformQuotasColumns holds the columns for the "user_platform_quotas" table.
 	UserPlatformQuotasColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true},
@@ -2138,12 +2279,16 @@ var (
 		SettingsTable,
 		SubscriptionPlansTable,
 		TLSFingerprintProfilesTable,
+		TeamsTable,
+		TeamInvitesTable,
+		TeamMembersTable,
 		UsageCleanupTasksTable,
 		UsageLogsTable,
 		UsersTable,
 		UserAllowedGroupsTable,
 		UserAttributeDefinitionsTable,
 		UserAttributeValuesTable,
+		UserAutoTopupConfigsTable,
 		UserPlatformQuotasTable,
 		UserSubscriptionsTable,
 	}
@@ -2266,6 +2411,15 @@ func init() {
 	TLSFingerprintProfilesTable.Annotation = &entsql.Annotation{
 		Table: "tls_fingerprint_profiles",
 	}
+	TeamsTable.Annotation = &entsql.Annotation{
+		Table: "teams",
+	}
+	TeamInvitesTable.Annotation = &entsql.Annotation{
+		Table: "team_invites",
+	}
+	TeamMembersTable.Annotation = &entsql.Annotation{
+		Table: "team_members",
+	}
 	UsageCleanupTasksTable.Annotation = &entsql.Annotation{
 		Table: "usage_cleanup_tasks",
 	}
@@ -2292,6 +2446,9 @@ func init() {
 	UserAttributeValuesTable.ForeignKeys[1].RefTable = UserAttributeDefinitionsTable
 	UserAttributeValuesTable.Annotation = &entsql.Annotation{
 		Table: "user_attribute_values",
+	}
+	UserAutoTopupConfigsTable.Annotation = &entsql.Annotation{
+		Table: "user_auto_topup_configs",
 	}
 	UserPlatformQuotasTable.ForeignKeys[0].RefTable = UsersTable
 	UserPlatformQuotasTable.Annotation = &entsql.Annotation{

@@ -17,6 +17,7 @@ import blog from './blog'
 import operations from './operations'
 import planOps from './planOps'
 import tickets from './tickets'
+import teams from './teams'
 
 import cluster from './cluster'
 
@@ -46,4 +47,5 @@ export default {
   blog,
   operations,
   tickets,
+  teams,
 }

@@ -168,6 +168,8 @@ export default {
     apiKeys: 'API Keys',
     playground: 'Playground',
     playgroundDescription: 'Test AI models live with streaming telemetry and cost savings preview',
+    teams: 'Teams',
+    teamsDescription: 'Share one USD balance pool with per-member spend caps and usage tracking',
     batchImage: 'Batch Images',
     usage: 'Usage',
     redeem: 'Redeem',

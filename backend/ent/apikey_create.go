@@ -327,6 +327,34 @@ func (_c *APIKeyCreate) SetNillableWindow7dStart(v *time.Time) *APIKeyCreate {
 	return _c
 }
 
+// SetTeamID sets the "team_id" field.
+func (_c *APIKeyCreate) SetTeamID(v int64) *APIKeyCreate {
+	_c.mutation.SetTeamID(v)
+	return _c
+}
+
+// SetNillableTeamID sets the "team_id" field if the given value is not nil.
+func (_c *APIKeyCreate) SetNillableTeamID(v *int64) *APIKeyCreate {
+	if v != nil {
+		_c.SetTeamID(*v)
+	}
+	return _c
+}
+
+// SetMemberUserID sets the "member_user_id" field.
+func (_c *APIKeyCreate) SetMemberUserID(v int64) *APIKeyCreate {
+	_c.mutation.SetMemberUserID(v)
+	return _c
+}
+
+// SetNillableMemberUserID sets the "member_user_id" field if the given value is not nil.
+func (_c *APIKeyCreate) SetNillableMemberUserID(v *int64) *APIKeyCreate {
+	if v != nil {
+		_c.SetMemberUserID(*v)
+	}
+	return _c
+}
+
 // SetUser sets the "user" edge to the User entity.
 func (_c *APIKeyCreate) SetUser(v *User) *APIKeyCreate {
 	return _c.SetUserID(v.ID)
@@ -629,6 +657,14 @@ func (_c *APIKeyCreate) createSpec() (*APIKey, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Window7dStart(); ok {
 		_spec.SetField(apikey.FieldWindow7dStart, field.TypeTime, value)
 		_node.Window7dStart = &value
+	}
+	if value, ok := _c.mutation.TeamID(); ok {
+		_spec.SetField(apikey.FieldTeamID, field.TypeInt64, value)
+		_node.TeamID = &value
+	}
+	if value, ok := _c.mutation.MemberUserID(); ok {
+		_spec.SetField(apikey.FieldMemberUserID, field.TypeInt64, value)
+		_node.MemberUserID = &value
 	}
 	if nodes := _c.mutation.UserIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
@@ -1125,6 +1161,54 @@ func (u *APIKeyUpsert) UpdateWindow7dStart() *APIKeyUpsert {
 // ClearWindow7dStart clears the value of the "window_7d_start" field.
 func (u *APIKeyUpsert) ClearWindow7dStart() *APIKeyUpsert {
 	u.SetNull(apikey.FieldWindow7dStart)
+	return u
+}
+
+// SetTeamID sets the "team_id" field.
+func (u *APIKeyUpsert) SetTeamID(v int64) *APIKeyUpsert {
+	u.Set(apikey.FieldTeamID, v)
+	return u
+}
+
+// UpdateTeamID sets the "team_id" field to the value that was provided on create.
+func (u *APIKeyUpsert) UpdateTeamID() *APIKeyUpsert {
+	u.SetExcluded(apikey.FieldTeamID)
+	return u
+}
+
+// AddTeamID adds v to the "team_id" field.
+func (u *APIKeyUpsert) AddTeamID(v int64) *APIKeyUpsert {
+	u.Add(apikey.FieldTeamID, v)
+	return u
+}
+
+// ClearTeamID clears the value of the "team_id" field.
+func (u *APIKeyUpsert) ClearTeamID() *APIKeyUpsert {
+	u.SetNull(apikey.FieldTeamID)
+	return u
+}
+
+// SetMemberUserID sets the "member_user_id" field.
+func (u *APIKeyUpsert) SetMemberUserID(v int64) *APIKeyUpsert {
+	u.Set(apikey.FieldMemberUserID, v)
+	return u
+}
+
+// UpdateMemberUserID sets the "member_user_id" field to the value that was provided on create.
+func (u *APIKeyUpsert) UpdateMemberUserID() *APIKeyUpsert {
+	u.SetExcluded(apikey.FieldMemberUserID)
+	return u
+}
+
+// AddMemberUserID adds v to the "member_user_id" field.
+func (u *APIKeyUpsert) AddMemberUserID(v int64) *APIKeyUpsert {
+	u.Add(apikey.FieldMemberUserID, v)
+	return u
+}
+
+// ClearMemberUserID clears the value of the "member_user_id" field.
+func (u *APIKeyUpsert) ClearMemberUserID() *APIKeyUpsert {
+	u.SetNull(apikey.FieldMemberUserID)
 	return u
 }
 
@@ -1632,6 +1716,62 @@ func (u *APIKeyUpsertOne) UpdateWindow7dStart() *APIKeyUpsertOne {
 func (u *APIKeyUpsertOne) ClearWindow7dStart() *APIKeyUpsertOne {
 	return u.Update(func(s *APIKeyUpsert) {
 		s.ClearWindow7dStart()
+	})
+}
+
+// SetTeamID sets the "team_id" field.
+func (u *APIKeyUpsertOne) SetTeamID(v int64) *APIKeyUpsertOne {
+	return u.Update(func(s *APIKeyUpsert) {
+		s.SetTeamID(v)
+	})
+}
+
+// AddTeamID adds v to the "team_id" field.
+func (u *APIKeyUpsertOne) AddTeamID(v int64) *APIKeyUpsertOne {
+	return u.Update(func(s *APIKeyUpsert) {
+		s.AddTeamID(v)
+	})
+}
+
+// UpdateTeamID sets the "team_id" field to the value that was provided on create.
+func (u *APIKeyUpsertOne) UpdateTeamID() *APIKeyUpsertOne {
+	return u.Update(func(s *APIKeyUpsert) {
+		s.UpdateTeamID()
+	})
+}
+
+// ClearTeamID clears the value of the "team_id" field.
+func (u *APIKeyUpsertOne) ClearTeamID() *APIKeyUpsertOne {
+	return u.Update(func(s *APIKeyUpsert) {
+		s.ClearTeamID()
+	})
+}
+
+// SetMemberUserID sets the "member_user_id" field.
+func (u *APIKeyUpsertOne) SetMemberUserID(v int64) *APIKeyUpsertOne {
+	return u.Update(func(s *APIKeyUpsert) {
+		s.SetMemberUserID(v)
+	})
+}
+
+// AddMemberUserID adds v to the "member_user_id" field.
+func (u *APIKeyUpsertOne) AddMemberUserID(v int64) *APIKeyUpsertOne {
+	return u.Update(func(s *APIKeyUpsert) {
+		s.AddMemberUserID(v)
+	})
+}
+
+// UpdateMemberUserID sets the "member_user_id" field to the value that was provided on create.
+func (u *APIKeyUpsertOne) UpdateMemberUserID() *APIKeyUpsertOne {
+	return u.Update(func(s *APIKeyUpsert) {
+		s.UpdateMemberUserID()
+	})
+}
+
+// ClearMemberUserID clears the value of the "member_user_id" field.
+func (u *APIKeyUpsertOne) ClearMemberUserID() *APIKeyUpsertOne {
+	return u.Update(func(s *APIKeyUpsert) {
+		s.ClearMemberUserID()
 	})
 }
 
@@ -2305,6 +2445,62 @@ func (u *APIKeyUpsertBulk) UpdateWindow7dStart() *APIKeyUpsertBulk {
 func (u *APIKeyUpsertBulk) ClearWindow7dStart() *APIKeyUpsertBulk {
 	return u.Update(func(s *APIKeyUpsert) {
 		s.ClearWindow7dStart()
+	})
+}
+
+// SetTeamID sets the "team_id" field.
+func (u *APIKeyUpsertBulk) SetTeamID(v int64) *APIKeyUpsertBulk {
+	return u.Update(func(s *APIKeyUpsert) {
+		s.SetTeamID(v)
+	})
+}
+
+// AddTeamID adds v to the "team_id" field.
+func (u *APIKeyUpsertBulk) AddTeamID(v int64) *APIKeyUpsertBulk {
+	return u.Update(func(s *APIKeyUpsert) {
+		s.AddTeamID(v)
+	})
+}
+
+// UpdateTeamID sets the "team_id" field to the value that was provided on create.
+func (u *APIKeyUpsertBulk) UpdateTeamID() *APIKeyUpsertBulk {
+	return u.Update(func(s *APIKeyUpsert) {
+		s.UpdateTeamID()
+	})
+}
+
+// ClearTeamID clears the value of the "team_id" field.
+func (u *APIKeyUpsertBulk) ClearTeamID() *APIKeyUpsertBulk {
+	return u.Update(func(s *APIKeyUpsert) {
+		s.ClearTeamID()
+	})
+}
+
+// SetMemberUserID sets the "member_user_id" field.
+func (u *APIKeyUpsertBulk) SetMemberUserID(v int64) *APIKeyUpsertBulk {
+	return u.Update(func(s *APIKeyUpsert) {
+		s.SetMemberUserID(v)
+	})
+}
+
+// AddMemberUserID adds v to the "member_user_id" field.
+func (u *APIKeyUpsertBulk) AddMemberUserID(v int64) *APIKeyUpsertBulk {
+	return u.Update(func(s *APIKeyUpsert) {
+		s.AddMemberUserID(v)
+	})
+}
+
+// UpdateMemberUserID sets the "member_user_id" field to the value that was provided on create.
+func (u *APIKeyUpsertBulk) UpdateMemberUserID() *APIKeyUpsertBulk {
+	return u.Update(func(s *APIKeyUpsert) {
+		s.UpdateMemberUserID()
+	})
+}
+
+// ClearMemberUserID clears the value of the "member_user_id" field.
+func (u *APIKeyUpsertBulk) ClearMemberUserID() *APIKeyUpsertBulk {
+	return u.Update(func(s *APIKeyUpsert) {
+		s.ClearMemberUserID()
 	})
 }
 

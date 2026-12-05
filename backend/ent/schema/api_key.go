@@ -117,6 +117,14 @@ func (APIKey) Fields() []ent.Field {
 			Optional().
 			Nillable().
 			Comment("Start time of the current 7d rate limit window"),
+
+		// Optional team workspace attribution (nullable for solo keys)
+		field.Int64("team_id").
+			Optional().
+			Nillable(),
+		field.Int64("member_user_id").
+			Optional().
+			Nillable(),
 	}
 }
 
@@ -146,5 +154,6 @@ func (APIKey) Indexes() []ent.Index {
 		// Index for quota queries
 		index.Fields("quota", "quota_used"),
 		index.Fields("expires_at"),
+		index.Fields("team_id", "member_user_id"),
 	}
 }

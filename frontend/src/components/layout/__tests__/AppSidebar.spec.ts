@@ -96,3 +96,9 @@ describe('AppSidebar Playground entry', () => {
     expect(componentSource).toMatch(/path: '\/playground'[^\n]*label: t\('nav\.playground'\)[^\n]*group: 'workspace'/)
   })
 })
+
+describe('AppSidebar Teams entry', () => {
+  it('includes the /teams workspace item in user navigation', () => {
+    expect(componentSource).toMatch(/path: '\/teams'[^\n]*label: t\('nav\.teams'\)[^\n]*group: 'workspace'/)
+  })
+})

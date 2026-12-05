@@ -165,6 +165,16 @@ func Window7dStart(v time.Time) predicate.APIKey {
 	return predicate.APIKey(sql.FieldEQ(FieldWindow7dStart, v))
 }
 
+// TeamID applies equality check predicate on the "team_id" field. It's identical to TeamIDEQ.
+func TeamID(v int64) predicate.APIKey {
+	return predicate.APIKey(sql.FieldEQ(FieldTeamID, v))
+}
+
+// MemberUserID applies equality check predicate on the "member_user_id" field. It's identical to MemberUserIDEQ.
+func MemberUserID(v int64) predicate.APIKey {
+	return predicate.APIKey(sql.FieldEQ(FieldMemberUserID, v))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.APIKey {
 	return predicate.APIKey(sql.FieldEQ(FieldCreatedAt, v))
@@ -1148,6 +1158,106 @@ func Window7dStartIsNil() predicate.APIKey {
 // Window7dStartNotNil applies the NotNil predicate on the "window_7d_start" field.
 func Window7dStartNotNil() predicate.APIKey {
 	return predicate.APIKey(sql.FieldNotNull(FieldWindow7dStart))
+}
+
+// TeamIDEQ applies the EQ predicate on the "team_id" field.
+func TeamIDEQ(v int64) predicate.APIKey {
+	return predicate.APIKey(sql.FieldEQ(FieldTeamID, v))
+}
+
+// TeamIDNEQ applies the NEQ predicate on the "team_id" field.
+func TeamIDNEQ(v int64) predicate.APIKey {
+	return predicate.APIKey(sql.FieldNEQ(FieldTeamID, v))
+}
+
+// TeamIDIn applies the In predicate on the "team_id" field.
+func TeamIDIn(vs ...int64) predicate.APIKey {
+	return predicate.APIKey(sql.FieldIn(FieldTeamID, vs...))
+}
+
+// TeamIDNotIn applies the NotIn predicate on the "team_id" field.
+func TeamIDNotIn(vs ...int64) predicate.APIKey {
+	return predicate.APIKey(sql.FieldNotIn(FieldTeamID, vs...))
+}
+
+// TeamIDGT applies the GT predicate on the "team_id" field.
+func TeamIDGT(v int64) predicate.APIKey {
+	return predicate.APIKey(sql.FieldGT(FieldTeamID, v))
+}
+
+// TeamIDGTE applies the GTE predicate on the "team_id" field.
+func TeamIDGTE(v int64) predicate.APIKey {
+	return predicate.APIKey(sql.FieldGTE(FieldTeamID, v))
+}
+
+// TeamIDLT applies the LT predicate on the "team_id" field.
+func TeamIDLT(v int64) predicate.APIKey {
+	return predicate.APIKey(sql.FieldLT(FieldTeamID, v))
+}
+
+// TeamIDLTE applies the LTE predicate on the "team_id" field.
+func TeamIDLTE(v int64) predicate.APIKey {
+	return predicate.APIKey(sql.FieldLTE(FieldTeamID, v))
+}
+
+// TeamIDIsNil applies the IsNil predicate on the "team_id" field.
+func TeamIDIsNil() predicate.APIKey {
+	return predicate.APIKey(sql.FieldIsNull(FieldTeamID))
+}
+
+// TeamIDNotNil applies the NotNil predicate on the "team_id" field.
+func TeamIDNotNil() predicate.APIKey {
+	return predicate.APIKey(sql.FieldNotNull(FieldTeamID))
+}
+
+// MemberUserIDEQ applies the EQ predicate on the "member_user_id" field.
+func MemberUserIDEQ(v int64) predicate.APIKey {
+	return predicate.APIKey(sql.FieldEQ(FieldMemberUserID, v))
+}
+
+// MemberUserIDNEQ applies the NEQ predicate on the "member_user_id" field.
+func MemberUserIDNEQ(v int64) predicate.APIKey {
+	return predicate.APIKey(sql.FieldNEQ(FieldMemberUserID, v))
+}
+
+// MemberUserIDIn applies the In predicate on the "member_user_id" field.
+func MemberUserIDIn(vs ...int64) predicate.APIKey {
+	return predicate.APIKey(sql.FieldIn(FieldMemberUserID, vs...))
+}
+
+// MemberUserIDNotIn applies the NotIn predicate on the "member_user_id" field.
+func MemberUserIDNotIn(vs ...int64) predicate.APIKey {
+	return predicate.APIKey(sql.FieldNotIn(FieldMemberUserID, vs...))
+}
+
+// MemberUserIDGT applies the GT predicate on the "member_user_id" field.
+func MemberUserIDGT(v int64) predicate.APIKey {
+	return predicate.APIKey(sql.FieldGT(FieldMemberUserID, v))
+}
+
+// MemberUserIDGTE applies the GTE predicate on the "member_user_id" field.
+func MemberUserIDGTE(v int64) predicate.APIKey {
+	return predicate.APIKey(sql.FieldGTE(FieldMemberUserID, v))
+}
+
+// MemberUserIDLT applies the LT predicate on the "member_user_id" field.
+func MemberUserIDLT(v int64) predicate.APIKey {
+	return predicate.APIKey(sql.FieldLT(FieldMemberUserID, v))
+}
+
+// MemberUserIDLTE applies the LTE predicate on the "member_user_id" field.
+func MemberUserIDLTE(v int64) predicate.APIKey {
+	return predicate.APIKey(sql.FieldLTE(FieldMemberUserID, v))
+}
+
+// MemberUserIDIsNil applies the IsNil predicate on the "member_user_id" field.
+func MemberUserIDIsNil() predicate.APIKey {
+	return predicate.APIKey(sql.FieldIsNull(FieldMemberUserID))
+}
+
+// MemberUserIDNotNil applies the NotNil predicate on the "member_user_id" field.
+func MemberUserIDNotNil() predicate.APIKey {
+	return predicate.APIKey(sql.FieldNotNull(FieldMemberUserID))
 }
 
 // HasUser applies the HasEdge predicate on the "user" edge.

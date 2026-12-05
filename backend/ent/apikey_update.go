@@ -470,6 +470,60 @@ func (_u *APIKeyUpdate) ClearWindow7dStart() *APIKeyUpdate {
 	return _u
 }
 
+// SetTeamID sets the "team_id" field.
+func (_u *APIKeyUpdate) SetTeamID(v int64) *APIKeyUpdate {
+	_u.mutation.ResetTeamID()
+	_u.mutation.SetTeamID(v)
+	return _u
+}
+
+// SetNillableTeamID sets the "team_id" field if the given value is not nil.
+func (_u *APIKeyUpdate) SetNillableTeamID(v *int64) *APIKeyUpdate {
+	if v != nil {
+		_u.SetTeamID(*v)
+	}
+	return _u
+}
+
+// AddTeamID adds value to the "team_id" field.
+func (_u *APIKeyUpdate) AddTeamID(v int64) *APIKeyUpdate {
+	_u.mutation.AddTeamID(v)
+	return _u
+}
+
+// ClearTeamID clears the value of the "team_id" field.
+func (_u *APIKeyUpdate) ClearTeamID() *APIKeyUpdate {
+	_u.mutation.ClearTeamID()
+	return _u
+}
+
+// SetMemberUserID sets the "member_user_id" field.
+func (_u *APIKeyUpdate) SetMemberUserID(v int64) *APIKeyUpdate {
+	_u.mutation.ResetMemberUserID()
+	_u.mutation.SetMemberUserID(v)
+	return _u
+}
+
+// SetNillableMemberUserID sets the "member_user_id" field if the given value is not nil.
+func (_u *APIKeyUpdate) SetNillableMemberUserID(v *int64) *APIKeyUpdate {
+	if v != nil {
+		_u.SetMemberUserID(*v)
+	}
+	return _u
+}
+
+// AddMemberUserID adds value to the "member_user_id" field.
+func (_u *APIKeyUpdate) AddMemberUserID(v int64) *APIKeyUpdate {
+	_u.mutation.AddMemberUserID(v)
+	return _u
+}
+
+// ClearMemberUserID clears the value of the "member_user_id" field.
+func (_u *APIKeyUpdate) ClearMemberUserID() *APIKeyUpdate {
+	_u.mutation.ClearMemberUserID()
+	return _u
+}
+
 // SetUser sets the "user" edge to the User entity.
 func (_u *APIKeyUpdate) SetUser(v *User) *APIKeyUpdate {
 	return _u.SetUserID(v.ID)
@@ -741,6 +795,24 @@ func (_u *APIKeyUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.Window7dStartCleared() {
 		_spec.ClearField(apikey.FieldWindow7dStart, field.TypeTime)
+	}
+	if value, ok := _u.mutation.TeamID(); ok {
+		_spec.SetField(apikey.FieldTeamID, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedTeamID(); ok {
+		_spec.AddField(apikey.FieldTeamID, field.TypeInt64, value)
+	}
+	if _u.mutation.TeamIDCleared() {
+		_spec.ClearField(apikey.FieldTeamID, field.TypeInt64)
+	}
+	if value, ok := _u.mutation.MemberUserID(); ok {
+		_spec.SetField(apikey.FieldMemberUserID, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedMemberUserID(); ok {
+		_spec.AddField(apikey.FieldMemberUserID, field.TypeInt64, value)
+	}
+	if _u.mutation.MemberUserIDCleared() {
+		_spec.ClearField(apikey.FieldMemberUserID, field.TypeInt64)
 	}
 	if _u.mutation.UserCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -1303,6 +1375,60 @@ func (_u *APIKeyUpdateOne) ClearWindow7dStart() *APIKeyUpdateOne {
 	return _u
 }
 
+// SetTeamID sets the "team_id" field.
+func (_u *APIKeyUpdateOne) SetTeamID(v int64) *APIKeyUpdateOne {
+	_u.mutation.ResetTeamID()
+	_u.mutation.SetTeamID(v)
+	return _u
+}
+
+// SetNillableTeamID sets the "team_id" field if the given value is not nil.
+func (_u *APIKeyUpdateOne) SetNillableTeamID(v *int64) *APIKeyUpdateOne {
+	if v != nil {
+		_u.SetTeamID(*v)
+	}
+	return _u
+}
+
+// AddTeamID adds value to the "team_id" field.
+func (_u *APIKeyUpdateOne) AddTeamID(v int64) *APIKeyUpdateOne {
+	_u.mutation.AddTeamID(v)
+	return _u
+}
+
+// ClearTeamID clears the value of the "team_id" field.
+func (_u *APIKeyUpdateOne) ClearTeamID() *APIKeyUpdateOne {
+	_u.mutation.ClearTeamID()
+	return _u
+}
+
+// SetMemberUserID sets the "member_user_id" field.
+func (_u *APIKeyUpdateOne) SetMemberUserID(v int64) *APIKeyUpdateOne {
+	_u.mutation.ResetMemberUserID()
+	_u.mutation.SetMemberUserID(v)
+	return _u
+}
+
+// SetNillableMemberUserID sets the "member_user_id" field if the given value is not nil.
+func (_u *APIKeyUpdateOne) SetNillableMemberUserID(v *int64) *APIKeyUpdateOne {
+	if v != nil {
+		_u.SetMemberUserID(*v)
+	}
+	return _u
+}
+
+// AddMemberUserID adds value to the "member_user_id" field.
+func (_u *APIKeyUpdateOne) AddMemberUserID(v int64) *APIKeyUpdateOne {
+	_u.mutation.AddMemberUserID(v)
+	return _u
+}
+
+// ClearMemberUserID clears the value of the "member_user_id" field.
+func (_u *APIKeyUpdateOne) ClearMemberUserID() *APIKeyUpdateOne {
+	_u.mutation.ClearMemberUserID()
+	return _u
+}
+
 // SetUser sets the "user" edge to the User entity.
 func (_u *APIKeyUpdateOne) SetUser(v *User) *APIKeyUpdateOne {
 	return _u.SetUserID(v.ID)
@@ -1604,6 +1730,24 @@ func (_u *APIKeyUpdateOne) sqlSave(ctx context.Context) (_node *APIKey, err erro
 	}
 	if _u.mutation.Window7dStartCleared() {
 		_spec.ClearField(apikey.FieldWindow7dStart, field.TypeTime)
+	}
+	if value, ok := _u.mutation.TeamID(); ok {
+		_spec.SetField(apikey.FieldTeamID, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedTeamID(); ok {
+		_spec.AddField(apikey.FieldTeamID, field.TypeInt64, value)
+	}
+	if _u.mutation.TeamIDCleared() {
+		_spec.ClearField(apikey.FieldTeamID, field.TypeInt64)
+	}
+	if value, ok := _u.mutation.MemberUserID(); ok {
+		_spec.SetField(apikey.FieldMemberUserID, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedMemberUserID(); ok {
+		_spec.AddField(apikey.FieldMemberUserID, field.TypeInt64, value)
+	}
+	if _u.mutation.MemberUserIDCleared() {
+		_spec.ClearField(apikey.FieldMemberUserID, field.TypeInt64)
 	}
 	if _u.mutation.UserCleared() {
 		edge := &sqlgraph.EdgeSpec{

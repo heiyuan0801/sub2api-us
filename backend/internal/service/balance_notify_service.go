@@ -46,6 +46,7 @@ type BalanceNotifyService struct {
 	notificationEmailService *NotificationEmailService
 	usageNotifications       *usageNotificationWorker
 	webhookClient            *http.Client
+	autoTopUpService         *AutoTopUpService
 }
 
 // NewBalanceNotifyService creates a new BalanceNotifyService.
@@ -62,6 +63,10 @@ func (s *BalanceNotifyService) SetNotificationEmailService(notificationEmailServ
 	s.notificationEmailService = notificationEmailService
 }
 
+func (s *BalanceNotifyService) SetAutoTopUpService(autoTopUpService *AutoTopUpService) {
+	s.autoTopUpService = autoTopUpService
+}
+
 // resolveBalanceThreshold returns the effective balance threshold.
 // For percentage type, it computes threshold = totalRecharged * percentage / 100.
 func resolveBalanceThreshold(threshold float64, thresholdType string, totalRecharged float64) float64 {
@@ -74,6 +79,10 @@ func resolveBalanceThreshold(threshold float64, thresholdType string, totalRecha
 // CheckBalanceAfterDeduction checks if balance crossed below threshold after deduction.
 // Notification is sent only on first crossing: oldBalance >= threshold && newBalance < threshold.
 func (s *BalanceNotifyService) CheckBalanceAfterDeduction(ctx context.Context, user *User, oldBalance, cost float64) {
+	newBalance := oldBalance - cost
+	if s.autoTopUpService != nil && user != nil {
+		s.autoTopUpService.MaybeTriggerAfterDeduction(ctx, user, newBalance)
+	}
 	if !s.canNotifyBalance(user) {
 		return
 	}
@@ -81,7 +90,6 @@ func (s *BalanceNotifyService) CheckBalanceAfterDeduction(ctx context.Context, u
 	if !ok {
 		return
 	}
-	newBalance := oldBalance - cost
 	if !crossedDownward(oldBalance, newBalance, effectiveThreshold) {
 		return
 	}

@@ -168,6 +168,8 @@ export default {
     apiKeys: 'API 密钥',
     playground: '在线调试',
     playgroundDescription: '实时流式测试 AI 模型，查看延迟、速度与节省费用估算',
+    teams: '团队空间',
+    teamsDescription: '共享 USD 余额池，按成员设置消费上限并追踪用量与节省费用',
     batchImage: '批量生图',
     usage: '使用记录',
     redeem: '兑换',

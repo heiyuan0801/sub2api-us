@@ -92,6 +92,39 @@ func RegisterUserRoutes(
 			rewards.POST("/draw", h.RewardActivity.Draw)
 		}
 
+		// Stripe Auto Top-Up
+		if h.AutoTopUp != nil {
+			autoTopUp := authenticated.Group("/payment/auto-topup")
+			{
+				autoTopUp.GET("", h.AutoTopUp.GetConfig)
+				autoTopUp.POST("/setup-intent", h.AutoTopUp.CreateSetupIntent)
+				autoTopUp.PUT("", h.AutoTopUp.UpdateConfig)
+				autoTopUp.DELETE("/payment-method", h.AutoTopUp.RemovePaymentMethod)
+			}
+		}
+
+		// Team Workspaces
+		if h.Team != nil {
+			teams := authenticated.Group("/teams")
+			{
+				teams.GET("", h.Team.ListTeams)
+				teams.POST("", h.Team.CreateTeam)
+				teams.GET("/invites/:token", h.Team.PreviewInvite)
+				teams.POST("/invites/:token/accept", h.Team.AcceptInvite)
+				teams.GET("/:id", h.Team.GetTeam)
+				teams.PUT("/:id", h.Team.UpdateTeam)
+				teams.DELETE("/:id", h.Team.DeleteTeam)
+				teams.POST("/:id/invites", h.Team.CreateInvite)
+				teams.DELETE("/:id/invites/:inviteId", h.Team.RevokeInvite)
+				teams.PUT("/:id/members/:userId", h.Team.UpdateMember)
+				teams.DELETE("/:id/members/:userId", h.Team.RemoveMember)
+				teams.GET("/:id/keys", h.Team.ListKeys)
+				teams.POST("/:id/keys", h.Team.CreateKey)
+				teams.DELETE("/:id/keys/:keyId", h.Team.RevokeKey)
+				teams.GET("/:id/usage", h.Team.GetUsage)
+			}
+		}
+
 		// API Key管理
 		keys := authenticated.Group("/keys")
 		{

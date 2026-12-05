@@ -36,6 +36,9 @@ import (
 	"github.com/Wei-Shaw/sub2api/ent/securitysecret"
 	"github.com/Wei-Shaw/sub2api/ent/setting"
 	"github.com/Wei-Shaw/sub2api/ent/subscriptionplan"
+	"github.com/Wei-Shaw/sub2api/ent/team"
+	"github.com/Wei-Shaw/sub2api/ent/teaminvite"
+	"github.com/Wei-Shaw/sub2api/ent/teammember"
 	"github.com/Wei-Shaw/sub2api/ent/tlsfingerprintprofile"
 	"github.com/Wei-Shaw/sub2api/ent/usagecleanuptask"
 	"github.com/Wei-Shaw/sub2api/ent/usagelog"
@@ -43,6 +46,7 @@ import (
 	"github.com/Wei-Shaw/sub2api/ent/userallowedgroup"
 	"github.com/Wei-Shaw/sub2api/ent/userattributedefinition"
 	"github.com/Wei-Shaw/sub2api/ent/userattributevalue"
+	"github.com/Wei-Shaw/sub2api/ent/userautotopupconfig"
 	"github.com/Wei-Shaw/sub2api/ent/userplatformquota"
 	"github.com/Wei-Shaw/sub2api/ent/usersubscription"
 	"github.com/Wei-Shaw/sub2api/internal/domain"
@@ -1989,6 +1993,128 @@ func init() {
 	tlsfingerprintprofileDescEnableGrease := tlsfingerprintprofileFields[2].Descriptor()
 	// tlsfingerprintprofile.DefaultEnableGrease holds the default value on creation for the enable_grease field.
 	tlsfingerprintprofile.DefaultEnableGrease = tlsfingerprintprofileDescEnableGrease.Default.(bool)
+	teamFields := schema.Team{}.Fields()
+	_ = teamFields
+	// teamDescName is the schema descriptor for name field.
+	teamDescName := teamFields[0].Descriptor()
+	// team.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	team.NameValidator = func() func(string) error {
+		validators := teamDescName.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(name string) error {
+			for _, fn := range fns {
+				if err := fn(name); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// teamDescMonthlyBudget is the schema descriptor for monthly_budget field.
+	teamDescMonthlyBudget := teamFields[2].Descriptor()
+	// team.DefaultMonthlyBudget holds the default value on creation for the monthly_budget field.
+	team.DefaultMonthlyBudget = teamDescMonthlyBudget.Default.(float64)
+	// teamDescStatus is the schema descriptor for status field.
+	teamDescStatus := teamFields[3].Descriptor()
+	// team.DefaultStatus holds the default value on creation for the status field.
+	team.DefaultStatus = teamDescStatus.Default.(string)
+	// team.StatusValidator is a validator for the "status" field. It is called by the builders before save.
+	team.StatusValidator = teamDescStatus.Validators[0].(func(string) error)
+	// teamDescCreatedAt is the schema descriptor for created_at field.
+	teamDescCreatedAt := teamFields[4].Descriptor()
+	// team.DefaultCreatedAt holds the default value on creation for the created_at field.
+	team.DefaultCreatedAt = teamDescCreatedAt.Default.(func() time.Time)
+	// teamDescUpdatedAt is the schema descriptor for updated_at field.
+	teamDescUpdatedAt := teamFields[5].Descriptor()
+	// team.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	team.DefaultUpdatedAt = teamDescUpdatedAt.Default.(func() time.Time)
+	// team.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	team.UpdateDefaultUpdatedAt = teamDescUpdatedAt.UpdateDefault.(func() time.Time)
+	teaminviteFields := schema.TeamInvite{}.Fields()
+	_ = teaminviteFields
+	// teaminviteDescEmail is the schema descriptor for email field.
+	teaminviteDescEmail := teaminviteFields[2].Descriptor()
+	// teaminvite.EmailValidator is a validator for the "email" field. It is called by the builders before save.
+	teaminvite.EmailValidator = func() func(string) error {
+		validators := teaminviteDescEmail.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(email string) error {
+			for _, fn := range fns {
+				if err := fn(email); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// teaminviteDescRole is the schema descriptor for role field.
+	teaminviteDescRole := teaminviteFields[3].Descriptor()
+	// teaminvite.DefaultRole holds the default value on creation for the role field.
+	teaminvite.DefaultRole = teaminviteDescRole.Default.(string)
+	// teaminvite.RoleValidator is a validator for the "role" field. It is called by the builders before save.
+	teaminvite.RoleValidator = teaminviteDescRole.Validators[0].(func(string) error)
+	// teaminviteDescBudgetLimit is the schema descriptor for budget_limit field.
+	teaminviteDescBudgetLimit := teaminviteFields[4].Descriptor()
+	// teaminvite.DefaultBudgetLimit holds the default value on creation for the budget_limit field.
+	teaminvite.DefaultBudgetLimit = teaminviteDescBudgetLimit.Default.(float64)
+	// teaminviteDescToken is the schema descriptor for token field.
+	teaminviteDescToken := teaminviteFields[5].Descriptor()
+	// teaminvite.TokenValidator is a validator for the "token" field. It is called by the builders before save.
+	teaminvite.TokenValidator = teaminviteDescToken.Validators[0].(func(string) error)
+	// teaminviteDescStatus is the schema descriptor for status field.
+	teaminviteDescStatus := teaminviteFields[6].Descriptor()
+	// teaminvite.DefaultStatus holds the default value on creation for the status field.
+	teaminvite.DefaultStatus = teaminviteDescStatus.Default.(string)
+	// teaminvite.StatusValidator is a validator for the "status" field. It is called by the builders before save.
+	teaminvite.StatusValidator = teaminviteDescStatus.Validators[0].(func(string) error)
+	// teaminviteDescCreatedAt is the schema descriptor for created_at field.
+	teaminviteDescCreatedAt := teaminviteFields[8].Descriptor()
+	// teaminvite.DefaultCreatedAt holds the default value on creation for the created_at field.
+	teaminvite.DefaultCreatedAt = teaminviteDescCreatedAt.Default.(func() time.Time)
+	// teaminviteDescUpdatedAt is the schema descriptor for updated_at field.
+	teaminviteDescUpdatedAt := teaminviteFields[9].Descriptor()
+	// teaminvite.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	teaminvite.DefaultUpdatedAt = teaminviteDescUpdatedAt.Default.(func() time.Time)
+	// teaminvite.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	teaminvite.UpdateDefaultUpdatedAt = teaminviteDescUpdatedAt.UpdateDefault.(func() time.Time)
+	teammemberFields := schema.TeamMember{}.Fields()
+	_ = teammemberFields
+	// teammemberDescRole is the schema descriptor for role field.
+	teammemberDescRole := teammemberFields[2].Descriptor()
+	// teammember.DefaultRole holds the default value on creation for the role field.
+	teammember.DefaultRole = teammemberDescRole.Default.(string)
+	// teammember.RoleValidator is a validator for the "role" field. It is called by the builders before save.
+	teammember.RoleValidator = teammemberDescRole.Validators[0].(func(string) error)
+	// teammemberDescBudgetLimit is the schema descriptor for budget_limit field.
+	teammemberDescBudgetLimit := teammemberFields[3].Descriptor()
+	// teammember.DefaultBudgetLimit holds the default value on creation for the budget_limit field.
+	teammember.DefaultBudgetLimit = teammemberDescBudgetLimit.Default.(float64)
+	// teammemberDescStatus is the schema descriptor for status field.
+	teammemberDescStatus := teammemberFields[4].Descriptor()
+	// teammember.DefaultStatus holds the default value on creation for the status field.
+	teammember.DefaultStatus = teammemberDescStatus.Default.(string)
+	// teammember.StatusValidator is a validator for the "status" field. It is called by the builders before save.
+	teammember.StatusValidator = teammemberDescStatus.Validators[0].(func(string) error)
+	// teammemberDescJoinedAt is the schema descriptor for joined_at field.
+	teammemberDescJoinedAt := teammemberFields[5].Descriptor()
+	// teammember.DefaultJoinedAt holds the default value on creation for the joined_at field.
+	teammember.DefaultJoinedAt = teammemberDescJoinedAt.Default.(func() time.Time)
+	// teammemberDescCreatedAt is the schema descriptor for created_at field.
+	teammemberDescCreatedAt := teammemberFields[6].Descriptor()
+	// teammember.DefaultCreatedAt holds the default value on creation for the created_at field.
+	teammember.DefaultCreatedAt = teammemberDescCreatedAt.Default.(func() time.Time)
+	// teammemberDescUpdatedAt is the schema descriptor for updated_at field.
+	teammemberDescUpdatedAt := teammemberFields[7].Descriptor()
+	// teammember.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	teammember.DefaultUpdatedAt = teammemberDescUpdatedAt.Default.(func() time.Time)
+	// teammember.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	teammember.UpdateDefaultUpdatedAt = teammemberDescUpdatedAt.UpdateDefault.(func() time.Time)
 	usagecleanuptaskMixin := schema.UsageCleanupTask{}.Mixin()
 	usagecleanuptaskMixinFields0 := usagecleanuptaskMixin[0].Fields()
 	_ = usagecleanuptaskMixinFields0
@@ -2483,6 +2609,80 @@ func init() {
 	userattributevalueDescValue := userattributevalueFields[2].Descriptor()
 	// userattributevalue.DefaultValue holds the default value on creation for the value field.
 	userattributevalue.DefaultValue = userattributevalueDescValue.Default.(string)
+	userautotopupconfigFields := schema.UserAutoTopUpConfig{}.Fields()
+	_ = userautotopupconfigFields
+	// userautotopupconfigDescEnabled is the schema descriptor for enabled field.
+	userautotopupconfigDescEnabled := userautotopupconfigFields[1].Descriptor()
+	// userautotopupconfig.DefaultEnabled holds the default value on creation for the enabled field.
+	userautotopupconfig.DefaultEnabled = userautotopupconfigDescEnabled.Default.(bool)
+	// userautotopupconfigDescProviderInstanceID is the schema descriptor for provider_instance_id field.
+	userautotopupconfigDescProviderInstanceID := userautotopupconfigFields[2].Descriptor()
+	// userautotopupconfig.DefaultProviderInstanceID holds the default value on creation for the provider_instance_id field.
+	userautotopupconfig.DefaultProviderInstanceID = userautotopupconfigDescProviderInstanceID.Default.(string)
+	// userautotopupconfig.ProviderInstanceIDValidator is a validator for the "provider_instance_id" field. It is called by the builders before save.
+	userautotopupconfig.ProviderInstanceIDValidator = userautotopupconfigDescProviderInstanceID.Validators[0].(func(string) error)
+	// userautotopupconfigDescStripeCustomerID is the schema descriptor for stripe_customer_id field.
+	userautotopupconfigDescStripeCustomerID := userautotopupconfigFields[3].Descriptor()
+	// userautotopupconfig.DefaultStripeCustomerID holds the default value on creation for the stripe_customer_id field.
+	userautotopupconfig.DefaultStripeCustomerID = userautotopupconfigDescStripeCustomerID.Default.(string)
+	// userautotopupconfig.StripeCustomerIDValidator is a validator for the "stripe_customer_id" field. It is called by the builders before save.
+	userautotopupconfig.StripeCustomerIDValidator = userautotopupconfigDescStripeCustomerID.Validators[0].(func(string) error)
+	// userautotopupconfigDescStripePaymentMethodID is the schema descriptor for stripe_payment_method_id field.
+	userautotopupconfigDescStripePaymentMethodID := userautotopupconfigFields[4].Descriptor()
+	// userautotopupconfig.DefaultStripePaymentMethodID holds the default value on creation for the stripe_payment_method_id field.
+	userautotopupconfig.DefaultStripePaymentMethodID = userautotopupconfigDescStripePaymentMethodID.Default.(string)
+	// userautotopupconfig.StripePaymentMethodIDValidator is a validator for the "stripe_payment_method_id" field. It is called by the builders before save.
+	userautotopupconfig.StripePaymentMethodIDValidator = userautotopupconfigDescStripePaymentMethodID.Validators[0].(func(string) error)
+	// userautotopupconfigDescCardBrand is the schema descriptor for card_brand field.
+	userautotopupconfigDescCardBrand := userautotopupconfigFields[5].Descriptor()
+	// userautotopupconfig.DefaultCardBrand holds the default value on creation for the card_brand field.
+	userautotopupconfig.DefaultCardBrand = userautotopupconfigDescCardBrand.Default.(string)
+	// userautotopupconfig.CardBrandValidator is a validator for the "card_brand" field. It is called by the builders before save.
+	userautotopupconfig.CardBrandValidator = userautotopupconfigDescCardBrand.Validators[0].(func(string) error)
+	// userautotopupconfigDescCardLast4 is the schema descriptor for card_last4 field.
+	userautotopupconfigDescCardLast4 := userautotopupconfigFields[6].Descriptor()
+	// userautotopupconfig.DefaultCardLast4 holds the default value on creation for the card_last4 field.
+	userautotopupconfig.DefaultCardLast4 = userautotopupconfigDescCardLast4.Default.(string)
+	// userautotopupconfig.CardLast4Validator is a validator for the "card_last4" field. It is called by the builders before save.
+	userautotopupconfig.CardLast4Validator = userautotopupconfigDescCardLast4.Validators[0].(func(string) error)
+	// userautotopupconfigDescCardExpMonth is the schema descriptor for card_exp_month field.
+	userautotopupconfigDescCardExpMonth := userautotopupconfigFields[7].Descriptor()
+	// userautotopupconfig.DefaultCardExpMonth holds the default value on creation for the card_exp_month field.
+	userautotopupconfig.DefaultCardExpMonth = userautotopupconfigDescCardExpMonth.Default.(int)
+	// userautotopupconfigDescCardExpYear is the schema descriptor for card_exp_year field.
+	userautotopupconfigDescCardExpYear := userautotopupconfigFields[8].Descriptor()
+	// userautotopupconfig.DefaultCardExpYear holds the default value on creation for the card_exp_year field.
+	userautotopupconfig.DefaultCardExpYear = userautotopupconfigDescCardExpYear.Default.(int)
+	// userautotopupconfigDescThresholdAmount is the schema descriptor for threshold_amount field.
+	userautotopupconfigDescThresholdAmount := userautotopupconfigFields[9].Descriptor()
+	// userautotopupconfig.DefaultThresholdAmount holds the default value on creation for the threshold_amount field.
+	userautotopupconfig.DefaultThresholdAmount = userautotopupconfigDescThresholdAmount.Default.(float64)
+	// userautotopupconfigDescTopupAmount is the schema descriptor for topup_amount field.
+	userautotopupconfigDescTopupAmount := userautotopupconfigFields[10].Descriptor()
+	// userautotopupconfig.DefaultTopupAmount holds the default value on creation for the topup_amount field.
+	userautotopupconfig.DefaultTopupAmount = userautotopupconfigDescTopupAmount.Default.(float64)
+	// userautotopupconfigDescMonthlyCap is the schema descriptor for monthly_cap field.
+	userautotopupconfigDescMonthlyCap := userautotopupconfigFields[11].Descriptor()
+	// userautotopupconfig.DefaultMonthlyCap holds the default value on creation for the monthly_cap field.
+	userautotopupconfig.DefaultMonthlyCap = userautotopupconfigDescMonthlyCap.Default.(float64)
+	// userautotopupconfigDescConsecutiveFailures is the schema descriptor for consecutive_failures field.
+	userautotopupconfigDescConsecutiveFailures := userautotopupconfigFields[12].Descriptor()
+	// userautotopupconfig.DefaultConsecutiveFailures holds the default value on creation for the consecutive_failures field.
+	userautotopupconfig.DefaultConsecutiveFailures = userautotopupconfigDescConsecutiveFailures.Default.(int)
+	// userautotopupconfigDescLastError is the schema descriptor for last_error field.
+	userautotopupconfigDescLastError := userautotopupconfigFields[13].Descriptor()
+	// userautotopupconfig.DefaultLastError holds the default value on creation for the last_error field.
+	userautotopupconfig.DefaultLastError = userautotopupconfigDescLastError.Default.(string)
+	// userautotopupconfigDescCreatedAt is the schema descriptor for created_at field.
+	userautotopupconfigDescCreatedAt := userautotopupconfigFields[15].Descriptor()
+	// userautotopupconfig.DefaultCreatedAt holds the default value on creation for the created_at field.
+	userautotopupconfig.DefaultCreatedAt = userautotopupconfigDescCreatedAt.Default.(func() time.Time)
+	// userautotopupconfigDescUpdatedAt is the schema descriptor for updated_at field.
+	userautotopupconfigDescUpdatedAt := userautotopupconfigFields[16].Descriptor()
+	// userautotopupconfig.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	userautotopupconfig.DefaultUpdatedAt = userautotopupconfigDescUpdatedAt.Default.(func() time.Time)
+	// userautotopupconfig.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	userautotopupconfig.UpdateDefaultUpdatedAt = userautotopupconfigDescUpdatedAt.UpdateDefault.(func() time.Time)
 	userplatformquotaMixin := schema.UserPlatformQuota{}.Mixin()
 	userplatformquotaMixinHooks1 := userplatformquotaMixin[1].Hooks()
 	userplatformquota.Hooks[0] = userplatformquotaMixinHooks1[0]

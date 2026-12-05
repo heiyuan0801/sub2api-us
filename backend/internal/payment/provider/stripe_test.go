@@ -128,3 +128,110 @@ func TestStripeCreatePaymentSetsReceiptEmailWhenProvided(t *testing.T) {
 	require.Len(t, backend.params, 2)
 	require.Nil(t, backend.params[1].ReceiptEmail)
 }
+
+type stripeAutoTopUpMockBackend struct {
+	customerParams *stripe.CustomerCreateParams
+	setupParams    *stripe.SetupIntentCreateParams
+	piParams       *stripe.PaymentIntentCreateParams
+	detachedPath   string
+}
+
+func (b *stripeAutoTopUpMockBackend) Call(_ string, path string, _ string, params stripe.ParamsContainer, v stripe.LastResponseSetter) error {
+	switch target := v.(type) {
+	case *stripe.Customer:
+		if p, ok := params.(*stripe.CustomerCreateParams); ok {
+			b.customerParams = p
+		}
+		target.ID = "cus_test_1"
+	case *stripe.SetupIntent:
+		if p, ok := params.(*stripe.SetupIntentCreateParams); ok {
+			b.setupParams = p
+		}
+		target.ID = "seti_test_1"
+		target.ClientSecret = "seti_test_1_secret_xyz"
+	case *stripe.PaymentMethod:
+		if path == "/v1/payment_methods/pm_test_1/detach" {
+			b.detachedPath = path
+		}
+		target.ID = "pm_test_1"
+		target.Type = stripe.PaymentMethodTypeCard
+		target.Customer = &stripe.Customer{ID: "cus_test_1"}
+		target.Card = &stripe.PaymentMethodCard{
+			Brand:    stripe.PaymentMethodCardBrandVisa,
+			Last4:    "4242",
+			ExpMonth: 12,
+			ExpYear:  2028,
+		}
+	case *stripe.PaymentIntent:
+		if p, ok := params.(*stripe.PaymentIntentCreateParams); ok {
+			b.piParams = p
+		}
+		target.ID = "pi_autotopup_1"
+		target.Status = stripe.PaymentIntentStatusSucceeded
+		target.Currency = "usd"
+		target.Amount = 5000
+	}
+	return nil
+}
+
+func (*stripeAutoTopUpMockBackend) CallStreaming(string, string, string, stripe.ParamsContainer, stripe.StreamingLastResponseSetter) error {
+	return nil
+}
+func (*stripeAutoTopUpMockBackend) CallRaw(string, string, string, []byte, *stripe.Params, stripe.LastResponseSetter) error {
+	return nil
+}
+func (*stripeAutoTopUpMockBackend) CallMultipart(string, string, string, string, *bytes.Buffer, *stripe.Params, stripe.LastResponseSetter) error {
+	return nil
+}
+func (*stripeAutoTopUpMockBackend) SetMaxNetworkRetries(int64) {}
+
+func TestStripeAutoTopUpMethods(t *testing.T) {
+	backend := &stripeAutoTopUpMockBackend{}
+	client := stripe.NewClient("sk_test", stripe.WithBackends(&stripe.Backends{API: backend}))
+	prov := &Stripe{
+		instanceID:  "7",
+		config:      map[string]string{"currency": "USD", "publishableKey": "pk_test_123"},
+		initialized: true,
+		sc:          client,
+	}
+
+	setupRes, err := prov.CreateCustomerAndSetupIntent(context.Background(), "", "dev@example.com", "dev", 42)
+	require.NoError(t, err)
+	require.Equal(t, "cus_test_1", setupRes.CustomerID)
+	require.Equal(t, "seti_test_1_secret_xyz", setupRes.ClientSecret)
+	require.Equal(t, "pk_test_123", setupRes.PublishableKey)
+	require.NotNil(t, backend.customerParams)
+	require.Equal(t, "dev@example.com", *backend.customerParams.Email)
+	require.NotNil(t, backend.setupParams)
+	require.Equal(t, "cus_test_1", *backend.setupParams.Customer)
+
+	pm, err := prov.RetrievePaymentMethod(context.Background(), "pm_test_1")
+	require.NoError(t, err)
+	require.Equal(t, "cus_test_1", pm.CustomerID)
+	require.Equal(t, "visa", pm.Brand)
+	require.Equal(t, "4242", pm.Last4)
+	require.Equal(t, 12, pm.ExpMonth)
+	require.Equal(t, 2028, pm.ExpYear)
+
+	chargeRes, err := prov.ChargeOffSession(context.Background(), StripeOffSessionChargeRequest{
+		OrderID:         "sub2_auto_1",
+		CustomerID:      "cus_test_1",
+		PaymentMethodID: "pm_test_1",
+		Amount:          "50.00",
+		Subject:         "Auto Top-Up ($50.00 USD)",
+		ReceiptEmail:    "dev@example.com",
+	})
+	require.NoError(t, err)
+	require.Equal(t, "pi_autotopup_1", chargeRes.TradeNo)
+	require.Equal(t, payment.ProviderStatusPaid, chargeRes.Status)
+	require.Equal(t, "USD", chargeRes.Currency)
+	require.Equal(t, 50.0, chargeRes.Amount)
+	require.NotNil(t, backend.piParams)
+	require.True(t, *backend.piParams.Confirm)
+	require.True(t, *backend.piParams.OffSession)
+	require.Equal(t, "autotopup-sub2_auto_1", *backend.piParams.IdempotencyKey)
+	require.Equal(t, "dev@example.com", *backend.piParams.ReceiptEmail)
+
+	require.NoError(t, prov.DetachPaymentMethod(context.Background(), "pm_test_1"))
+	require.Equal(t, "/v1/payment_methods/pm_test_1/detach", backend.detachedPath)
+}

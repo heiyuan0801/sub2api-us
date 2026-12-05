@@ -65,6 +65,10 @@ const (
 	FieldWindow1dStart = "window_1d_start"
 	// FieldWindow7dStart holds the string denoting the window_7d_start field in the database.
 	FieldWindow7dStart = "window_7d_start"
+	// FieldTeamID holds the string denoting the team_id field in the database.
+	FieldTeamID = "team_id"
+	// FieldMemberUserID holds the string denoting the member_user_id field in the database.
+	FieldMemberUserID = "member_user_id"
 	// EdgeUser holds the string denoting the user edge name in mutations.
 	EdgeUser = "user"
 	// EdgeGroup holds the string denoting the group edge name in mutations.
@@ -124,6 +128,8 @@ var Columns = []string{
 	FieldWindow5hStart,
 	FieldWindow1dStart,
 	FieldWindow7dStart,
+	FieldTeamID,
+	FieldMemberUserID,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -294,6 +300,16 @@ func ByWindow1dStart(opts ...sql.OrderTermOption) OrderOption {
 // ByWindow7dStart orders the results by the window_7d_start field.
 func ByWindow7dStart(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldWindow7dStart, opts...).ToFunc()
+}
+
+// ByTeamID orders the results by the team_id field.
+func ByTeamID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldTeamID, opts...).ToFunc()
+}
+
+// ByMemberUserID orders the results by the member_user_id field.
+func ByMemberUserID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldMemberUserID, opts...).ToFunc()
 }
 
 // ByUserField orders the results by user field.

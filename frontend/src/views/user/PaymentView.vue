@@ -145,6 +145,7 @@
               </span>
               <span v-else class="tabular-nums">{{ t('payment.createOrder') }} {{ formatSelectedPaymentAmount(totalAmount) }}</span>
             </button>
+            <AutoTopUpCard v-if="hasStripeAutoTopUp" />
             </template>
           </template>
           <!-- Subscribe Tab -->
@@ -329,6 +330,7 @@ import type { SubscriptionPlan, CheckoutInfoResponse, CreateOrderResult, OrderTy
 import { formatBalanceRechargeMultiplier, formatRechargeBonusNumber, normalizeRechargeBonusMode, normalizeRechargeBonusTiers, quoteRechargeBonus } from '@/utils/rechargeBonus'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import AmountInput from '@/components/payment/AmountInput.vue'
+import AutoTopUpCard from '@/components/payment/AutoTopUpCard.vue'
 import PaymentMethodSelector from '@/components/payment/PaymentMethodSelector.vue'
 import { METHOD_ORDER, getPaymentPopupFeatures, isBuiltInAlipayMethod, isBuiltInWxpayMethod } from '@/components/payment/providerConfig'
 import {
@@ -599,6 +601,10 @@ watch(tabs, (available) => {
 
 const visibleMethods = computed(() => getVisibleMethods(checkout.value.methods))
 const enabledMethods = computed(() => Object.keys(visibleMethods.value))
+const hasStripeAutoTopUp = computed(() =>
+  Boolean(checkout.value.stripe_publishable_key)
+  || Object.keys(checkout.value.methods || {}).some(method => method === 'stripe' || method.startsWith('stripe_'))
+)
 const validAmount = computed(() => amount.value ?? 0)
 const balanceRechargeMultiplier = computed(() => {
   const multiplier = checkout.value.balance_recharge_multiplier
