@@ -2,10 +2,12 @@
 set -euo pipefail
 : "${RELEASE_VERSION:?}" "${RELEASE_SHA:?}" "${GITHUB_REPOSITORY:?}" "${RUNNER_TEMP:?}"
 owner=${GITHUB_REPOSITORY%%/*}
+repo=${GITHUB_REPOSITORY#*/}
 owner_lower=$(printf '%s' "$owner" | tr '[:upper:]' '[:lower:]')
-registries=("ghcr.io/$owner_lower/sub2api")
+repo_lower=$(printf '%s' "$repo" | tr '[:upper:]' '[:lower:]')
+registries=("ghcr.io/$owner_lower/$repo_lower")
 if [[ ${SIMPLE_RELEASE:-false} != true && ${DOCKERHUB_USERNAME:-skip} != skip ]]; then
-  registries+=("${DOCKERHUB_USERNAME}/sub2api")
+  registries+=("${DOCKERHUB_USERNAME}/$repo_lower")
 fi
 arches=(amd64 arm64)
 if [[ ${SIMPLE_RELEASE:-false} == true ]]; then arches=(amd64); fi

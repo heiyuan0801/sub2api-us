@@ -226,6 +226,25 @@ class ReleaseMatrixTest(unittest.TestCase):
                     self.assertIn('fixturehub/sub2api:9.8', log)
                     self.assertIn('ghcr.io/exampleowner/sub2api:9', log)
 
+    def test_image_name_derives_lowercased_repository_name(self):
+        fake_bin = Path('bin')
+        fake_bin.mkdir()
+        docker = fake_bin / 'docker'
+        docker.write_text('#!/bin/sh\nprintf "%s\\n" "$*" >> "$DOCKER_LOG"\n')
+        docker.chmod(0o755)
+        log_path = Path('docker-repo.log').resolve()
+        env = {**os.environ, 'PATH': str(fake_bin.resolve()) + os.pathsep + os.environ['PATH'],
+               'DOCKER_LOG': str(log_path), 'RUNNER_TEMP': self.temp.name,
+               'RELEASE_VERSION': '0.2.27-us.2', 'RELEASE_SHA': 'a' * 40, 'GITHUB_REPOSITORY': 'ExampleOwner/Sub2API-US',
+               'DRY_RUN': 'false', 'SIMPLE_RELEASE': 'false', 'DOCKERHUB_USERNAME': 'fixturehub'}
+        subprocess.run(['bash', str(ROOT / '.github/release-tools/release-images.sh')], env=env, check=True)
+        log = log_path.read_text()
+        self.assertIn('ghcr.io/exampleowner/sub2api-us:0.2.27-us.2', log)
+        self.assertIn('ghcr.io/exampleowner/sub2api-us:latest', log)
+        self.assertIn('fixturehub/sub2api-us:0.2.27-us.2', log)
+        self.assertNotIn('ghcr.io/exampleowner/sub2api:', log)
+        self.assertNotIn('fixturehub/sub2api:', log)
+
 
 
 if __name__ == '__main__':
