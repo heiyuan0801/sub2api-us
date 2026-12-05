@@ -180,7 +180,7 @@ onMounted(async () => {
       // 未指定方式时渲染完整 Payment Element
       showPaymentElement.value = true
       await nextTick()
-      mountPaymentElement(stripe, clientSecret)
+      mountPaymentElement(stripe, clientSecret, method)
     }
   } catch (err: unknown) {
     initError.value = extractI18nErrorMessage(err, t, 'payment.errors', t('payment.stripeLoadFailed'))
@@ -239,7 +239,7 @@ async function confirmWechatPay(stripe: Stripe, clientSecret: string) {
   }
 }
 
-function mountPaymentElement(stripe: Stripe, clientSecret: string) {
+function mountPaymentElement(stripe: Stripe, clientSecret: string, preferredMethod = '') {
   if (disposed) return
   const isDark = document.documentElement.classList.contains('dark')
   const elements = stripe.elements({
@@ -247,10 +247,13 @@ function mountPaymentElement(stripe: Stripe, clientSecret: string) {
     appearance: { theme: isDark ? 'night' : 'stripe', variables: { borderRadius: '8px' } },
   })
   elementsInstance = elements
-  const paymentElement = elements.create('payment', {
+  const paymentElementOptions: Record<string, unknown> = {
     layout: 'tabs',
-    paymentMethodOrder: ['alipay', 'wechat_pay', 'card', 'link'],
-  } as Record<string, unknown>)
+  }
+  if (preferredMethod === 'alipay' || preferredMethod === 'wechat_pay') {
+    paymentElementOptions.paymentMethodOrder = [preferredMethod]
+  }
+  const paymentElement = elements.create('payment', paymentElementOptions)
   paymentElement.mount('#stripe-payment-element')
   paymentElement.on('ready', () => { stripeReady.value = true })
 }

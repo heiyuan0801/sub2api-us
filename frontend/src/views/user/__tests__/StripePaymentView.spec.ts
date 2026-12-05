@@ -258,4 +258,15 @@ describe('StripePaymentView', () => {
     expect(loadStripe).toHaveBeenCalledWith('pk_test')
     expect(wrapper.text()).toContain(formatPaymentAmount(103, 'HKD', 'zh-CN'))
   })
+
+  it('omits hardcoded paymentMethodOrder for general Stripe checkout so dynamic ranking applies', async () => {
+    routeState.query = { order_id: '42' }
+    mountView()
+    await flushPromises()
+    await flushPromises()
+
+    expect(stripeElements.create).toHaveBeenCalledWith('payment', { layout: 'tabs' })
+    const [, options] = stripeElements.create.mock.calls[0] as [string, Record<string, unknown>]
+    expect(options).not.toHaveProperty('paymentMethodOrder')
+  })
 })

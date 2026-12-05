@@ -254,6 +254,16 @@ func (s *AutoTopUpService) CreateSetupIntent(ctx context.Context, userID int64) 
 			SetTopupAmount(autoTopUpDefaultAmount).
 			SetMonthlyCap(autoTopUpDefaultCap).
 			Save(ctx)
+		if dbent.IsConstraintError(err) {
+			if concurrent, qErr := s.entClient.UserAutoTopUpConfig.Query().
+				Where(userautotopupconfig.UserIDEQ(userID)).
+				Only(ctx); qErr == nil && concurrent != nil {
+				_, err = s.entClient.UserAutoTopUpConfig.UpdateOneID(concurrent.ID).
+					SetProviderInstanceID(instanceID).
+					SetStripeCustomerID(res.CustomerID).
+					Save(ctx)
+			}
+		}
 	} else {
 		upd := s.entClient.UserAutoTopUpConfig.UpdateOneID(existing.ID).
 			SetProviderInstanceID(instanceID).
@@ -596,7 +606,11 @@ func (s *AutoTopUpService) tryExecuteAutoTopUp(ctx context.Context, userID int64
 	if chargeErr != nil || chargeRes == nil || chargeRes.Status == payment.ProviderStatusFailed {
 		errMsg := "Card charge failed"
 		if chargeErr != nil {
-			errMsg = sanitizeAutoTopUpError(chargeErr.Error())
+			if provider.IsStripeAuthenticationRequired(chargeErr) {
+				errMsg = provider.ErrStripeAuthenticationRequired.Error()
+			} else {
+				errMsg = sanitizeAutoTopUpError(chargeErr.Error())
+			}
 		}
 		failedAt := s.now()
 		_, _ = s.entClient.PaymentOrder.UpdateOneID(order.ID).

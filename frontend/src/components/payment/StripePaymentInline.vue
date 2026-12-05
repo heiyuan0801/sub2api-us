@@ -86,6 +86,7 @@ const props = defineProps<{
   publishableKey: string
   payAmount: number
   currency?: string
+  method?: string
 }>()
 
 const emit = defineEmits<{ success: []; done: []; back: []; redirect: [orderId: number, payUrl: string] }>()
@@ -126,10 +127,13 @@ onMounted(async () => {
       appearance: { theme: isDark ? 'night' : 'stripe', variables: { borderRadius: '8px' } },
     })
     elementsInstance = elements
-    const paymentElement = elements.create('payment', {
+    const paymentElementOptions: Record<string, unknown> = {
       layout: 'tabs',
-      paymentMethodOrder: ['alipay', 'wechat_pay', 'card', 'link'],
-    } as Record<string, unknown>)
+    }
+    if (props.method === 'alipay' || props.method === 'wechat_pay') {
+      paymentElementOptions.paymentMethodOrder = [props.method]
+    }
+    const paymentElement = elements.create('payment', paymentElementOptions)
     paymentElement.mount(stripeMount.value)
     paymentElement.on('ready', () => { ready.value = true })
     paymentElement.on('change', (event: { value: { type: string } }) => {

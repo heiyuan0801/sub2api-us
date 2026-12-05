@@ -78,10 +78,16 @@
         class="rounded-lg border border-red-500/35 bg-red-50/80 p-4 text-xs text-red-900 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-100"
       >
         <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div class="space-y-1">
+          <div class="space-y-1.5">
             <p class="font-semibold">{{ copy.pausedTitle }}</p>
             <p class="text-red-800/90 dark:text-red-200/90">{{ copy.pausedDescription }}</p>
-            <p data-testid="auto-topup-sca-hint" class="text-red-800/90 dark:text-red-200/90">
+            <p
+              data-testid="auto-topup-sca-hint"
+              :data-highlighted="requires3dsAuth ? 'true' : 'false'"
+              :class="requires3dsAuth
+                ? 'rounded-md border border-amber-500/45 bg-amber-50 px-2.5 py-2 font-semibold text-amber-950 dark:border-amber-400/40 dark:bg-amber-500/15 dark:text-amber-100'
+                : 'text-red-800/90 dark:text-red-200/90'"
+            >
               {{ copy.pausedScaHint }}
             </p>
             <p v-if="config.last_error" data-testid="auto-topup-last-error" class="font-mono text-[11px] text-red-700 dark:text-red-300">
@@ -93,7 +99,7 @@
               v-if="config.has_payment_method"
               type="button"
               data-testid="auto-topup-reenable-btn"
-              class="btn btn-primary px-3 py-1.5 text-xs"
+              :class="requires3dsAuth ? 'btn btn-secondary px-3 py-1.5 text-xs' : 'btn btn-primary px-3 py-1.5 text-xs'"
               :disabled="saving"
               @click="handleReEnable"
             >
@@ -101,7 +107,38 @@
             </button>
             <button
               type="button"
-              class="btn btn-secondary px-3 py-1.5 text-xs"
+              data-testid="auto-topup-paused-update-card-btn"
+              :class="requires3dsAuth ? 'btn btn-primary px-3 py-1.5 text-xs' : 'btn btn-secondary px-3 py-1.5 text-xs'"
+              :disabled="bindingCard"
+              @click="startCardSetup"
+            >
+              {{ copy.updateCardButton }}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3D Secure (SCA) Authentication Required Banner (before auto-pause threshold) -->
+      <div
+        v-else-if="requires3dsAuth"
+        role="alert"
+        data-testid="auto-topup-3ds-banner"
+        class="rounded-lg border border-amber-500/45 bg-amber-50/90 p-4 text-xs text-amber-950 dark:border-amber-400/35 dark:bg-amber-500/10 dark:text-amber-100"
+      >
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div class="space-y-1.5">
+            <p data-testid="auto-topup-sca-hint" data-highlighted="true" class="font-semibold">
+              {{ copy.pausedScaHint }}
+            </p>
+            <p v-if="config.last_error" data-testid="auto-topup-last-error" class="font-mono text-[11px] text-amber-900/90 dark:text-amber-200/90">
+              {{ copy.pausedErrorPrefix }} {{ config.last_error }}
+            </p>
+          </div>
+          <div class="flex shrink-0 flex-wrap items-center gap-2">
+            <button
+              type="button"
+              data-testid="auto-topup-3ds-update-card-btn"
+              class="btn btn-primary px-3 py-1.5 text-xs"
               :disabled="bindingCard"
               @click="startCardSetup"
             >
@@ -426,6 +463,10 @@ const shouldRender = computed(() => {
 
 const isPaused = computed(() =>
   Boolean(config.value && (config.value.paused || config.value.consecutive_failures >= 3))
+)
+
+const requires3dsAuth = computed(() =>
+  Boolean(config.value?.last_error && config.value.last_error.toLowerCase().includes('authentication_required'))
 )
 
 const statusLabel = computed(() => {

@@ -5,7 +5,12 @@ package provider
 import (
 	"bytes"
 	"context"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
+	"fmt"
 	"testing"
+	"time"
 
 	"github.com/Wei-Shaw/sub2api/internal/payment"
 	"github.com/stretchr/testify/require"
@@ -202,6 +207,8 @@ func TestStripeAutoTopUpMethods(t *testing.T) {
 	require.Equal(t, "pk_test_123", setupRes.PublishableKey)
 	require.NotNil(t, backend.customerParams)
 	require.Equal(t, "dev@example.com", *backend.customerParams.Email)
+	require.NotNil(t, backend.customerParams.IdempotencyKey)
+	require.Equal(t, "cus-u42-7", *backend.customerParams.IdempotencyKey)
 	require.NotNil(t, backend.setupParams)
 	require.Equal(t, "cus_test_1", *backend.setupParams.Customer)
 
@@ -290,5 +297,222 @@ func TestStripeCreatePaymentAutomaticPaymentMethods(t *testing.T) {
 		require.Len(t, backend.params[0].PaymentMethodTypes, 2)
 		require.Equal(t, "card", *backend.params[0].PaymentMethodTypes[0])
 		require.Equal(t, "link", *backend.params[0].PaymentMethodTypes[1])
+	})
+}
+
+func TestStripeCreatePaymentSetsRadarUserIDAndCustomer(t *testing.T) {
+	backend := &stripePaymentIntentBackend{}
+	client := stripe.NewClient("sk_test", stripe.WithBackends(&stripe.Backends{API: backend}))
+	prov := &Stripe{
+		config:      map[string]string{"currency": "USD"},
+		initialized: true,
+		sc:          client,
+	}
+
+	_, err := prov.CreatePayment(context.Background(), payment.CreatePaymentRequest{
+		OrderID:     "sub2_radar_1",
+		Amount:      "20.00",
+		PaymentType: payment.TypeStripe,
+		Subject:     "API Credits",
+		UserID:      101,
+		CustomerID:  "  cus_radar_101  ",
+	})
+	require.NoError(t, err)
+	require.Len(t, backend.params, 1)
+	require.Equal(t, "101", backend.params[0].Metadata["user_id"])
+	require.Equal(t, "sub2_radar_1", backend.params[0].Metadata["orderId"])
+	require.NotNil(t, backend.params[0].Customer)
+	require.Equal(t, "cus_radar_101", *backend.params[0].Customer)
+
+	_, err = prov.CreatePayment(context.Background(), payment.CreatePaymentRequest{
+		OrderID:     "sub2_radar_2",
+		Amount:      "10.00",
+		PaymentType: payment.TypeStripe,
+		Subject:     "API Credits",
+		UserID:      0,
+		CustomerID:  "   ",
+	})
+	require.NoError(t, err)
+	require.Len(t, backend.params, 2)
+	_, hasUserID := backend.params[1].Metadata["user_id"]
+	require.False(t, hasUserID)
+	require.Nil(t, backend.params[1].Customer)
+}
+
+type stripeErrorBackend struct {
+	err    error
+	status stripe.PaymentIntentStatus
+}
+
+func (b *stripeErrorBackend) Call(_ string, _ string, _ string, _ stripe.ParamsContainer, v stripe.LastResponseSetter) error {
+	if b.err != nil {
+		return b.err
+	}
+	if pi, ok := v.(*stripe.PaymentIntent); ok {
+		pi.ID = "pi_err_1"
+		pi.Status = b.status
+		pi.Currency = "usd"
+		pi.Amount = 5000
+	}
+	return nil
+}
+func (*stripeErrorBackend) CallStreaming(string, string, string, stripe.ParamsContainer, stripe.StreamingLastResponseSetter) error {
+	return nil
+}
+func (*stripeErrorBackend) CallRaw(string, string, string, []byte, *stripe.Params, stripe.LastResponseSetter) error {
+	return nil
+}
+func (*stripeErrorBackend) CallMultipart(string, string, string, string, *bytes.Buffer, *stripe.Params, stripe.LastResponseSetter) error {
+	return nil
+}
+func (*stripeErrorBackend) SetMaxNetworkRetries(int64) {}
+
+func TestStripeChargeOffSessionAuthenticationRequired(t *testing.T) {
+	cases := []struct {
+		name    string
+		backend *stripeErrorBackend
+	}{
+		{
+			name: "stripe error code authentication_required",
+			backend: &stripeErrorBackend{
+				err: &stripe.Error{
+					Code: stripe.ErrorCodeAuthenticationRequired,
+					Msg:  "This transaction requires authentication.",
+				},
+			},
+		},
+		{
+			name: "stripe decline code authentication_required",
+			backend: &stripeErrorBackend{
+				err: &stripe.Error{
+					Code:        stripe.ErrorCodeCardDeclined,
+					DeclineCode: stripe.DeclineCodeAuthenticationRequired,
+					Msg:         "Card requires 3DS.",
+				},
+			},
+		},
+		{
+			name: "payment intent status requires_action",
+			backend: &stripeErrorBackend{
+				status: stripe.PaymentIntentStatusRequiresAction,
+			},
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			client := stripe.NewClient("sk_test", stripe.WithBackends(&stripe.Backends{API: tc.backend}))
+			prov := &Stripe{
+				instanceID:  "7",
+				config:      map[string]string{"currency": "USD"},
+				initialized: true,
+				sc:          client,
+			}
+
+			_, err := prov.ChargeOffSession(context.Background(), StripeOffSessionChargeRequest{
+				OrderID:         "sub2_auto_3ds",
+				CustomerID:      "cus_3ds",
+				PaymentMethodID: "pm_3ds",
+				Amount:          "50.00",
+				Subject:         "Auto Top-Up",
+			})
+			require.Error(t, err)
+			require.True(t, IsStripeAuthenticationRequired(err))
+			require.Equal(t, "authentication_required: Bank requires 3D Secure verification to authorize this charge", err.Error())
+		})
+	}
+}
+
+func signStripeTestWebhook(payload, secret string, ts time.Time) string {
+	mac := hmac.New(sha256.New, []byte(secret))
+	mac.Write([]byte(fmt.Sprintf("%d.%s", ts.Unix(), payload)))
+	sig := hex.EncodeToString(mac.Sum(nil))
+	return fmt.Sprintf("t=%d,v1=%s", ts.Unix(), sig)
+}
+
+func TestStripeVerifyNotificationProcessingAndEarlyFraudWarning(t *testing.T) {
+	secret := "whsec_unit_test_secret"
+	prov := &Stripe{
+		instanceID: "12",
+		config: map[string]string{
+			"secretKey":     "sk_test_unit",
+			"webhookSecret": secret,
+			"currency":      "USD",
+		},
+	}
+	now := time.Now().UTC()
+
+	t.Run("payment_intent.processing returns pending notification", func(t *testing.T) {
+		payload := fmt.Sprintf(`{
+			"id": "evt_proc_1",
+			"object": "event",
+			"api_version": "2024-06-20",
+			"type": "payment_intent.processing",
+			"created": %d,
+			"livemode": false,
+			"data": {
+				"object": {
+					"id": "pi_proc_1",
+					"object": "payment_intent",
+					"amount": 2500,
+					"amount_received": 0,
+					"currency": "usd",
+					"status": "processing",
+					"metadata": {"orderId": "sub2_proc_1"}
+				}
+			}
+		}`, now.Unix())
+		sig := signStripeTestWebhook(payload, secret, now)
+
+		n, err := prov.VerifyNotification(context.Background(), payload, map[string]string{"stripe-signature": sig})
+		require.NoError(t, err)
+		require.NotNil(t, n)
+		require.Equal(t, payment.ProviderStatusPending, n.Status)
+		require.Equal(t, "pi_proc_1", n.TradeNo)
+		require.Equal(t, "sub2_proc_1", n.OrderID)
+		require.InDelta(t, 25.0, n.Amount, 1e-6)
+		require.NotNil(t, n.Stripe)
+		require.Equal(t, "payment_intent.processing", n.Stripe.EventType)
+		require.Equal(t, "pi_proc_1", n.Stripe.PaymentIntentID)
+	})
+
+	t.Run("radar.early_fraud_warning.created extracts EFW fields", func(t *testing.T) {
+		payload := fmt.Sprintf(`{
+			"id": "evt_efw_1",
+			"object": "event",
+			"api_version": "2024-06-20",
+			"type": "radar.early_fraud_warning.created",
+			"created": %d,
+			"livemode": false,
+			"data": {
+				"object": {
+					"id": "issfr_12345",
+					"object": "radar.early_fraud_warning",
+					"actionable": true,
+					"charge": "ch_efw_1",
+					"payment_intent": "pi_efw_1",
+					"fraud_type": "made_with_stolen_card",
+					"created": %d,
+					"livemode": false
+				}
+			}
+		}`, now.Unix(), now.Unix())
+		sig := signStripeTestWebhook(payload, secret, now)
+
+		n, err := prov.VerifyNotification(context.Background(), payload, map[string]string{"stripe-signature": sig})
+		require.NoError(t, err)
+		require.NotNil(t, n)
+		require.Equal(t, payment.ProviderStatusPending, n.Status)
+		require.Equal(t, "pi_efw_1", n.TradeNo)
+		require.NotNil(t, n.Stripe)
+		require.Equal(t, "radar.early_fraud_warning.created", n.Stripe.EventType)
+		require.Equal(t, "ch_efw_1", n.Stripe.ChargeID)
+		require.Equal(t, "pi_efw_1", n.Stripe.PaymentIntentID)
+		require.NotNil(t, n.Stripe.EarlyFraudWarning)
+		require.Equal(t, "issfr_12345", n.Stripe.EarlyFraudWarning.ID)
+		require.Equal(t, "ch_efw_1", n.Stripe.EarlyFraudWarning.ChargeID)
+		require.Equal(t, "pi_efw_1", n.Stripe.EarlyFraudWarning.PaymentIntentID)
+		require.Equal(t, "made_with_stolen_card", n.Stripe.EarlyFraudWarning.FraudType)
+		require.True(t, n.Stripe.EarlyFraudWarning.Actionable)
 	})
 }

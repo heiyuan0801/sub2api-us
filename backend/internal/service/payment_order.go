@@ -15,6 +15,7 @@ import (
 	dbent "github.com/Wei-Shaw/sub2api/ent"
 	"github.com/Wei-Shaw/sub2api/ent/paymentorder"
 	"github.com/Wei-Shaw/sub2api/ent/subscriptionplan"
+	"github.com/Wei-Shaw/sub2api/ent/userautotopupconfig"
 	"github.com/Wei-Shaw/sub2api/internal/payment"
 	"github.com/Wei-Shaw/sub2api/internal/payment/provider"
 	infraerrors "github.com/Wei-Shaw/sub2api/internal/pkg/errors"
@@ -479,6 +480,7 @@ func (s *PaymentService) invokeProvider(ctx context.Context, order *dbent.Paymen
 		return nil, err
 	}
 	providerReq := buildProviderCreatePaymentRequest(CreateOrderRequest{
+		UserID:       order.UserID,
 		PaymentType:  req.PaymentType,
 		OpenID:       req.OpenID,
 		ClientIP:     req.ClientIP,
@@ -486,6 +488,9 @@ func (s *PaymentService) invokeProvider(ctx context.Context, order *dbent.Paymen
 		ReturnURL:    providerReturnURL,
 		ReceiptEmail: resolvePaymentReceiptEmail(order.UserEmail),
 	}, sel, outTradeNo, payAmountStr, subject)
+	if sel != nil && sel.ProviderKey == payment.TypeStripe && order.UserID > 0 {
+		providerReq.CustomerID = s.lookupStripeCustomerIDForInstance(ctx, order.UserID, sel.InstanceID)
+	}
 	providerReq.AlipayMobilePrecreate = shouldUseAlipayMobilePrecreate(req, cfg, sel)
 	if sel.ProviderKey == payment.TypeBEpusdt {
 		timeoutMinutes := cfg.OrderTimeoutMin
@@ -570,7 +575,35 @@ func buildProviderCreatePaymentRequest(req CreateOrderRequest, sel *payment.Inst
 		IsMobile:           req.IsMobile,
 		InstanceSubMethods: selectedInstanceSupportedTypes(sel),
 		ReceiptEmail:       resolvePaymentReceiptEmail(req.ReceiptEmail),
+		UserID:             req.UserID,
 	}
+}
+
+func (s *PaymentService) lookupStripeCustomerIDForInstance(ctx context.Context, userID int64, providerInstanceID string) string {
+	instanceID := strings.TrimSpace(providerInstanceID)
+	if s == nil || s.entClient == nil || userID <= 0 || instanceID == "" {
+		return ""
+	}
+	cfg, err := s.entClient.UserAutoTopUpConfig.Query().
+		Where(
+			userautotopupconfig.UserIDEQ(userID),
+			userautotopupconfig.ProviderInstanceIDEQ(instanceID),
+		).
+		Only(ctx)
+	if err != nil {
+		if !dbent.IsNotFound(err) {
+			slog.Warn("optional stripe customer lookup skipped",
+				"user_id", userID,
+				"provider_instance_id", instanceID,
+				"error", err,
+			)
+		}
+		return ""
+	}
+	if cfg == nil || strings.TrimSpace(cfg.ProviderInstanceID) != instanceID {
+		return ""
+	}
+	return strings.TrimSpace(cfg.StripeCustomerID)
 }
 
 func resolvePaymentReceiptEmail(raw string) string {

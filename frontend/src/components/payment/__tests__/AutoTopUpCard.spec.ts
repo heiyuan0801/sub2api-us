@@ -149,6 +149,39 @@ describe('AutoTopUpCard', () => {
     wrapper.unmount()
   })
 
+  it('highlights 3DS2 recovery guidance when last_error contains authentication_required (before pause and when paused)', async () => {
+    const authError = 'authentication_required: Bank requires 3D Secure verification to authorize this charge'
+    getConfigMock.mockResolvedValueOnce(baseConfig({
+      enabled: true,
+      paused: false,
+      consecutive_failures: 1,
+      last_error: authError,
+    }))
+
+    const wrapper = mount(AutoTopUpCard)
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="auto-topup-paused-banner"]').exists()).toBe(false)
+    expect(wrapper.get('[data-testid="auto-topup-3ds-banner"]').exists()).toBe(true)
+    expect(wrapper.get('[data-testid="auto-topup-sca-hint"]').attributes('data-highlighted')).toBe('true')
+    expect(wrapper.get('[data-testid="auto-topup-last-error"]').text()).toContain('authentication_required')
+    expect(wrapper.get('[data-testid="auto-topup-3ds-update-card-btn"]').exists()).toBe(true)
+    wrapper.unmount()
+
+    getConfigMock.mockResolvedValueOnce(baseConfig({
+      enabled: false,
+      paused: true,
+      consecutive_failures: 3,
+      last_error: authError,
+    }))
+    const pausedWrapper = mount(AutoTopUpCard)
+    await flushPromises()
+
+    expect(pausedWrapper.get('[data-testid="auto-topup-paused-banner"]').exists()).toBe(true)
+    expect(pausedWrapper.get('[data-testid="auto-topup-sca-hint"]').attributes('data-highlighted')).toBe('true')
+    pausedWrapper.unmount()
+  })
+
   it('binds a new card via Stripe SetupIntent lazy loader and attaches payment_method_id', async () => {
     getConfigMock.mockResolvedValue(baseConfig({
       enabled: false,

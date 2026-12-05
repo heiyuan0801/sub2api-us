@@ -118,6 +118,8 @@ type CreatePaymentRequest struct {
 	AlipayMobilePrecreate bool
 	InstanceSubMethods    string // Comma-separated sub-methods from instance supported_types (for Stripe)
 	ReceiptEmail          string // Optional customer email for provider receipt delivery (e.g. Stripe ReceiptEmail)
+	UserID                int64  // Optional internal user ID for provider fraud/analytics signals (e.g. Stripe Radar metadata)
+	CustomerID            string // Optional provider customer ID (e.g. Stripe Customer ID for the same provider instance)
 }
 
 // CreatePaymentResultType describes the shape of the create-payment result.
@@ -196,6 +198,7 @@ type StripeNotification struct {
 	ChargeID            string
 	PaymentIntentID     string
 	Dispute             *StripeDispute
+	EarlyFraudWarning   *StripeEarlyFraudWarning
 }
 
 type StripeDispute struct {
@@ -204,6 +207,14 @@ type StripeDispute struct {
 	Reason   string
 	Amount   int64
 	Currency string
+}
+
+type StripeEarlyFraudWarning struct {
+	ID              string
+	ChargeID        string
+	PaymentIntentID string
+	FraudType       string
+	Actionable      bool
 }
 
 // RefundRequest contains the parameters for requesting a refund.

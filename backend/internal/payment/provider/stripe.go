@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -16,9 +17,30 @@ import (
 
 // Stripe constants.
 const (
-	stripeEventPaymentSuccess = "payment_intent.succeeded"
-	stripeEventPaymentFailed  = "payment_intent.payment_failed"
+	stripeEventPaymentSuccess    = "payment_intent.succeeded"
+	stripeEventPaymentProcessing = "payment_intent.processing"
+	stripeEventPaymentFailed     = "payment_intent.payment_failed"
+	stripeEventEarlyFraudWarning = "radar.early_fraud_warning.created"
 )
+
+// ErrStripeAuthenticationRequired is returned when an off-session charge requires 3D Secure (SCA) verification.
+var ErrStripeAuthenticationRequired = errors.New("authentication_required: Bank requires 3D Secure verification to authorize this charge")
+
+// IsStripeAuthenticationRequired reports whether err indicates a Stripe 3DS2 / SCA authentication_required failure.
+func IsStripeAuthenticationRequired(err error) bool {
+	if err == nil {
+		return false
+	}
+	if errors.Is(err, ErrStripeAuthenticationRequired) {
+		return true
+	}
+	var stripeErr *stripe.Error
+	if errors.As(err, &stripeErr) {
+		return stripeErr.Code == stripe.ErrorCodeAuthenticationRequired ||
+			stripeErr.DeclineCode == stripe.DeclineCodeAuthenticationRequired
+	}
+	return false
+}
 
 // Stripe implements the payment.CancelableProvider interface for Stripe payments.
 type Stripe struct {
@@ -104,11 +126,18 @@ func (s *Stripe) CreatePayment(ctx context.Context, req payment.CreatePaymentReq
 		return nil, fmt.Errorf("stripe create payment: %w", err)
 	}
 
+	metadata := map[string]string{"orderId": req.OrderID}
+	if req.UserID > 0 {
+		metadata["user_id"] = strconv.FormatInt(req.UserID, 10)
+	}
 	params := &stripe.PaymentIntentCreateParams{
 		Amount:      stripe.Int64(amountInMinorUnit),
 		Currency:    stripe.String(strings.ToLower(currency)),
 		Description: stripe.String(req.Subject),
-		Metadata:    map[string]string{"orderId": req.OrderID},
+		Metadata:    metadata,
+	}
+	if customerID := strings.TrimSpace(req.CustomerID); customerID != "" {
+		params.Customer = stripe.String(customerID)
 	}
 	if strings.EqualFold(strings.TrimSpace(s.config["automaticPaymentMethods"]), "true") {
 		params.AutomaticPaymentMethods = &stripe.PaymentIntentCreateAutomaticPaymentMethodsParams{
@@ -209,8 +238,12 @@ func (s *Stripe) VerifyNotification(_ context.Context, rawBody string, headers m
 	switch event.Type {
 	case stripeEventPaymentSuccess:
 		return parseStripePaymentIntent(&event, payment.ProviderStatusSuccess, rawBody, snapshot)
+	case stripeEventPaymentProcessing:
+		return parseStripePaymentIntent(&event, payment.ProviderStatusPending, rawBody, snapshot)
 	case stripeEventPaymentFailed:
 		return parseStripePaymentIntent(&event, payment.ProviderStatusFailed, rawBody, snapshot)
+	case stripeEventEarlyFraudWarning:
+		return parseStripeEarlyFraudWarning(&event, rawBody, snapshot)
 	case "charge.dispute.created", "charge.dispute.updated", "charge.dispute.closed", "charge.dispute.funds_withdrawn", "charge.dispute.funds_reinstated":
 		return parseStripeDispute(&event, snapshot)
 	}
@@ -265,6 +298,42 @@ func parseStripeDispute(event *stripe.Event, snapshot *payment.StripeNotificatio
 	}
 	snapshot.Dispute = &payment.StripeDispute{ID: dispute.ID, Status: string(dispute.Status), Reason: string(dispute.Reason), Amount: dispute.Amount, Currency: string(dispute.Currency)}
 	return &payment.PaymentNotification{Stripe: snapshot}, nil
+}
+
+func parseStripeEarlyFraudWarning(event *stripe.Event, rawBody string, snapshot *payment.StripeNotification) (*payment.PaymentNotification, error) {
+	var efw stripe.RadarEarlyFraudWarning
+	if err := json.Unmarshal(event.Data.Raw, &efw); err != nil {
+		return nil, fmt.Errorf("stripe parse early_fraud_warning: %w", err)
+	}
+	if efw.ID == "" || event.ID == "" || event.Created <= 0 {
+		return nil, fmt.Errorf("stripe early_fraud_warning snapshot is missing required fields")
+	}
+	chargeID := ""
+	if efw.Charge != nil {
+		chargeID = efw.Charge.ID
+	}
+	paymentIntentID := ""
+	if efw.PaymentIntent != nil {
+		paymentIntentID = efw.PaymentIntent.ID
+	}
+	if paymentIntentID == "" && efw.Charge != nil && efw.Charge.PaymentIntent != nil {
+		paymentIntentID = efw.Charge.PaymentIntent.ID
+	}
+	snapshot.ChargeID = chargeID
+	snapshot.PaymentIntentID = paymentIntentID
+	snapshot.EarlyFraudWarning = &payment.StripeEarlyFraudWarning{
+		ID:              efw.ID,
+		ChargeID:        chargeID,
+		PaymentIntentID: paymentIntentID,
+		FraudType:       string(efw.FraudType),
+		Actionable:      efw.Actionable,
+	}
+	return &payment.PaymentNotification{
+		TradeNo: paymentIntentID,
+		Status:  payment.ProviderStatusPending,
+		RawData: rawBody,
+		Stripe:  snapshot,
+	}, nil
 }
 
 func (s *Stripe) StripeChargePaymentIntent(ctx context.Context, chargeID string) (string, error) {
@@ -504,6 +573,9 @@ func (s *Stripe) CreateCustomerAndSetupIntent(ctx context.Context, existingCusto
 		if n := strings.TrimSpace(name); n != "" {
 			custParams.Name = stripe.String(n)
 		}
+		if userID > 0 {
+			custParams.SetIdempotencyKey(fmt.Sprintf("cus-u%d-%s", userID, s.instanceID))
+		}
 		custParams.Context = ctx
 		cust, err := s.sc.V1Customers.Create(ctx, custParams)
 		if err != nil {
@@ -620,7 +692,13 @@ func (s *Stripe) ChargeOffSession(ctx context.Context, req StripeOffSessionCharg
 
 	pi, err := s.sc.V1PaymentIntents.Create(ctx, params)
 	if err != nil {
+		if IsStripeAuthenticationRequired(err) {
+			return nil, ErrStripeAuthenticationRequired
+		}
 		return nil, fmt.Errorf("stripe off-session charge: %w", err)
+	}
+	if pi.Status == stripe.PaymentIntentStatusRequiresAction {
+		return nil, ErrStripeAuthenticationRequired
 	}
 
 	status := payment.ProviderStatusFailed

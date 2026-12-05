@@ -15,6 +15,7 @@ import (
 	"github.com/Wei-Shaw/sub2api/internal/payment/provider"
 	infraerrors "github.com/Wei-Shaw/sub2api/internal/pkg/errors"
 	"github.com/stretchr/testify/require"
+	stripe "github.com/stripe/stripe-go/v85"
 
 	"entgo.io/ent/dialect"
 	entsql "entgo.io/ent/dialect/sql"
@@ -265,6 +266,25 @@ func TestAutoTopUpServiceLifecycleAndSafetyRails(t *testing.T) {
 	require.True(t, status.Paused)
 	require.Equal(t, 3, status.ConsecutiveFailures)
 	require.Contains(t, status.LastError, "insufficient_funds")
+
+	// 8b. Explicit 3DS2 (authentication_required) error records structured recovery guidance
+	_, err = svc.UpdateConfig(ctx, dbUser.ID, UpdateAutoTopUpRequest{
+		Enabled:         true,
+		ThresholdAmount: 10,
+		TopupAmount:     50,
+		MonthlyCap:      500,
+	})
+	require.NoError(t, err)
+	stripeStub.chargeErr = &stripe.Error{
+		Code: stripe.ErrorCodeAuthenticationRequired,
+		Msg:  "This transaction requires 3D Secure authentication.",
+	}
+	now = now.Add(10 * time.Minute)
+	err = svc.tryExecuteAutoTopUp(ctx, dbUser.ID, 2.0)
+	require.Error(t, err)
+	status, err = svc.GetConfig(ctx, dbUser.ID)
+	require.NoError(t, err)
+	require.Equal(t, "authentication_required: Bank requires 3D Secure verification to authorize this charge", status.LastError)
 
 	// 9. RemovePaymentMethod detaches PM and resets state
 	status, err = svc.RemovePaymentMethod(ctx, dbUser.ID)

@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -81,6 +82,10 @@ func (s *PaymentService) HandleStripeWebhook(ctx context.Context, body string, h
 				}
 				return s.recordStripeDispute(ctx, 0, &event, nil)
 			}
+			if event.EarlyFraudWarning != nil {
+				s.handleStripeEarlyFraudWarning(ctx, 0, &event, nil)
+				return nil
+			}
 			if match.event.Status != payment.NotificationStatusSuccess {
 				return nil
 			}
@@ -95,6 +100,19 @@ func (s *PaymentService) HandleStripeWebhook(ctx context.Context, body string, h
 	}
 	if n.Stripe.Dispute != nil {
 		return s.handleStripeDispute(ctx, providerID, n.Stripe, match.provider)
+	}
+	if n.Stripe.EarlyFraudWarning != nil {
+		s.handleStripeEarlyFraudWarning(ctx, providerID, n.Stripe, match.provider)
+		return nil
+	}
+	if n.Status == payment.ProviderStatusPending {
+		slog.Info("Stripe payment intent processing; keeping order pending",
+			"event_id", n.Stripe.EventID,
+			"payment_intent_id", n.Stripe.PaymentIntentID,
+			"order_ref", n.OrderID,
+			"provider_instance_id", providerID,
+		)
+		return nil
 	}
 	if n.Status != payment.NotificationStatusSuccess {
 		return nil
@@ -198,12 +216,15 @@ func (s *PaymentService) resolveSharedStripeSignature(ctx context.Context, verif
 		if err != nil {
 			return nil, err
 		}
-		if event.PaymentIntentID == "" && event.Dispute != nil && event.Account == "" {
+		if event.PaymentIntentID == "" && (event.Dispute != nil || event.EarlyFraudWarning != nil) && event.Account == "" {
 			intent, err := s.loadKnownStripeCharge(ctx, providerID, event)
 			if err != nil {
-				return nil, err
+				if event.Dispute != nil {
+					return nil, err
+				}
+			} else {
+				event.PaymentIntentID = intent
 			}
-			event.PaymentIntentID = intent
 		}
 		order, err := s.findStripeOrder(ctx, providerID, event)
 		if err != nil {
@@ -286,4 +307,110 @@ func (s *PaymentService) handleStripeDispute(ctx context.Context, providerID int
 		return err
 	}
 	return s.recordStripeDispute(ctx, providerID, event, order)
+}
+
+func (s *PaymentService) handleStripeEarlyFraudWarning(ctx context.Context, providerID int64, event *payment.StripeNotification, prov payment.Provider) {
+	if event == nil || event.EarlyFraudWarning == nil {
+		return
+	}
+	efw := event.EarlyFraudWarning
+	if event.PaymentIntentID == "" && efw.ChargeID != "" && event.Account == "" {
+		if providerID > 0 {
+			if intent, err := s.loadKnownStripeCharge(ctx, providerID, event); err == nil && intent != "" {
+				event.PaymentIntentID = intent
+			}
+		}
+		if event.PaymentIntentID == "" && prov != nil {
+			if lookup, ok := prov.(stripeChargeLookup); ok {
+				lookupCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
+				intent, err := lookup.StripeChargePaymentIntent(lookupCtx, efw.ChargeID)
+				cancel()
+				if err == nil && intent != "" {
+					event.PaymentIntentID = intent
+				} else if err != nil {
+					slog.Warn("Stripe early fraud warning charge lookup failed", "warning_id", efw.ID, "charge_id", efw.ChargeID, "error", err)
+				}
+			}
+		}
+	}
+
+	var order *dbent.PaymentOrder
+	if providerID > 0 && event.PaymentIntentID != "" {
+		found, err := s.findStripeOrder(ctx, providerID, event)
+		if err != nil {
+			slog.Warn("Stripe early fraud warning order lookup failed",
+				"warning_id", efw.ID,
+				"payment_intent_id", event.PaymentIntentID,
+				"error", err,
+			)
+		} else {
+			order = found
+		}
+	}
+
+	var orderID int64
+	var userID int64
+	if order != nil {
+		orderID = order.ID
+		userID = order.UserID
+	}
+	slog.Warn("Stripe Radar early fraud warning received",
+		"event_id", event.EventID,
+		"warning_id", efw.ID,
+		"payment_intent_id", event.PaymentIntentID,
+		"charge_id", efw.ChargeID,
+		"fraud_type", efw.FraudType,
+		"actionable", efw.Actionable,
+		"provider_instance_id", providerID,
+		"order_id", orderID,
+		"user_id", userID,
+		"livemode", event.Livemode,
+	)
+
+	if s == nil || s.entClient == nil {
+		return
+	}
+	detail := map[string]any{
+		"event_id":          event.EventID,
+		"warning_id":        efw.ID,
+		"payment_intent_id": event.PaymentIntentID,
+		"charge_id":         efw.ChargeID,
+		"fraud_type":        efw.FraudType,
+		"actionable":        efw.Actionable,
+		"livemode":          event.Livemode,
+	}
+	if providerID > 0 {
+		detail["provider_instance_id"] = providerID
+	}
+	if order != nil {
+		detail["order_id"] = order.ID
+		detail["user_id"] = order.UserID
+		detail["out_trade_no"] = order.OutTradeNo
+	}
+
+	auditOrderID := strings.TrimSpace(efw.ID)
+	if order != nil {
+		auditOrderID = strconv.FormatInt(order.ID, 10)
+	} else if auditOrderID == "" {
+		auditOrderID = strings.TrimSpace(event.PaymentIntentID)
+	}
+	if len(auditOrderID) > 64 {
+		auditOrderID = auditOrderID[:64]
+	}
+	if auditOrderID == "" {
+		return
+	}
+	dj, _ := json.Marshal(detail)
+	if _, err := s.entClient.PaymentAuditLog.Create().
+		SetOrderID(auditOrderID).
+		SetAction("STRIPE_EARLY_FRAUD_WARNING").
+		SetDetail(string(dj)).
+		SetOperator("stripe_radar").
+		Save(ctx); err != nil && !dbent.IsConstraintError(err) {
+		slog.Error("failed to record Stripe early fraud warning audit log",
+			"order_id", auditOrderID,
+			"warning_id", efw.ID,
+			"error", err,
+		)
+	}
 }
