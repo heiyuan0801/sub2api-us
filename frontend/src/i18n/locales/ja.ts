@@ -115,6 +115,39 @@ export default {
       "dynamicBilling": "変動料金",
       "copy": "{item}をコピー"
     },
+    "modelPage": {
+      "breadcrumbLabel": "パンくずリスト",
+      "breadcrumbPricing": "AIモデル料金一覧",
+      "heading": "{model} API料金・ゲートウェイ",
+      "saveVsOfficial": "公式比 {percent}% OFF",
+      "seoTitle": "{model} API料金",
+      "seoTitleWithSavings": "{model} API料金 — 公式比 {percent}% OFF",
+      "seoDescription": "{model}（{provider}）を統合APIゲートウェイ経由で利用。明確なトークン単価、リアルタイムTTFT/TPS計測、即時APIキー発行に対応。",
+      "seoDescriptionWithPrice": "{model}（{provider}）を入力 {input}/1M・出力 {output}/1Mトークンから統合APIゲートウェイで利用。リアルタイム遅延計測とゼロデータ保持に対応。",
+      "seoDescriptionWithSavings": "{model}（{provider}）を公式比 {percent}% OFFで利用 — 入力 {input}/1M・出力 {output}/1Mトークンから統合APIゲートウェイで即接続。",
+      "subtitle": "{model}（{provider}）の公式料金と割引料金、利用可能グループ、リアルタイムレイテンシ、すぐ使えるAPI設定を比較できます。",
+      "ctaPlayground": "Playgroundで試す",
+      "ctaGetKey": "APIキーを取得",
+      "ctaQuickstart": "クイックスタート",
+      "pricingSectionTitle": "料金・グループ別プラン",
+      "offersTableTitle": "利用可能な全グループ料金",
+      "offersTableHint": "{model} を提供するすべてのルーティンググループの実効レートを比較できます。",
+      "performanceSectionTitle": "リアルタイム性能・稼働率",
+      "apiSectionTitle": "クイックAPI設定",
+      "apiSectionSubtitle": "ゲートウェイBase URLとモデルIDをOpenAI SDK・Anthropic SDK・Claude Code・Codex CLI・Cursorにそのまま設定できます。",
+      "curlExampleLabel": "cURLサンプル",
+      "copyCurl": "cURLをコピー",
+      "relatedTitle": "関連AIモデル",
+      "relatedSubtitle": "{siteName} で提供中の他モデルの料金とリアルタイム性能を比較。",
+      "notFoundTitle": "モデルが見つかりません",
+      "notFoundDescription": "公開モデル一覧に「{model}」が見つかりませんでした。名称変更・提供終了、またはログインが必要な場合があります。",
+      "backToCatalog": "すべてのAIモデルを見る",
+      "backToHome": "ホームへ戻る",
+      "loadErrorTitle": "モデル料金を読み込めませんでした",
+      "loadErrorDescription": "現在モデルカタログに接続できません。しばらくしてから再試行してください。",
+      "pageLink": "料金ページ",
+      "openDedicatedPage": "{model} の専用料金ページを開く"
+    },
     "performance": {
       "range": "期間",
       "ranges": {
@@ -661,18 +694,55 @@ export default {
       "account": "アカウント設定"
     }
   },
+  "errors": {
+    "pageNotFound": "ページが見つかりません",
+    "pageNotFoundDescription": "お探しのページは存在しないか、移動された可能性があります。",
+    "goBack": "前のページへ戻る",
+    "goToDashboard": "ダッシュボードへ",
+    "goToHome": "ホームへ戻る",
+    "needHelp": "お困りですか？",
+    "contactSupport": "サポートに問い合わせる"
+  },
   "seo": {
     "home": {
-      "title": "AIモデル APIゲートウェイ",
-      "description": "統一APIでAIモデルに接続し、モデルの料金と導入ガイドを確認できます。"
+      "title": "Claude・GPT・Gemini対応 統合AI APIゲートウェイ",
+      "description": "Claude・GPT・Geminiを1つのOpenAI/Anthropic互換APIで統合利用。Claude Code・Cursor・Codex CLI対応、公式よりお得な料金とゼロデータ保持（ZDR）を実現。"
     },
     "market": {
-      "title": "モデルマーケット",
-      "description": "AIモデルの入力・出力・キャッシュ料金をグループ別に比較できます。"
+      "title": "AIモデル料金比較・API価格",
+      "description": "Claude・GPT・Geminiなど主要AIモデルの入力・出力・キャッシュ単価を比較。公式APIとの料金差や割引率を一覧で確認できます。"
     },
     "docs": {
       "title": "APIドキュメント",
-      "description": "AI APIの接続、クライアントの設定、APIキーの管理方法をご案内します。"
+      "description": "統合AI APIの接続手順、OpenAI/Anthropic/Gemini SDK設定、コーディングエージェント連携、APIキー管理方法を解説。"
+    },
+    "quickstart": {
+      "title": "クイックスタート — Claude Code・Cursor・Codex CLI対応",
+      "description": "APIキー発行から最初のストリーミング呼び出しまで数分で完了。Claude Code・Cursor・Codex CLIや主要SDKの設定手順を掲載。"
+    },
+    "status": {
+      "title": "サービスステータス",
+      "description": "AI APIゲートウェイのリアルタイム稼働状況、イングレス準備状態、推論エンドポイントの応答レイテンシを確認できます。"
+    },
+    "support": {
+      "title": "サポート・ヘルプセンター",
+      "description": "Request IDを使ったトラブルシューティング、ドキュメント案内、技術・請求に関するお問い合わせ窓口をご案内します。"
+    },
+    "terms": {
+      "title": "利用規約・同意文書",
+      "description": "AI APIゲートウェイのご利用に適用される利用規約、適正利用ポリシー、および法的同意文書をご確認いただけます。"
+    },
+    "privacy": {
+      "title": "プライバシーとゼロデータ保持ポリシー",
+      "description": "APIプロンプトや出力を保存・学習利用しない厳格なゼロデータ保持（ZDR）方針、最小限の課金ログ、GDPR対応について説明します。"
+    },
+    "refundPolicy": {
+      "title": "返金ポリシー",
+      "description": "未使用プリペイドAPIクレジットの返金条件、セルフサービス返金手順、対象外項目、および返金処理期間の明確なルールをご案内します。"
+    },
+    "tokushoho": {
+      "title": "特定商取引法に基づく表記",
+      "description": "日本のお客様向けの特定商取引法に基づく法定表記。事業者情報、サービス料金、支払方法、提供時期、返金規定を掲載しています。"
     }
   },
   "themeConfig": {
@@ -1104,7 +1174,7 @@ export default {
   },
   "blog": {
     "title": "ブログ",
-    "description": "製品のアップデート、技術ノート、活用ガイドをお届けします。",
+    "description": "製品アップデート、AIエンジニアリング記事、ベンチマーク、導入ガイドをお届けします。",
     "readMore": "記事を読む",
     "publishedAt": "公開日：{date}",
     "backToList": "ブログ一覧に戻る",

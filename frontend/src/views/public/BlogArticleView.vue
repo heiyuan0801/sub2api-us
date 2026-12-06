@@ -558,6 +558,7 @@ watch(
     locale,
     () => app.siteName,
     () => app.siteLogo,
+    () => app.cachedPublicSettings,
     () => app.backendModeEnabled,
     () => route.fullPath,
   ],
@@ -569,9 +570,15 @@ watch(
       if (indexable) {
         writePageHead({
           title: `${item.title} · ${currentSiteName}`,
+          headline: item.title,
+          ...(item.published_at ? { publishedAt: item.published_at } : {}),
           description: item.description || undefined,
           siteName: currentSiteName,
           siteLogo: blogCoverUrl(item.cover_image),
+          ...(app.cachedPublicSettings?.support_email ? { supportEmail: app.cachedPublicSettings.support_email } : {}),
+          ...(app.cachedPublicSettings?.support_discord_url
+            ? { supportDiscordUrl: app.cachedPublicSettings.support_discord_url }
+            : {}),
           path: `/blog/${encodeURIComponent(item.slug || slug.value)}`,
           type: 'BlogPosting',
           ...(item.locale ? { locale: item.locale } : {}),

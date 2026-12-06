@@ -235,6 +235,21 @@ describe('Public portal views & in-site status pill', () => {
       expect(guides.find(`[data-testid="quickstart-tool-tab-${id}"]`).exists()).toBe(true)
     }
 
+    // All 6 coding tool guides render visible headings & descriptions in initial DOM for crawlability
+    const overview = guides.get('[data-testid="quickstart-tool-overview"]')
+    expect(overview.findAll('h3').map(node => node.text().trim())).toEqual([
+      'Claude Code',
+      'Codex CLI',
+      'Cursor',
+      'Cline / Roo Code',
+      'OpenCode',
+      'OpenAI / Anthropic SDK',
+    ])
+    for (const id of ['claude-code', 'codex-cli', 'cursor', 'cline-roo', 'opencode', 'sdk']) {
+      const card = overview.get(`[data-testid="quickstart-tool-card-${id}"]`)
+      expect(card.findAll('p').every(p => p.text().trim().length > 0)).toBe(true)
+    }
+
     // Default tab: Claude Code uses root URL without /v1
     expect(guides.text()).toContain('ANTHROPIC_BASE_URL="https://gateway.example.invalid"')
     expect(guides.text()).not.toContain('/v1/v1')

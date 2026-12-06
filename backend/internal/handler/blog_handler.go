@@ -61,6 +61,29 @@ func (h *BlogHandler) PublicSlugs(ctx context.Context) ([]string, error) {
 	return h.posts.PublicSlugs(ctx)
 }
 
+func (h *BlogHandler) PublicSitemapEntries(ctx context.Context) ([]service.BlogSitemapEntry, error) {
+	return h.posts.PublicSitemapEntries(ctx)
+}
+
+func (h *BlogHandler) PublicPublication(ctx context.Context, slug string) (*service.BlogPublication, error) {
+	if !service.ValidPublicBlogSlug(slug) {
+		return nil, nil
+	}
+	post, err := h.posts.Publication(ctx, slug)
+	if errors.Is(err, service.ErrBlogNotFound) {
+		return nil, nil
+	}
+	return post, err
+}
+
+func (h *BlogHandler) PublicSummaries(ctx context.Context, limit int) ([]service.BlogSummary, error) {
+	if limit <= 0 {
+		limit = 20
+	}
+	items, _, err := h.posts.PublicPosts(ctx, pagination.PaginationParams{Page: 1, PageSize: limit}, "")
+	return items, err
+}
+
 func (h *BlogHandler) AdminList(c *gin.Context) {
 	page, size := response.ParsePagination(c)
 	items, total, err := h.posts.AdminPosts(c.Request.Context(), pagination.PaginationParams{Page: page, PageSize: size})

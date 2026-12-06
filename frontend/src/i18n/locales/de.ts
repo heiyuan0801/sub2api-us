@@ -115,6 +115,39 @@ export default {
       dynamicBilling: 'Dynamische Preise',
       copy: '{item} kopieren'
     },
+    modelPage: {
+      breadcrumbLabel: 'Brotkrumen-Navigation',
+      breadcrumbPricing: 'KI-Modellpreise',
+      heading: '{model} API-Preise & Gateway',
+      saveVsOfficial: '{percent}% günstiger als offiziell',
+      seoTitle: '{model} API-Preise',
+      seoTitleWithSavings: '{model} API-Preise — {percent}% günstiger als offiziell',
+      seoDescription: 'Nutzen Sie {model} ({provider}) über ein einheitliches API-Gateway mit transparenten Token-Preisen, Live-Latenzmetriken und sofortigen API-Schlüsseln.',
+      seoDescriptionWithPrice: 'Nutzen Sie {model} ({provider}) ab {input}/1M Input- & {output}/1M Output-Tokens über ein einheitliches API-Gateway mit Live-TTFT/TPS und Zero Data Retention.',
+      seoDescriptionWithSavings: 'Nutzen Sie {model} ({provider}) und sparen Sie {percent}% gegenüber offiziellen Preisen — ab {input}/1M Input- & {output}/1M Output-Tokens.',
+      subtitle: 'Vergleichen Sie offizielle und rabattierte {provider}-Preise, Routing-Gruppen, Live-Latenzdaten und sofort nutzbare API-Konfigurationen für {model}.',
+      ctaPlayground: 'Im Playground testen',
+      ctaGetKey: 'API-Schlüssel erstellen',
+      ctaQuickstart: 'Schnellstart-Anleitung',
+      pricingSectionTitle: 'Preise & Gruppenangebote',
+      offersTableTitle: 'Alle verfügbaren Gruppenangebote',
+      offersTableHint: 'Vergleichen Sie effektive Preise aller Routing-Gruppen mit {model}.',
+      performanceSectionTitle: 'Live-Leistung & Verfügbarkeit',
+      apiSectionTitle: 'Schnelle API-Einrichtung',
+      apiSectionSubtitle: 'Tragen Sie diese Gateway-Basis-URL und Modell-ID direkt in OpenAI SDK, Anthropic SDK, Claude Code, Codex CLI oder Cursor ein.',
+      curlExampleLabel: 'cURL-Beispiel',
+      copyCurl: 'cURL kopieren',
+      relatedTitle: 'Ähnliche KI-Modelle',
+      relatedSubtitle: 'Vergleichen Sie Preise und Live-Leistung weiterer Modelle auf {siteName}.',
+      notFoundTitle: 'Modell nicht gefunden',
+      notFoundDescription: '„{model}“ wurde im öffentlichen Modellkatalog nicht gefunden. Es wurde möglicherweise umbenannt, eingestellt oder erfordert eine Anmeldung.',
+      backToCatalog: 'Alle KI-Modelle durchsuchen',
+      backToHome: 'Zur Startseite',
+      loadErrorTitle: 'Modellpreise konnten nicht geladen werden',
+      loadErrorDescription: 'Der Modellkatalog ist derzeit nicht erreichbar. Bitte versuchen Sie es erneut.',
+      pageLink: 'Preisseite',
+      openDedicatedPage: 'Eigene Preisseite für {model} öffnen'
+    },
     performance: {
       range: 'Zeitraum',
       ranges: {
@@ -673,18 +706,55 @@ export default {
       account: 'Konto'
     }
   },
+  errors: {
+    pageNotFound: 'Seite nicht gefunden',
+    pageNotFoundDescription: 'Die gesuchte Seite existiert nicht oder wurde verschoben.',
+    goBack: 'Zurück',
+    goToDashboard: 'Zum Dashboard',
+    goToHome: 'Zur Startseite',
+    needHelp: 'Brauchen Sie Hilfe?',
+    contactSupport: 'Support kontaktieren'
+  },
   seo: {
     home: {
-      title: 'KI-Modell-API-Gateway',
-      description: 'Greifen Sie über eine einheitliche API auf KI-Modelle zu und vergleichen Sie Preise und Integrationsleitfäden.'
+      title: 'Einheitliches KI-API-Gateway für Claude, GPT & Gemini',
+      description: 'Nutzen Sie Claude, GPT und Gemini über eine OpenAI- und Anthropic-kompatible API. Läuft mit Claude Code, Cursor & Codex CLI zu vergünstigten Preisen und Zero Data Retention.'
     },
     market: {
-      title: 'Modellmarkt',
-      description: 'Vergleichen Sie KI-Modelle sowie Eingabe-, Ausgabe- und Cache-Preise je Gruppe.'
+      title: 'KI-Modellpreise & API-Preisvergleich',
+      description: 'Vergleichen Sie aktuelle Token-, Cache- und Anfragepreise für Claude, GPT, Gemini und mehr mit transparenter Ersparnis gegenüber offiziellen APIs.'
     },
     docs: {
       title: 'API-Dokumentation',
-      description: 'Erfahren Sie, wie Sie die KI-API anbinden, Clients einrichten und API-Schlüssel verwalten.'
+      description: 'Verbinden Sie sich mit dem einheitlichen KI-API-Gateway, konfigurieren Sie OpenAI-, Anthropic- und Gemini-SDKs sowie Coding-Agenten und API-Schlüssel.'
+    },
+    quickstart: {
+      title: 'Schnellstart-Anleitung — Claude Code, Cursor & Codex CLI',
+      description: 'Vom API-Schlüssel bis zur ersten Streaming-Anfrage in wenigen Minuten. Direkte Einrichtung für Claude Code, Cursor, Codex CLI und SDKs.'
+    },
+    status: {
+      title: 'Dienststatus',
+      description: 'Prüfen Sie die Live-Verfügbarkeit des KI-API-Gateways, den Ingress-Bereitschaftsstatus und die Latenz der Inferenz-Endpunkte.'
+    },
+    support: {
+      title: 'Support & Hilfe-Center',
+      description: 'Erhalten Sie technische Hilfe und Abrechnungs-Support mit Request-ID-Diagnose, Dokumentation und direkten Support-Kanälen.'
+    },
+    terms: {
+      title: 'Kundenbedingungen & Vereinbarungen',
+      description: 'Lesen Sie die Nutzungsbedingungen, Richtlinien zur zulässigen Nutzung und rechtlichen Vereinbarungen für das KI-API-Gateway.'
+    },
+    privacy: {
+      title: 'Datenschutz- & Zero-Data-Retention-Richtlinie',
+      description: 'Erfahren Sie, wie wir Entwicklerdaten mit strikter Zero Data Retention für API-Prompts und Antworten, minimalen Abrechnungslogs und DSGVO-Kontrollen schützen.'
+    },
+    refundPolicy: {
+      title: 'Rückerstattungsrichtlinie',
+      description: 'Transparente Regeln für die Rückerstattung ungenutzter Prepaid-API-Guthaben, Self-Service-Anträge, Bedingungen und Bearbeitungszeiten.'
+    },
+    tokushoho: {
+      title: 'Angaben nach japanischem Handelsrecht (Tokushoho)',
+      description: 'Gesetzliche Pflichtangaben für Kunden in Japan (Tokushoho) zu Betreiber, Preisen, Zahlungsmethoden, Bereitstellung und Rückerstattungen.'
     }
   },
   themeConfig: {
@@ -1116,7 +1186,7 @@ export default {
   },
   blog: {
     title: 'Blog',
-    description: 'Produkt-Updates, Engineering-Notizen und Leitfäden von unserem Team.',
+    description: 'Produkt-Updates, KI-Engineering-Notizen, Benchmarks und Integrationsleitfäden von unserem Team.',
     readMore: 'Artikel lesen',
     publishedAt: 'Veröffentlicht am {date}',
     backToList: 'Zurück zum Blog',

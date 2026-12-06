@@ -1,6 +1,6 @@
 export default {
   title: '博客',
-  description: '查看产品更新、工程实践与使用指南。',
+  description: '查看产品更新、AI 工程实践、性能评测与开发者接入指南。',
   adminTitle: '博客管理',
   adminDescription: '编写、预览、发布和管理 Markdown 博客文章。',
   openPublic: '查看博客',

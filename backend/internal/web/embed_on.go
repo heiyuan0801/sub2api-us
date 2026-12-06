@@ -88,8 +88,8 @@ func (s *FrontendServer) Middleware(providers ...PageMetadataProvider) gin.Handl
 	return func(c *gin.Context) {
 		path := c.Request.URL.Path
 
-		// Skip API routes
-		if shouldBypassEmbeddedFrontend(path) {
+		// Skip API routes (allow unauthenticated non-JSON GET/HEAD /models/:modelId through to SEO SPA when providers are active)
+		if shouldBypassEmbeddedFrontendRequest(c.Request, len(providers) > 0) {
 			c.Next()
 			return
 		}
@@ -379,11 +379,45 @@ func tryServeOverrideFile(c *gin.Context, overrideDir, cleanPath string) bool {
 	return true
 }
 
+func shouldBypassEmbeddedFrontendRequest(req *http.Request, hasSEOProvider bool) bool {
+	if req == nil {
+		return false
+	}
+	trimmed := strings.TrimSpace(req.URL.Path)
+	if hasSEOProvider && strings.HasPrefix(trimmed, "/models/") && trimmed != "/models/" {
+		// Authenticated gateway clients, non-GET/HEAD calls, and explicit JSON callers
+		// must continue reaching the bare gateway API route GET /models/:model.
+		if req.Method != http.MethodGet && req.Method != http.MethodHead {
+			return true
+		}
+		if hasGatewayAPIRequestMarkers(req) {
+			return true
+		}
+		return false
+	}
+	return shouldBypassEmbeddedFrontend(trimmed)
+}
+
+func hasGatewayAPIRequestMarkers(req *http.Request) bool {
+	if req.Header.Get("Authorization") != "" ||
+		req.Header.Get("x-api-key") != "" ||
+		req.Header.Get("x-goog-api-key") != "" ||
+		req.Header.Get("api-key") != "" {
+		return true
+	}
+	if q := req.URL.Query(); q.Has("key") || q.Has("client_version") {
+		return true
+	}
+	accept := strings.ToLower(req.Header.Get("Accept"))
+	return strings.Contains(accept, "application/json") && !strings.Contains(accept, "text/html")
+}
+
 func shouldBypassEmbeddedFrontend(path string) bool {
 	trimmed := strings.TrimSpace(path)
 	return strings.HasPrefix(trimmed, "/api/") ||
 		trimmed == "/robots.txt" ||
 		trimmed == "/sitemap.xml" ||
+		trimmed == "/llms.txt" ||
 		trimmed == BlogRSSPath ||
 		trimmed == "/.well-known/oauth-protected-resource" ||
 		trimmed == "/.well-known/oauth-protected-resource/api/v1/mcp" ||

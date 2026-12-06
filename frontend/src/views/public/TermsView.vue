@@ -172,7 +172,7 @@ import PublicSiteFooter from '@/components/public/PublicSiteFooter.vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { localizedPublicPath } from '@/i18n/localeConfig'
+import { isLocaleCode, localizedPublicPath } from '@/i18n/localeConfig'
 import { useAppStore } from '@/stores/app'
 import { useAuthStore } from '@/stores/auth'
 import { indexablePublicQuery, writePageHead } from '@/utils/publicSeo'
@@ -196,14 +196,22 @@ const supportEmail = computed(() => {
 const supportDiscordUrl = computed(() => sanitizeUrl(settings.value?.support_discord_url || ''))
 
 watch(
-  [locale, siteName, () => appStore.backendModeEnabled, () => route.fullPath],
+  [locale, siteName, () => appStore.siteLogo, () => appStore.backendModeEnabled, () => route.fullPath],
   () => {
+    const activeLocale = isLocaleCode(locale.value) ? locale.value : undefined
+    const urlLocale = isLocaleCode(route.query.lang) ? route.query.lang : undefined
     writePageHead({
-      title: `${t('publicPortal.terms.documentTitle')} · ${siteName.value}`,
-      description: t('publicPortal.terms.subtitle'),
+      title: `${t('seo.terms.title')} · ${siteName.value}`,
+      description: t('seo.terms.description'),
       siteName: siteName.value,
       siteLogo: appStore.siteLogo,
+      supportEmail: settings.value?.support_email,
+      supportDiscordUrl: settings.value?.support_discord_url,
       path: '/terms',
+      type: 'WebPage',
+      locale: activeLocale,
+      urlLocale,
+      translated: true,
       noIndex: appStore.backendModeEnabled || !indexablePublicQuery(route.query),
     })
   },

@@ -115,6 +115,39 @@ export default {
       "dynamicBilling": "動態計費",
       "copy": "複製 {item}"
     },
+    "modelPage": {
+      "breadcrumbLabel": "麵包屑導覽",
+      "breadcrumbPricing": "AI 模型定價",
+      "heading": "{model} API 定價與閘道接入",
+      "saveVsOfficial": "比官方省 {percent}%",
+      "seoTitle": "{model} API 定價",
+      "seoTitleWithSavings": "{model} API 定價 — 比官方省 {percent}%",
+      "seoDescription": "透過統一 API 閘道串接 {model}（{provider}），享有透明的每百萬 Token 計費、即時延遲監控與快速金鑰管理。",
+      "seoDescriptionWithPrice": "透過統一 API 閘道呼叫 {model}（{provider}），輸入低至 {input}/1M、輸出低至 {output}/1M Token，提供即時 TTFT/TPS 指標與零資料留存。",
+      "seoDescriptionWithSavings": "呼叫 {model}（{provider}）比官方省 {percent}% — 輸入低至 {input}/1M、輸出低至 {output}/1M Token，統一閘道直連。",
+      "subtitle": "比較 {model}（{provider}）官方價與優惠價、可用群組倍率、即時效能監控與即用型 API 串接設定。",
+      "ctaPlayground": "在 Playground 試用",
+      "ctaGetKey": "取得 API 金鑰",
+      "ctaQuickstart": "快速上手指南",
+      "pricingSectionTitle": "價格與群組報價",
+      "offersTableTitle": "所有可用群組報價",
+      "offersTableHint": "比較所有提供 {model} 的路由群組實際生效費率。",
+      "performanceSectionTitle": "即時效能與可用率",
+      "apiSectionTitle": "快速 API 設定",
+      "apiSectionSubtitle": "直接將閘道基礎網址與模型 ID 填入 OpenAI SDK、Anthropic SDK、Claude Code、Codex CLI 或 Cursor。",
+      "curlExampleLabel": "cURL 範例",
+      "copyCurl": "複製 cURL",
+      "relatedTitle": "相關 AI 模型",
+      "relatedSubtitle": "比較 {siteName} 上其他模型的定價與即時效能。",
+      "notFoundTitle": "找不到此模型",
+      "notFoundDescription": "在公開模型目錄中找不到「{model}」，此模型可能已更名、下架或需要登入後檢視。",
+      "backToCatalog": "瀏覽全部 AI 模型",
+      "backToHome": "返回首頁",
+      "loadErrorTitle": "無法載入模型定價",
+      "loadErrorDescription": "目前無法連線至模型目錄，請稍後再試。",
+      "pageLink": "定價詳情頁",
+      "openDedicatedPage": "開啟 {model} 專屬定價頁面"
+    },
     "performance": {
       "range": "時間範圍",
       "ranges": {
@@ -661,18 +694,55 @@ export default {
       "account": "帳號設定"
     }
   },
+  "errors": {
+    "pageNotFound": "頁面不存在",
+    "pageNotFoundDescription": "您造訪的頁面不存在或已被移動。",
+    "goBack": "返回上一頁",
+    "goToDashboard": "前往控制台",
+    "goToHome": "返回首頁",
+    "needHelp": "需要協助？",
+    "contactSupport": "聯絡支援"
+  },
   "seo": {
     "home": {
-      "title": "AI 模型 API 閘道",
-      "description": "透過統一 API 串接 AI 模型，查看模型價格與串接指南。"
+      "title": "統一 AI API 閘道 — Claude、GPT、Gemini 介面",
+      "description": "透過統一 OpenAI 與 Anthropic 相容 API 存取 Claude、GPT 與 Gemini 模型，支援 Claude Code、Cursor 與 Codex CLI，提供低於官方的優惠定價與零資料留存。"
     },
     "market": {
-      "title": "模型市場",
-      "description": "依群組比較 AI 模型的輸入、輸出與快取價格。"
+      "title": "AI 模型定價與 API 價格比較",
+      "description": "即時比較 Claude、GPT、Gemini 等 AI 模型的輸入、輸出與快取費用，透明呈現相較官方 API 的折扣與節省幅度。"
     },
     "docs": {
       "title": "API 文件",
-      "description": "查看 AI API 串接、用戶端設定與 API 金鑰管理指南。"
+      "description": "了解如何串接統一 AI API、設定 OpenAI、Anthropic 與 Gemini SDK、整合開發代理並管理 API 金鑰。"
+    },
+    "quickstart": {
+      "title": "快速開始指南 — Claude Code、Cursor 與 Codex CLI",
+      "description": "數分鐘內完成建立 API 金鑰到送出首個串流請求，提供 Claude Code、Cursor、Codex CLI 與各語言 SDK 範例。"
+    },
+    "status": {
+      "title": "服務狀態",
+      "description": "即時檢查 AI API 閘道可用性、入口就緒狀態與推論端點回應延遲。"
+    },
+    "support": {
+      "title": "技術支援與說明中心",
+      "description": "透過 Request ID 排查、文件資源與客服支援管道取得技術與帳務協助。"
+    },
+    "terms": {
+      "title": "客戶條款與協議",
+      "description": "檢閱適用於本 AI API 閘道的服務條款、使用規範與法律協議。"
+    },
+    "privacy": {
+      "title": "隱私與零資料留存政策",
+      "description": "了解我們如何透過嚴格的零資料留存（Zero Data Retention）保護 API 提示詞與回應隱私，並提供 GDPR 自助資料管理。"
+    },
+    "refundPolicy": {
+      "title": "退款政策",
+      "description": "透明說明未使用預付 API 額度的退款資格、自助退款步驟與款項處理時程。"
+    },
+    "tokushoho": {
+      "title": "特定商業交易法相關標示",
+      "description": "面向日本客戶的特定商業交易法法定揭露，包含營運商資訊、費用、付款方式、交付時程與退款說明。"
     }
   },
   "themeConfig": {
@@ -1104,7 +1174,7 @@ export default {
   },
   "blog": {
     "title": "部落格",
-    "description": "查看產品更新、工程實踐與使用指南。",
+    "description": "瀏覽產品更新、AI 工程實踐、效能評測與開發者串接指南。",
     "readMore": "閱讀全文",
     "publishedAt": "發布於 {date}",
     "backToList": "返回部落格列表",

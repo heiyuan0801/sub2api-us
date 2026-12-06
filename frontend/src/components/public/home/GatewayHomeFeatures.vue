@@ -138,7 +138,16 @@
                   <thead><tr><th v-for="label in screen.headers" :key="label" scope="col">{{ label }}</th></tr></thead>
                   <tbody>
                     <tr v-for="(row, rowIndex) in screen.rows" :key="rowIndex">
-                      <td v-for="(cell, cellIndex) in row" :key="cellIndex">{{ cell }}</td>
+                      <td v-for="(cell, cellIndex) in row" :key="cellIndex">
+                        <RouterLink
+                          v-if="product.id === 'models' && screen.id === 'models' && cellIndex === 0"
+                          :to="modelDetailPath(cell)"
+                          class="preview-model-link"
+                        >
+                          {{ cell }}
+                        </RouterLink>
+                        <template v-else>{{ cell }}</template>
+                      </td>
                     </tr>
                   </tbody>
                 </table>
@@ -186,6 +195,10 @@ const quickStartPath = computed(() => localizedPublicPath('/home#quick-start', l
 
 function modelPath(platform: string) {
   return localizedPublicPath(`/model-plaza?${new URLSearchParams({ search: platformLabel(platform) })}`, locale.value)
+}
+
+function modelDetailPath(modelName: string) {
+  return localizedPublicPath(`/models/${encodeURIComponent(modelName)}`, locale.value)
 }
 
 const primaryFeatures = computed(() => [
@@ -759,6 +772,8 @@ function stepScreen(product: Product, value: unknown, offset: number) {
   font-weight: 600;
 }
 .preview-empty { padding: 16px 12px; color: var(--gateway-muted); font-size: 12px; }
+.preview-model-link { color: var(--gateway-accent); font-weight: 600; }
+.preview-model-link:hover { text-decoration: underline; text-underline-offset: 3px; }
 .preview-chart {
   display: flex;
   align-items: flex-end;

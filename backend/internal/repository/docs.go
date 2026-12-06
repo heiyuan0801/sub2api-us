@@ -81,6 +81,16 @@ func (r *docsRepository) PublicMetadata(ctx context.Context, slug string) (title
 	return title, description, docError(err)
 }
 
+func (r *docsRepository) PublicSlugs(ctx context.Context) ([]service.DocSlugEntry, error) {
+	rows, err := r.db.QueryContext(ctx, `SELECT p.slug, p.published_at
+		FROM docs_publications p JOIN docs_categories c ON c.id=p.category_id
+		WHERE p.visibility='public'
+		ORDER BY c.position, c.id, p.position, p.article_id`)
+	return collectRows(rows, err, func(entry *service.DocSlugEntry) []any {
+		return []any{&entry.Slug, &entry.UpdatedAt}
+	})
+}
+
 func (r *docsRepository) Search(ctx context.Context, query string, signedIn bool) ([]service.DocSearchResult, error) {
 	// PostgreSQL full text covers word queries; the literal fallback handles
 	// unsegmented CJK, partial identifiers and punctuation in code examples.

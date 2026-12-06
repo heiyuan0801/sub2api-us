@@ -115,6 +115,39 @@ export default {
       dynamicBilling: 'Preço dinâmico',
       copy: 'Copiar {item}'
     },
+    modelPage: {
+      breadcrumbLabel: 'Navegação estrutural',
+      breadcrumbPricing: 'Preços de modelos de IA',
+      heading: 'Preços e Gateway API do {model}',
+      saveVsOfficial: 'Economize {percent}% vs. oficial',
+      seoTitle: 'Preços API do {model}',
+      seoTitleWithSavings: 'Preços API do {model} — Economize {percent}% vs. oficial',
+      seoDescription: 'Acesse {model} ({provider}) por um gateway API unificado com preços transparentes por token, latência ao vivo e chaves API instantâneas.',
+      seoDescriptionWithPrice: 'Acesse {model} ({provider}) a partir de {input}/1M na entrada e {output}/1M na saída via gateway API unificado. Métricas TTFT/TPS ao vivo e retenção zero de dados.',
+      seoDescriptionWithSavings: 'Acesse {model} ({provider}) e economize {percent}% em relação ao preço oficial — a partir de {input}/1M na entrada e {output}/1M na saída.',
+      subtitle: 'Compare preços oficiais e com desconto da {provider}, grupos de roteamento disponíveis, telemetria de latência ao vivo e configuração pronta de API para {model}.',
+      ctaPlayground: 'Testar no Playground',
+      ctaGetKey: 'Obter chave API',
+      ctaQuickstart: 'Guia rápido',
+      pricingSectionTitle: 'Preços e ofertas por grupo',
+      offersTableTitle: 'Todas as ofertas de grupo disponíveis',
+      offersTableHint: 'Compare as tarifas efetivas em todos os grupos de roteamento com {model}.',
+      performanceSectionTitle: 'Desempenho e disponibilidade ao vivo',
+      apiSectionTitle: 'Configuração rápida de API',
+      apiSectionSubtitle: 'Use esta URL base do gateway e o ID do modelo no OpenAI SDK, Anthropic SDK, Claude Code, Codex CLI ou Cursor.',
+      curlExampleLabel: 'Exemplo cURL',
+      copyCurl: 'Copiar cURL',
+      relatedTitle: 'Modelos de IA relacionados',
+      relatedSubtitle: 'Compare preços e desempenho ao vivo de outros modelos na {siteName}.',
+      notFoundTitle: 'Modelo não encontrado',
+      notFoundDescription: 'Não encontramos "{model}" no catálogo público de modelos. Ele pode ter sido renomeado, descontinuado ou exigir login.',
+      backToCatalog: 'Explorar todos os modelos de IA',
+      backToHome: 'Voltar para o início',
+      loadErrorTitle: 'Não foi possível carregar os preços do modelo',
+      loadErrorDescription: 'Não foi possível acessar o catálogo de modelos agora. Tente novamente.',
+      pageLink: 'Página de preços',
+      openDedicatedPage: 'Abrir página dedicada de preços para {model}'
+    },
     performance: {
       range: 'Período',
       ranges: {
@@ -673,18 +706,55 @@ export default {
       account: 'Conta'
     }
   },
+  errors: {
+    pageNotFound: 'Página não encontrada',
+    pageNotFoundDescription: 'A página que você procura não existe ou foi movida.',
+    goBack: 'Voltar',
+    goToDashboard: 'Ir para o painel',
+    goToHome: 'Ir para o início',
+    needHelp: 'Precisa de ajuda?',
+    contactSupport: 'Falar com o suporte'
+  },
   seo: {
     home: {
-      title: 'Gateway de API de modelos de IA',
-      description: 'Acesse modelos de IA por uma API unificada e consulte preços e guias de integração.'
+      title: 'Gateway de API de IA Unificado para Claude, GPT e Gemini',
+      description: 'Acesse Claude, GPT e Gemini por uma API compatível com OpenAI e Anthropic. Funciona com Claude Code, Cursor e Codex CLI com preços com desconto e Zero Retenção de Dados.'
     },
     market: {
-      title: 'Catálogo de modelos',
-      description: 'Compare modelos de IA e veja preços de entrada, saída e cache por grupo.'
+      title: 'Preços de Modelos de IA e Comparativo de API',
+      description: 'Compare preços em tempo real de tokens, cache e requisições para Claude, GPT, Gemini e mais, com economia transparente em relação às APIs oficiais.'
     },
     docs: {
       title: 'Documentação da API',
-      description: 'Saiba como conectar-se à API de IA, configurar clientes e gerenciar chaves de API.'
+      description: 'Conecte-se à API unificada de IA, configure os SDKs OpenAI, Anthropic e Gemini, integre agentes de código e gerencie chaves de API.'
+    },
+    quickstart: {
+      title: 'Guia de Início Rápido — Claude Code, Cursor e Codex CLI',
+      description: 'Vá da criação da chave de API à primeira requisição em streaming em minutos. Guias prontos para Claude Code, Cursor, Codex CLI e SDKs.'
+    },
+    status: {
+      title: 'Status do Serviço',
+      description: 'Acompanhe em tempo real a disponibilidade do gateway de API, a prontidão do ingress e a latência dos endpoints de inferência.'
+    },
+    support: {
+      title: 'Suporte e Central de Ajuda',
+      description: 'Obtenha suporte técnico e de cobrança com diagnóstico por Request ID, links de documentação e canais de atendimento.'
+    },
+    terms: {
+      title: 'Termos e Acordos do Cliente',
+      description: 'Consulte os termos de serviço, políticas de uso aceitável e acordos legais aplicáveis ao uso do gateway de API.'
+    },
+    privacy: {
+      title: 'Política de Privacidade e Zero Retenção de Dados',
+      description: 'Saiba como protegemos sua privacidade com Zero Retenção de Dados para prompts e respostas da API, logs mínimos de cobrança e controles de privacidade.'
+    },
+    refundPolicy: {
+      title: 'Política de Reembolso',
+      description: 'Regras claras para reembolso de créditos pré-pagos não utilizados, solicitação em autoatendimento, elegibilidade e prazos de processamento.'
+    },
+    tokushoho: {
+      title: 'Divulgação Comercial do Japão (Tokushoho)',
+      description: 'Divulgação comercial obrigatória para clientes no Japão (Tokushoho), incluindo dados do operador, preços, formas de pagamento, entrega e reembolsos.'
     }
   },
   themeConfig: {
@@ -1116,7 +1186,7 @@ export default {
   },
   blog: {
     title: 'Blog',
-    description: 'Novidades do produto, notas de engenharia e guias da nossa equipe.',
+    description: 'Novidades do produto, notas de engenharia de IA, comparativos e guias de integração da nossa equipe.',
     readMore: 'Ler artigo',
     publishedAt: 'Publicado em {date}',
     backToList: 'Voltar para o blog',

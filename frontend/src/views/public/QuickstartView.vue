@@ -262,6 +262,48 @@
             </div>
           </div>
         </div>
+
+        <!-- Crawlable Summary Cards for All 6 Supported AI Coding Tools & SDKs -->
+        <div
+          data-testid="quickstart-tool-overview"
+          class="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
+        >
+          <article
+            v-for="guide in codingToolGuides"
+            :key="guide.id"
+            :id="`guide-${guide.id}`"
+            :data-testid="`quickstart-tool-card-${guide.id}`"
+            class="qs-tool-card"
+            :class="{ 'is-active': activeCodingTool === guide.id }"
+          >
+            <div class="flex items-start justify-between gap-2">
+              <h3 class="text-sm font-semibold text-[var(--app-text-primary)]">
+                <a
+                  :href="`#guide-${guide.id}`"
+                  class="hover:text-[rgb(var(--primary-6))]"
+                  @click.prevent="selectCodingTool(guide.id)"
+                >
+                  {{ guide.label }}
+                </a>
+              </h3>
+              <button
+                type="button"
+                class="qs-tool-card-trigger"
+                :aria-label="guide.label"
+                :aria-pressed="activeCodingTool === guide.id"
+                @click="selectCodingTool(guide.id)"
+              >
+                <ArrowUpRight class="size-3.5" aria-hidden="true" />
+              </button>
+            </div>
+            <p class="mt-1.5 text-xs leading-5 text-[var(--app-text-secondary)]">
+              {{ guide.description }}
+            </p>
+            <p class="mt-2 text-[11px] leading-4 text-[var(--app-text-muted)]">
+              {{ guide.hint }}
+            </p>
+          </article>
+        </div>
       </section>
 
       <!-- Mobile/Tablet Step Anchor Strip -->
@@ -590,7 +632,7 @@ import {
 import PublicSiteHeader from '@/components/public/PublicSiteHeader.vue'
 import PublicSiteFooter from '@/components/public/PublicSiteFooter.vue'
 import { useClipboard } from '@/composables/useClipboard'
-import { localizedPublicPath } from '@/i18n/localeConfig'
+import { isLocaleCode, localizedPublicPath } from '@/i18n/localeConfig'
 import { useAppStore } from '@/stores/app'
 import { useAuthStore } from '@/stores/auth'
 import { FeatureFlags, isFeatureFlagEnabled } from '@/utils/featureFlags'
@@ -618,14 +660,26 @@ let copiedToolReset: ReturnType<typeof setTimeout> | undefined
 
 const growthCopy = computed(() => getGrowthCopy(locale))
 
-const codingToolTabs = computed<Array<{ id: CodingToolTabId; label: string }>>(() => [
-  { id: 'claude-code', label: growthCopy.value.codingTools.tabs.claudeCode },
-  { id: 'codex-cli', label: growthCopy.value.codingTools.tabs.codexCli },
-  { id: 'cursor', label: growthCopy.value.codingTools.tabs.cursor },
-  { id: 'cline-roo', label: growthCopy.value.codingTools.tabs.clineRoo },
-  { id: 'opencode', label: growthCopy.value.codingTools.tabs.opencode },
-  { id: 'sdk', label: growthCopy.value.codingTools.tabs.sdk },
-])
+const codingToolGuides = computed<Array<{ id: CodingToolTabId; label: string; description: string; hint: string }>>(() => {
+  const { tabs, descriptions, hints } = growthCopy.value.codingTools
+  return [
+    { id: 'claude-code', label: tabs.claudeCode, description: descriptions.claudeCode, hint: hints.claudeCode },
+    { id: 'codex-cli', label: tabs.codexCli, description: descriptions.codexCli, hint: hints.codexCli },
+    { id: 'cursor', label: tabs.cursor, description: descriptions.cursor, hint: hints.cursor },
+    { id: 'cline-roo', label: tabs.clineRoo, description: descriptions.clineRoo, hint: hints.clineRoo },
+    { id: 'opencode', label: tabs.opencode, description: descriptions.opencode, hint: hints.opencode },
+    { id: 'sdk', label: tabs.sdk, description: descriptions.sdk, hint: hints.sdk },
+  ]
+})
+
+const codingToolTabs = computed<Array<{ id: CodingToolTabId; label: string }>>(() =>
+  codingToolGuides.value.map(({ id, label }) => ({ id, label }))
+)
+
+function selectCodingTool(id: CodingToolTabId) {
+  activeCodingTool.value = id
+  document.getElementById('coding-tools')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
 
 const activeCodingToolDescription = computed(() => {
   const descriptions = growthCopy.value.codingTools.descriptions
@@ -755,14 +809,22 @@ function jumpToStep(id: string) {
 }
 
 watch(
-  [locale, siteName, () => appStore.backendModeEnabled, () => route.fullPath],
+  [locale, siteName, () => appStore.siteLogo, () => appStore.backendModeEnabled, () => route.fullPath],
   () => {
+    const activeLocale = isLocaleCode(locale.value) ? locale.value : undefined
+    const urlLocale = isLocaleCode(route.query.lang) ? route.query.lang : undefined
     writePageHead({
-      title: `${t('publicPortal.quickstart.documentTitle')} · ${siteName.value}`,
-      description: t('publicPortal.quickstart.subtitle'),
+      title: `${t('seo.quickstart.title')} · ${siteName.value}`,
+      description: t('seo.quickstart.description'),
       siteName: siteName.value,
       siteLogo: appStore.siteLogo,
+      supportEmail: settings.value?.support_email,
+      supportDiscordUrl: settings.value?.support_discord_url,
       path: '/quickstart',
+      type: 'WebPage',
+      locale: activeLocale,
+      urlLocale,
+      translated: true,
       noIndex: appStore.backendModeEnabled || !indexablePublicQuery(route.query),
     })
   },
@@ -1082,5 +1144,35 @@ onMounted(() => {
   color: var(--app-text-primary);
   font-weight: 600;
   box-shadow: 0 1px 2px rgb(15 23 42 / 8%);
+}
+.qs-tool-card {
+  border: 1px solid var(--app-border-subtle);
+  border-radius: 12px;
+  background: var(--app-surface-subtle);
+  padding: .9rem 1rem;
+  transition: border-color .15s, background-color .15s, box-shadow .15s;
+}
+.qs-tool-card:hover {
+  border-color: rgb(var(--primary-6) / 45%);
+}
+.qs-tool-card.is-active {
+  border-color: rgb(var(--primary-6));
+  background: var(--app-surface-card);
+  box-shadow: 0 4px 12px rgb(15 23 42 / 5%);
+}
+.qs-tool-card-trigger {
+  display: inline-grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  flex: none;
+  border-radius: 6px;
+  color: var(--app-text-muted);
+  transition: background-color .15s, color .15s;
+}
+.qs-tool-card-trigger:hover,
+.qs-tool-card.is-active .qs-tool-card-trigger {
+  background: rgb(var(--primary-6) / 10%);
+  color: rgb(var(--primary-6));
 }
 </style>

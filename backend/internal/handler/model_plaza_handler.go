@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"context"
 	"log/slog"
 	"time"
 
@@ -200,6 +201,23 @@ func (h *ModelPlazaHandler) Get(c *gin.Context) {
 		Groups:       out,
 		LatestModels: latestModels,
 	})
+}
+
+// PublicGroups returns non-exclusive active plaza groups for anonymous public SEO indexing and llms.txt.
+// Returns nil without error when Model Plaza is disabled or requires authentication.
+func (h *ModelPlazaHandler) PublicGroups(ctx context.Context) ([]service.PlazaGroup, error) {
+	if h == nil || h.settingService == nil || h.plazaService == nil {
+		return nil, nil
+	}
+	rt := h.settingService.GetModelPlazaRuntime(ctx)
+	if !rt.Enabled || rt.RequireAuth {
+		return nil, nil
+	}
+	groups, err := h.plazaService.ListGroups(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return filterPlazaVisibleGroups(groups, nil, false), nil
 }
 
 // filterPlazaVisibleGroups 按登录态裁剪分组可见性。

@@ -60,7 +60,17 @@
             <TabsTrigger value="performance"><HeartPulse aria-hidden="true" />{{ t('publicSite.modelDetail.performance') }}</TabsTrigger>
             <TabsTrigger value="api"><CodeXml aria-hidden="true" />{{ t('publicSite.modelDetail.api') }}</TabsTrigger>
           </TabsList>
-          <RouterLink :to="apiDocsPath" class="model-docs" @click="emit('close')">{{ t('publicSite.nav.apiDocs') }}<ArrowUpRight :size="15" aria-hidden="true" /></RouterLink>
+          <div class="model-docs-links">
+            <RouterLink
+              :to="modelPagePath"
+              class="model-docs"
+              data-testid="model-detail-page-link"
+              @click="emit('close')"
+            >
+              {{ t('publicSite.modelPage.pageLink') }}<ArrowUpRight :size="15" aria-hidden="true" />
+            </RouterLink>
+            <RouterLink :to="apiDocsPath" class="model-docs" @click="emit('close')">{{ t('publicSite.nav.apiDocs') }}<ArrowUpRight :size="15" aria-hidden="true" /></RouterLink>
+          </div>
         </div>
       </div>
       <TabsContent value="overview" class="model-tab-panel">
@@ -95,7 +105,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, unref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { ArrowUpRight, Brain, Check, CodeXml, Copy, Database, Eye, HeartPulse, Info, Radio, Wrench, X } from '@lucide/vue'
@@ -132,7 +142,8 @@ const capabilityItems = computed(() =>
     label: growthCopy.value.modelPlaza.capabilities[id],
   }))
 )
-const apiDocsPath = computed(() => localizedPublicPath('/docs/api', locale.value))
+const apiDocsPath = computed(() => localizedPublicPath('/docs/api', unref(locale)))
+const modelPagePath = computed(() => localizedPublicPath(`/models/${encodeURIComponent(props.model.name)}`, unref(locale)))
 const { copyToClipboard } = useClipboard()
 const dialog = ref<HTMLDialogElement | null>(null)
 const activeTab = ref('overview')
@@ -280,6 +291,7 @@ onBeforeUnmount(() => {
 .model-tab-list :deep(button[data-state='active']) { background: transparent; color: var(--detail-accent); font-weight: 600; }
 .model-tab-list :deep(button:active) { transform: scale(.96); }
 .model-tab-list :deep(button:focus-visible) { outline: 2px solid var(--detail-accent); outline-offset: 3px; box-shadow: none; }
+.model-docs-links { display: inline-flex; align-items: center; gap: 14px; }
 .model-docs { display: inline-flex; align-items: center; gap: 7px; padding: 8px 0 8px 12px; color: var(--detail-muted); font-size: .78rem; white-space: nowrap; }
 .model-docs svg { transition: transform 180ms; }
 .model-docs:hover { color: var(--detail-ink); }

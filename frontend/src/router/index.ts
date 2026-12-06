@@ -44,6 +44,16 @@ const routes: RouteRecordRaw[] = [
     redirect: (to) => ({ path: '/model-plaza', query: to.query, hash: to.hash })
   },
   {
+    path: '/models/:modelId(.+)',
+    name: 'ModelDetail',
+    component: () => import('@/views/public/ModelDetailView.vue'),
+    meta: {
+      requiresAuth: false,
+      title: 'Model Pricing',
+      titleKey: 'modelPlaza.title'
+    }
+  },
+  {
     path: '/home',
     name: 'Home',
     component: () => import('@/views/HomeView.vue'),
@@ -1107,8 +1117,8 @@ router.beforeEach(async (to, _from, next) => {
       next(authStore.isAdmin ? '/admin/dashboard' : '/dashboard')
       return
     }
-    // Model Plaza:公开路由但受「启用开关 + 可选强制登录」双重控制(后端同口径 fail-closed)
-    if (to.path === '/model-plaza') {
+    // Model Plaza & per-model landing pages: 公开路由但受「启用开关 + 可选强制登录」双重控制(后端同口径 fail-closed)
+    if (to.path === '/model-plaza' || to.name === 'ModelDetail') {
       if (!appStore.publicSettingsLoaded) {
         try {
           await appStore.fetchPublicSettings()

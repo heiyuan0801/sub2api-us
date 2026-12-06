@@ -42,10 +42,19 @@ type BlogSummary struct {
 
 type BlogPublication struct {
 	BlogSummary
+	UpdatedAt      time.Time          `json:"updated_at,omitempty"`
 	Markdown       string             `json:"markdown"`
 	OriginalSlug   string             `json:"original_slug"`
 	OriginalLocale string             `json:"original_locale,omitempty"`
 	Translations   []BlogLanguageLink `json:"translations"`
+}
+
+type BlogSitemapEntry struct {
+	Slug           string
+	UpdatedAt      time.Time
+	OriginalSlug   string
+	OriginalLocale string
+	Translations   []BlogLanguageLink
 }
 
 type BlogLanguageLink struct {
@@ -76,6 +85,7 @@ type BlogRepository interface {
 	Publication(context.Context, string) (*BlogPublication, error)
 	PublicMetadata(context.Context, string) (*BlogPublication, error)
 	PublicSlugs(context.Context) ([]string, error)
+	PublicSitemapEntries(context.Context) ([]BlogSitemapEntry, error)
 	AdminPosts(context.Context, pagination.PaginationParams) ([]BlogAdminSummary, int64, error)
 	Post(context.Context, int64) (*BlogPost, error)
 	SavePost(context.Context, int64, BlogInput) (*BlogPost, error)

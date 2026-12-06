@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
@@ -15,53 +16,221 @@ import (
 func TestEmbeddedPublicSEOHead(t *testing.T) {
 	frontend, err := NewFrontendServer(&mockSettingsProvider{settings: map[string]string{"site_name": "Brand"}})
 	require.NoError(t, err)
-	blog := &blogIndexFixture{published: true}
+	docs := &docsIndexFixture{
+		articles: map[string]struct {
+			title, desc string
+			updatedAt   time.Time
+		}{
+			"quickstart": {
+				title:     "Docs Quickstart",
+				desc:      "Connect via API",
+				updatedAt: time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC),
+			},
+		},
+	}
+	blog := &blogIndexFixture{
+		published:   true,
+		publishedAt: time.Date(2026, 11, 20, 0, 0, 0, 0, time.UTC),
+		updatedAt:   time.Date(2026, 11, 25, 0, 0, 0, 0, time.UTC),
+	}
 	seo := NewPublicSEO(func(context.Context) (PublicSEOSettings, error) {
-		return PublicSEOSettings{SiteName: "Brand </script>", FrontendURL: "https://gateway.example", MarketPublic: true}, nil
-	}, "", nil, blog)
+		return PublicSEOSettings{
+			SiteName:          "Brand </script>",
+			SiteLogo:          "/logo.svg",
+			FrontendURL:       "https://gateway.example",
+			MarketPublic:      true,
+			SupportEmail:      "help@gateway.example",
+			SupportDiscordURL: "https://discord.gg/brand",
+		}, nil
+	}, "", docs, blog)
 	r := gin.New()
 	r.Use(frontend.Middleware(seo.PageMetadata))
 	r.GET("/robots.txt", gin.WrapF(seo.Robots))
 	r.GET("/sitemap.xml", gin.WrapF(seo.Sitemap))
-	get := func(path string) *httptest.ResponseRecorder {
+	getStatus := func(path string, wantStatus int) *httptest.ResponseRecorder {
+		t.Helper()
 		w := httptest.NewRecorder()
 		r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, path, nil))
-		require.Equal(t, http.StatusOK, w.Code)
+		require.Equal(t, wantStatus, w.Code, path)
 		return w
+	}
+	get := func(path string) *httptest.ResponseRecorder {
+		return getStatus(path, http.StatusOK)
 	}
 
 	zh := get("/model-plaza?lang=zh")
 	require.Empty(t, zh.Header().Get("X-Robots-Tag"))
 	require.Contains(t, zh.Body.String(), `<html lang="zh-Hans">`)
-	require.Contains(t, zh.Body.String(), `<title>模型市场 · Brand &lt;/script&gt;</title>`)
+	require.Contains(t, zh.Body.String(), `<title>AI 模型价格与 API 定价对比 · Brand &lt;/script&gt;</title>`)
 	require.Contains(t, zh.Body.String(), `<link rel="canonical" href="https://gateway.example/model-plaza?lang=zh" data-public-seo>`)
 	require.Contains(t, zh.Body.String(), `name="public-site-origin" content="https://gateway.example" data-public-seo`)
-	require.Contains(t, zh.Body.String(), `property="og:title" content="模型市场 · Brand &lt;/script&gt;" data-public-seo`)
+	require.Contains(t, zh.Body.String(), `property="og:title" content="AI 模型价格与 API 定价对比 · Brand &lt;/script&gt;" data-public-seo`)
+	require.Contains(t, zh.Body.String(), `property="og:image" content="https://gateway.example/og-default.png" data-public-seo`)
+	require.Contains(t, zh.Body.String(), `property="og:image:width" content="1200" data-public-seo`)
+	require.Contains(t, zh.Body.String(), `property="og:image:height" content="630" data-public-seo`)
+	require.Contains(t, zh.Body.String(), `name="twitter:card" content="summary_large_image" data-public-seo`)
+	require.Contains(t, zh.Body.String(), `name="twitter:title" content="AI 模型价格与 API 定价对比 · Brand &lt;/script&gt;" data-public-seo`)
+	require.Contains(t, zh.Body.String(), `name="twitter:description"`)
+	require.Contains(t, zh.Body.String(), `name="twitter:image" content="https://gateway.example/og-default.png" data-public-seo`)
+	require.Contains(t, zh.Body.String(), `<link rel="alternate" type="application/rss+xml" title="Blog RSS" href="https://gateway.example/blog/rss.xml" data-public-seo>`)
 	require.Contains(t, zh.Body.String(), `id="public-seo-jsonld"`)
 	require.Contains(t, zh.Body.String(), `\u003c/script\u003e`)
 
 	en := get("/home")
+	require.Empty(t, en.Header().Get("X-Robots-Tag"))
 	require.Contains(t, en.Body.String(), `<html lang="en">`)
-	require.Contains(t, en.Body.String(), `<title>AI Model API Gateway · Brand &lt;/script&gt;</title>`)
-	require.NotContains(t, en.Body.String(), `<title>模型市场`)
-	for _, path := range []string{"/admin/users", "/model-plaza?embedded=1", "/docs"} {
+	require.Contains(t, en.Body.String(), `<title>Unified AI API Gateway for Claude, GPT &amp; Gemini · Brand &lt;/script&gt;</title>`)
+	require.Contains(t, en.Body.String(), `"@type":"Organization"`)
+	require.Contains(t, en.Body.String(), `"@type":"SoftwareApplication"`)
+	require.Contains(t, en.Body.String(), `"@type":"FAQPage"`)
+	require.NotContains(t, en.Body.String(), `<title>AI 模型价格`)
+
+	// All 7 public portal & trust pages are indexable with canonical, hreflang, OG, Twitter, RSS & JSON-LD
+	for _, portalPath := range []string{"/quickstart", "/status", "/support", "/terms", "/privacy", "/refund-policy", "/legal/tokushoho"} {
+		res := get(portalPath)
+		require.Empty(t, res.Header().Get("X-Robots-Tag"), portalPath)
+		require.NotContains(t, res.Body.String(), `name="robots" content="noindex"`, portalPath)
+		require.Contains(t, res.Body.String(), `<link rel="canonical" href="https://gateway.example`+portalPath+`" data-public-seo>`, portalPath)
+		require.Contains(t, res.Body.String(), `hreflang="x-default"`, portalPath)
+		require.Contains(t, res.Body.String(), `name="twitter:card" content="summary_large_image"`, portalPath)
+		require.Contains(t, res.Body.String(), `property="og:image" content="https://gateway.example/og-default.png"`, portalPath)
+		require.Contains(t, res.Body.String(), `type="application/rss+xml"`, portalPath)
+		require.Contains(t, res.Body.String(), `id="public-seo-jsonld"`, portalPath)
+	}
+
+	// Private / non-indexable known SPA routes still return HTTP 200 with noindex
+	for _, path := range []string{"/admin/users", "/login", "/dashboard", "/docs/batch-image", "/model-plaza?embedded=1"} {
 		private := get(path)
-		require.Equal(t, "noindex", private.Header().Get("X-Robots-Tag"))
-		require.Contains(t, private.Body.String(), `<meta name="robots" content="noindex" data-public-seo>`)
-		require.Contains(t, private.Body.String(), `name="public-site-origin" content="https://gateway.example" data-public-seo`)
-		require.NotContains(t, private.Body.String(), `rel="canonical"`)
-		require.NotContains(t, private.Body.String(), `id="public-seo-jsonld"`)
+		require.Equal(t, "noindex", private.Header().Get("X-Robots-Tag"), path)
+		require.Contains(t, private.Body.String(), `<meta name="robots" content="noindex" data-public-seo>`, path)
+		require.Contains(t, private.Body.String(), `name="public-site-origin" content="https://gateway.example" data-public-seo>`, path)
+		require.NotContains(t, private.Body.String(), `rel="canonical"`, path)
+		require.NotContains(t, private.Body.String(), `id="public-seo-jsonld"`, path)
+	}
+
+	// Missing docs & genuinely unknown non-SPA routes return true HTTP 404 with SPA HTML
+	for _, missingPath := range []string{"/en/model-plaza", "/ja/legal/tokushoho", "/nonexistent-xyz", "/docs/missing-doc"} {
+		res := getStatus(missingPath, http.StatusNotFound)
+		require.Equal(t, "noindex", res.Header().Get("X-Robots-Tag"), missingPath)
+		require.Contains(t, res.Body.String(), `<meta name="robots" content="noindex" data-public-seo>`, missingPath)
+		require.Contains(t, res.Body.String(), "<!doctype html>", missingPath)
 	}
 
 	require.Contains(t, get("/robots.txt").Body.String(), "Sitemap: https://gateway.example/sitemap.xml")
-	require.Contains(t, get("/sitemap.xml").Body.String(), `<loc>https://gateway.example/model-plaza</loc>`)
+	sitemapBody := get("/sitemap.xml").Body.String()
+	require.Contains(t, sitemapBody, `<loc>https://gateway.example/model-plaza</loc>`)
+	require.Contains(t, sitemapBody, `<loc>https://gateway.example/privacy</loc>`)
+	require.Contains(t, sitemapBody, `<loc>https://gateway.example/legal/tokushoho</loc>`)
+	require.Contains(t, sitemapBody, `<loc>https://gateway.example/docs/quickstart</loc>`)
+	require.Contains(t, sitemapBody, `<loc>https://gateway.example/blog/first-api-call</loc>`)
+
+	docArticle := get("/docs/quickstart")
+	require.Empty(t, docArticle.Header().Get("X-Robots-Tag"))
+	require.Contains(t, docArticle.Body.String(), `<title>Docs Quickstart · Brand &lt;/script&gt;</title>`)
+	require.Contains(t, docArticle.Body.String(), `"@type":"TechArticle"`)
+
 	article := get("/blog/first-api-call")
 	require.Contains(t, article.Body.String(), `<title>First API call · Brand &lt;/script&gt;</title>`)
 	require.Contains(t, article.Body.String(), `"@type":"BlogPosting"`)
+	require.Contains(t, article.Body.String(), `"datePublished":"2026-11-20T00:00:00Z"`)
 	blog.published = false
-	w := httptest.NewRecorder()
-	r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/blog/first-api-call", nil))
-	require.Equal(t, http.StatusNotFound, w.Code)
+	w := getStatus("/blog/first-api-call", http.StatusNotFound)
 	require.Equal(t, "noindex", w.Header().Get("X-Robots-Tag"))
 	require.NotContains(t, w.Body.String(), "First API call")
+}
+
+func TestEmbeddedPublicSEOSSRBodyModelsAndLLMsTxt(t *testing.T) {
+	frontend, err := NewFrontendServer(&mockSettingsProvider{settings: map[string]string{"site_name": "Brand"}})
+	require.NoError(t, err)
+
+	catalog := &modelCatalogFixture{
+		models: []PublicModelCatalogEntry{{
+			Name:            "claude-sonnet-4-5",
+			Platform:        "anthropic",
+			BillingMode:     "token",
+			BaseInputPrice:  floatPtr(0.000003),
+			InputPrice:      floatPtr(0.0000015),
+			BaseOutputPrice: floatPtr(0.000015),
+			OutputPrice:     floatPtr(0.0000075),
+			CacheReadPrice:  floatPtr(0.00000015),
+		}},
+	}
+	seo := NewPublicSEO(func(context.Context) (PublicSEOSettings, error) {
+		return PublicSEOSettings{
+			SiteName:     "Brand",
+			FrontendURL:  "https://gateway.example",
+			MarketPublic: true,
+		}, nil
+	}, "", nil, nil).WithModels(catalog)
+
+	r := gin.New()
+	r.Use(frontend.Middleware(seo.PageMetadata))
+	r.GET("/llms.txt", gin.WrapF(seo.LLMsTxt))
+	r.GET("/sitemap.xml", gin.WrapF(seo.Sitemap))
+	apiHit := false
+	r.GET("/models/:model", func(c *gin.Context) {
+		apiHit = true
+		c.JSON(http.StatusOK, gin.H{"id": c.Param("model")})
+	})
+
+	// 1. /home injects semantic SSR HTML inside <div id="app">...</div>
+	wHome := httptest.NewRecorder()
+	r.ServeHTTP(wHome, httptest.NewRequest(http.MethodGet, "/home", nil))
+	require.Equal(t, http.StatusOK, wHome.Code)
+	require.Contains(t, wHome.Body.String(), `<div id="app"><main data-ssr-seo="true">`)
+	require.Contains(t, wHome.Body.String(), `href="/models/claude-sonnet-4-5"`)
+
+	// 2. Unauthenticated browser/crawler GET /models/claude-sonnet-4-5 serves SSR SEO HTML (200)
+	wModel := httptest.NewRecorder()
+	r.ServeHTTP(wModel, httptest.NewRequest(http.MethodGet, "/models/claude-sonnet-4-5", nil))
+	require.Equal(t, http.StatusOK, wModel.Code)
+	require.False(t, apiHit)
+	require.Empty(t, wModel.Header().Get("X-Robots-Tag"))
+	require.Contains(t, wModel.Body.String(), `<title>claude-sonnet-4-5 API Pricing — Save 50% vs Official · Brand</title>`)
+	require.Contains(t, wModel.Body.String(), `<div id="app"><main data-ssr-seo="true"><h1>claude-sonnet-4-5 API Pricing &amp; Gateway</h1>`)
+	require.Contains(t, wModel.Body.String(), `"@type":"Product"`)
+	require.Contains(t, wModel.Body.String(), `"@type":"Offer"`)
+
+	// 3. Unknown /models/does-not-exist returns real HTTP 404 + noindex and NO SSR body
+	wMissing := httptest.NewRecorder()
+	r.ServeHTTP(wMissing, httptest.NewRequest(http.MethodGet, "/models/does-not-exist", nil))
+	require.Equal(t, http.StatusNotFound, wMissing.Code)
+	require.Equal(t, "noindex", wMissing.Header().Get("X-Robots-Tag"))
+	require.NotContains(t, wMissing.Body.String(), `data-ssr-seo="true"`)
+
+	// 4. Private route /login has noindex and NO SSR body
+	wLogin := httptest.NewRecorder()
+	r.ServeHTTP(wLogin, httptest.NewRequest(http.MethodGet, "/login", nil))
+	require.Equal(t, http.StatusOK, wLogin.Code)
+	require.Equal(t, "noindex", wLogin.Header().Get("X-Robots-Tag"))
+	require.NotContains(t, wLogin.Body.String(), `data-ssr-seo="true"`)
+
+	// 5. Authenticated / JSON API calls to /models/:model still bypass to gateway API handler
+	for _, tc := range []struct {
+		name   string
+		header [2]string
+	}{
+		{"bearer_auth", [2]string{"Authorization", "Bearer sk-test"}},
+		{"x_api_key", [2]string{"x-api-key", "sk-test"}},
+		{"accept_json", [2]string{"Accept", "application/json"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			apiHit = false
+			wAPI := httptest.NewRecorder()
+			req := httptest.NewRequest(http.MethodGet, "/models/claude-sonnet-4-5", nil)
+			req.Header.Set(tc.header[0], tc.header[1])
+			r.ServeHTTP(wAPI, req)
+			require.True(t, apiHit, "gateway API handler should run for %s", tc.name)
+			require.Equal(t, http.StatusOK, wAPI.Code)
+			require.Contains(t, wAPI.Body.String(), `"id":"claude-sonnet-4-5"`)
+		})
+	}
+
+	// 6. GET /llms.txt bypasses SPA middleware and serves plain-text Markdown
+	wLLMs := httptest.NewRecorder()
+	r.ServeHTTP(wLLMs, httptest.NewRequest(http.MethodGet, "/llms.txt", nil))
+	require.Equal(t, http.StatusOK, wLLMs.Code)
+	require.Equal(t, "text/plain; charset=utf-8", wLLMs.Header().Get("Content-Type"))
+	require.Contains(t, wLLMs.Body.String(), "# Brand")
+	require.Contains(t, wLLMs.Body.String(), "https://gateway.example/models/claude-sonnet-4-5")
 }

@@ -313,4 +313,35 @@ describe('PlazaCatalog provider navigation', () => {
       official_pricing: null,
     })).toEqual(['streaming', 'toolCalling'])
   })
+
+  it('renders crawlable /models/:modelId links in both table and card views', async () => {
+    const wrapper = mount(PlazaCatalog, {
+      props: {
+        loading: false,
+        response: {
+          description: '',
+          groups: [
+            group(1, 'anthropic', 'claude-sonnet-4-6'),
+            group(2, 'openai', 'openai/gpt-5.4'),
+          ],
+        },
+      },
+      global: {
+        stubs: {
+          RouterLink: { props: ['to'], template: '<a :href="to"><slot /></a>' },
+          PlazaModelPricingTable: true,
+          PlazaGroupSection: true,
+          PlatformIcon: true,
+          Icon: true,
+        },
+      },
+    })
+
+    const tableLinks = wrapper.findAll('[data-testid="offer-model-link"]').map(node => node.attributes('href'))
+    expect(tableLinks).toEqual(['/models/claude-sonnet-4-6', '/models/openai%2Fgpt-5.4'])
+
+    await wrapper.get('[aria-label="publicSite.models.cardView"]').trigger('click')
+    const cardLinks = wrapper.findAll('[data-testid="card-model-link"]').map(node => node.attributes('href'))
+    expect(cardLinks).toEqual(['/models/claude-sonnet-4-6', '/models/openai%2Fgpt-5.4'])
+  })
 })

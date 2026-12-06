@@ -2,6 +2,7 @@ package handler
 
 import (
 	"context"
+	"errors"
 	"io"
 	"net/http"
 	"strconv"
@@ -199,7 +200,35 @@ func (h *DocsHandler) Image(c *gin.Context) {
 }
 
 // PublicMetadata supplies only metadata for anonymously accessible publications.
-func (h *DocsHandler) PublicMetadata(ctx context.Context, slug string) (title, description string, found bool) {
-	title, description, err := h.service.PublicMetadata(ctx, slug)
-	return title, description, err == nil
+func (h *DocsHandler) PublicMetadata(ctx context.Context, slug string) (title, description string, found bool, err error) {
+	title, description, err = h.service.PublicMetadata(ctx, slug)
+	if errors.Is(err, service.ErrDocNotFound) {
+		return "", "", false, nil
+	}
+	if err != nil {
+		return "", "", false, err
+	}
+	return title, description, true, nil
+}
+
+// PublicSlugs lists anonymously accessible published documentation slugs and timestamps.
+func (h *DocsHandler) PublicSlugs(ctx context.Context) ([]service.DocSlugEntry, error) {
+	return h.service.PublicSlugs(ctx)
+}
+
+// PublicPublication returns a single anonymously accessible published doc including Markdown.
+func (h *DocsHandler) PublicPublication(ctx context.Context, slug string) (*service.DocPublication, error) {
+	pub, err := h.service.Publication(ctx, slug, false)
+	if errors.Is(err, service.ErrDocNotFound) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return pub, nil
+}
+
+// PublicNavigation returns anonymously accessible documentation categories and article summaries.
+func (h *DocsHandler) PublicNavigation(ctx context.Context) (*service.DocNavigation, error) {
+	return h.service.Navigation(ctx, false)
 }

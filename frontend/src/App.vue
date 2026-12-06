@@ -58,7 +58,7 @@ function updateDocumentHead() {
   const fallbackTitle = resolveRouteDocumentTitle(route, siteName, customMenuItems, {
     billingMode: resolveSiteBillingMode(settings),
   })
-  if (route.name === 'DocsArticle' || route.name === 'BlogArticle') {
+  if (route.name === 'DocsArticle' || route.name === 'BlogArticle' || route.name === 'ModelDetail') {
     // The server already resolves the public metadata on a direct visit. On client navigation
     // clear the old route's metadata while the article view loads the new publication.
     if (previousHeadPath && previousHeadPath !== route.path) {
@@ -83,11 +83,13 @@ function updateDocumentHead() {
     description: customHome ? settings?.site_subtitle?.trim() || undefined : copy.description,
     siteName,
     siteLogo: page.key === 'blog' ? DEFAULT_BLOG_COVER : appStore.siteLogo,
+    supportEmail: settings?.support_email,
+    supportDiscordUrl: settings?.support_discord_url,
     path: page.path,
     type: page.type,
     locale: customHome ? undefined : getLocale(),
     urlLocale,
-    translated: page.key === 'market' || (page.key === 'home' && !customHome),
+    translated: page.key === 'home' ? !customHome : page.translated,
   })
 }
 

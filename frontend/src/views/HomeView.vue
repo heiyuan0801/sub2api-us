@@ -273,7 +273,7 @@ const catalogStats = computed(() => [
   { value: catalogModels.value.length, label: t('publicSite.market.availableModels') },
   { value: providers.value.length, label: t('publicSite.market.providers') },
 ])
-const modelLink = (search: string) => localizedPublicPath(`/model-plaza?${new URLSearchParams({ search })}`, locale.value)
+const modelLink = (modelName: string) => localizedPublicPath(`/models/${encodeURIComponent(modelName)}`, locale.value)
 const canLoadFeaturedModel = computed(() =>
   !hasHomeContent.value && !compactHomeEnabled.value && showModelPlazaEntry.value &&
   (!appStore.backendModeEnabled || authStore.isAdmin)

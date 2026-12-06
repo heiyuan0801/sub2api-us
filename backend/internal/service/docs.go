@@ -93,10 +93,16 @@ type DocSearchResult struct {
 	Snippet string `json:"snippet"`
 }
 
+type DocSlugEntry struct {
+	Slug      string    `json:"slug"`
+	UpdatedAt time.Time `json:"updated_at"`
+}
+
 type DocsRepository interface {
 	Navigation(context.Context, bool) (*DocNavigation, error)
 	Publication(context.Context, string, bool) (*DocPublication, error)
 	PublicMetadata(context.Context, string) (string, string, error)
+	PublicSlugs(context.Context) ([]DocSlugEntry, error)
 	Search(context.Context, string, bool) ([]DocSearchResult, error)
 	AdminNavigation(context.Context) (*DocAdminNavigation, error)
 	Article(context.Context, int64) (*DocArticle, error)
@@ -143,6 +149,10 @@ func (s *DocsService) PublicMetadata(ctx context.Context, slug string) (string, 
 		return "", "", ErrDocNotFound
 	}
 	return s.repo.PublicMetadata(ctx, slug)
+}
+
+func (s *DocsService) PublicSlugs(ctx context.Context) ([]DocSlugEntry, error) {
+	return s.repo.PublicSlugs(ctx)
 }
 
 func (s *DocsService) Search(ctx context.Context, query string, signedIn bool) ([]DocSearchResult, error) {

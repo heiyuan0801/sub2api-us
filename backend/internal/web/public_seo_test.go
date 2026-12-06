@@ -7,26 +7,68 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/Wei-Shaw/sub2api/internal/service"
 	"github.com/stretchr/testify/require"
+	xhtml "golang.org/x/net/html"
 )
 
+type docsIndexFixture struct {
+	articles map[string]struct {
+		title, desc string
+		updatedAt   time.Time
+	}
+	err error
+}
+
+func (d *docsIndexFixture) PublicMetadata(_ context.Context, slug string) (string, string, bool, error) {
+	if d.err != nil {
+		return "", "", false, d.err
+	}
+	item, ok := d.articles[slug]
+	return item.title, item.desc, ok, nil
+}
+
+func (d *docsIndexFixture) PublicSlugs(context.Context) ([]service.DocSlugEntry, error) {
+	if d.err != nil {
+		return nil, d.err
+	}
+	entries := make([]service.DocSlugEntry, 0, len(d.articles))
+	for slug, item := range d.articles {
+		entries = append(entries, service.DocSlugEntry{Slug: slug, UpdatedAt: item.updatedAt})
+	}
+	return entries, nil
+}
+
 type blogIndexFixture struct {
-	published bool
-	cover     string
-	err       error
+	published    bool
+	cover        string
+	publishedAt  time.Time
+	updatedAt    time.Time
+	locale       string
+	translations []service.BlogLanguageLink
+	err          error
 }
 
 func (b *blogIndexFixture) PublicMetadata(_ context.Context, slug string) (*service.BlogPublication, error) {
 	if b.err != nil || !b.published || slug != "first-api-call" {
 		return nil, b.err
 	}
-	return &service.BlogPublication{BlogSummary: service.BlogSummary{
-		BlogFields: service.BlogFields{Slug: slug, Title: "First API call", Description: "Send your first request."},
-		CoverImage: b.cover,
-	}}, nil
+	return &service.BlogPublication{
+		BlogSummary: service.BlogSummary{
+			BlogFields:  service.BlogFields{Slug: slug, Title: "First API call", Description: "Send your first request."},
+			CoverImage:  b.cover,
+			Locale:      b.locale,
+			PublishedAt: b.publishedAt,
+		},
+		UpdatedAt:      b.updatedAt,
+		OriginalSlug:   slug,
+		OriginalLocale: b.locale,
+		Translations:   b.translations,
+	}, nil
 }
 
 func (b *blogIndexFixture) PublicSlugs(context.Context) ([]string, error) {
@@ -36,8 +78,34 @@ func (b *blogIndexFixture) PublicSlugs(context.Context) ([]string, error) {
 	return []string{"first-api-call"}, nil
 }
 
+func (b *blogIndexFixture) PublicSitemapEntries(context.Context) ([]service.BlogSitemapEntry, error) {
+	if b.err != nil || !b.published {
+		return nil, b.err
+	}
+	updated := b.updatedAt
+	if updated.IsZero() {
+		updated = b.publishedAt
+	}
+	return []service.BlogSitemapEntry{{
+		Slug:           "first-api-call",
+		UpdatedAt:      updated,
+		OriginalSlug:   "first-api-call",
+		OriginalLocale: b.locale,
+		Translations:   b.translations,
+	}}, nil
+}
+
 func TestBlogDiscoveryFollowsPublishedSnapshot(t *testing.T) {
-	blog := &blogIndexFixture{published: true}
+	pubTime := time.Date(2026, 11, 1, 12, 0, 0, 0, time.UTC)
+	modTime := time.Date(2026, 11, 15, 8, 30, 0, 0, time.UTC)
+	blog := &blogIndexFixture{
+		published:   true,
+		publishedAt: pubTime,
+		updatedAt:   modTime,
+		translations: []service.BlogLanguageLink{
+			{Locale: "ja", Slug: "first-api-call-ja"},
+		},
+	}
 	seo := NewPublicSEO(func(context.Context) (PublicSEOSettings, error) {
 		return PublicSEOSettings{SiteName: "Gateway", FrontendURL: "https://gateway.example"}, nil
 	}, "", nil, blog)
@@ -54,6 +122,8 @@ func TestBlogDiscoveryFollowsPublishedSnapshot(t *testing.T) {
 	require.Equal(t, "博客 · Gateway", index.Title)
 	require.Contains(t, string(index.Structured), `"@type":"Blog"`)
 	require.Equal(t, "https://gateway.example/blog", index.Canonical)
+	require.Equal(t, "https://gateway.example/blog/rss.xml", index.RSSURL)
+
 	post := head("/blog/first-api-call?lang=zh")
 	require.Equal(t, "First API call · Gateway", post.Title)
 	require.Equal(t, "https://gateway.example/blog/first-api-call", post.Canonical)
@@ -63,8 +133,19 @@ func TestBlogDiscoveryFollowsPublishedSnapshot(t *testing.T) {
 	require.Equal(t, "https://gateway.example"+blog.cover, head("/blog/first-api-call").OpenGraph.Image)
 	require.Empty(t, post.OpenGraph.Locale)
 	require.Contains(t, string(post.Structured), `"@type":"BlogPosting"`)
+	require.Contains(t, string(post.Structured), `"headline":"First API call"`)
+	require.Contains(t, string(post.Structured), `"datePublished":"2026-11-01T12:00:00Z"`)
+	require.Contains(t, string(post.Structured), `"dateModified":"2026-11-15T08:30:00Z"`)
+	require.Contains(t, string(post.Structured), `"author":{"@type":"Organization"`)
+	require.Contains(t, string(post.Structured), `"publisher":{"@type":"Organization"`)
+	require.Contains(t, string(post.Structured), `"mainEntityOfPage":{"@id":"https://gateway.example/blog/first-api-call","@type":"WebPage"}`)
 	require.NotContains(t, string(post.Structured), "inLanguage")
-	require.Contains(t, sitemap().Body.String(), "<loc>https://gateway.example/blog/first-api-call</loc>")
+
+	sitemapBody := sitemap().Body.String()
+	require.Contains(t, sitemapBody, "<loc>https://gateway.example/blog/first-api-call</loc>")
+	require.Contains(t, sitemapBody, "<lastmod>2026-11-15T08:30:00Z</lastmod>")
+	require.Contains(t, sitemapBody, `hreflang="ja" href="https://gateway.example/blog/first-api-call-ja"`)
+
 	blog.published = false
 	missing := head("/blog/first-api-call")
 	require.True(t, missing.NoIndex)
@@ -79,36 +160,71 @@ func TestBlogDiscoveryFollowsPublishedSnapshot(t *testing.T) {
 
 func TestPublicSEOPageMetadata(t *testing.T) {
 	settings := PublicSEOSettings{
-		SiteName: "Example", SiteLogo: "/logo.svg", FrontendURL: "https://gateway.example/api-site/", MarketPublic: true,
+		SiteName:          "Example",
+		SiteLogo:          "/logo.svg",
+		FrontendURL:       "https://gateway.example/api-site/",
+		MarketPublic:      true,
+		SupportEmail:      "support@gateway.example",
+		SupportDiscordURL: "https://discord.gg/gateway",
 	}
 	loads := 0
+	docs := &docsIndexFixture{
+		articles: map[string]struct {
+			title, desc string
+			updatedAt   time.Time
+		}{
+			"quickstart": {
+				title:     "Quickstart",
+				desc:      "Connect your client",
+				updatedAt: time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC),
+			},
+		},
+	}
 	seo := NewPublicSEO(func(context.Context) (PublicSEOSettings, error) {
 		loads++
 		return settings, nil
-	}, "", func(_ context.Context, slug string) (string, string, bool) {
-		return "Quickstart", "Connect your client", slug == "quickstart"
-	}, nil)
+	}, "", docs, nil)
 	allAlternates := len(seoLanguages) + 1 // one alternate per language and x-default
 	tests := []struct {
 		path, title, canonical, lang string
 		noIndex                      bool
+		status                       int
 		alternateCount               int
 	}{
-		{"/", "AI Model API Gateway · Example", "/home", "en", false, allAlternates},
-		{"/home?lang=zh-TW", "AI 模型 API 閘道 · Example", "/home?lang=zh-TW", "zh-Hant", false, allAlternates},
-		{"/model-plaza?lang=en", "Model Market · Example", "/model-plaza", "en", false, allAlternates},
-		{"/model-market?lang=ja", "モデルマーケット · Example", "/model-plaza?lang=ja", "ja", false, allAlternates},
-		{"/model-plaza?lang=de", "Modellkatalog · Example", "/model-plaza?lang=de", "de", false, allAlternates},
-		{"/docs?lang=ko", "API 문서 · Example", "/docs", "ko", false, 0},
-		{"/docs/quickstart", "Quickstart · Example", "/docs/quickstart", "en", false, 0},
+		{"/", "Unified AI API Gateway for Claude, GPT & Gemini · Example", "/home", "en", false, 0, allAlternates},
+		{"/home?lang=zh-TW", "統一 AI API 閘道 — Claude、GPT、Gemini 介面 · Example", "/home?lang=zh-TW", "zh-Hant", false, 0, allAlternates},
+		{"/model-plaza?lang=en", "AI Model Pricing & API Comparison · Example", "/model-plaza", "en", false, 0, allAlternates},
+		{"/model-market?lang=ja", "AIモデル料金比較・API価格 · Example", "/model-plaza?lang=ja", "ja", false, 0, allAlternates},
+		{"/model-plaza?lang=de", "KI-Modellpreise & API-Preisvergleich · Example", "/model-plaza?lang=de", "de", false, 0, allAlternates},
+		{"/quickstart", "Quickstart Guide — Claude Code, Cursor & Codex CLI · Example", "/quickstart", "en", false, 0, allAlternates},
+		{"/quickstart?lang=ja", "クイックスタート — Claude Code・Cursor・Codex CLI対応 · Example", "/quickstart?lang=ja", "ja", false, 0, allAlternates},
+		{"/status", "Service Status · Example", "/status", "en", false, 0, allAlternates},
+		{"/support?lang=de", "Support & Hilfe-Center · Example", "/support?lang=de", "de", false, 0, allAlternates},
+		{"/terms", "Customer Terms & Agreements · Example", "/terms", "en", false, 0, allAlternates},
+		{"/privacy", "Privacy & Zero Data Retention Policy · Example", "/privacy", "en", false, 0, allAlternates},
+		{"/refund-policy", "Refund Policy · Example", "/refund-policy", "en", false, 0, allAlternates},
+		{"/legal/tokushoho", "Specified Commercial Transactions Act Disclosure · Example", "/legal/tokushoho", "en", false, 0, allAlternates},
+		{"/legal/tokushoho?lang=ja", "特定商取引法に基づく表記 · Example", "/legal/tokushoho?lang=ja", "ja", false, 0, allAlternates},
+		{"/docs?lang=ko", "API 문서 · Example", "/docs", "ko", false, 0, 0},
+		{"/docs/quickstart", "Quickstart · Example", "/docs/quickstart", "en", false, 0, 0},
 		{path: "/model-plaza?embedded=1", noIndex: true},
 		{path: "/model-plaza?search=deepseek&lang=zh", noIndex: true},
 		{path: "/model-plaza?lang=it", noIndex: true},
 		{path: "/model-plaza?lang=zh&lang=ko", noIndex: true},
-		{path: "/docs/private-draft", noIndex: true},
-		{path: "/docs/batch-image", noIndex: true},
-		{path: "/admin/users", noIndex: true},
-		{path: "/login", noIndex: true},
+		{path: "/privacy?embedded=1", noIndex: true},
+		{path: "/docs/private-draft", noIndex: true, status: http.StatusNotFound},
+		{path: "/docs/private-draft?utm_source=test", noIndex: true, status: http.StatusNotFound},
+		{path: "/docs/batch-image", noIndex: true, status: 0},
+		{path: "/admin/users", noIndex: true, status: 0},
+		{path: "/login", noIndex: true, status: 0},
+		{path: "/en/model-plaza", noIndex: true, status: http.StatusNotFound},
+		{path: "/ja/legal/tokushoho", noIndex: true, status: http.StatusNotFound},
+		{path: "/nonexistent-xyz", noIndex: true, status: http.StatusNotFound},
+		{path: "/nonexistent-xyz?utm_source=ad", noIndex: true, status: http.StatusNotFound},
+		{path: "/legal/custom-dpa", noIndex: true, status: 0},
+		{path: "/legal/a/b", noIndex: true, status: http.StatusNotFound},
+		{path: "/teams/invite/tok123", noIndex: true, status: 0},
+		{path: "/custom/promo-1", noIndex: true, status: 0},
 	}
 	for _, test := range tests {
 		t.Run(test.path, func(t *testing.T) {
@@ -118,6 +234,7 @@ func TestPublicSEOPageMetadata(t *testing.T) {
 			meta, found := seo.PageMetadata(request)
 			require.True(t, found)
 			require.Equal(t, test.noIndex, meta.NoIndex)
+			require.Equal(t, test.status, meta.Status)
 			require.Equal(t, "https://gateway.example/api-site", meta.SiteURL)
 			require.Equal(t, test.title, meta.Title)
 			require.Len(t, meta.Alternates, test.alternateCount)
@@ -125,11 +242,17 @@ func TestPublicSEOPageMetadata(t *testing.T) {
 				require.Empty(t, meta.Canonical)
 				require.Nil(t, meta.OpenGraph)
 				require.Empty(t, meta.Structured)
+				require.Empty(t, meta.RSSURL)
 				return
 			}
 			require.Equal(t, test.lang, meta.Language)
 			require.Equal(t, "https://gateway.example/api-site"+test.canonical, meta.Canonical)
-			require.Equal(t, "https://gateway.example/logo.svg", meta.OpenGraph.Image)
+			require.Equal(t, "https://gateway.example/api-site/blog/rss.xml", meta.RSSURL)
+			// .svg logo falls back to 1200x630 raster default OG image
+			require.Equal(t, "https://gateway.example/og-default.png", meta.OpenGraph.Image)
+			require.Equal(t, 1200, meta.OpenGraph.ImageWidth)
+			require.Equal(t, 630, meta.OpenGraph.ImageHeight)
+			require.True(t, meta.OpenGraph.LargeImage)
 			require.True(t, json.Valid(meta.Structured))
 			require.NotContains(t, string(meta.Structured), "AggregateRating")
 			require.NotContains(t, string(meta.Structured), "spoofed.example")
@@ -139,10 +262,46 @@ func TestPublicSEOPageMetadata(t *testing.T) {
 		})
 	}
 	require.Equal(t, 1, loads)
+
+	// Verify rich JSON-LD on /home: Organization, SoftwareApplication, FAQPage
+	homeMeta, _ := seo.PageMetadata(httptest.NewRequest(http.MethodGet, "/home", nil))
+	structured := string(homeMeta.Structured)
+	require.Contains(t, structured, `"@type":"Organization"`)
+	require.Contains(t, structured, `"support@gateway.example"`)
+	require.Contains(t, structured, `"contactType":"customer support"`)
+	require.Contains(t, structured, `"sameAs":["https://discord.gg/gateway"]`)
+	require.Contains(t, structured, `"@type":"SoftwareApplication"`)
+	require.Contains(t, structured, `"applicationCategory":"DeveloperApplication"`)
+	require.Contains(t, structured, `"@type":"FAQPage"`)
+	require.Contains(t, structured, `"How do I send my first request?"`)
+
+	// Verify raster PNG site_logo is preserved instead of falling back to og-default.png,
+	// while data: URI falls back to og-default.png.
+	settings.SiteLogo = "https://cdn.example/brand.png"
+	seo.Invalidate()
+	pngMeta, _ := seo.PageMetadata(httptest.NewRequest(http.MethodGet, "/home", nil))
+	require.Equal(t, "https://cdn.example/brand.png", pngMeta.OpenGraph.Image)
+	require.Equal(t, 0, pngMeta.OpenGraph.ImageWidth)
+
+	settings.SiteLogo = "data:image/png;base64,iVBORw0KGgo="
+	seo.Invalidate()
+	dataMeta, _ := seo.PageMetadata(httptest.NewRequest(http.MethodGet, "/home", nil))
+	require.Equal(t, "https://gateway.example/og-default.png", dataMeta.OpenGraph.Image)
+	require.Equal(t, 1200, dataMeta.OpenGraph.ImageWidth)
+	require.Equal(t, 630, dataMeta.OpenGraph.ImageHeight)
+
+	// Docs DB error returns 503
+	docs.err = errors.New("docs db offline")
+	errDoc, _ := seo.PageMetadata(httptest.NewRequest(http.MethodGet, "/docs/quickstart", nil))
+	require.True(t, errDoc.NoIndex)
+	require.Equal(t, http.StatusServiceUnavailable, errDoc.Status)
+	docs.err = nil
+
 	settings.MarketPublic = false
 	seo.Invalidate()
 	meta, _ := seo.PageMetadata(httptest.NewRequest(http.MethodGet, "/model-plaza", nil))
 	require.True(t, meta.NoIndex)
+	require.Equal(t, 0, meta.Status)
 
 	settings.CustomHome, settings.SiteSubtitle = true, "Custom home summary"
 	seo.Invalidate()
@@ -153,6 +312,7 @@ func TestPublicSEOPageMetadata(t *testing.T) {
 	require.Equal(t, "https://gateway.example/api-site/home", customHome.Canonical)
 	require.Empty(t, customHome.Alternates)
 	require.Empty(t, customHome.OpenGraph.Locale)
+	require.NotContains(t, string(customHome.Structured), `"@type":"FAQPage"`)
 
 	settings.BackendMode = true
 	seo.Invalidate()
@@ -161,16 +321,66 @@ func TestPublicSEOPageMetadata(t *testing.T) {
 	require.Empty(t, home.Title)
 }
 
+func TestPublicSEOKnownSPARoutesReturn200(t *testing.T) {
+	seo := NewPublicSEO(func(context.Context) (PublicSEOSettings, error) {
+		return PublicSEOSettings{SiteName: "Example", FrontendURL: "https://gateway.example", MarketPublic: true}, nil
+	}, "", nil, nil)
+
+	spaRoutes := []string{
+		"/", "/setup", "/signin", "/signup", "/models", "/model-market", "/home",
+		"/docs", "/blog", "/quickstart", "/status", "/support", "/terms", "/privacy",
+		"/refund-policy", "/login", "/register", "/email-verify",
+		"/auth/callback", "/auth/oauth/callback", "/auth/linuxdo/callback",
+		"/auth/wechat/callback", "/auth/wechat/payment/callback",
+		"/auth/dingtalk/callback", "/auth/dingtalk/email-completion", "/auth/oidc/callback",
+		"/forgot-password", "/reset-password", "/key-usage",
+		"/legal/tokushoho", "/legal/custom-policy", "/model-plaza",
+		"/dashboard", "/notifications", "/tickets", "/keys", "/playground",
+		"/teams", "/teams/invite/token-abc", "/batch-image", "/docs/batch-image",
+		"/usage", "/reward-activities", "/redeem", "/affiliate", "/available-channels",
+		"/settings/mcp", "/oauth/mcp/authorize", "/profile", "/subscriptions",
+		"/purchase", "/orders", "/payment/qrcode", "/payment/result",
+		"/payment/stripe", "/payment/airwallex", "/payment/stripe-popup",
+		"/custom/42", "/monitor",
+		"/admin", "/admin/dashboard", "/admin/cluster", "/admin/ops", "/admin/audit-logs",
+		"/admin/users", "/admin/registration-sources", "/admin/groups",
+		"/admin/channels", "/admin/channels/pricing", "/admin/channels/monitor",
+		"/admin/subscriptions", "/admin/accounts", "/admin/plugins", "/admin/announcements",
+		"/admin/tickets", "/admin/proxies", "/admin/redeem", "/admin/promo-codes",
+		"/admin/docs", "/admin/blog", "/admin/reward-activities", "/admin/settings",
+		"/admin/risk-control", "/admin/prompt-audit", "/admin/usage",
+		"/admin/affiliates", "/admin/affiliates/invites", "/admin/affiliates/rebates",
+		"/admin/affiliates/transfers", "/admin/orders/dashboard", "/admin/orders",
+		"/admin/orders/disputes", "/admin/orders/plans", "/admin/orders/plans/prices",
+	}
+	for _, route := range spaRoutes {
+		meta, found := seo.PageMetadata(httptest.NewRequest(http.MethodGet, route, nil))
+		require.True(t, found, route)
+		require.Equal(t, 0, meta.Status, "SPA route should return HTTP 200: %s", route)
+	}
+}
+
 func TestPublicSEODiscovery(t *testing.T) {
 	settings := PublicSEOSettings{FrontendURL: "https://gateway.example"}
 	var settingErr error
+	docTime := time.Date(2026, 12, 5, 14, 30, 0, 0, time.UTC)
+	docs := &docsIndexFixture{
+		articles: map[string]struct {
+			title, desc string
+			updatedAt   time.Time
+		}{
+			"getting-started": {title: "Getting Started", desc: "Start here", updatedAt: docTime},
+		},
+	}
 	seo := NewPublicSEO(func(context.Context) (PublicSEOSettings, error) {
 		return settings, settingErr
-	}, "", func(_ context.Context, _ string) (string, string, bool) {
-		return "", "", false
-	}, nil)
+	}, "", docs, nil)
 
-	readSitemap := func(want int) {
+	// Base localized static paths: /home + 7 portal pages = 8 paths.
+	const portalCount = 7
+	const docsCount = 2 // /docs + /docs/getting-started
+
+	readSitemap := func(want int) string {
 		t.Helper()
 		request := httptest.NewRequest(http.MethodGet, "https://untrusted.example/sitemap.xml", nil)
 		request.Header.Set("X-Forwarded-Host", "spoofed.example")
@@ -194,8 +404,16 @@ func TestPublicSEODiscovery(t *testing.T) {
 				require.Contains(t, w.Body.String(), `<xhtml:link hreflang="zh-Hans" href="https://gateway.example/home?lang=zh" rel="alternate"></xhtml:link>`)
 			}
 			require.Equal(t, "https://gateway.example/home", result.Entries[0].URL)
-			require.Equal(t, "https://gateway.example/docs", result.Entries[len(result.Entries)-1].URL)
+			for _, portalPath := range []string{"/quickstart", "/status", "/support", "/terms", "/privacy", "/refund-policy", "/legal/tokushoho"} {
+				require.Contains(t, w.Body.String(), "<loc>https://gateway.example"+portalPath+"</loc>")
+				require.Contains(t, w.Body.String(), `<xhtml:link hreflang="ja" href="https://gateway.example`+portalPath+`?lang=ja" rel="alternate"></xhtml:link>`)
+			}
+			require.Contains(t, w.Body.String(), "<loc>https://gateway.example/docs</loc>")
+			require.Contains(t, w.Body.String(), "<loc>https://gateway.example/docs/getting-started</loc>")
+			require.Contains(t, w.Body.String(), "<lastmod>2026-12-05T14:30:00Z</lastmod>")
+			require.Contains(t, w.Body.String(), `<xhtml:link hreflang="ja" href="https://gateway.example/docs/getting-started?lang=ja" rel="alternate"></xhtml:link>`)
 		}
+		return w.Body.String()
 	}
 	readRobots := func(wantSitemap bool) {
 		t.Helper()
@@ -210,14 +428,14 @@ func TestPublicSEODiscovery(t *testing.T) {
 			require.NotContains(t, w.Body.String(), "Sitemap:")
 		}
 	}
-	readSitemap(len(seoLanguages) + 1)
+	readSitemap((1+portalCount)*len(seoLanguages) + docsCount)
 	readRobots(true)
 	settings.MarketPublic = true
 	seo.Invalidate()
-	readSitemap(2*len(seoLanguages) + 1)
+	readSitemap((2+portalCount)*len(seoLanguages) + docsCount)
 	settings.CustomHome = true
 	seo.Invalidate()
-	readSitemap(len(seoLanguages) + 2)
+	readSitemap(1 + (1+portalCount)*len(seoLanguages) + docsCount)
 	settings.CustomHome = false
 	settings.BackendMode = true
 	seo.Invalidate()
@@ -225,6 +443,13 @@ func TestPublicSEODiscovery(t *testing.T) {
 	readRobots(false)
 
 	settings.BackendMode = false
+	seo.Invalidate()
+	docs.err = errors.New("docs unavailable")
+	w := httptest.NewRecorder()
+	seo.Sitemap(w, httptest.NewRequest(http.MethodGet, "https://untrusted.example/sitemap.xml", nil))
+	require.Equal(t, http.StatusServiceUnavailable, w.Code)
+	docs.err = nil
+
 	settings.FrontendURL = "https://gateway.example?unsafe=x"
 	seo.Invalidate()
 	readSitemap(0)
@@ -240,4 +465,509 @@ func TestPublicSEODiscovery(t *testing.T) {
 	readRobots(false)
 	failed, _ := seo.PageMetadata(httptest.NewRequest(http.MethodGet, "/home?lang=zh", nil))
 	require.True(t, failed.NoIndex)
+}
+
+type modelCatalogFixture struct {
+	models []PublicModelCatalogEntry
+	err    error
+}
+
+func (m *modelCatalogFixture) PublicCatalog(context.Context) ([]PublicModelCatalogEntry, error) {
+	if m.err != nil {
+		return nil, m.err
+	}
+	return m.models, nil
+}
+
+type richDocsFixture struct {
+	*docsIndexFixture
+	markdown map[string]string
+}
+
+func (r *richDocsFixture) PublicPublication(_ context.Context, slug string) (*service.DocPublication, error) {
+	if r.err != nil {
+		return nil, r.err
+	}
+	item, ok := r.articles[slug]
+	if !ok {
+		return nil, nil
+	}
+	return &service.DocPublication{
+		DocSummary: service.DocSummary{
+			Slug:        slug,
+			Title:       item.title,
+			Description: item.desc,
+			Visibility:  "public",
+		},
+		Markdown:    r.markdown[slug],
+		PublishedAt: item.updatedAt,
+	}, nil
+}
+
+func (r *richDocsFixture) PublicNavigation(context.Context) (*service.DocNavigation, error) {
+	if r.err != nil {
+		return nil, r.err
+	}
+	articles := make([]service.DocSummary, 0, len(r.articles))
+	for slug, item := range r.articles {
+		articles = append(articles, service.DocSummary{
+			Slug:        slug,
+			Title:       item.title,
+			Description: item.desc,
+			Visibility:  "public",
+		})
+	}
+	return &service.DocNavigation{Articles: articles}, nil
+}
+
+type richBlogFixture struct {
+	*blogIndexFixture
+	markdown string
+	title    string
+}
+
+func (r *richBlogFixture) PublicPublication(ctx context.Context, slug string) (*service.BlogPublication, error) {
+	post, err := r.PublicMetadata(ctx, slug)
+	if err != nil || post == nil {
+		return nil, err
+	}
+	if r.title != "" {
+		post.Title = r.title
+	}
+	post.Markdown = r.markdown
+	return post, nil
+}
+
+func (r *richBlogFixture) PublicSummaries(_ context.Context, _ int) ([]service.BlogSummary, error) {
+	if r.err != nil || !r.published {
+		return nil, r.err
+	}
+	title := r.title
+	if title == "" {
+		title = "First API call"
+	}
+	return []service.BlogSummary{{
+		BlogFields:  service.BlogFields{Slug: "first-api-call", Title: title, Description: "Send your first request."},
+		PublishedAt: r.publishedAt,
+	}}, nil
+}
+
+func floatPtr(v float64) *float64 { return &v }
+
+func TestPublicSEOModelDetailPagesAndSitemap(t *testing.T) {
+	settings := PublicSEOSettings{
+		SiteName:     "Example",
+		FrontendURL:  "https://gateway.example",
+		MarketPublic: true,
+	}
+	catalog := &modelCatalogFixture{
+		models: []PublicModelCatalogEntry{
+			{
+				Name:            "claude-sonnet-4-5",
+				Platform:        "anthropic",
+				BillingMode:     string(service.BillingModeToken),
+				BaseInputPrice:  floatPtr(0.000003),
+				InputPrice:      floatPtr(0.0000015),
+				BaseOutputPrice: floatPtr(0.000015),
+				OutputPrice:     floatPtr(0.0000075),
+				CacheReadPrice:  floatPtr(0.00000015),
+				Offers: []PublicModelOffer{
+					{
+						GroupName:      "Standard Anthropic",
+						RateMultiplier: 0.5,
+						BillingMode:    string(service.BillingModeToken),
+						InputPrice:     floatPtr(0.0000015),
+						OutputPrice:    floatPtr(0.0000075),
+						CacheReadPrice: floatPtr(0.00000015),
+					},
+				},
+			},
+			{
+				Name:            "openai/gpt-5.4",
+				Platform:        "openai",
+				BillingMode:     string(service.BillingModeToken),
+				BaseInputPrice:  floatPtr(0.0000025),
+				InputPrice:      floatPtr(0.0000025),
+				BaseOutputPrice: floatPtr(0.00001),
+				OutputPrice:     floatPtr(0.00001),
+			},
+			{
+				Name:            "qwen/qwen3:free",
+				Platform:        "qwen",
+				BillingMode:     string(service.BillingModeToken),
+				BaseInputPrice:  floatPtr(0.000001),
+				InputPrice:      floatPtr(0.0000006),
+				BaseOutputPrice: floatPtr(0.000002),
+				OutputPrice:     floatPtr(0.0000012),
+			},
+		},
+	}
+	seo := NewPublicSEO(func(context.Context) (PublicSEOSettings, error) {
+		return settings, nil
+	}, "", nil, nil).WithModels(catalog)
+
+	// 1. Exact match with savings
+	meta, ok := seo.PageMetadata(httptest.NewRequest(http.MethodGet, "/models/claude-sonnet-4-5", nil))
+	require.True(t, ok)
+	require.False(t, meta.NoIndex)
+	require.Equal(t, 0, meta.Status)
+	require.Equal(t, "claude-sonnet-4-5 API Pricing — Save 50% vs Official · Example", meta.Title)
+	require.Equal(t, "https://gateway.example/models/claude-sonnet-4-5", meta.Canonical)
+	require.Len(t, meta.Alternates, len(seoLanguages)+1)
+	require.Equal(t, "website", meta.OpenGraph.Type)
+	require.True(t, json.Valid(meta.Structured))
+	structured := string(meta.Structured)
+	require.Contains(t, structured, `"@type":"Product"`)
+	require.Contains(t, structured, `"@id":"https://gateway.example/models/claude-sonnet-4-5#product"`)
+	require.Contains(t, structured, `"@type":"Offer"`)
+	require.Contains(t, structured, `"priceCurrency":"USD"`)
+	require.Contains(t, structured, `"price":"1.50"`)
+	require.Contains(t, structured, `"availability":"https://schema.org/InStock"`)
+	require.Contains(t, structured, `"unitText":"1M tokens"`)
+	require.Contains(t, meta.BodyHTML, `<main data-ssr-seo="true">`)
+	require.Contains(t, meta.BodyHTML, `<h1>claude-sonnet-4-5 API Pricing &amp; Gateway</h1>`)
+	require.Contains(t, meta.BodyHTML, `Save 50% vs Official`)
+	require.Contains(t, meta.BodyHTML, `Standard Anthropic`)
+	require.Contains(t, meta.BodyHTML, `ANTHROPIC_BASE_URL=https://gateway.example`)
+
+	// 2. Case-insensitive fallback normalizes canonical to exact catalog model name
+	ciMeta, _ := seo.PageMetadata(httptest.NewRequest(http.MethodGet, "/models/CLAUDE-SONNET-4-5?lang=ja", nil))
+	require.False(t, ciMeta.NoIndex)
+	require.Equal(t, "https://gateway.example/models/claude-sonnet-4-5?lang=ja", ciMeta.Canonical)
+	require.Equal(t, "ja", ciMeta.Language)
+
+	// 3. URL-encoded slash and colon model IDs
+	slashMeta, _ := seo.PageMetadata(httptest.NewRequest(http.MethodGet, "/models/openai%2Fgpt-5.4", nil))
+	require.False(t, slashMeta.NoIndex)
+	require.Equal(t, "openai/gpt-5.4 API Pricing · Example", slashMeta.Title)
+	require.Equal(t, "https://gateway.example/models/openai%2Fgpt-5.4", slashMeta.Canonical)
+
+	colonMeta, _ := seo.PageMetadata(httptest.NewRequest(http.MethodGet, "/models/qwen%2Fqwen3%3Afree", nil))
+	require.False(t, colonMeta.NoIndex)
+	require.Equal(t, "qwen/qwen3:free API Pricing — Save 40% vs Official · Example", colonMeta.Title)
+	require.Equal(t, "https://gateway.example/models/qwen%2Fqwen3%3Afree", colonMeta.Canonical)
+
+	// 4. Unknown model returns real HTTP 404 + NoIndex + empty BodyHTML
+	for _, missingPath := range []string{"/models/does-not-exist", "/models/does-not-exist?utm_source=google"} {
+		missing, _ := seo.PageMetadata(httptest.NewRequest(http.MethodGet, missingPath, nil))
+		require.True(t, missing.NoIndex, missingPath)
+		require.Equal(t, http.StatusNotFound, missing.Status, missingPath)
+		require.Empty(t, missing.BodyHTML, missingPath)
+		require.Empty(t, missing.Structured, missingPath)
+	}
+
+	// 5. Sitemap includes all public models with 9-locale alternates
+	w := httptest.NewRecorder()
+	seo.Sitemap(w, httptest.NewRequest(http.MethodGet, "/sitemap.xml", nil))
+	require.Equal(t, http.StatusOK, w.Code)
+	sitemapBody := w.Body.String()
+	require.Contains(t, sitemapBody, `<loc>https://gateway.example/models/claude-sonnet-4-5</loc>`)
+	require.Contains(t, sitemapBody, `<xhtml:link hreflang="zh-Hans" href="https://gateway.example/models/claude-sonnet-4-5?lang=zh" rel="alternate"></xhtml:link>`)
+	require.Contains(t, sitemapBody, `<loc>https://gateway.example/models/openai%2Fgpt-5.4</loc>`)
+	require.Contains(t, sitemapBody, `<loc>https://gateway.example/models/qwen%2Fqwen3%3Afree</loc>`)
+
+	// 6. Privacy guard: model_plaza_require_auth (MarketPublic = false) hides all models everywhere
+	settings.MarketPublic = false
+	seo.Invalidate()
+
+	hiddenModel, _ := seo.PageMetadata(httptest.NewRequest(http.MethodGet, "/models/claude-sonnet-4-5", nil))
+	require.True(t, hiddenModel.NoIndex)
+	require.Equal(t, http.StatusNotFound, hiddenModel.Status)
+	require.Empty(t, hiddenModel.BodyHTML)
+
+	homePrivate, _ := seo.PageMetadata(httptest.NewRequest(http.MethodGet, "/home", nil))
+	require.False(t, homePrivate.NoIndex)
+	require.NotContains(t, homePrivate.BodyHTML, "claude-sonnet-4-5")
+	require.NotContains(t, homePrivate.BodyHTML, `href="/model-plaza"`)
+
+	wPrivate := httptest.NewRecorder()
+	seo.Sitemap(wPrivate, httptest.NewRequest(http.MethodGet, "/sitemap.xml", nil))
+	require.NotContains(t, wPrivate.Body.String(), "claude-sonnet-4-5")
+	require.NotContains(t, wPrivate.Body.String(), "/models/")
+	require.NotContains(t, wPrivate.Body.String(), "/model-plaza")
+
+	// 7. Catalog error returns 503 on /models/:modelId and /sitemap.xml
+	settings.MarketPublic = true
+	catalog.err = errors.New("catalog unavailable")
+	seo.Invalidate()
+	errModel, _ := seo.PageMetadata(httptest.NewRequest(http.MethodGet, "/models/claude-sonnet-4-5", nil))
+	require.True(t, errModel.NoIndex)
+	require.Equal(t, http.StatusServiceUnavailable, errModel.Status)
+
+	wErr := httptest.NewRecorder()
+	seo.Sitemap(wErr, httptest.NewRequest(http.MethodGet, "/sitemap.xml", nil))
+	require.Equal(t, http.StatusServiceUnavailable, wErr.Code)
+}
+
+func TestPublicSEOSSRBodyAndXSSSafety(t *testing.T) {
+	pubTime := time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)
+	docs := &richDocsFixture{
+		docsIndexFixture: &docsIndexFixture{
+			articles: map[string]struct {
+				title, desc string
+				updatedAt   time.Time
+			}{
+				"safe-guide": {
+					title:     `Guide <script>alert("doc-title")</script>`,
+					desc:      `Safe doc <img src=x onerror=alert(1)>`,
+					updatedAt: pubTime,
+				},
+			},
+		},
+		markdown: map[string]string{
+			"safe-guide": "## Overview\n\nSafe paragraph with **bold**.\n\n<script>alert('xss')</script>\n\n<img src=x onerror=alert(1)>\n\n[evil](javascript:alert(1))",
+		},
+	}
+	blog := &richBlogFixture{
+		blogIndexFixture: &blogIndexFixture{
+			published:   true,
+			publishedAt: pubTime,
+			updatedAt:   pubTime.Add(24 * time.Hour),
+		},
+		title:    `Release <svg onload=alert(1)>`,
+		markdown: "### Highlights\n\nWelcome!\n\n<script>alert('blog-xss')</script>\n\n<iframe src=\"https://evil.example\"></iframe>\n\n[click](javascript:alert(2))",
+	}
+	catalog := &modelCatalogFixture{
+		models: []PublicModelCatalogEntry{{
+			Name:            `claude-sonnet-4-5`,
+			Platform:        `anthropic`,
+			BillingMode:     string(service.BillingModeToken),
+			BaseInputPrice:  floatPtr(0.000003),
+			InputPrice:      floatPtr(0.0000015),
+			BaseOutputPrice: floatPtr(0.000015),
+			OutputPrice:     floatPtr(0.0000075),
+			Offers: []PublicModelOffer{{
+				GroupName:      `<img src=x onerror=alert(1)>`,
+				RateMultiplier: 0.5,
+				InputPrice:     floatPtr(0.0000015),
+				OutputPrice:    floatPtr(0.0000075),
+			}},
+		}},
+	}
+	seo := NewPublicSEO(func(context.Context) (PublicSEOSettings, error) {
+		return PublicSEOSettings{
+			SiteName:     `Brand <script>alert(1)</script>`,
+			FrontendURL:  "https://gateway.example",
+			MarketPublic: true,
+			SupportEmail: "help@gateway.example",
+		}, nil
+	}, "", docs, blog).WithModels(catalog)
+
+	assertNoXSS := func(t *testing.T, body string) {
+		t.Helper()
+		require.NotContains(t, body, "<script")
+		require.NotContains(t, body, "<img")
+		require.NotContains(t, body, "<iframe")
+		require.NotContains(t, body, "<svg")
+		require.NotContains(t, body, "javascript:")
+
+		doc, err := xhtml.Parse(strings.NewReader(body))
+		require.NoError(t, err)
+		var walk func(*xhtml.Node)
+		walk = func(n *xhtml.Node) {
+			if n.Type == xhtml.ElementNode {
+				tag := strings.ToLower(n.Data)
+				require.NotContains(t, []string{"script", "iframe", "svg", "object", "embed", "style"}, tag)
+				for _, attr := range n.Attr {
+					key := strings.ToLower(attr.Key)
+					require.False(t, strings.HasPrefix(key, "on"), "unexpected event handler attribute %q", attr.Key)
+					val := strings.ToLower(strings.TrimSpace(attr.Val))
+					require.False(t, strings.HasPrefix(val, "javascript:"), "unexpected javascript: URL in %q", attr.Key)
+				}
+			}
+			for c := n.FirstChild; c != nil; c = c.NextSibling {
+				walk(c)
+			}
+		}
+		walk(doc)
+	}
+
+	// Home page body: h1, models table, 4 FAQs, nav links, escaped SiteName
+	home, _ := seo.PageMetadata(httptest.NewRequest(http.MethodGet, "/home", nil))
+	require.Contains(t, home.BodyHTML, `<main data-ssr-seo="true">`)
+	require.Contains(t, home.BodyHTML, `<h1>`)
+	require.Contains(t, home.BodyHTML, `href="/models/claude-sonnet-4-5"`)
+	require.Contains(t, home.BodyHTML, `Save 50%`)
+	require.Contains(t, home.BodyHTML, `How do I send my first request?`)
+	require.Contains(t, home.BodyHTML, `href="/privacy"`)
+	require.Contains(t, home.BodyHTML, `href="/legal/tokushoho"`)
+	assertNoXSS(t, home.BodyHTML)
+
+	// Quickstart lists all 6 coding tools
+	qs, _ := seo.PageMetadata(httptest.NewRequest(http.MethodGet, "/quickstart", nil))
+	for _, tool := range []string{"Claude Code", "Codex CLI", "Cursor", "Cline / Roo Code", "OpenCode", "OpenAI &amp; Anthropic SDKs"} {
+		require.Contains(t, qs.BodyHTML, tool)
+	}
+	assertNoXSS(t, qs.BodyHTML)
+
+	// Model detail escapes malicious group name
+	modelPage, _ := seo.PageMetadata(httptest.NewRequest(http.MethodGet, "/models/claude-sonnet-4-5", nil))
+	require.Contains(t, modelPage.BodyHTML, `&lt;img src=x onerror=alert(1)&gt;`)
+	assertNoXSS(t, modelPage.BodyHTML)
+
+	// Docs detail renders safe goldmark HTML and strips raw HTML & javascript: links
+	docPage, _ := seo.PageMetadata(httptest.NewRequest(http.MethodGet, "/docs/safe-guide", nil))
+	require.Contains(t, docPage.BodyHTML, `<article>`)
+	require.Contains(t, docPage.BodyHTML, `<h2>Overview</h2>`)
+	require.Contains(t, docPage.BodyHTML, `<strong>bold</strong>`)
+	require.Contains(t, docPage.BodyHTML, `href="/docs"`)
+	assertNoXSS(t, docPage.BodyHTML)
+
+	// Blog detail renders safe goldmark HTML and strips raw HTML & javascript: links
+	blogPage, _ := seo.PageMetadata(httptest.NewRequest(http.MethodGet, "/blog/first-api-call", nil))
+	require.Contains(t, blogPage.BodyHTML, `<article>`)
+	require.Contains(t, blogPage.BodyHTML, `<h3>Highlights</h3>`)
+	require.Contains(t, blogPage.BodyHTML, `2026-12-01`)
+	require.Contains(t, blogPage.BodyHTML, `href="/blog"`)
+	assertNoXSS(t, blogPage.BodyHTML)
+
+	// Blog index & Docs index list crawlable links with escaped titles
+	blogIdx, _ := seo.PageMetadata(httptest.NewRequest(http.MethodGet, "/blog", nil))
+	require.Contains(t, blogIdx.BodyHTML, `href="/blog/first-api-call"`)
+	assertNoXSS(t, blogIdx.BodyHTML)
+
+	docsIdx, _ := seo.PageMetadata(httptest.NewRequest(http.MethodGet, "/docs", nil))
+	require.Contains(t, docsIdx.BodyHTML, `href="/docs/safe-guide"`)
+	assertNoXSS(t, docsIdx.BodyHTML)
+
+	// Model Plaza & Portal pages
+	for _, p := range []string{"/model-plaza", "/status", "/support", "/terms", "/privacy", "/refund-policy", "/legal/tokushoho"} {
+		meta, _ := seo.PageMetadata(httptest.NewRequest(http.MethodGet, p, nil))
+		require.False(t, meta.NoIndex, p)
+		require.Contains(t, meta.BodyHTML, `<main data-ssr-seo="true">`, p)
+		require.Contains(t, meta.BodyHTML, `<h1>`, p)
+		assertNoXSS(t, meta.BodyHTML)
+	}
+}
+
+func TestPublicSEOLLMsTxt(t *testing.T) {
+	settings := PublicSEOSettings{
+		SiteName:     "Sub2API US",
+		FrontendURL:  "https://api.sub2api.us",
+		MarketPublic: true,
+	}
+	docs := &docsIndexFixture{
+		articles: map[string]struct {
+			title, desc string
+			updatedAt   time.Time
+		}{
+			"getting-started": {title: "Getting Started", desc: "Connect quickly"},
+		},
+	}
+	blog := &blogIndexFixture{published: true}
+	catalog := &modelCatalogFixture{
+		models: []PublicModelCatalogEntry{{
+			Name:            "claude-sonnet-4-5",
+			Platform:        "anthropic",
+			BillingMode:     string(service.BillingModeToken),
+			BaseInputPrice:  floatPtr(0.000003),
+			InputPrice:      floatPtr(0.0000015),
+			BaseOutputPrice: floatPtr(0.000015),
+			OutputPrice:     floatPtr(0.0000075),
+		}},
+	}
+	seo := NewPublicSEO(func(context.Context) (PublicSEOSettings, error) {
+		return settings, nil
+	}, "", docs, blog).WithModels(catalog)
+
+	// Full public response
+	w := httptest.NewRecorder()
+	seo.LLMsTxt(w, httptest.NewRequest(http.MethodGet, "/llms.txt", nil))
+	require.Equal(t, http.StatusOK, w.Code)
+	require.Equal(t, "text/plain; charset=utf-8", w.Header().Get("Content-Type"))
+	require.Equal(t, "public, max-age=300", w.Header().Get("Cache-Control"))
+	body := w.Body.String()
+	require.Contains(t, body, "# Sub2API US")
+	require.Contains(t, body, "## Key Pages")
+	require.Contains(t, body, "https://api.sub2api.us/quickstart")
+	require.Contains(t, body, "## Supported Coding Agents & SDKs")
+	require.Contains(t, body, "Claude Code")
+	require.Contains(t, body, "Codex CLI")
+	require.Contains(t, body, "Cursor")
+	require.Contains(t, body, "Cline / Roo Code")
+	require.Contains(t, body, "OpenCode")
+	require.Contains(t, body, "## Public Models & Pricing")
+	require.Contains(t, body, "[claude-sonnet-4-5](https://api.sub2api.us/models/claude-sonnet-4-5)")
+	require.Contains(t, body, "Save 50% vs official")
+	require.Contains(t, body, "## Documentation")
+	require.Contains(t, body, "https://api.sub2api.us/docs/getting-started")
+	require.Contains(t, body, "## Blog")
+	require.Contains(t, body, "https://api.sub2api.us/blog/first-api-call")
+
+	// HEAD request returns headers with empty body
+	wh := httptest.NewRecorder()
+	seo.LLMsTxt(wh, httptest.NewRequest(http.MethodHead, "/llms.txt", nil))
+	require.Equal(t, http.StatusOK, wh.Code)
+	require.Empty(t, wh.Body.String())
+
+	// Privacy guard: model_plaza_require_auth (MarketPublic = false) omits models & model-plaza
+	settings.MarketPublic = false
+	seo.Invalidate()
+	wAuth := httptest.NewRecorder()
+	seo.LLMsTxt(wAuth, httptest.NewRequest(http.MethodGet, "/llms.txt", nil))
+	require.Equal(t, http.StatusOK, wAuth.Code)
+	require.NotContains(t, wAuth.Body.String(), "claude-sonnet-4-5")
+	require.NotContains(t, wAuth.Body.String(), "## Public Models & Pricing")
+	require.NotContains(t, wAuth.Body.String(), "/model-plaza")
+
+	// Backend mode returns HTTP 404
+	settings.BackendMode = true
+	seo.Invalidate()
+	wBackend := httptest.NewRecorder()
+	seo.LLMsTxt(wBackend, httptest.NewRequest(http.MethodGet, "/llms.txt", nil))
+	require.Equal(t, http.StatusNotFound, wBackend.Code)
+}
+
+func TestNewPlazaGroupsCatalogIndex(t *testing.T) {
+	idx := NewPlazaGroupsCatalogIndex(func(context.Context) ([]service.PlazaGroup, error) {
+		return []service.PlazaGroup{
+			{
+				ID:             1,
+				Name:           "Private VIP",
+				Platform:       "anthropic",
+				RateMultiplier: 0.2,
+				IsExclusive:    true,
+				Models: []service.PlazaModel{{
+					Name:     "secret-internal-model",
+					Platform: "anthropic",
+					Pricing:  &service.ChannelModelPricing{InputPrice: floatPtr(0.000001)},
+				}},
+			},
+			{
+				ID:             2,
+				Name:           "Standard",
+				Platform:       "anthropic",
+				RateMultiplier: 0.8,
+				Models: []service.PlazaModel{{
+					Name:            "claude-sonnet-4-5",
+					Platform:        "anthropic",
+					Pricing:         &service.ChannelModelPricing{InputPrice: floatPtr(0.000003), OutputPrice: floatPtr(0.000015)},
+					OfficialPricing: &service.PlazaOfficialPricing{InputPrice: floatPtr(0.000003), OutputPrice: floatPtr(0.000015)},
+				}},
+			},
+			{
+				ID:             3,
+				Name:           "Promo",
+				Platform:       "anthropic",
+				RateMultiplier: 0.5,
+				Models: []service.PlazaModel{{
+					Name:            "claude-sonnet-4-5",
+					Platform:        "anthropic",
+					Pricing:         &service.ChannelModelPricing{InputPrice: floatPtr(0.000003), OutputPrice: floatPtr(0.000015), CacheReadPrice: floatPtr(0.0000003)},
+					OfficialPricing: &service.PlazaOfficialPricing{InputPrice: floatPtr(0.000003), OutputPrice: floatPtr(0.000015)},
+				}},
+			},
+		}, nil
+	})
+
+	catalog, err := idx.PublicCatalog(context.Background())
+	require.NoError(t, err)
+	require.Len(t, catalog, 1)
+	require.Equal(t, "claude-sonnet-4-5", catalog[0].Name)
+	require.Len(t, catalog[0].Offers, 2)
+	require.Equal(t, "Promo", catalog[0].Offers[0].GroupName)
+	require.InDelta(t, 0.0000015, *catalog[0].InputPrice, 1e-12)
+	require.InDelta(t, 0.0000075, *catalog[0].OutputPrice, 1e-12)
+	require.InDelta(t, 0.00000015, *catalog[0].CacheReadPrice, 1e-12)
+	require.Equal(t, 50, seoModelSavingsPercent(catalog[0]))
 }

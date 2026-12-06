@@ -115,6 +115,39 @@ export default {
       "dynamicBilling": "변동 요금",
       "copy": "{item} 복사"
     },
+    "modelPage": {
+      "breadcrumbLabel": "이동 경로",
+      "breadcrumbPricing": "AI 모델 요금제",
+      "heading": "{model} API 요금 및 게이트웨이",
+      "saveVsOfficial": "공식 대비 {percent}% 절약",
+      "seoTitle": "{model} API 요금",
+      "seoTitleWithSavings": "{model} API 요금 — 공식 대비 {percent}% 절약",
+      "seoDescription": "통합 API 게이트웨이로 {model}({provider})에 연결하세요. 투명한 토큰당 요금, 실시간 지연 시간 지표, 즉시 API 키 발급을 지원합니다.",
+      "seoDescriptionWithPrice": "통합 API 게이트웨이에서 {model}({provider})을 입력 {input}/1M, 출력 {output}/1M 토큰부터 이용하세요. 실시간 TTFT/TPS 모니터링 및 제로 데이터 보존을 제공합니다.",
+      "seoDescriptionWithSavings": "{model}({provider})을 공식 요금 대비 {percent}% 절약 — 통합 API 게이트웨이에서 입력 {input}/1M, 출력 {output}/1M 토큰부터 시작하세요.",
+      "subtitle": "{model}({provider})의 공식 요금과 할인 요금, 라우팅 그룹별 단가, 실시간 지연 지표 및 즉시 사용 가능한 API 설정을 비교하세요.",
+      "ctaPlayground": "Playground에서 테스트",
+      "ctaGetKey": "API 키 발급",
+      "ctaQuickstart": "빠른 시작 가이드",
+      "pricingSectionTitle": "요금 및 그룹별 오퍼",
+      "offersTableTitle": "사용 가능한 전체 그룹 요금",
+      "offersTableHint": "{model}을(를) 지원하는 모든 라우팅 그룹의 실효 요율을 비교하세요.",
+      "performanceSectionTitle": "실시간 성능 및 가용성",
+      "apiSectionTitle": "빠른 API 설정",
+      "apiSectionSubtitle": "게이트웨이 기본 URL과 모델 ID를 OpenAI SDK, Anthropic SDK, Claude Code, Codex CLI 또는 Cursor에 바로 적용하세요.",
+      "curlExampleLabel": "cURL 예제",
+      "copyCurl": "cURL 복사",
+      "relatedTitle": "관련 AI 모델",
+      "relatedSubtitle": "{siteName}의 다른 모델 요금과 실시간 성능을 비교해 보세요.",
+      "notFoundTitle": "모델을 찾을 수 없습니다",
+      "notFoundDescription": "공개 모델 카탈로그에서 \"{model}\"을(를) 찾을 수 없습니다. 이름이 변경되었거나 종료되었거나 로그인이 필요할 수 있습니다.",
+      "backToCatalog": "모든 AI 모델 보기",
+      "backToHome": "홈으로 돌아가기",
+      "loadErrorTitle": "모델 요금을 불러올 수 없습니다",
+      "loadErrorDescription": "현재 모델 카탈로그에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.",
+      "pageLink": "요금 페이지",
+      "openDedicatedPage": "{model} 전용 요금 페이지 열기"
+    },
     "performance": {
       "range": "기간",
       "ranges": {
@@ -661,18 +694,55 @@ export default {
       "account": "계정 설정"
     }
   },
+  "errors": {
+    "pageNotFound": "페이지를 찾을 수 없습니다",
+    "pageNotFoundDescription": "찾으시는 페이지가 존재하지 않거나 이동되었습니다.",
+    "goBack": "뒤로 가기",
+    "goToDashboard": "대시보드로 이동",
+    "goToHome": "홈으로 이동",
+    "needHelp": "도움이 필요하신가요?",
+    "contactSupport": "지원팀에 문의"
+  },
   "seo": {
     "home": {
-      "title": "AI 모델 API 게이트웨이",
-      "description": "통합 API로 AI 모델에 연결하고 모델 요금과 연동 가이드를 확인하세요."
+      "title": "Claude·GPT·Gemini 통합 AI API 게이트웨이",
+      "description": "하나의 OpenAI 및 Anthropic 호환 API로 Claude, GPT, Gemini 모델을 이용하세요. Claude Code, Cursor, Codex CLI 지원, 공식 대비 할인 요금과 제로 데이터 보존을 제공합니다."
     },
     "market": {
-      "title": "모델 마켓",
-      "description": "AI 모델의 입력, 출력, 캐시 요금을 그룹별로 비교하세요."
+      "title": "AI 모델 요금 비교 및 API 가격",
+      "description": "Claude, GPT, Gemini 등 주요 AI 모델의 입력·출력·캐시 토큰 요금을 비교하고 공식 API 대비 절감 효과를 투명하게 확인하세요."
     },
     "docs": {
       "title": "API 문서",
-      "description": "AI API 연동, 클라이언트 설정, API 키 관리 가이드를 확인하세요."
+      "description": "통합 AI API 연동 방법, OpenAI·Anthropic·Gemini SDK 설정, 코딩 에이전트 구성 및 API 키 관리 가이드를 확인하세요."
+    },
+    "quickstart": {
+      "title": "빠른 시작 가이드 — Claude Code·Cursor·Codex CLI",
+      "description": "API 키 생성부터 첫 스트리밍 요청까지 몇 분 만에 시작하세요. Claude Code, Cursor, Codex CLI 및 주요 SDK 설정 예제를 제공합니다."
+    },
+    "status": {
+      "title": "서비스 상태",
+      "description": "AI API 게이트웨이의 실시간 가용성, 인그레스 준비 상태 및 추론 엔드포인트 응답 지연을 확인하세요."
+    },
+    "support": {
+      "title": "지원 및 도움말 센터",
+      "description": "Request ID 기반 문제 해결, 문서 안내 및 기술·결제 문의 지원 채널을 확인하세요."
+    },
+    "terms": {
+      "title": "고객 이용약관 및 동의서",
+      "description": "AI API 게이트웨이 이용에 적용되는 서비스 약관, 허용 사용 정책 및 법적 동의 문서를 확인하세요."
+    },
+    "privacy": {
+      "title": "개인정보 처리방침 및 제로 데이터 보존 정책",
+      "description": "API 프롬프트와 응답을 저장하거나 학습에 사용하지 않는 엄격한 제로 데이터 보존(ZDR) 원칙과 최소 과금 로그, GDPR 권리를 안내합니다."
+    },
+    "refundPolicy": {
+      "title": "환불 정책",
+      "description": "미사용 선불 API 크레딧 환불 기준, 셀프 서비스 환불 절차 및 결제 수단별 처리 기간을 투명하게 안내합니다."
+    },
+    "tokushoho": {
+      "title": "특정상거래법에 따른 표기 (일본)",
+      "description": "일본 고객을 위한 특정상거래법 법정 고지사항으로 사업자 정보, 요금, 결제 수단, 제공 시점 및 환불 정책을 안내합니다."
     }
   },
   "themeConfig": {
@@ -1104,7 +1174,7 @@ export default {
   },
   "blog": {
     "title": "블로그",
-    "description": "제품 업데이트, 엔지니어링 노트 및 사용 가이드를 확인하세요.",
+    "description": "제품 업데이트, AI 엔지니어링 노트, 성능 분석 및 실전 연동 가이드를 확인하세요.",
     "readMore": "글 읽기",
     "publishedAt": "게시일: {date}",
     "backToList": "블로그 목록으로",

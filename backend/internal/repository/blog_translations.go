@@ -34,12 +34,16 @@ func (r *blogRepository) blogPublication(ctx context.Context, slug string, withM
 		SELECT post_id,slug,title,description,locale,`+markdown+` FROM blog_translation_publications WHERE slug=$1
 	)
 	SELECT v.post_id,v.slug,v.title,v.description,p.published_at,`+blogCoverField+`,
-		v.locale,v.markdown,p.slug,p.locale,COALESCE((
+		v.locale,
+		CASE WHEN b.revision = p.revision THEN GREATEST(p.published_at, b.updated_at) ELSE p.published_at END,
+		v.markdown,p.slug,p.locale,COALESCE((
 			SELECT json_agg(json_build_object('locale',t.locale,'slug',t.slug) ORDER BY t.locale)
 			FROM blog_translation_publications t WHERE t.post_id=v.post_id
 		),'[]'::json)
-	FROM variant v JOIN blog_publications p ON p.post_id=v.post_id`, slug).
-		Scan(append(blogPublicFieldsTo(&post.BlogSummary), &post.Markdown, &post.OriginalSlug, &post.OriginalLocale, &links)...)
+	FROM variant v
+	JOIN blog_publications p ON p.post_id=v.post_id
+	LEFT JOIN blog_posts b ON b.id=p.post_id`, slug).
+		Scan(append(blogPublicFieldsTo(&post.BlogSummary), &post.UpdatedAt, &post.Markdown, &post.OriginalSlug, &post.OriginalLocale, &links)...)
 	if err != nil {
 		return nil, blogError(err)
 	}

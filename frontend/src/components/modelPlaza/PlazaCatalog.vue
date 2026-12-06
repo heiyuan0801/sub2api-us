@@ -121,7 +121,18 @@
               </dl>
               <footer class="card-footer">
                 <span class="card-group" :title="entry.group.name">{{ entry.group.name }}<template v-if="groupCount > 1"> · {{ t('publicSite.models.groupCount', { count: groupCount }) }}</template></span>
-                <button type="button" :aria-label="t('publicSite.models.priceDetailsLabel', { model: entry.model.name })" @click="selectedEntry = entry">{{ t('publicSite.market.details') }} <Icon name="arrowRight" size="xs" /></button>
+                <div class="card-footer-actions">
+                  <RouterLink
+                    :to="modelPagePath(entry.model.name)"
+                    class="card-page-link"
+                    data-testid="card-model-link"
+                    :aria-label="t('publicSite.modelPage.openDedicatedPage', { model: entry.model.name })"
+                  >
+                    {{ t('publicSite.modelPage.pageLink') }}
+                    <Icon name="externalLink" size="xs" aria-hidden="true" />
+                  </RouterLink>
+                  <button type="button" :aria-label="t('publicSite.models.priceDetailsLabel', { model: entry.model.name })" @click="selectedEntry = entry">{{ t('publicSite.market.details') }} <Icon name="arrowRight" size="xs" /></button>
+                </div>
               </footer>
               <GroupDisplayTags :tags="entry.group.display_tags" :custom-tags="entry.group.custom_display_tags" class="mt-2" />
             </article>
@@ -148,6 +159,15 @@
                   <th scope="row">
                     <div class="offer-model">
                       <button type="button" class="offer-detail" @click="selectedEntry = entry">{{ entry.model.name }}</button>
+                      <RouterLink
+                        :to="modelPagePath(entry.model.name)"
+                        class="offer-page-link"
+                        data-testid="offer-model-link"
+                        :title="t('publicSite.modelPage.openDedicatedPage', { model: entry.model.name })"
+                        :aria-label="t('publicSite.modelPage.openDedicatedPage', { model: entry.model.name })"
+                      >
+                        <Icon name="externalLink" size="xs" aria-hidden="true" />
+                      </RouterLink>
                       <button type="button" class="market-copy" :aria-label="t('publicSite.models.copyNameLabel', { model: entry.model.name })" :title="t('publicSite.models.copyName')" @click="copyToClipboard(entry.model.name)">
                         <Icon name="copy" size="sm" />
                       </button>
@@ -200,7 +220,7 @@
 
 <script setup lang="ts">
 import { Button } from '@/components/ui/button'
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, unref, watch } from 'vue'
 import { useMediaQuery } from '@vueuse/core'
 import AInput from '@arco-design/web-vue/es/input'
 import '@arco-design/web-vue/es/input/style/css.js'
@@ -400,6 +420,9 @@ function billingLabel(model: PlazaModel) {
 function entryRate({ model, group }: CatalogEntry) {
   return modelRate(model, group)
 }
+function modelPagePath(modelName: string) {
+  return localizedPublicPath(`/models/${encodeURIComponent(modelName)}`, unref(locale))
+}
 function onShortcut(event: KeyboardEvent) {
   if (!props.embedded && searchInput.value && (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k' && !selectedEntry.value) {
     event.preventDefault()
@@ -529,6 +552,9 @@ onUnmounted(() => window.removeEventListener('keydown', onShortcut))
 .market-metrics .metric-meta dd { font-size:15px; line-height:1.9; letter-spacing:0; }
 .card-footer { display:flex; align-items:center; justify-content:space-between; gap:9px; padding-top:18px; font-size:11px; color:var(--muted); }
 .card-group { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.card-footer-actions { display:inline-flex; align-items:center; gap:6px; flex-shrink:0; }
+.card-page-link { display:inline-flex; flex-shrink:0; gap:4px; align-items:center; min-height:36px; padding:8px 10px; border:1px solid var(--line); border-radius:22px; color:var(--muted); font-size:12px; font-weight:500; transition:background-color 180ms,color 180ms,border-color 180ms; }
+.card-page-link:hover { border-color:var(--accent); background:var(--accent-soft); color:var(--accent); }
 .card-footer button { display:inline-flex; flex-shrink:0; gap:5px; align-items:center; min-height:36px; padding:8px 11px; border:1px solid var(--line); border-radius:22px; color:var(--accent); font-size:12px; font-weight:500; transition:background-color 180ms,color 180ms; }
 .card-footer button:hover { background:var(--accent-soft); }
 .catalog-price-note { margin-top:13px; font-size:12px; line-height:1.6; color:var(--muted); }
@@ -560,6 +586,8 @@ onUnmounted(() => window.removeEventListener('keydown', onShortcut))
 .offer-model { display:flex; align-items:center; gap:4px; }
 .offer-detail { min-height:36px; border-radius:6px; color:var(--accent); text-align:left; overflow-wrap:anywhere; }
 .offer-detail:hover { text-decoration:underline; text-underline-offset:3px; }
+.offer-page-link { flex:none; display:grid; place-items:center; width:30px; height:30px; border-radius:50%; color:var(--muted); transition:background-color 150ms, color 150ms; }
+.offer-page-link:hover { background:var(--accent-soft); color:var(--accent); }
 .offer-model .market-copy { width:34px; height:34px; }
 .offer-provider { display:inline-flex; align-items:center; gap:7px; }
 .offer-provider :deep(svg) { flex:none; }

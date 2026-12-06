@@ -47,43 +47,65 @@
           {{ t('errors.pageNotFound') }}
         </h1>
         <p class="text-gray-500 dark:text-dark-400">
-          The page you are looking for doesn't exist or has been moved.
+          {{ t('errors.pageNotFoundDescription') }}
         </p>
       </div>
 
       <!-- Action Buttons -->
       <div class="flex flex-col justify-center gap-3 sm:flex-row">
-        <button @click="goBack" class="btn btn-secondary">
+        <button
+          type="button"
+          data-testid="not-found-back-btn"
+          class="btn btn-secondary"
+          @click="goBack"
+        >
           <Icon name="arrowLeft" size="md" class="mr-2" />
-          Go Back
+          {{ t('errors.goBack') }}
         </button>
-        <router-link to="/dashboard" class="btn btn-primary">
+        <RouterLink
+          :to="primaryTarget"
+          data-testid="not-found-primary-link"
+          class="btn btn-primary"
+        >
           <Icon name="home" size="md" class="mr-2" />
-          Go to Dashboard
-        </router-link>
+          {{ primaryLabel }}
+        </RouterLink>
       </div>
 
       <!-- Help Link -->
       <p class="mt-8 text-sm text-gray-400 dark:text-dark-500">
-        Need help?
-        <a
-          href="#"
+        {{ t('errors.needHelp') }}
+        <RouterLink
+          :to="supportTarget"
+          data-testid="not-found-support-link"
           class="text-primary-600 transition-colors hover:text-primary-500 dark:text-primary-400 dark:hover:text-primary-300"
         >
-          Contact support
-        </a>
+          {{ t('errors.contactSupport') }}
+        </RouterLink>
       </p>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 import Icon from '@/components/icons/Icon.vue'
+import { localizedPublicPath } from '@/i18n/localeConfig'
+import { useAuthStore } from '@/stores/auth'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const router = useRouter()
+const authStore = useAuthStore()
+
+const primaryTarget = computed(() =>
+  authStore.isAuthenticated ? '/dashboard' : localizedPublicPath('/home', locale.value)
+)
+const primaryLabel = computed(() =>
+  authStore.isAuthenticated ? t('errors.goToDashboard') : t('errors.goToHome')
+)
+const supportTarget = computed(() => localizedPublicPath('/support', locale.value))
 
 function goBack(): void {
   router.back()

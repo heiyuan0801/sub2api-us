@@ -1,6 +1,6 @@
 export default {
   title: 'Blog',
-  description: 'Product updates, engineering notes, and guides from our team.',
+  description: 'Product updates, AI engineering notes, benchmarks, and integration guides from our team.',
   adminTitle: 'Blog management',
   adminDescription: 'Write, preview, publish, and manage Markdown blog posts.',
   openPublic: 'View blog',

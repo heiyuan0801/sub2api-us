@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"strings"
 
@@ -68,6 +69,43 @@ func (r *blogRepository) PublicSlugs(ctx context.Context) ([]string, error) {
 	rows, err := r.db.QueryContext(ctx, `SELECT slug FROM blog_publications
 		UNION ALL SELECT slug FROM blog_translation_publications ORDER BY slug`)
 	return collectRows(rows, err, func(s *string) []any { return []any{s} })
+}
+
+func (r *blogRepository) PublicSitemapEntries(ctx context.Context) ([]service.BlogSitemapEntry, error) {
+	rows, err := r.db.QueryContext(ctx, `WITH variants AS (
+		SELECT post_id, slug FROM blog_publications
+		UNION ALL
+		SELECT post_id, slug FROM blog_translation_publications
+	)
+	SELECT v.slug,
+		CASE WHEN b.revision = p.revision THEN GREATEST(p.published_at, b.updated_at) ELSE p.published_at END,
+		p.slug,
+		p.locale,
+		COALESCE((
+			SELECT json_agg(json_build_object('locale', t.locale, 'slug', t.slug) ORDER BY t.locale)
+			FROM blog_translation_publications t WHERE t.post_id = v.post_id
+		), '[]'::json)
+	FROM variants v
+	JOIN blog_publications p ON p.post_id = v.post_id
+	LEFT JOIN blog_posts b ON b.id = p.post_id
+	ORDER BY v.slug`)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	entries := make([]service.BlogSitemapEntry, 0)
+	for rows.Next() {
+		var entry service.BlogSitemapEntry
+		var links []byte
+		if err := rows.Scan(&entry.Slug, &entry.UpdatedAt, &entry.OriginalSlug, &entry.OriginalLocale, &links); err != nil {
+			return nil, err
+		}
+		if err := json.Unmarshal(links, &entry.Translations); err != nil {
+			return nil, err
+		}
+		entries = append(entries, entry)
+	}
+	return entries, rows.Err()
 }
 
 func (r *blogRepository) AdminPosts(ctx context.Context, page pagination.PaginationParams) ([]service.BlogAdminSummary, int64, error) {

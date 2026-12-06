@@ -480,7 +480,7 @@ import {
 import PublicSiteHeader from '@/components/public/PublicSiteHeader.vue'
 import PublicSiteFooter from '@/components/public/PublicSiteFooter.vue'
 import { useClipboard } from '@/composables/useClipboard'
-import { localizedPublicPath } from '@/i18n/localeConfig'
+import { isLocaleCode, localizedPublicPath } from '@/i18n/localeConfig'
 import { useAppStore } from '@/stores/app'
 import { useAuthStore } from '@/stores/auth'
 import { indexablePublicQuery, writePageHead } from '@/utils/publicSeo'
@@ -591,14 +591,22 @@ function hydrateFromQuery() {
 watch(() => [route.query.request_id, route.query.model, route.query.time], hydrateFromQuery)
 
 watch(
-  [locale, siteName, () => appStore.backendModeEnabled, () => route.fullPath],
+  [locale, siteName, () => appStore.siteLogo, () => appStore.backendModeEnabled, () => route.fullPath],
   () => {
+    const activeLocale = isLocaleCode(locale.value) ? locale.value : undefined
+    const urlLocale = isLocaleCode(route.query.lang) ? route.query.lang : undefined
     writePageHead({
-      title: `${t('publicPortal.support.documentTitle')} · ${siteName.value}`,
-      description: t('publicPortal.support.subtitle'),
+      title: `${t('seo.support.title')} · ${siteName.value}`,
+      description: t('seo.support.description'),
       siteName: siteName.value,
       siteLogo: appStore.siteLogo,
+      supportEmail: settings.value?.support_email,
+      supportDiscordUrl: settings.value?.support_discord_url,
       path: '/support',
+      type: 'WebPage',
+      locale: activeLocale,
+      urlLocale,
+      translated: true,
       noIndex: appStore.backendModeEnabled || !indexablePublicQuery(route.query),
     })
   },

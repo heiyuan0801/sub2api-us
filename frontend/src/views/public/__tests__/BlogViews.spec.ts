@@ -443,6 +443,8 @@ describe('Public blog views', () => {
     // Client OG siteLogo uses selected cover
     expect(mocks.writePageHead).toHaveBeenCalledWith({
       title: 'Safe Markdown Guide · Sub2API',
+      headline: 'Safe Markdown Guide',
+      publishedAt: '2026-12-02T08:00:00Z',
       description: 'How we sanitize user content',
       siteName: 'Sub2API',
       siteLogo: VALID_COVER_1,
@@ -494,6 +496,8 @@ describe('Public blog views', () => {
     expect(wrapper.get('[data-testid="blog-article-cover"] img').attributes('src')).toBe(DEFAULT_BLOG_COVER)
     expect(mocks.writePageHead).toHaveBeenLastCalledWith({
       title: 'Default Cover Post · Sub2API',
+      headline: 'Default Cover Post',
+      publishedAt: '2026-12-03T08:00:00Z',
       description: 'Uses default art',
       siteName: 'Sub2API',
       siteLogo: DEFAULT_BLOG_COVER,
