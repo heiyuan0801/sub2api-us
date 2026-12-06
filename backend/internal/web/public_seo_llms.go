@@ -7,6 +7,12 @@ import (
 	"net/url"
 	"strings"
 	"time"
+	"unicode/utf8"
+)
+
+const (
+	llmsFullMaxBytes  = 1 << 20 // 1 MiB hard cap so large doc/blog databases cannot OOM responses.
+	llmsFullBlogLimit = 50
 )
 
 // LLMsTxt serves an llmstxt.org-formatted Markdown overview of the public site for AI crawlers and agents.
@@ -40,6 +46,7 @@ func (s *PublicSEO) LLMsTxt(w http.ResponseWriter, request *http.Request) {
 	fmt.Fprintf(&b, "> %s\n\n", summary)
 
 	b.WriteString("## Key Pages\n\n")
+	fmt.Fprintf(&b, "- [Complete Reference (llms-full.txt)](%s): Full single-file reference for LLMs & coding agents (setup snippets, full model pricing table, public docs, and published blog articles).\n", link(seoLLMsFullPath))
 	fmt.Fprintf(&b, "- [Home](%s): %s\n", link(seoHomePath), seoLanguages[0].home.title)
 	if settings.MarketPublic {
 		fmt.Fprintf(&b, "- [AI Model Pricing & Comparison](%s): %s\n", link(seoMarketPath), seoLanguages[0].market.description)
@@ -130,4 +137,303 @@ func (s *PublicSEO) LLMsTxt(w http.ResponseWriter, request *http.Request) {
 	}
 
 	_, _ = w.Write([]byte(b.String()))
+}
+
+// LLMsFullTxt serves the companion single-file Markdown reference (/llms-full.txt) per llmstxt.org,
+// containing quickstart configurations, public model pricing, trust/billing overview, and full
+// public documentation and canonical blog Markdown bodies.
+func (s *PublicSEO) LLMsFullTxt(w http.ResponseWriter, request *http.Request) {
+	settings, loaded := s.snapshot(request.Context())
+	if !loaded || settings.BackendMode {
+		http.NotFound(w, request)
+		return
+	}
+
+	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	w.Header().Set("Cache-Control", "public, max-age=300")
+	if request.Method == http.MethodHead {
+		return
+	}
+
+	base := settings.FrontendURL
+	origin := base
+	if origin == "" {
+		origin = "https://api.example.com"
+	}
+	link := func(path string) string {
+		if base == "" {
+			return path
+		}
+		return base + path
+	}
+
+	var b strings.Builder
+	fmt.Fprintf(&b, "# %s — Complete Reference (llms-full.txt)\n\n", settings.SiteName)
+	summary := strings.TrimSpace(settings.SiteSubtitle)
+	if summary == "" {
+		summary = seoLanguages[0].home.description
+	}
+	fmt.Fprintf(&b, "> %s\n\n", summary)
+	if base != "" {
+		fmt.Fprintf(&b, "- **Canonical Site**: %s\n", base)
+	}
+	fmt.Fprintf(&b, "- **Compact Index**: [%s](%s)\n\n", link(seoLLMsPath), link(seoLLMsPath))
+
+	writeLLMsFullQuickstart(&b, origin)
+
+	// Privacy guard: only include public models when Model Plaza is enabled AND does not require auth.
+	if settings.MarketPublic && s.models != nil {
+		ctx, cancel := context.WithTimeout(request.Context(), 2*time.Second)
+		catalog, err := s.publicModels(ctx, settings)
+		cancel()
+		if err == nil && len(catalog) > 0 {
+			b.WriteString("## Public Models & Pricing\n\n")
+			b.WriteString("| Model ID | Provider | Official Price | Discounted Price | Cache Read / 1M | Savings | Details |\n")
+			b.WriteString("| --- | --- | --- | --- | --- | --- | --- |\n")
+			for _, m := range catalog {
+				official := formatModelPricePair(m.BaseInputPrice, m.BaseOutputPrice, m.BaseRequestPrice, m.BillingMode)
+				discounted := formatModelPricePair(m.InputPrice, m.OutputPrice, m.PerRequestPrice, m.BillingMode)
+				cacheRead := formatCellUSDPer1M(m.CacheReadPrice)
+				savings := "—"
+				if pct := seoModelSavingsPercent(m); pct > 0 {
+					savings = fmt.Sprintf("Save %d%%", pct)
+				}
+				modelURL := link(seoModelPath(m.Name))
+				fmt.Fprintf(
+					&b,
+					"| `%s` | %s | %s | %s | %s | %s | [Pricing](%s) |\n",
+					escapeLLMsMarkdownCell(m.Name),
+					escapeLLMsMarkdownCell(seoProviderDisplayName(m.Platform)),
+					escapeLLMsMarkdownCell(official),
+					escapeLLMsMarkdownCell(discounted),
+					escapeLLMsMarkdownCell(cacheRead),
+					escapeLLMsMarkdownCell(savings),
+					modelURL,
+				)
+			}
+			b.WriteString("\n")
+		}
+	}
+
+	writeLLMsFullPrivacyTrust(&b, settings, link)
+
+	truncated := false
+	if s.docs != nil {
+		ctx, cancel := context.WithTimeout(request.Context(), 5*time.Second)
+		docs := s.loadPublicDocSummaries(ctx)
+		if len(docs) > 0 {
+			contentDocs, hasContent := s.docs.(DocsContentIndex)
+			b.WriteString("## Public Documentation\n\n")
+			for _, doc := range docs {
+				var section strings.Builder
+				title := strings.TrimSpace(doc.Title)
+				desc := strings.TrimSpace(doc.Description)
+				markdown := ""
+				if hasContent {
+					if pub, err := contentDocs.PublicPublication(ctx, doc.Slug); err == nil && pub != nil {
+						if strings.TrimSpace(pub.Title) != "" {
+							title = strings.TrimSpace(pub.Title)
+						}
+						if strings.TrimSpace(pub.Description) != "" {
+							desc = strings.TrimSpace(pub.Description)
+						}
+						markdown = strings.TrimSpace(pub.Markdown)
+					}
+				}
+				if title == "" {
+					title = doc.Slug
+				}
+				docURL := link(seoDocsPath + "/" + url.PathEscape(doc.Slug))
+				fmt.Fprintf(&section, "### %s\n\n", title)
+				fmt.Fprintf(&section, "- **URL**: %s\n", docURL)
+				if desc != "" {
+					fmt.Fprintf(&section, "- **Summary**: %s\n", desc)
+				}
+				section.WriteByte('\n')
+				if markdown != "" {
+					section.WriteString(markdown)
+					section.WriteString("\n\n")
+				}
+				if !appendLLMsBounded(&b, section.String(), llmsFullMaxBytes) {
+					truncated = true
+					break
+				}
+			}
+		}
+		cancel()
+	}
+
+	if !truncated && s.blog != nil {
+		ctx, cancel := context.WithTimeout(request.Context(), 5*time.Second)
+		posts := s.loadPublicBlogSummaries(ctx, llmsFullBlogLimit)
+		if len(posts) > 0 {
+			contentBlog, hasContent := s.blog.(BlogContentIndex)
+			wroteHeading := false
+			for _, post := range posts {
+				var section strings.Builder
+				title := strings.TrimSpace(post.Title)
+				desc := strings.TrimSpace(post.Description)
+				markdown := ""
+				publishedAt := post.PublishedAt
+				var updatedAt time.Time
+
+				if hasContent {
+					pub, err := contentBlog.PublicPublication(ctx, post.Slug)
+					if err != nil || pub == nil {
+						continue
+					}
+					// Only include canonical published posts in llms-full.txt (never duplicate translations).
+					if pub.OriginalSlug != "" && pub.OriginalSlug != pub.Slug {
+						continue
+					}
+					if strings.TrimSpace(pub.Title) != "" {
+						title = strings.TrimSpace(pub.Title)
+					}
+					if strings.TrimSpace(pub.Description) != "" {
+						desc = strings.TrimSpace(pub.Description)
+					}
+					markdown = strings.TrimSpace(pub.Markdown)
+					if !pub.PublishedAt.IsZero() {
+						publishedAt = pub.PublishedAt
+					}
+					updatedAt = pub.UpdatedAt
+				}
+				if title == "" {
+					title = post.Slug
+				}
+				if !wroteHeading {
+					b.WriteString("## Published Blog Articles\n\n")
+					wroteHeading = true
+				}
+				postURL := link(seoBlogPath + "/" + url.PathEscape(post.Slug))
+				fmt.Fprintf(&section, "### %s\n\n", title)
+				fmt.Fprintf(&section, "- **URL**: %s\n", postURL)
+				if !publishedAt.IsZero() {
+					fmt.Fprintf(&section, "- **Published**: %s\n", publishedAt.UTC().Format("2006-01-02"))
+				}
+				if !updatedAt.IsZero() && updatedAt.After(publishedAt) {
+					fmt.Fprintf(&section, "- **Updated**: %s\n", updatedAt.UTC().Format("2006-01-02"))
+				}
+				if desc != "" {
+					fmt.Fprintf(&section, "- **Summary**: %s\n", desc)
+				}
+				section.WriteByte('\n')
+				if markdown != "" {
+					section.WriteString(markdown)
+					section.WriteString("\n\n")
+				}
+				if !appendLLMsBounded(&b, section.String(), llmsFullMaxBytes) {
+					truncated = true
+					break
+				}
+			}
+		}
+		cancel()
+	}
+
+	if truncated {
+		b.WriteString("> _Output reached the 1 MiB response cap. Browse remaining entries at ")
+		b.WriteString(link(seoDocsPath))
+		b.WriteString(" and ")
+		b.WriteString(link(seoBlogPath))
+		b.WriteString("._\n")
+	}
+
+	_, _ = w.Write([]byte(b.String()))
+}
+
+func writeLLMsFullQuickstart(b *strings.Builder, origin string) {
+	apiV1 := origin + "/v1"
+	b.WriteString("## Quickstart & AI Coding Tool Setup\n\n")
+	fmt.Fprintf(b, "OpenAI-compatible Base URL: `%s`\n", apiV1)
+	fmt.Fprintf(b, "Anthropic-compatible Base URL: `%s`\n\n", origin)
+
+	b.WriteString("### Claude Code\n\n```bash\n")
+	fmt.Fprintf(b, "export ANTHROPIC_BASE_URL=\"%s\"\n", origin)
+	b.WriteString("export ANTHROPIC_AUTH_TOKEN=\"$API_KEY\"\n")
+	b.WriteString("claude\n```\n\n")
+
+	b.WriteString("### Codex CLI\n\n```toml\n# ~/.codex/config.toml\nmodel_provider = \"sub2api\"\n\n[model_providers.sub2api]\nname = \"Sub2API\"\n")
+	fmt.Fprintf(b, "base_url = \"%s\"\n", apiV1)
+	b.WriteString("env_key = \"SUB2API_API_KEY\"\nwire_api = \"responses\"\n```\n\n```bash\nexport SUB2API_API_KEY=\"$API_KEY\"\ncodex\n```\n\n")
+
+	b.WriteString("### Cursor\n\n")
+	fmt.Fprintf(b, "- Open **Cursor Settings -> Models -> OpenAI API Key**.\n- Enable **Override OpenAI Base URL**: `%s`\n- Set **OpenAI API Key**: `$API_KEY`\n\n", apiV1)
+
+	b.WriteString("### Cline / Roo Code\n\n")
+	fmt.Fprintf(b, "- **API Provider**: `OpenAI Compatible` (or `Anthropic`)\n- **Base URL**: `%s` (for Anthropic provider use `%s`)\n- **API Key**: `$API_KEY`\n\n", apiV1, origin)
+
+	b.WriteString("### OpenCode\n\n```json\n{\n  \"provider\": {\n    \"sub2api\": {\n      \"options\": {\n")
+	fmt.Fprintf(b, "        \"baseURL\": \"%s\",\n", apiV1)
+	b.WriteString("        \"apiKey\": \"$API_KEY\"\n      }\n    }\n  }\n}\n```\n\n")
+
+	b.WriteString("### OpenAI SDK\n\n```python\nfrom openai import OpenAI\n\nclient = OpenAI(\n")
+	fmt.Fprintf(b, "    base_url=\"%s\",\n", apiV1)
+	b.WriteString("    api_key=\"$API_KEY\",\n)\nresp = client.chat.completions.create(\n    model=\"gpt-5.4\",\n    messages=[{\"role\": \"user\", \"content\": \"Hello\"}],\n)\n```\n\n")
+
+	b.WriteString("### Anthropic SDK\n\n```python\nimport anthropic\n\nclient = anthropic.Anthropic(\n")
+	fmt.Fprintf(b, "    base_url=\"%s\",\n", origin)
+	b.WriteString("    api_key=\"$API_KEY\",\n)\nmsg = client.messages.create(\n    model=\"claude-sonnet-4-6\",\n    max_tokens=1024,\n    messages=[{\"role\": \"user\", \"content\": \"Hello\"}],\n)\n```\n\n")
+}
+
+func writeLLMsFullPrivacyTrust(b *strings.Builder, settings PublicSEOSettings, link func(string) string) {
+	b.WriteString("## Privacy, Billing & Trust\n\n")
+	b.WriteString("- **1:1 USD & USDT Billing**: Transparent pay-as-you-go credit billing in USD and USDT with discounted per-million-token pricing vs official APIs.\n")
+	b.WriteString("- **Zero Data Retention (ZDR)**: API prompts and model completions are never stored, logged, or used for model training; only minimal billing telemetry (token counts, latency, status codes) is recorded.\n")
+	b.WriteString("- **GDPR Data Export & Deletion**: Self-service JSON export (`GET /api/v1/user/gdpr/export`) and account deletion controls.\n")
+	b.WriteString("- **PDF Payment Receipts & Japanese 領収書**: Downloadable PDF payment receipts with tax/invoice details for expense reimbursement and accounting.\n")
+	b.WriteString("- **Stripe Auto Top-Up**: Optional threshold-based automatic balance top-up via Stripe to keep production agents online.\n")
+	b.WriteString("- **Team Workspaces**: Multi-member workspaces with role-based permissions, scoped team API keys, and shared usage accounting.\n\n")
+
+	b.WriteString("### Trust & Support Links\n\n")
+	fmt.Fprintf(b, "- [Privacy & Zero Data Retention](%s)\n", link(seoPrivacyPath))
+	fmt.Fprintf(b, "- [Refund Policy](%s)\n", link(seoRefundPolicyPath))
+	fmt.Fprintf(b, "- [Customer Terms](%s)\n", link(seoTermsPath))
+	fmt.Fprintf(b, "- [Japan Tokushoho Disclosure](%s)\n", link(seoTokushohoPath))
+	fmt.Fprintf(b, "- [Service Status](%s)\n", link(seoStatusPath))
+	if statusMonitor := seoSiteURL(settings.StatusPageURL); statusMonitor != "" {
+		fmt.Fprintf(b, "- [Live Status Monitor](%s)\n", statusMonitor)
+	}
+	fmt.Fprintf(b, "- [Support Center](%s)\n", link(seoSupportPath))
+	if email := strings.TrimSpace(settings.SupportEmail); email != "" {
+		fmt.Fprintf(b, "- **Support Email**: %s\n", email)
+	}
+	if discord := seoSiteURL(settings.SupportDiscordURL); discord != "" {
+		fmt.Fprintf(b, "- **Discord Community**: %s\n", discord)
+	}
+	b.WriteString("\n")
+}
+
+func escapeLLMsMarkdownCell(value string) string {
+	s := strings.ReplaceAll(strings.TrimSpace(value), "|", `\|`)
+	s = strings.ReplaceAll(s, "\r\n", " ")
+	s = strings.ReplaceAll(s, "\n", " ")
+	return s
+}
+
+const llmsTruncationReserve = 256
+
+func appendLLMsBounded(b *strings.Builder, chunk string, maxBytes int) bool {
+	limit := maxBytes - llmsTruncationReserve
+	if limit <= 0 {
+		return false
+	}
+	if b.Len()+len(chunk) <= limit {
+		b.WriteString(chunk)
+		return true
+	}
+	remaining := limit - b.Len()
+	if remaining <= 0 {
+		return false
+	}
+	// Truncate cleanly on a UTF-8 rune boundary when a single article is very large.
+	cut := chunk[:remaining]
+	for len(cut) > 0 && !utf8.ValidString(cut) {
+		cut = cut[:len(cut)-1]
+	}
+	if cut != "" {
+		b.WriteString(cut)
+		b.WriteString("\n\n")
+	}
+	return false
 }

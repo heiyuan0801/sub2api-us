@@ -262,6 +262,7 @@ func TestEmbeddedHTML_CompressionBfcacheAndRouteModulePreload(t *testing.T) {
 	router.Use(frontend.Middleware(seo.PageMetadata))
 	router.GET("/sitemap.xml", gin.WrapF(seo.Sitemap))
 	router.GET("/llms.txt", gin.WrapF(seo.LLMsTxt))
+	router.GET("/llms-full.txt", gin.WrapF(seo.LLMsFullTxt))
 	router.GET("/robots.txt", gin.WrapF(seo.Robots))
 	router.GET(BlogRSSPath, gin.WrapF(BlogRSS(
 		stubBlogFeedSettings{},
@@ -342,6 +343,7 @@ func TestEmbeddedHTML_CompressionBfcacheAndRouteModulePreload(t *testing.T) {
 		}{
 			{"/sitemap.xml", "https://gateway.example/model-plaza"},
 			{"/llms.txt", "# Sub2API"},
+			{"/llms-full.txt", "# Sub2API — Complete Reference (llms-full.txt)"},
 			{BlogRSSPath, "First API Call"},
 			{"/api/v1/settings/public", `"site_name":"Sub2API"`},
 		} {

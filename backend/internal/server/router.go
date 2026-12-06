@@ -108,6 +108,7 @@ func SetupRouter(
 					SiteSubtitle:      settings.SiteSubtitle,
 					SupportEmail:      settings.SupportEmail,
 					SupportDiscordURL: settings.SupportDiscordURL,
+					StatusPageURL:     settings.StatusPageURL,
 				}, nil
 			}, cfg.Server.FrontendURL, docs, blog).WithModels(models)
 
@@ -122,6 +123,7 @@ func SetupRouter(
 			r.Match(methods, "/robots.txt", gin.WrapF(seo.Robots))
 			r.Match(methods, "/sitemap.xml", gin.WrapF(seo.Sitemap))
 			r.Match(methods, "/llms.txt", gin.WrapF(seo.LLMsTxt))
+			r.Match(methods, "/llms-full.txt", gin.WrapF(seo.LLMsFullTxt))
 		}
 	} else {
 		settingService.SetOnUpdateCallback(refreshFrameOrigins)

@@ -28,6 +28,8 @@ const (
 	seoPrivacyPath       = "/privacy"
 	seoRefundPolicyPath  = "/refund-policy"
 	seoTokushohoPath     = "/legal/tokushoho"
+	seoLLMsPath          = "/llms.txt"
+	seoLLMsFullPath      = "/llms-full.txt"
 	seoDefaultOGImage    = "/og-default.png"
 	seoDefaultOGWidth    = 1200
 	seoDefaultOGHeight   = 630
@@ -161,6 +163,7 @@ type PublicSEOSettings struct {
 	SiteSubtitle      string
 	SupportEmail      string
 	SupportDiscordURL string
+	StatusPageURL     string
 }
 
 // DocsIndex reads only publicly released documentation snapshots.

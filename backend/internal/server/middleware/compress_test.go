@@ -108,6 +108,9 @@ func TestCompressMiddleware_BrotliAndGzipNegotiation(t *testing.T) {
 	router.GET("/llms.txt", func(c *gin.Context) {
 		c.Data(http.StatusOK, "text/plain; charset=utf-8", []byte(largeText))
 	})
+	router.GET("/llms-full.txt", func(c *gin.Context) {
+		c.Data(http.StatusOK, "text/plain; charset=utf-8", []byte(largeText))
+	})
 	router.GET("/blog/rss.xml", func(c *gin.Context) {
 		c.Data(http.StatusOK, "application/rss+xml; charset=utf-8", []byte(largeRSS))
 	})
@@ -123,6 +126,7 @@ func TestCompressMiddleware_BrotliAndGzipNegotiation(t *testing.T) {
 		{"/home", largeHTML},
 		{"/sitemap.xml", largeXML},
 		{"/llms.txt", largeText},
+		{"/llms-full.txt", largeText},
 		{"/blog/rss.xml", largeRSS},
 		{"/models/claude-sonnet-4-5", largeHTML},
 	}

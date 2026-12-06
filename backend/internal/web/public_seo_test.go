@@ -879,6 +879,7 @@ func TestPublicSEOLLMsTxt(t *testing.T) {
 	body := w.Body.String()
 	require.Contains(t, body, "# Sub2API US")
 	require.Contains(t, body, "## Key Pages")
+	require.Contains(t, body, "https://api.sub2api.us/llms-full.txt")
 	require.Contains(t, body, "https://api.sub2api.us/quickstart")
 	require.Contains(t, body, "## Supported Coding Agents & SDKs")
 	require.Contains(t, body, "Claude Code")
@@ -916,6 +917,132 @@ func TestPublicSEOLLMsTxt(t *testing.T) {
 	wBackend := httptest.NewRecorder()
 	seo.LLMsTxt(wBackend, httptest.NewRequest(http.MethodGet, "/llms.txt", nil))
 	require.Equal(t, http.StatusNotFound, wBackend.Code)
+}
+
+func TestPublicSEOLLMsFullTxt(t *testing.T) {
+	pubTime := time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)
+	settings := PublicSEOSettings{
+		SiteName:          "Sub2API US",
+		SiteSubtitle:      "Unified AI API Gateway for Global Developers",
+		FrontendURL:       "https://api.sub2api.us",
+		MarketPublic:      true,
+		SupportEmail:      "support@sub2api.us",
+		SupportDiscordURL: "https://discord.gg/sub2api",
+		StatusPageURL:     "https://status.weilai.chat/status/future",
+	}
+	docs := &richDocsFixture{
+		docsIndexFixture: &docsIndexFixture{
+			articles: map[string]struct {
+				title, desc string
+				updatedAt   time.Time
+			}{
+				"getting-started": {
+					title:     "Getting Started",
+					desc:      "Connect your client in 60 seconds.",
+					updatedAt: pubTime,
+				},
+			},
+		},
+		markdown: map[string]string{
+			"getting-started": "Set your base URL to `https://api.sub2api.us/v1` and pass your scoped key.",
+		},
+	}
+	blog := &richBlogFixture{
+		blogIndexFixture: &blogIndexFixture{
+			published:   true,
+			publishedAt: pubTime,
+			updatedAt:   pubTime.Add(24 * time.Hour),
+		},
+		title:    "First API Call Guide",
+		markdown: "## Why Use a Unified Gateway\n\nRoute Claude, GPT, and Gemini through one key.",
+	}
+	catalog := &modelCatalogFixture{
+		models: []PublicModelCatalogEntry{{
+			Name:            "claude-sonnet-4-5",
+			Platform:        "anthropic",
+			BillingMode:     string(service.BillingModeToken),
+			BaseInputPrice:  floatPtr(0.000003),
+			InputPrice:      floatPtr(0.0000015),
+			BaseOutputPrice: floatPtr(0.000015),
+			OutputPrice:     floatPtr(0.0000075),
+			CacheReadPrice:  floatPtr(0.00000015),
+		}},
+	}
+	seo := NewPublicSEO(func(context.Context) (PublicSEOSettings, error) {
+		return settings, nil
+	}, "", docs, blog).WithModels(catalog)
+
+	// Full GET response
+	w := httptest.NewRecorder()
+	seo.LLMsFullTxt(w, httptest.NewRequest(http.MethodGet, "/llms-full.txt", nil))
+	require.Equal(t, http.StatusOK, w.Code)
+	require.Equal(t, "text/plain; charset=utf-8", w.Header().Get("Content-Type"))
+	require.Equal(t, "public, max-age=300", w.Header().Get("Cache-Control"))
+
+	body := w.Body.String()
+	require.Contains(t, body, "# Sub2API US — Complete Reference (llms-full.txt)")
+	require.Contains(t, body, "https://api.sub2api.us/llms.txt")
+	require.Contains(t, body, "## Quickstart & AI Coding Tool Setup")
+	require.Contains(t, body, "https://api.sub2api.us/v1")
+	for _, tool := range []string{"### Claude Code", "### Codex CLI", "### Cursor", "### Cline / Roo Code", "### OpenCode", "### OpenAI SDK", "### Anthropic SDK"} {
+		require.Contains(t, body, tool)
+	}
+	require.Contains(t, body, "## Public Models & Pricing")
+	require.Contains(t, body, "| `claude-sonnet-4-5` | Anthropic |")
+	require.Contains(t, body, "Save 50%")
+	require.Contains(t, body, "https://api.sub2api.us/models/claude-sonnet-4-5")
+	require.Contains(t, body, "## Privacy, Billing & Trust")
+	require.Contains(t, body, "Zero Data Retention")
+	require.Contains(t, body, "領収書")
+	require.Contains(t, body, "Stripe Auto Top-Up")
+	require.Contains(t, body, "Team Workspaces")
+	require.Contains(t, body, "https://api.sub2api.us/privacy")
+	require.Contains(t, body, "https://api.sub2api.us/refund-policy")
+	require.Contains(t, body, "https://api.sub2api.us/terms")
+	require.Contains(t, body, "https://api.sub2api.us/legal/tokushoho")
+	require.Contains(t, body, "https://status.weilai.chat/status/future")
+	require.Contains(t, body, "support@sub2api.us")
+	require.Contains(t, body, "https://discord.gg/sub2api")
+	require.Contains(t, body, "## Public Documentation")
+	require.Contains(t, body, "### Getting Started")
+	require.Contains(t, body, "Set your base URL to `https://api.sub2api.us/v1`")
+	require.Contains(t, body, "## Published Blog Articles")
+	require.Contains(t, body, "### First API Call Guide")
+	require.Contains(t, body, "Route Claude, GPT, and Gemini through one key.")
+
+	// HEAD returns headers with empty body
+	wh := httptest.NewRecorder()
+	seo.LLMsFullTxt(wh, httptest.NewRequest(http.MethodHead, "/llms-full.txt", nil))
+	require.Equal(t, http.StatusOK, wh.Code)
+	require.Equal(t, "text/plain; charset=utf-8", wh.Header().Get("Content-Type"))
+	require.Empty(t, wh.Body.String())
+
+	// Privacy guard: model_plaza_require_auth (MarketPublic = false) omits models
+	settings.MarketPublic = false
+	seo.Invalidate()
+	wAuth := httptest.NewRecorder()
+	seo.LLMsFullTxt(wAuth, httptest.NewRequest(http.MethodGet, "/llms-full.txt", nil))
+	require.Equal(t, http.StatusOK, wAuth.Code)
+	require.NotContains(t, wAuth.Body.String(), "## Public Models & Pricing")
+	require.NotContains(t, wAuth.Body.String(), "claude-sonnet-4-5")
+
+	// Privacy guard: backend_mode returns HTTP 404
+	settings.BackendMode = true
+	seo.Invalidate()
+	wBackend := httptest.NewRecorder()
+	seo.LLMsFullTxt(wBackend, httptest.NewRequest(http.MethodGet, "/llms-full.txt", nil))
+	require.Equal(t, http.StatusNotFound, wBackend.Code)
+
+	// Hard 1 MiB response cap protects against OOM on huge docs/blogs
+	settings.BackendMode = false
+	settings.MarketPublic = true
+	docs.markdown["getting-started"] = strings.Repeat("Large documentation paragraph for capping test. ", 30000)
+	seo.Invalidate()
+	wCap := httptest.NewRecorder()
+	seo.LLMsFullTxt(wCap, httptest.NewRequest(http.MethodGet, "/llms-full.txt", nil))
+	require.Equal(t, http.StatusOK, wCap.Code)
+	require.LessOrEqual(t, wCap.Body.Len(), llmsFullMaxBytes)
+	require.Contains(t, wCap.Body.String(), "Output reached the 1 MiB response cap.")
 }
 
 func TestNewPlazaGroupsCatalogIndex(t *testing.T) {

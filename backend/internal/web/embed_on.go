@@ -434,6 +434,7 @@ func shouldBypassEmbeddedFrontend(path string) bool {
 		trimmed == "/robots.txt" ||
 		trimmed == "/sitemap.xml" ||
 		trimmed == "/llms.txt" ||
+		trimmed == "/llms-full.txt" ||
 		trimmed == BlogRSSPath ||
 		trimmed == "/.well-known/oauth-protected-resource" ||
 		trimmed == "/.well-known/oauth-protected-resource/api/v1/mcp" ||
