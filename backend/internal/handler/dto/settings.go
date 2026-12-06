@@ -156,6 +156,7 @@ type SystemSettings struct {
 	ContactInfo                 string           `json:"contact_info"`
 	SupportEmail                string           `json:"support_email"`
 	SupportDiscordURL           string           `json:"support_discord_url"`
+	StatusPageURL               string           `json:"status_page_url"`
 	ReceiptMerchantName         string           `json:"receipt_merchant_name"`
 	ReceiptMerchantAddress      string           `json:"receipt_merchant_address"`
 	ReceiptMerchantEmail        string           `json:"receipt_merchant_email"`
@@ -412,6 +413,7 @@ type PublicSettings struct {
 	ContactInfo                         string                   `json:"contact_info"`
 	SupportEmail                        string                   `json:"support_email"`
 	SupportDiscordURL                   string                   `json:"support_discord_url"`
+	StatusPageURL                       string                   `json:"status_page_url"`
 	DocURL                              string                   `json:"doc_url"`
 	HomeContent                         string                   `json:"home_content"`
 	CompactHomeEnabled                  bool                     `json:"compact_home_enabled"`

@@ -1255,11 +1255,14 @@
 
 <script setup lang="ts">
 	import { ref, reactive, computed, watch, onMounted, onUnmounted, type ComponentPublicInstance } from 'vue'
+	import { getActivePinia } from 'pinia'
 	import { useI18n } from 'vue-i18n'
 	import { useAppStore } from '@/stores/app'
+	import { useAuthStore } from '@/stores/auth'
 	import { useOnboardingStore } from '@/stores/onboarding'
 	import { useClipboard } from '@/composables/useClipboard'
 import { getPersistedPageSize } from '@/composables/usePersistedPageSize'
+import { clearConsoleViewCaches, getKeysCache, setKeysCache } from '@/utils/consoleViewCache'
 
 const { t } = useI18n()
 import { keysAPI, authAPI, usageAPI, userGroupsAPI } from '@/api'
@@ -1326,6 +1329,9 @@ interface GroupOption {
 }
 
 const appStore = useAppStore()
+const activePinia = getActivePinia()
+const authStore = activePinia ? useAuthStore(activePinia) : null
+const viewerId = computed(() => authStore?.user?.id ?? null)
 const onboardingStore = useOnboardingStore()
 const { copyToClipboard: clipboardCopy } = useClipboard()
 
@@ -1478,11 +1484,42 @@ const pendingCcsRow = ref<ApiKey | null>(null)
 const selectedKey = ref<ApiKey | null>(null)
 const copiedKeyId = ref<number | null>(null)
 const groupSelectorKeyId = ref<number | null>(null)
-const publicSettings = ref<PublicSettings | null>(null)
+const publicSettings = ref<PublicSettings | null>(appStore.cachedPublicSettings ?? null)
 const dropdownRef = ref<HTMLElement | null>(null)
 const dropdownPosition = ref<{ top?: number; bottom?: number; left: number } | null>(null)
 const groupButtonRefs = ref<Map<number, HTMLElement>>(new Map())
 let abortController: AbortController | null = null
+
+const buildKeysQueryKey = () => JSON.stringify({
+  page: pagination.value.page,
+  page_size: pagination.value.page_size,
+  search: filterSearch.value,
+  status: filterStatus.value,
+  group_id: filterGroupId.value,
+  sort_by: sortState.value.sort_by,
+  sort_order: sortState.value.sort_order,
+})
+
+function hydrateKeysFromCache(targetUserId: number | null): boolean {
+  const cached = getKeysCache(targetUserId)
+  if (!cached) return false
+  if (cached.groups !== null) {
+    groups.value = cached.groups
+  }
+  if (cached.userGroupRates !== null) {
+    userGroupRates.value = cached.userGroupRates
+  }
+  if (cached.queryKey === buildKeysQueryKey()) {
+    apiKeys.value = cached.apiKeys
+    pagination.value.total = cached.total
+    pagination.value.pages = cached.pages
+    usageStats.value = { ...cached.usageStats }
+    return true
+  }
+  return false
+}
+
+const initialKeysHydrated = hydrateKeysFromCache(viewerId.value)
 
 // Get the currently selected key for group change
 const selectedKeyForGroup = computed(() => {
@@ -1655,14 +1692,18 @@ const isAbortError = (error: unknown) => {
   return name === 'AbortError' || code === 'ERR_CANCELED'
 }
 
-const loadApiKeys = async () => {
+const fetchApiKeys = async (background = false) => {
   abortController?.abort()
   const controller = new AbortController()
   abortController = controller
   const { signal } = controller
-  loading.value = true
-  usageStats.value = {}
-  usageLoading.value = false
+  const requestUserId = viewerId.value
+  const queryKey = buildKeysQueryKey()
+  if (!background) {
+    loading.value = true
+    usageStats.value = {}
+    usageLoading.value = false
+  }
   try {
     // Build filters
     const filters: {
@@ -1681,16 +1722,28 @@ const loadApiKeys = async () => {
     const response = await keysAPI.list(pagination.value.page, pagination.value.page_size, filters, {
       signal
     })
-    if (signal.aborted) return
+    if (signal.aborted || viewerId.value !== requestUserId) return
     apiKeys.value = response.items
     handleSelectionChange(selectedIds.value)
     pagination.value.total = response.total
     pagination.value.pages = response.pages
+    setKeysCache(requestUserId, {
+      queryKey,
+      apiKeys: response.items,
+      total: response.total,
+      pages: response.pages,
+      ...(background ? {} : { usageStats: {} }),
+    })
 
     // 用量统计要聚合 30 天的 usage_logs，可能比列表慢很多：不阻塞表格渲染，单独加载
-    usageLoading.value = response.items.length > 0
+    const hasCachedUsageForItems =
+      background && response.items.length > 0 && response.items.every((k) => Boolean(usageStats.value[k.id]))
+    usageLoading.value = response.items.length > 0 && !hasCachedUsageForItems
     if (response.items.length > 0) {
-      void loadUsageStats(response.items.map((k) => k.id), signal)
+      void loadUsageStats(response.items.map((k) => k.id), signal, requestUserId)
+    } else {
+      usageStats.value = {}
+      setKeysCache(requestUserId, { usageStats: {} })
     }
   } catch (error) {
     if (isAbortError(error)) {
@@ -1704,33 +1757,44 @@ const loadApiKeys = async () => {
   }
 }
 
-const loadUsageStats = async (keyIds: number[], signal: AbortSignal) => {
+const loadApiKeys = () => fetchApiKeys(false)
+
+const loadUsageStats = async (keyIds: number[], signal: AbortSignal, requestUserId: number | null) => {
   try {
     const usageResponse = await usageAPI.getDashboardApiKeysUsage(keyIds, { signal })
-    if (signal.aborted) return
+    if (signal.aborted || viewerId.value !== requestUserId) return
     usageStats.value = usageResponse.stats
+    setKeysCache(requestUserId, { usageStats: usageResponse.stats })
   } catch (e) {
     if (!isAbortError(e)) {
       console.error('Failed to load usage stats:', e)
     }
   } finally {
-    if (!signal.aborted) {
+    if (!signal.aborted && viewerId.value === requestUserId) {
       usageLoading.value = false
     }
   }
 }
 
 const loadGroups = async () => {
+  const requestUserId = viewerId.value
   try {
-    groups.value = await userGroupsAPI.getAvailable()
+    const nextGroups = await userGroupsAPI.getAvailable()
+    if (viewerId.value !== requestUserId) return
+    groups.value = nextGroups
+    setKeysCache(requestUserId, { groups: nextGroups })
   } catch (error) {
     console.error('Failed to load groups:', error)
   }
 }
 
 const loadUserGroupRates = async () => {
+  const requestUserId = viewerId.value
   try {
-    userGroupRates.value = await userGroupsAPI.getUserGroupRates()
+    const nextRates = await userGroupsAPI.getUserGroupRates()
+    if (viewerId.value !== requestUserId) return
+    userGroupRates.value = nextRates
+    setKeysCache(requestUserId, { userGroupRates: nextRates })
   } catch (error) {
     console.error('Failed to load user group rates:', error)
   }
@@ -2063,6 +2127,7 @@ const resetQuotaUsed = async () => {
         formData.value.status = updatedKey.status === 'active' ? 'active' : 'inactive'
       }
     }
+    setKeysCache(viewerId.value, { apiKeys: [...apiKeys.value] })
   } catch (error: any) {
     const errorMsg = error.response?.data?.detail || t('keys.failedToResetQuota')
     appStore.showError(errorMsg)
@@ -2169,9 +2234,29 @@ function formatResetTime(resetAt: string | null): string {
   return `${mins}m`
 }
 
+watch(viewerId, (nextId, prevId) => {
+  if (nextId === prevId) return
+  abortController?.abort()
+  apiKeys.value = []
+  groups.value = []
+  userGroupRates.value = {}
+  usageStats.value = {}
+  selectedIds.value = []
+  pagination.value.total = 0
+  pagination.value.pages = 0
+  if (!nextId) {
+    clearConsoleViewCaches()
+    return
+  }
+  const hydrated = hydrateKeysFromCache(nextId)
+  void fetchApiKeys(hydrated)
+  void loadGroups()
+  void loadUserGroupRates()
+})
+
 onMounted(() => {
   loadSavedColumns()
-  loadApiKeys()
+  void fetchApiKeys(initialKeysHydrated)
   loadGroups()
   loadUserGroupRates()
   loadPublicSettings()

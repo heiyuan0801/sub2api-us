@@ -463,7 +463,10 @@ func TestFrontendServer_ServeIndexHTML(t *testing.T) {
 
 func assertNoStoreHTMLHeaders(t *testing.T, header http.Header) {
 	t.Helper()
-	assert.Equal(t, "no-cache, no-store, must-revalidate", header.Get("Cache-Control"))
+	// HTML uses private, no-cache, must-revalidate (without browser no-store) to
+	// unlock bfcache while keeping CDN/Surrogate caches strictly no-store.
+	assert.Equal(t, "private, no-cache, must-revalidate", header.Get("Cache-Control"))
+	assert.NotContains(t, header.Get("Cache-Control"), "no-store")
 	assert.Equal(t, "no-cache", header.Get("Pragma"))
 	assert.Equal(t, "0", header.Get("Expires"))
 	assert.Equal(t, "no-store", header.Get("CDN-Cache-Control"))

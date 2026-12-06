@@ -127,6 +127,8 @@
                     class="card-page-link"
                     data-testid="card-model-link"
                     :aria-label="t('publicSite.modelPage.openDedicatedPage', { model: entry.model.name })"
+                    @pointerenter="prefetchPath(modelPagePath(entry.model.name))"
+                    @focus="prefetchPath(modelPagePath(entry.model.name))"
                   >
                     {{ t('publicSite.modelPage.pageLink') }}
                     <Icon name="externalLink" size="xs" aria-hidden="true" />
@@ -165,6 +167,8 @@
                         data-testid="offer-model-link"
                         :title="t('publicSite.modelPage.openDedicatedPage', { model: entry.model.name })"
                         :aria-label="t('publicSite.modelPage.openDedicatedPage', { model: entry.model.name })"
+                        @pointerenter="prefetchPath(modelPagePath(entry.model.name))"
+                        @focus="prefetchPath(modelPagePath(entry.model.name))"
                       >
                         <Icon name="externalLink" size="xs" aria-hidden="true" />
                       </RouterLink>
@@ -233,6 +237,7 @@ import DOMPurify from 'dompurify'
 import PlatformIcon from '@/components/common/PlatformIcon.vue'
 import Icon from '@/components/icons/Icon.vue'
 import { useClipboard } from '@/composables/useClipboard'
+import { prefetchPath } from '@/composables/useRoutePrefetch'
 import { useAuthStore } from '@/stores/auth'
 import { platformLabel } from '@/utils/platformColors'
 import { BILLING_MODE_IMAGE, BILLING_MODE_TOKEN, BILLING_MODE_VIDEO } from '@/constants/channel'

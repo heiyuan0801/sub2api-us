@@ -86,29 +86,37 @@
         data-testid="blog-list-error"
         class="blog-editorial-container mt-10 md:mt-14"
       >
-        <div class="rounded-[22px] border border-[var(--blog-line)] bg-[var(--blog-surface-2)] px-6 py-12">
-          <AResult
-            :status="problem === 'unavailable' ? '403' : 'error'"
-            :title="t(problem === 'unavailable' ? 'blog.unavailableTitle' : 'blog.loadFailedTitle')"
-            :subtitle="t(problem === 'unavailable' ? 'blog.unavailableDescription' : 'blog.loadFailedDescription')"
-          >
-            <template #extra>
-              <div class="flex flex-wrap items-center justify-center gap-2.5">
-                <button
-                  v-if="problem === 'loadFailed'"
-                  type="button"
-                  data-testid="blog-list-retry"
-                  class="blog-btn blog-btn-primary"
-                  @click="reload"
-                >
-                  {{ t('blog.retry') }}
-                </button>
-                <RouterLink :to="localizedPublicPath('/home', locale)" class="blog-btn blog-btn-ghost">
-                  {{ t('publicSite.market.home') }}
-                </RouterLink>
-              </div>
-            </template>
-          </AResult>
+        <div
+          class="rounded-[22px] border border-[var(--blog-line)] bg-[var(--blog-surface-2)] px-6 py-16 text-center"
+          role="alert"
+        >
+          <div class="mx-auto flex size-12 items-center justify-center rounded-full border border-[var(--blog-line)] bg-[var(--blog-bg)] text-[var(--blog-fg)]">
+            <ShieldAlert v-if="problem === 'unavailable'" class="size-5" aria-hidden="true" />
+            <AlertCircle v-else class="size-5" aria-hidden="true" />
+          </div>
+          <p class="mt-4 font-mono text-[11.5px] uppercase tracking-[0.08em] text-[var(--blog-muted)]">
+            {{ problem === 'unavailable' ? '403' : `${siteName} · ${t('blog.title')}` }}
+          </p>
+          <h2 class="mt-2 text-[24px] font-semibold tracking-[-0.03em] text-[var(--blog-fg)] sm:text-[28px]">
+            {{ t(problem === 'unavailable' ? 'blog.unavailableTitle' : 'blog.loadFailedTitle') }}
+          </h2>
+          <p class="mx-auto mt-3 max-w-md text-[15px] leading-relaxed text-[var(--blog-muted)]">
+            {{ t(problem === 'unavailable' ? 'blog.unavailableDescription' : 'blog.loadFailedDescription') }}
+          </p>
+          <div class="mt-7 flex flex-wrap items-center justify-center gap-2.5">
+            <button
+              v-if="problem === 'loadFailed'"
+              type="button"
+              data-testid="blog-list-retry"
+              class="blog-btn blog-btn-primary"
+              @click="reload"
+            >
+              {{ t('blog.retry') }}
+            </button>
+            <RouterLink :to="localizedPublicPath('/home', locale)" class="blog-btn blog-btn-ghost">
+              {{ t('publicSite.market.home') }}
+            </RouterLink>
+          </div>
         </div>
       </section>
 
@@ -168,6 +176,8 @@
             :to="articlePath(leadPost.slug)"
             :aria-label="leadPost.title"
             class="blog-lead-link group grid gap-8 rounded-[28px] focus-visible:outline-none lg:grid-cols-12 lg:gap-12"
+            @pointerenter="prefetchPath(articlePath(leadPost.slug))"
+            @focus="prefetchPath(articlePath(leadPost.slug))"
           >
             <BlogCoverImage
               :cover="leadPost.cover_image"
@@ -351,9 +361,7 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import APagination from '@arco-design/web-vue/es/pagination'
 import '@arco-design/web-vue/es/pagination/style/css.js'
-import AResult from '@arco-design/web-vue/es/result'
-import '@arco-design/web-vue/es/result/style/css.js'
-import { ArrowRight, BookOpen, LifeBuoy, Rss } from '@lucide/vue'
+import { AlertCircle, ArrowRight, BookOpen, LifeBuoy, Rss, ShieldAlert } from '@lucide/vue'
 import PublicSiteHeader from '@/components/public/PublicSiteHeader.vue'
 import PublicSiteFooter from '@/components/public/PublicSiteFooter.vue'
 import BlogCoverImage from '@/components/blog/BlogCoverImage.vue'
@@ -363,27 +371,31 @@ import '@/components/blog/blogEditorial.css'
 import { blogAPI, BLOG_PUBLIC_PAGE_SIZE, type BlogSummary } from '@/api/blog'
 import { localizedPublicPath } from '@/i18n/localeConfig'
 import { useAppStore } from '@/stores/app'
+import { useOptionalPublicCacheStore } from '@/stores/publicCache'
+import { prefetchPath } from '@/composables/useRoutePrefetch'
 
 const { t, locale } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const appStore = useAppStore()
-
-const posts = ref<BlogSummary[]>([])
-const total = ref(0)
-const pageSize = ref(BLOG_PUBLIC_PAGE_SIZE)
-const loading = ref(true)
-const problem = ref<'' | 'unavailable' | 'loadFailed'>('')
-const refreshTick = ref(0)
-
-const siteName = computed(() => appStore.cachedPublicSettings?.site_name || appStore.siteName || 'Sub2API')
-const cjk = computed(() => isCjkLocale(locale.value))
+const publicCache = useOptionalPublicCacheStore()
 
 const currentPage = computed(() => {
   const raw = Array.isArray(route.query.page) ? route.query.page[0] : route.query.page
   const parsed = Number.parseInt(String(raw ?? ''), 10)
   return Number.isFinite(parsed) && parsed > 0 ? parsed : 1
 })
+
+const initialCached = publicCache?.peekBlogPosts(currentPage.value, BLOG_PUBLIC_PAGE_SIZE, locale.value) ?? null
+const posts = ref<BlogSummary[]>(initialCached?.items ?? [])
+const total = ref(initialCached?.total ?? 0)
+const pageSize = ref(initialCached?.page_size || BLOG_PUBLIC_PAGE_SIZE)
+const loading = ref(!initialCached)
+const problem = ref<'' | 'unavailable' | 'loadFailed'>('')
+const refreshTick = ref(0)
+
+const siteName = computed(() => appStore.cachedPublicSettings?.site_name || appStore.siteName || 'Sub2API')
+const cjk = computed(() => isCjkLocale(locale.value))
 
 const totalPages = computed(() => Math.max(1, Math.ceil(total.value / Math.max(1, pageSize.value))))
 
@@ -421,13 +433,39 @@ function reload() {
 
 watch(
   [currentPage, refreshTick, locale],
-  async ([page, , language], _, cleanup) => {
+  async ([page, tick, language], previous, cleanup) => {
     const controller = new AbortController()
     cleanup(() => controller.abort())
-    loading.value = true
-    problem.value = ''
+    const force = previous !== undefined && tick !== previous[1]
+    const cached = !force
+      ? (publicCache?.peekBlogPosts(page, BLOG_PUBLIC_PAGE_SIZE, language) ?? null)
+      : null
+
+    if (cached) {
+      posts.value = cached.items
+      total.value = cached.total
+      pageSize.value = cached.page_size || BLOG_PUBLIC_PAGE_SIZE
+      problem.value = ''
+      loading.value = false
+    } else {
+      loading.value = true
+      problem.value = ''
+    }
+
     try {
-      const response = await blogAPI.publicPosts(page, BLOG_PUBLIC_PAGE_SIZE, controller.signal, language)
+      const response = publicCache
+        ? await publicCache.getBlogPosts(page, BLOG_PUBLIC_PAGE_SIZE, language, {
+            signal: controller.signal,
+            force,
+            onUpdate: (fresh) => {
+              if (controller.signal.aborted) return
+              posts.value = fresh.items
+              total.value = fresh.total
+              pageSize.value = fresh.page_size || BLOG_PUBLIC_PAGE_SIZE
+              problem.value = ''
+            },
+          })
+        : await blogAPI.publicPosts(page, BLOG_PUBLIC_PAGE_SIZE, controller.signal, language)
       if (controller.signal.aborted) return
       posts.value = response.items
       total.value = response.total

@@ -381,6 +381,8 @@ const (
 	SettingKeyContactInfo                 = "contact_info"                  // 客服联系方式
 	SettingKeySupportEmail                = "support_email"                 // 海外客服邮箱
 	SettingKeySupportDiscordURL           = "support_discord_url"           // Discord 社区/支持链接
+	SettingKeyStatusPageURL               = "status_page_url"               // 外部服务状态监控页 URL（留空回退内置 /status）
+	DefaultStatusPageURL                  = "https://status.weilai.chat/status/future"
 	SettingKeyReceiptMerchantName         = "receipt_merchant_name"         // 收据卖方名称（为空则回退 site_name）
 	SettingKeyReceiptMerchantAddress      = "receipt_merchant_address"      // 收据卖方地址
 	SettingKeyReceiptMerchantEmail        = "receipt_merchant_email"        // 收据卖方联系邮箱

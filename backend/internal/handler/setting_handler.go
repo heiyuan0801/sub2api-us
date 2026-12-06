@@ -75,6 +75,7 @@ func (h *SettingHandler) GetPublicSettings(c *gin.Context) {
 		ContactInfo:                         settings.ContactInfo,
 		SupportEmail:                        settings.SupportEmail,
 		SupportDiscordURL:                   settings.SupportDiscordURL,
+		StatusPageURL:                       settings.StatusPageURL,
 		DocURL:                              settings.DocURL,
 		HomeContent:                         settings.HomeContent,
 		CompactHomeEnabled:                  settings.CompactHomeEnabled,

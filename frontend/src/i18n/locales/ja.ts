@@ -907,6 +907,7 @@ export default {
       "title": "サービスステータス",
       "subtitle": "HAエッジの /ingress-ready を優先確認し、単機構成では /api/v1/status へフォールバックして観測範囲を明示します。",
       "refresh": "再チェック",
+      "openExternalMonitor": "リアルタイム監視ページを開く",
       "checking": "確認中...",
       "probeTarget": "確認対象エンドポイント",
       "httpStatus": "HTTPステータス",

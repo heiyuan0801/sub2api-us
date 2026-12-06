@@ -4,8 +4,8 @@ import { useAnnouncementStore } from '../announcements'
 import type { UserAnnouncement } from '@/types'
 
 const list = vi.hoisted(() => vi.fn())
-vi.mock('@/api', () => ({
-  announcementsAPI: {
+vi.mock('@/api/announcements', () => ({
+  default: {
     history: async () => {
       const items = await list() as UserAnnouncement[]
       return { items, unread_count: items.length }

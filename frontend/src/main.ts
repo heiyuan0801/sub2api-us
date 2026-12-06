@@ -32,6 +32,10 @@ function initThemeClass() {
 }
 
 async function bootstrap() {
+  // Start fetching the lightweight active locale chunk immediately in parallel
+  // with synchronous app/store/config initialization.
+  const i18nReady = initI18n()
+
   captureRegistrationCampaign(window.location.search)
   // Apply theme class globally before app mount to keep all routes consistent.
   initThemeClass()
@@ -48,7 +52,7 @@ async function bootstrap() {
 
   updateFavicon(appStore.siteLogo)
 
-  await initI18n()
+  await i18nReady
 
   app.use(router)
   app.use(i18n)

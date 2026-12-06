@@ -108,7 +108,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/stores/auth'
 import { usageAPI, type UserDashboardStats as UserStatsType } from '@/api/usage'
@@ -125,10 +125,12 @@ import UserDashboardQuickActions from '@/components/user/dashboard/UserDashboard
 import type { UsageLog, TrendDataPoint, ModelStat, PlatformQuotaItem } from '@/types'
 import { getMyPlatformQuotas } from '@/api/user'
 import { formatDateLocalInput } from '@/utils/format'
+import { clearConsoleViewCaches, getDashboardCache, setDashboardCache } from '@/utils/consoleViewCache'
 
 const { t } = useI18n()
 const authStore = useAuthStore()
 const user = computed(() => authStore.user)
+const viewerId = computed(() => authStore.user?.id ?? null)
 const stats = ref<UserStatsType | null>(null)
 const loading = ref(false)
 const loadingUsage = ref(false)
@@ -142,64 +144,174 @@ const startDate = ref(formatDateLocalInput(new Date(Date.now() - 6 * 86400000)))
 const endDate = ref(formatDateLocalInput(new Date()))
 const granularity = ref('day')
 
-const loadStats = async () => {
-  loading.value = true
-  try {
-    await authStore.refreshUser()
-    stats.value = await usageAPI.getDashboardStats()
-  } catch (error) {
-    console.error('Failed to load dashboard stats:', error)
-  } finally {
-    loading.value = false
+const chartsKey = computed(() => `${startDate.value}|${endDate.value}|${granularity.value}`)
+const recentKey = computed(() => `${startDate.value}|${endDate.value}`)
+
+function hydrateFromCache(targetUserId: number | null): {
+  hasStats: boolean
+  hasCharts: boolean
+  hasRecent: boolean
+} {
+  const cached = getDashboardCache(targetUserId)
+  if (!cached) {
+    return { hasStats: false, hasCharts: false, hasRecent: false }
+  }
+  if (cached.stats) {
+    stats.value = cached.stats
+  }
+  const hasCharts = cached.chartsKey === chartsKey.value
+  if (hasCharts) {
+    trendData.value = cached.trendData
+    modelStats.value = cached.modelStats
+  }
+  const hasRecent = cached.recentKey === recentKey.value
+  if (hasRecent) {
+    recentUsage.value = cached.recentUsage
+  }
+  if (cached.platformQuotas !== null) {
+    platformQuotas.value = cached.platformQuotas
+  }
+  return {
+    hasStats: Boolean(cached.stats),
+    hasCharts,
+    hasRecent,
   }
 }
 
-const loadCharts = async () => {
-  loadingCharts.value = true
+const initialCache = hydrateFromCache(viewerId.value)
+
+const fetchStats = async (background = false) => {
+  const requestUserId = viewerId.value
+  if (!background || !stats.value) {
+    loading.value = true
+  }
+
+  // Refresh user balance/profile in parallel without blocking dashboard stats.
+  void authStore.refreshUser().catch((error) => {
+    console.warn('Failed to refresh user on dashboard:', error)
+  })
+
+  try {
+    const nextStats = await usageAPI.getDashboardStats()
+    if (viewerId.value !== requestUserId) return
+    stats.value = nextStats
+    setDashboardCache(requestUserId, { stats: nextStats })
+  } catch (error) {
+    console.error('Failed to load dashboard stats:', error)
+  } finally {
+    if (viewerId.value === requestUserId) {
+      loading.value = false
+    }
+  }
+}
+
+const fetchCharts = async (background = false) => {
+  const requestUserId = viewerId.value
+  const requestKey = chartsKey.value
+  if (!background) {
+    loadingCharts.value = true
+  }
   try {
     const res = await Promise.all([
       usageAPI.getDashboardTrend({ start_date: startDate.value, end_date: endDate.value, granularity: granularity.value as any }),
       usageAPI.getDashboardModels({ start_date: startDate.value, end_date: endDate.value }),
     ])
-    trendData.value = res[0].trend || []
-    modelStats.value = res[1].models || []
+    if (viewerId.value !== requestUserId || chartsKey.value !== requestKey) return
+    const nextTrend = res[0].trend || []
+    const nextModels = res[1].models || []
+    trendData.value = nextTrend
+    modelStats.value = nextModels
+    setDashboardCache(requestUserId, {
+      chartsKey: requestKey,
+      trendData: nextTrend,
+      modelStats: nextModels,
+    })
   } catch (error) {
     console.error('Failed to load charts:', error)
   } finally {
-    loadingCharts.value = false
+    if (viewerId.value === requestUserId && chartsKey.value === requestKey) {
+      loadingCharts.value = false
+    }
   }
 }
 
-const loadRecent = async () => {
-  loadingUsage.value = true
+const loadCharts = () => fetchCharts(false)
+
+const fetchRecent = async (background = false) => {
+  const requestUserId = viewerId.value
+  const requestKey = recentKey.value
+  if (!background) {
+    loadingUsage.value = true
+  }
   try {
     const res = await usageAPI.getByDateRange(startDate.value, endDate.value)
-    recentUsage.value = res.items.slice(0, 5)
+    if (viewerId.value !== requestUserId || recentKey.value !== requestKey) return
+    const nextRecent = res.items.slice(0, 5)
+    recentUsage.value = nextRecent
+    setDashboardCache(requestUserId, {
+      recentKey: requestKey,
+      recentUsage: nextRecent,
+    })
   } catch (error) {
     console.error('Failed to load recent usage:', error)
   } finally {
-    loadingUsage.value = false
+    if (viewerId.value === requestUserId && recentKey.value === requestKey) {
+      loadingUsage.value = false
+    }
   }
 }
 
 const loadPlatformQuotas = async () => {
+  const requestUserId = viewerId.value
   try {
     const data = await getMyPlatformQuotas()
-    platformQuotas.value = data.platform_quotas ?? []
+    if (viewerId.value !== requestUserId) return
+    const nextQuotas = data.platform_quotas ?? []
+    platformQuotas.value = nextQuotas
+    setDashboardCache(requestUserId, { platformQuotas: nextQuotas })
   } catch (error) {
     console.warn('Failed to load platform quotas:', error)
-    platformQuotas.value = []
+    if (viewerId.value === requestUserId && platformQuotas.value === null) {
+      platformQuotas.value = []
+    }
   }
 }
 
-const refreshAll = () => {
-  loadStats()
-  loadCharts()
-  loadRecent()
-  loadPlatformQuotas()
+const runRefresh = (opts: { statsBackground?: boolean; chartsBackground?: boolean; recentBackground?: boolean } = {}) => {
+  void fetchStats(opts.statsBackground === true)
+  void fetchCharts(opts.chartsBackground === true)
+  void fetchRecent(opts.recentBackground === true)
+  void loadPlatformQuotas()
 }
 
+const refreshAll = () => {
+  runRefresh()
+}
+
+watch(viewerId, (nextId, prevId) => {
+  if (nextId === prevId) return
+  stats.value = null
+  trendData.value = []
+  modelStats.value = []
+  recentUsage.value = []
+  platformQuotas.value = null
+  if (!nextId) {
+    clearConsoleViewCaches()
+    return
+  }
+  const hydrated = hydrateFromCache(nextId)
+  runRefresh({
+    statsBackground: hydrated.hasStats,
+    chartsBackground: hydrated.hasCharts,
+    recentBackground: hydrated.hasRecent,
+  })
+})
+
 onMounted(() => {
-  refreshAll()
+  runRefresh({
+    statsBackground: initialCache.hasStats,
+    chartsBackground: initialCache.hasCharts,
+    recentBackground: initialCache.hasRecent,
+  })
 })
 </script>

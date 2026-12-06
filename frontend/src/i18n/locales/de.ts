@@ -919,6 +919,7 @@ export default {
       title: 'Dienststatus',
       subtitle: 'Live-Verfügbarkeit über /ingress-ready (HA-Ingress) oder /api/v1/status (Einstiegsknoten). Nicht beobachtete Bereiche sind unten ausgewiesen.',
       refresh: 'Jetzt erneut prüfen',
+      openExternalMonitor: 'Live-Statusmonitor öffnen',
       checking: 'Wird geprüft...',
       probeTarget: 'Geprüfter Endpunkt',
       httpStatus: 'HTTP-Status',

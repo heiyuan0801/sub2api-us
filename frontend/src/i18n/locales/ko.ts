@@ -907,6 +907,7 @@ export default {
       "title": "서비스 상태",
       "subtitle": "HA 환경에서는 /ingress-ready를 우선 확인하고, 단독 배포에서는 /api/v1/status로 폴백하며 관측 범위를 명확히 구분합니다.",
       "refresh": "다시 확인",
+      "openExternalMonitor": "실시간 상태 모니터 열기",
       "checking": "확인 중...",
       "probeTarget": "확인 엔드포인트",
       "httpStatus": "HTTP 상태",

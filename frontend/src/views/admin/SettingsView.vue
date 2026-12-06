@@ -6904,6 +6904,22 @@
                       {{ t("admin.settings.receiptSupport.supportDiscordUrlHint") }}
                     </p>
                   </div>
+                  <div class="md:col-span-2">
+                    <label
+                      class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
+                    >
+                      {{ t("admin.settings.receiptSupport.statusPageUrl") }}
+                    </label>
+                    <input
+                      v-model="form.status_page_url"
+                      type="url"
+                      class="input font-mono text-sm"
+                      :placeholder="t('admin.settings.receiptSupport.statusPageUrlPlaceholder')"
+                    />
+                    <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
+                      {{ t("admin.settings.receiptSupport.statusPageUrlHint") }}
+                    </p>
+                  </div>
                 </div>
               </div>
 
@@ -10072,6 +10088,7 @@ const form = reactive<SettingsForm>({
   contact_info: "",
   support_discord_url: "",
   support_email: "",
+  status_page_url: "",
   receipt_merchant_name: "",
   receipt_merchant_address: "",
   receipt_merchant_email: "",
@@ -11820,6 +11837,7 @@ async function saveSettings() {
       contact_info: form.contact_info,
       support_discord_url: (form.support_discord_url || "").trim(),
       support_email: (form.support_email || "").trim(),
+      status_page_url: (form.status_page_url || "").trim(),
       receipt_merchant_name: (form.receipt_merchant_name || "").trim(),
       receipt_merchant_address: (form.receipt_merchant_address || "").trim(),
       receipt_merchant_email: (form.receipt_merchant_email || "").trim(),

@@ -156,6 +156,7 @@ type SystemSettings struct {
 	ContactInfo                 string
 	SupportEmail                string
 	SupportDiscordURL           string
+	StatusPageURL               string
 	ReceiptMerchantName         string
 	ReceiptMerchantAddress      string
 	ReceiptMerchantEmail        string
@@ -374,6 +375,7 @@ type PublicSettings struct {
 	ContactInfo                         string
 	SupportEmail                        string
 	SupportDiscordURL                   string
+	StatusPageURL                       string
 	DocURL                              string
 	HomeContent                         string
 	CompactHomeEnabled                  bool

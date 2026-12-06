@@ -375,6 +375,7 @@ func (s *SettingService) parseSettings(settings map[string]string) *SystemSettin
 		ContactInfo:                            settings[SettingKeyContactInfo],
 		SupportEmail:                           strings.TrimSpace(settings[SettingKeySupportEmail]),
 		SupportDiscordURL:                      strings.TrimSpace(settings[SettingKeySupportDiscordURL]),
+		StatusPageURL:                          resolveStatusPageURL(settings),
 		ReceiptMerchantName:                    strings.TrimSpace(settings[SettingKeyReceiptMerchantName]),
 		ReceiptMerchantAddress:                 strings.TrimSpace(settings[SettingKeyReceiptMerchantAddress]),
 		ReceiptMerchantEmail:                   strings.TrimSpace(settings[SettingKeyReceiptMerchantEmail]),
@@ -1437,4 +1438,15 @@ func ParseTrialCreditOAuthProviders(raw string) []string {
 // NormalizeTrialCreditOAuthProviders returns a normalized CSV of allowed trial-credit OAuth providers.
 func NormalizeTrialCreditOAuthProviders(raw string) string {
 	return strings.Join(ParseTrialCreditOAuthProviders(raw), ",")
+}
+
+func resolveStatusPageURL(settings map[string]string) string {
+	if settings == nil {
+		return DefaultStatusPageURL
+	}
+	val, exists := settings[SettingKeyStatusPageURL]
+	if !exists {
+		return DefaultStatusPageURL
+	}
+	return strings.TrimSpace(val)
 }

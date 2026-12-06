@@ -877,6 +877,7 @@ import { getModelPlaza, type ModelPlazaGroup } from '@/api/modelPlaza'
 import { buildGatewayUrl } from '@/api/url'
 import { useAppStore } from '@/stores/app'
 import { useAuthStore } from '@/stores/auth'
+import { useOptionalPublicCacheStore } from '@/stores/publicCache'
 import type { ApiKey } from '@/types'
 import { BILLING_MODE_IMAGE, BILLING_MODE_TOKEN } from '@/constants/channel'
 import { catalogPrices, computeSavingsPercent, modelRate } from '@/components/modelPlaza/catalogPricing'
@@ -917,6 +918,7 @@ const copy = computed(() => getWave2Copy(i18n.locale).playground)
 const studioCopy = computed(() => copy.value.studio)
 const appStore = useAppStore()
 const authStore = getActivePinia() ? useAuthStore() : null
+const publicCache = useOptionalPublicCacheStore()
 
 // Core studio state
 const loadingInit = ref(true)
@@ -927,7 +929,7 @@ const chatLightboxSrc = ref<string | null>(null)
 
 // Keys & Models
 const apiKeys = ref<ApiKey[]>([])
-const plazaGroups = ref<ModelPlazaGroup[]>([])
+const plazaGroups = ref<ModelPlazaGroup[]>(publicCache?.peekModelPlaza(i18n.locale.value)?.groups ?? [])
 const trialCreditStatus = ref<TrialCreditStatus | null>(null)
 
 const selectedKeyId = ref<number | ''>('')
@@ -968,6 +970,7 @@ const generatedImages = ref<GeneratedImageItem[]>([])
 // Controllers & timers
 let activeController: AbortController | null = null
 let modelsAbortController: AbortController | null = null
+let plazaAbortController: AbortController | null = null
 let modelsFetchSeq = 0
 
 const telemetry = reactive({
@@ -2088,11 +2091,26 @@ onMounted(async () => {
   window.addEventListener('keydown', handleGlobalKeydown)
   loadingInit.value = true
   try {
+    plazaAbortController?.abort()
+    const plazaController = new AbortController()
+    plazaAbortController = plazaController
+    const plazaPromise = publicCache
+      ? publicCache.getModelPlaza({
+          locale: i18n.locale.value,
+          signal: plazaController.signal,
+          onUpdate: (fresh) => {
+            if (!plazaController.signal.aborted) {
+              plazaGroups.value = fresh.groups ?? []
+            }
+          },
+        })
+      : getModelPlaza()
     const [keysResult, plazaResult, trialResult] = await Promise.allSettled([
       keysAPI.list(1, 100),
-      getModelPlaza(),
+      plazaPromise,
       apiClient.get<TrialCreditStatus>('/user/trial-credit-status'),
     ])
+    if (plazaController.signal.aborted) return
     if (plazaResult.status === 'fulfilled') {
       plazaGroups.value = plazaResult.value.groups ?? []
     }
@@ -2117,6 +2135,10 @@ onBeforeUnmount(() => {
   if (modelsAbortController) {
     modelsAbortController.abort()
     modelsAbortController = null
+  }
+  if (plazaAbortController) {
+    plazaAbortController.abort()
+    plazaAbortController = null
   }
 })
 </script>

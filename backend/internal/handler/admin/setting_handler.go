@@ -253,6 +253,7 @@ func (h *SettingHandler) GetSettings(c *gin.Context) {
 		ContactInfo:                                            settings.ContactInfo,
 		SupportEmail:                                           settings.SupportEmail,
 		SupportDiscordURL:                                      settings.SupportDiscordURL,
+		StatusPageURL:                                          settings.StatusPageURL,
 		ReceiptMerchantName:                                    settings.ReceiptMerchantName,
 		ReceiptMerchantAddress:                                 settings.ReceiptMerchantAddress,
 		ReceiptMerchantEmail:                                   settings.ReceiptMerchantEmail,

@@ -338,6 +338,9 @@ func diffSettings(before *service.SystemSettings, after *service.SystemSettings,
 	if before.SupportDiscordURL != after.SupportDiscordURL {
 		changed = append(changed, "support_discord_url")
 	}
+	if before.StatusPageURL != after.StatusPageURL {
+		changed = append(changed, "status_page_url")
+	}
 	if before.ReceiptMerchantName != after.ReceiptMerchantName {
 		changed = append(changed, "receipt_merchant_name")
 	}

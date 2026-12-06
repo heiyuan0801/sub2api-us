@@ -18,6 +18,7 @@ func TestUpdateSettingsOverseasReceiptAndSupportFields(t *testing.T) {
 	rec := doUpdateSettings(t, h, map[string]any{
 		"support_email":            " support@example.com ",
 		"support_discord_url":      " https://discord.gg/example ",
+		"status_page_url":          " https://status.example.com/uptime ",
 		"receipt_merchant_name":    " Example AI LLC ",
 		"receipt_merchant_address": " 100 Pine St, San Francisco, CA ",
 		"receipt_merchant_email":   " billing@example.com ",
@@ -28,6 +29,7 @@ func TestUpdateSettingsOverseasReceiptAndSupportFields(t *testing.T) {
 
 	require.Equal(t, "support@example.com", repo.values[service.SettingKeySupportEmail])
 	require.Equal(t, "https://discord.gg/example", repo.values[service.SettingKeySupportDiscordURL])
+	require.Equal(t, "https://status.example.com/uptime", repo.values[service.SettingKeyStatusPageURL])
 	require.Equal(t, "Example AI LLC", repo.values[service.SettingKeyReceiptMerchantName])
 	require.Equal(t, "100 Pine St, San Francisco, CA", repo.values[service.SettingKeyReceiptMerchantAddress])
 	require.Equal(t, "billing@example.com", repo.values[service.SettingKeyReceiptMerchantEmail])
@@ -41,7 +43,15 @@ func TestUpdateSettingsOverseasReceiptAndSupportFields(t *testing.T) {
 	require.Equal(t, http.StatusOK, rec.Code)
 	require.Equal(t, "support@example.com", repo.values[service.SettingKeySupportEmail])
 	require.Equal(t, "https://discord.gg/example", repo.values[service.SettingKeySupportDiscordURL])
+	require.Equal(t, "https://status.example.com/uptime", repo.values[service.SettingKeyStatusPageURL])
 	require.Equal(t, "Example AI LLC", repo.values[service.SettingKeyReceiptMerchantName])
+
+	// Explicit empty string clears status_page_url so frontend falls back to built-in /status
+	rec = doUpdateSettings(t, h, map[string]any{
+		"status_page_url": "",
+	}, nil)
+	require.Equal(t, http.StatusOK, rec.Code)
+	require.Equal(t, "", repo.values[service.SettingKeyStatusPageURL])
 }
 
 func TestUpdateSettingsRejectsInvalidDiscordURLAndEmails(t *testing.T) {
@@ -52,6 +62,12 @@ func TestUpdateSettingsRejectsInvalidDiscordURLAndEmails(t *testing.T) {
 	}, nil)
 	require.Equal(t, http.StatusBadRequest, rec.Code)
 	require.Contains(t, rec.Body.String(), "Support Discord URL")
+
+	rec = doUpdateSettings(t, h, map[string]any{
+		"status_page_url": "javascript:alert(1)",
+	}, nil)
+	require.Equal(t, http.StatusBadRequest, rec.Code)
+	require.Contains(t, rec.Body.String(), "Status page URL")
 
 	rec = doUpdateSettings(t, h, map[string]any{
 		"support_email": "not-an-email",

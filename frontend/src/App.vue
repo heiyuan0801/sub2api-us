@@ -1,25 +1,35 @@
 <script setup lang="ts">
 import { RouterView, useRouter, useRoute } from 'vue-router'
-import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AConfigProvider from '@arco-design/web-vue/es/config-provider'
 import type { ArcoLang } from '@arco-design/web-vue/es/locale/interface'
 import { defaultArcoLocale, loadArcoLocale } from '@/plugins/arco'
 import Toast from '@/components/common/Toast.vue'
 import NavigationProgress from '@/components/common/NavigationProgress.vue'
-import AdminComplianceDialog from '@/components/admin/AdminComplianceDialog.vue'
 import { resolveRouteDocumentTitle } from '@/router/title'
-import AnnouncementPopup from '@/components/common/AnnouncementPopup.vue'
-import { useAppStore, useAuthStore, useSubscriptionStore, useAnnouncementStore, useAdminComplianceStore, useAdminSettingsStore } from '@/stores'
+import { useAppStore } from '@/stores/app'
+import { useAuthStore } from '@/stores/auth'
+import { useSubscriptionStore } from '@/stores/subscriptions'
+import { useAnnouncementStore } from '@/stores/announcements'
+import { useAdminComplianceStore } from '@/stores/adminCompliance'
+import { useAdminSettingsStore } from '@/stores/adminSettings'
 import { useThemeStore } from '@/stores/theme'
 import { getSetupStatus } from '@/api/setup'
 import { updateFavicon } from '@/utils/branding'
 import { FeatureFlags, isFeatureFlagEnabled } from '@/utils/featureFlags'
 import { resolveSiteBillingMode } from '@/utils/siteBillingMode'
-import { getLocale } from '@/i18n'
+import { ensureFullLocaleLoaded, getLocale } from '@/i18n'
 import { isLocaleCode } from '@/i18n/localeConfig'
 import { indexablePublicQuery, localizedSeoCopy, publicRouteSeo, writePageHead } from '@/utils/publicSeo'
 import { DEFAULT_BLOG_COVER } from '@/utils/blogMedia'
+
+const AdminComplianceDialog = defineAsyncComponent(
+  () => import('@/components/admin/AdminComplianceDialog.vue')
+)
+const AnnouncementPopup = defineAsyncComponent(
+  () => import('@/components/common/AnnouncementPopup.vue')
+)
 
 const router = useRouter()
 const route = useRoute()
@@ -134,6 +144,12 @@ function onAdminComplianceRequired(event: Event) {
 
 // 订阅功能开关（opt-out）。关闭后不再预加载/轮询订阅接口；开关在登录后才到达时补启动，反向则清空。
 const subscriptionFeatureEnabled = computed(() => isFeatureFlagEnabled(FeatureFlags.subscription))
+const showAnnouncementPopup = computed(
+  () => authStore.isAuthenticated && Boolean(announcementStore.currentPopup)
+)
+const showAdminComplianceDialog = computed(
+  () => authStore.isAuthenticated && authStore.isAdmin && adminComplianceStore.shouldShow
+)
 
 function startSubscriptionSync() {
   subscriptionStore.fetchActiveSubscriptions().catch((error) => {
@@ -155,6 +171,10 @@ watch(
   () => authStore.isAuthenticated,
   (isAuthenticated, oldValue) => {
     if (isAuthenticated) {
+      // Warm full console/announcement strings in background for signed-in sessions
+      // without blocking initial mount or public cold loads.
+      void ensureFullLocaleLoaded()
+
       if (authStore.isAdmin) {
         adminComplianceStore.fetchStatus().catch((error) => {
           console.error('Failed to fetch admin compliance status:', error)
@@ -189,6 +209,12 @@ watch(
   { immediate: true }
 )
 
+watch(locale, (nextLocale) => {
+  if (authStore.isAuthenticated) {
+    void ensureFullLocaleLoaded(nextLocale)
+  }
+})
+
 // Route change trigger (throttled by store)
 router.afterEach(() => {
   if (authStore.isAuthenticated) {
@@ -204,15 +230,19 @@ onBeforeUnmount(() => {
 onMounted(async () => {
   window.addEventListener('admin-compliance-required', onAdminComplianceRequired)
 
-  // Check if setup is needed
-  try {
-    const status = await getSetupStatus()
-    if (status.needs_setup && route.path !== '/setup') {
-      router.replace('/setup')
-      return
+  // Check if setup is needed. When the backend injected window.__APP_CONFIG__,
+  // setup is already complete so skip the redundant startup network round-trip.
+  const hasInjectedConfig = typeof window !== 'undefined' && Boolean(window.__APP_CONFIG__)
+  if (!hasInjectedConfig) {
+    try {
+      const status = await getSetupStatus()
+      if (status.needs_setup && route.path !== '/setup') {
+        router.replace('/setup')
+        return
+      }
+    } catch {
+      // If setup endpoint fails, assume normal mode and continue
     }
-  } catch {
-    // If setup endpoint fails, assume normal mode and continue
   }
 
   // Load public settings into appStore (will be cached for other components)
@@ -228,7 +258,7 @@ onMounted(async () => {
     <NavigationProgress />
     <RouterView />
     <Toast />
-    <AnnouncementPopup />
-    <AdminComplianceDialog />
+    <AnnouncementPopup v-if="showAnnouncementPopup" />
+    <AdminComplianceDialog v-if="showAdminComplianceDialog" />
   </AConfigProvider>
 </template>

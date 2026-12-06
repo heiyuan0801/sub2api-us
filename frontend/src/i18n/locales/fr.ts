@@ -919,6 +919,7 @@ export default {
       title: 'État du service',
       subtitle: 'Disponibilité en temps réel via /ingress-ready (HA) ou /api/v1/status (nœud d’entrée). Les éléments non observés figurent ci-dessous.',
       refresh: 'Vérifier maintenant',
+      openExternalMonitor: 'Ouvrir le moniteur de statut en direct',
       checking: 'Vérification...',
       probeTarget: 'Point de contrôle',
       httpStatus: 'Statut HTTP',

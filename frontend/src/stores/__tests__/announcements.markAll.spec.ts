@@ -4,7 +4,7 @@ import { useAnnouncementStore } from '../announcements'
 import type { UserAnnouncement } from '@/types'
 
 const { markAllRead, history } = vi.hoisted(() => ({ markAllRead: vi.fn(), history: vi.fn() }))
-vi.mock('@/api', () => ({ announcementsAPI: { markAllRead, history } }))
+vi.mock('@/api/announcements', () => ({ default: { markAllRead, history } }))
 
 const announcement = (id: number): UserAnnouncement => ({
   id, title: `Notice ${id}`, content: 'Content', notify_mode: 'silent',

@@ -2,22 +2,53 @@
   <div class="docs-page min-h-screen bg-background text-foreground">
     <header class="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur">
       <div class="mx-auto flex h-16 max-w-[1500px] items-center gap-2 px-4 sm:gap-4 sm:px-7">
-        <RouterLink to="/home" class="flex min-w-0 items-center gap-2.5" :aria-label="app.siteName">
+        <RouterLink
+          to="/home"
+          class="flex min-w-0 items-center gap-2.5"
+          :aria-label="app.siteName"
+          @pointerenter="prefetchPath('/home')"
+          @focus="prefetchPath('/home')"
+        >
           <img :src="logo" alt="" class="size-8 shrink-0 rounded-lg object-contain" />
           <span class="hidden max-w-40 truncate text-sm font-semibold sm:inline">{{ app.siteName }}</span>
         </RouterLink>
         <span class="text-muted-foreground" aria-hidden="true">/</span>
-        <RouterLink to="/docs" class="shrink-0 text-sm font-semibold">{{ t('docs.title') }}</RouterLink>
-        <RouterLink :to="localizedPublicPath('/quickstart', locale)" class="hidden shrink-0 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground md:inline">
+        <RouterLink
+          to="/docs"
+          class="shrink-0 text-sm font-semibold"
+          @pointerenter="prefetchPath('/docs')"
+          @focus="prefetchPath('/docs')"
+        >{{ t('docs.title') }}</RouterLink>
+        <RouterLink
+          :to="localizedPublicPath('/quickstart', locale)"
+          class="hidden shrink-0 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground md:inline"
+          @pointerenter="prefetchPath(localizedPublicPath('/quickstart', locale))"
+          @focus="prefetchPath(localizedPublicPath('/quickstart', locale))"
+        >
           {{ t('publicPortal.nav.quickstart') }}
         </RouterLink>
-        <RouterLink :to="localizedPublicPath('/blog', locale)" class="hidden shrink-0 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground md:inline">
+        <RouterLink
+          :to="localizedPublicPath('/blog', locale)"
+          class="hidden shrink-0 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground md:inline"
+          @pointerenter="prefetchPath(localizedPublicPath('/blog', locale))"
+          @focus="prefetchPath(localizedPublicPath('/blog', locale))"
+        >
           {{ t('blog.title') }}
         </RouterLink>
-        <RouterLink :to="localizedPublicPath('/status', locale)" class="hidden shrink-0 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground md:inline">
+        <RouterLink
+          :to="localizedPublicPath('/status', locale)"
+          class="hidden shrink-0 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground md:inline"
+          @pointerenter="prefetchPath(localizedPublicPath('/status', locale))"
+          @focus="prefetchPath(localizedPublicPath('/status', locale))"
+        >
           {{ t('publicPortal.nav.serviceStatus') }}
         </RouterLink>
-        <RouterLink :to="localizedPublicPath('/support', locale)" class="hidden shrink-0 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground md:inline">
+        <RouterLink
+          :to="localizedPublicPath('/support', locale)"
+          class="hidden shrink-0 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground md:inline"
+          @pointerenter="prefetchPath(localizedPublicPath('/support', locale))"
+          @focus="prefetchPath(localizedPublicPath('/support', locale))"
+        >
           {{ t('publicPortal.nav.support') }}
         </RouterLink>
         <div class="ml-auto flex items-center gap-1 sm:gap-2">
@@ -74,11 +105,23 @@
           <div class="my-7 border-t border-border"></div>
           <DocsMarkdown :key="article.id" :markdown="article.markdown" @headings="headings = $event" />
           <nav v-if="previous || next" :aria-label="t('docs.more')" class="mt-12 grid gap-3 sm:grid-cols-2">
-            <RouterLink v-if="previous" :to="articleRoute(previous.slug)" class="docs-neighbor">
+            <RouterLink
+              v-if="previous"
+              :to="articleRoute(previous.slug)"
+              class="docs-neighbor"
+              @pointerenter="prefetchPath(`/docs/${previous.slug}`)"
+              @focus="prefetchPath(`/docs/${previous.slug}`)"
+            >
               <span><ArrowLeft class="size-3.5" />{{ t('docs.previous') }}</span>
               <strong>{{ previous.title }}</strong>
             </RouterLink>
-            <RouterLink v-if="next" :to="articleRoute(next.slug)" class="docs-neighbor sm:col-start-2 sm:text-right">
+            <RouterLink
+              v-if="next"
+              :to="articleRoute(next.slug)"
+              class="docs-neighbor sm:col-start-2 sm:text-right"
+              @pointerenter="prefetchPath(`/docs/${next.slug}`)"
+              @focus="prefetchPath(`/docs/${next.slug}`)"
+            >
               <span class="sm:justify-end">{{ t('docs.next') }}<ArrowRight class="size-3.5" /></span>
               <strong>{{ next.title }}</strong>
             </RouterLink>
@@ -136,6 +179,8 @@ import { ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, ListTree, LockKeyhole, M
 import { useAppStore } from '@/stores/app'
 import { useAuthStore } from '@/stores/auth'
 import { useThemeStore } from '@/stores/theme'
+import { useOptionalPublicCacheStore } from '@/stores/publicCache'
+import { prefetchPath } from '@/composables/useRoutePrefetch'
 import { Button } from '@/components/ui/button'
 import LocaleSwitcher from '@/components/common/LocaleSwitcher.vue'
 import { indexablePublicQuery, writePageHead } from '@/utils/publicSeo'
@@ -150,13 +195,18 @@ import type { DocHeading } from '@/components/docs/markdown'
 const { t, locale } = useI18n()
 const app = useAppStore()
 const auth = useAuthStore()
+const publicCache = useOptionalPublicCacheStore()
 const route = useRoute()
 const router = useRouter()
-const navigation = ref<DocNavigation>({ categories: [], articles: [] })
-const article = ref<DocPublication>()
+const slug = computed(() => typeof route.params.slug === 'string' ? route.params.slug : '')
+const initialNav = publicCache?.peekDocsNavigation(locale.value) ?? { categories: [], articles: [] }
+const initialTargetSlug = slug.value || initialNav.articles[0]?.slug || ''
+const initialArticle = initialTargetSlug ? (publicCache?.peekDocsArticle(initialTargetSlug, locale.value) ?? undefined) : undefined
+const navigation = ref<DocNavigation>(initialNav)
+const article = ref<DocPublication | undefined>(initialArticle)
 const headings = ref<DocHeading[]>([])
 const activeHeading = ref('')
-const loading = ref(true)
+const loading = ref(!initialArticle)
 const problem = ref('')
 const refresh = ref(0)
 const navigationOpen = ref(false)
@@ -165,7 +215,6 @@ const searchOpen = ref(false)
 const themeStore = getActivePinia() ? useThemeStore() : null
 const fallbackDark = ref(document.documentElement.classList.contains('dark'))
 const isDark = computed(() => (themeStore ? themeStore.isDark : fallbackDark.value))
-const slug = computed(() => typeof route.params.slug === 'string' ? route.params.slug : '')
 const logo = computed(() => sanitizeUrl(app.siteLogo, { allowRelative: true, allowDataUrl: true }) || '/logo.svg')
 const loginPath = computed(() => ({ path: '/login', query: { redirect: route.fullPath } }))
 const consolePath = computed(() => auth.isAdmin ? '/admin/dashboard' : '/dashboard')
@@ -176,27 +225,97 @@ const next = computed(() => index.value >= 0 ? navigation.value.articles[index.v
 const articleRoute = (slug: string) => ({ name: 'DocsArticle', params: { slug } })
 const reload = () => { refresh.value++ }
 
-watch([slug, () => auth.isAuthenticated, refresh], async ([currentSlug], _, cleanup) => {
+watch([slug, () => auth.isAuthenticated, () => auth.user?.id, refresh], async ([currentSlug, isAuthed, userId, refreshCount], previous, cleanup) => {
   const controller = new AbortController()
   cleanup(() => controller.abort())
-  loading.value = true
+  const force = previous !== undefined && refreshCount !== previous[3]
+  const viewerChanged = previous !== undefined && (isAuthed !== previous[1] || userId !== previous[2])
+
+  // Keep existing sidebar navigation visible across slug switches; only reset on auth viewer change.
+  if (viewerChanged) {
+    navigation.value = { categories: [], articles: [] }
+  }
+
   problem.value = ''
-  article.value = undefined
-  headings.value = []
-  navigation.value = { categories: [], articles: [] }
+  const activeLocale = locale.value
+  const cachedNav = !force && !viewerChanged ? (publicCache?.peekDocsNavigation(activeLocale) ?? null) : null
+  if (cachedNav) {
+    navigation.value = cachedNav
+  }
+
+  const resolvedSlug = currentSlug || cachedNav?.articles[0]?.slug || navigation.value.articles[0]?.slug || ''
+  const cachedArticle = !force && !viewerChanged && resolvedSlug
+    ? (publicCache?.peekDocsArticle(resolvedSlug, activeLocale) ?? null)
+    : null
+
+  if (cachedArticle) {
+    article.value = cachedArticle
+    headings.value = []
+    loading.value = false
+  } else {
+    loading.value = true
+    article.value = undefined
+    headings.value = []
+  }
+
+  const fetchNav = () =>
+    publicCache
+      ? publicCache.getDocsNavigation(activeLocale, {
+          signal: controller.signal,
+          force,
+          onUpdate: (freshNav) => {
+            if (!controller.signal.aborted) navigation.value = freshNav
+          },
+        })
+      : docsAPI.navigation(controller.signal)
+
+  const fetchArticle = (target: string) =>
+    publicCache
+      ? publicCache.getDocsArticle(target, activeLocale, {
+          signal: controller.signal,
+          force,
+          onUpdate: (freshArticle) => {
+            if (
+              !controller.signal.aborted &&
+              (slug.value === target || (!slug.value && navigation.value.articles[0]?.slug === target))
+            ) {
+              article.value = freshArticle
+            }
+          },
+        })
+      : docsAPI.article(target, controller.signal)
+
   try {
-    const nav = await docsAPI.navigation(controller.signal)
-    if (controller.signal.aborted) return
-    navigation.value = nav
-    const target = currentSlug || nav.articles[0]?.slug
-    if (target) {
-      const result = await docsAPI.article(target, controller.signal)
-      if (!controller.signal.aborted) article.value = result
+    if (currentSlug) {
+      // Fetch sidebar navigation and article in parallel (no sequential waterfall!)
+      const [navResult, articleResult] = await Promise.allSettled([
+        fetchNav(),
+        fetchArticle(currentSlug),
+      ])
+      if (controller.signal.aborted) return
+      if (navResult.status === 'fulfilled') {
+        navigation.value = navResult.value
+      }
+      if (articleResult.status === 'fulfilled') {
+        article.value = articleResult.value
+      } else {
+        throw articleResult.reason
+      }
+    } else {
+      const nav = await fetchNav()
+      if (controller.signal.aborted) return
+      navigation.value = nav
+      const target = nav.articles[0]?.slug
+      if (target) {
+        const result = await fetchArticle(target)
+        if (!controller.signal.aborted) article.value = result
+      }
     }
   } catch (error) {
     if (controller.signal.aborted) return
     const status = (error as { status?: number }).status
     problem.value = status === 404 ? 'docs.notFound' : status === 403 ? 'docs.unavailable' : 'docs.loadFailed'
+    article.value = undefined
   } finally {
     if (!controller.signal.aborted) loading.value = false
   }
@@ -272,7 +391,9 @@ function onKey(event: KeyboardEvent) {
 }
 
 onMounted(() => {
-  void app.fetchPublicSettings()
+  if (!app.publicSettingsLoaded) {
+    void app.fetchPublicSettings()
+  }
   window.addEventListener('keydown', onKey)
   window.addEventListener('scroll', trackHeading, { passive: true })
 })

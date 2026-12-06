@@ -96,6 +96,7 @@ export default {
     title: 'Service Status',
     subtitle: 'Live availability reported directly from this site’s HA ingress readiness (/ingress-ready) or entry-node status (/api/v1/status). Unobserved telemetry is explicitly marked below.',
     refresh: 'Re-check now',
+    openExternalMonitor: 'Open Live Status Monitor',
     checking: 'Checking...',
     probeTarget: 'Endpoint checked',
     httpStatus: 'HTTP status',

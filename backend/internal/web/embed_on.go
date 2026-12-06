@@ -36,12 +36,14 @@ type PublicSettingsProvider interface {
 
 // FrontendServer serves the embedded frontend with settings injection
 type FrontendServer struct {
-	distFS      fs.FS
-	fileServer  http.Handler
-	baseHTML    []byte
-	cache       *HTMLCache
-	settings    PublicSettingsProvider
-	overrideDir string // local file override directory
+	distFS        fs.FS
+	fileServer    http.Handler
+	baseHTML      []byte
+	cache         *HTMLCache
+	staticCache   *compressedAssetCache
+	routePreloads map[string]string
+	settings      PublicSettingsProvider
+	overrideDir   string // local file override directory
 }
 
 // NewFrontendServer creates a new frontend server with settings injection
@@ -67,12 +69,14 @@ func NewFrontendServer(settingsProvider PublicSettingsProvider) (*FrontendServer
 	cache.SetBaseHTML(baseHTML)
 
 	return &FrontendServer{
-		distFS:      distFS,
-		fileServer:  http.FileServer(http.FS(distFS)),
-		baseHTML:    baseHTML,
-		cache:       cache,
-		settings:    settingsProvider,
-		overrideDir: filepath.Join("data", "public"),
+		distFS:        distFS,
+		fileServer:    http.FileServer(http.FS(distFS)),
+		baseHTML:      baseHTML,
+		cache:         cache,
+		staticCache:   newCompressedAssetCache(),
+		routePreloads: scanRouteModulePreloads(distFS),
+		settings:      settingsProvider,
+		overrideDir:   filepath.Join("data", "public"),
 	}, nil
 }
 
@@ -117,7 +121,11 @@ func (s *FrontendServer) Middleware(providers ...PageMetadataProvider) gin.Handl
 			return
 		}
 
-		// Serve static files normally (hashed assets get long-lived cache headers)
+		// Serve static files normally (compressible assets use in-memory br/gzip cache;
+		// hashed assets get long-lived immutable cache headers).
+		if s.staticCache.serve(c, s.distFS, cleanPath) {
+			return
+		}
 		applyStaticAssetCacheHeaders(c.Writer.Header(), cleanPath)
 		s.fileServer.ServeHTTP(c.Writer, c.Request)
 		c.Abort()
@@ -163,11 +171,15 @@ func (s *FrontendServer) serveIndexHTML(c *gin.Context, metadata ...*PageMetadat
 			if meta.Status != 0 {
 				status = meta.Status
 			}
-			c.Header("Cache-Control", "private, no-store")
 			if meta.NoIndex {
 				c.Header("X-Robots-Tag", "noindex")
 			}
 			content = injectPageMetadata(content, *meta, nonce)
+		}
+		if status == http.StatusOK && c.Request != nil && c.Request.URL != nil {
+			if preloadHref := matchRouteModulePreload(s.routePreloads, c.Request.URL.Path); preloadHref != "" {
+				content = injectModulePreload(content, preloadHref)
+			}
 		}
 		c.Data(status, "text/html; charset=utf-8", content)
 		c.Abort()
@@ -333,6 +345,7 @@ func ServeEmbeddedFrontend() gin.HandlerFunc {
 		panic("failed to get dist subdirectory: " + err.Error())
 	}
 	fileServer := http.FileServer(http.FS(distFS))
+	staticCache := newCompressedAssetCache()
 	overrideDir := filepath.Join("data", "public")
 
 	return func(c *gin.Context) {
@@ -352,6 +365,9 @@ func ServeEmbeddedFrontend() gin.HandlerFunc {
 			_ = file.Close()
 			// Try local override first
 			if tryServeOverrideFile(c, overrideDir, cleanPath) {
+				return
+			}
+			if staticCache.serve(c, distFS, cleanPath) {
 				return
 			}
 			applyStaticAssetCacheHeaders(c.Writer.Header(), cleanPath)
@@ -470,6 +486,7 @@ func serveIndexHTML(c *gin.Context, fsys fs.FS) {
 		return
 	}
 
+	applyHTMLNoCacheHeaders(c.Writer.Header())
 	c.Data(http.StatusOK, "text/html; charset=utf-8", content)
 	c.Abort()
 }

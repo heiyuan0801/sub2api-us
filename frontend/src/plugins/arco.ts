@@ -19,6 +19,7 @@ const localeLoaders: Record<string, () => Promise<{ default: ArcoLang }>> = {
 }
 
 const loadedLocales = new Map<string, ArcoLang>([['en', enUS]])
+const inFlightLocales = new Map<string, Promise<ArcoLang>>()
 
 export const defaultArcoLocale: ArcoLang = enUS
 
@@ -29,11 +30,19 @@ export async function loadArcoLocale(locale: string): Promise<ArcoLang> {
   const loader = localeLoaders[locale]
   if (!loader) return enUS
 
-  try {
-    const { default: resolved } = await loader()
-    loadedLocales.set(locale, resolved)
-    return resolved
-  } catch {
-    return enUS
-  }
+  const pending = inFlightLocales.get(locale)
+  if (pending) return pending
+
+  const promise = loader()
+    .then(({ default: resolved }) => {
+      loadedLocales.set(locale, resolved)
+      return resolved
+    })
+    .catch(() => enUS)
+    .finally(() => {
+      inFlightLocales.delete(locale)
+    })
+
+  inFlightLocales.set(locale, promise)
+  return promise
 }

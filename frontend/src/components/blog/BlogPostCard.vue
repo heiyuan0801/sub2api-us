@@ -3,6 +3,8 @@
     :to="to"
     :aria-label="post.title"
     class="blog-story-card group flex min-w-0 flex-col rounded-[20px] focus-visible:outline-none"
+    @pointerenter="prefetchPath(to)"
+    @focus="prefetchPath(to)"
   >
     <BlogCoverImage
       :cover="post.cover_image"
@@ -44,6 +46,7 @@ import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import type { BlogSummary } from '@/api/blog'
+import { prefetchPath } from '@/composables/useRoutePrefetch'
 import BlogCoverImage from './BlogCoverImage.vue'
 import { formatBlogDate } from './blogHelpers'
 

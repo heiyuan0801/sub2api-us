@@ -161,6 +161,7 @@ type UpdateSettingsRequest struct {
 	ContactInfo                 string                `json:"contact_info"`
 	SupportEmail                *string               `json:"support_email"`
 	SupportDiscordURL           *string               `json:"support_discord_url"`
+	StatusPageURL               *string               `json:"status_page_url"`
 	ReceiptMerchantName         *string               `json:"receipt_merchant_name"`
 	ReceiptMerchantAddress      *string               `json:"receipt_merchant_address"`
 	ReceiptMerchantEmail        *string               `json:"receipt_merchant_email"`
@@ -1302,6 +1303,16 @@ func (h *SettingHandler) UpdateSettings(c *gin.Context) {
 			}
 		}
 	}
+	statusPageURL := previousSettings.StatusPageURL
+	if req.StatusPageURL != nil {
+		statusPageURL = strings.TrimSpace(*req.StatusPageURL)
+		if statusPageURL != "" {
+			if err := config.ValidateAbsoluteHTTPURL(statusPageURL); err != nil {
+				response.BadRequest(c, "Status page URL must be an absolute http(s) URL")
+				return
+			}
+		}
+	}
 	receiptMerchantName := previousSettings.ReceiptMerchantName
 	if req.ReceiptMerchantName != nil {
 		receiptMerchantName = strings.TrimSpace(*req.ReceiptMerchantName)
@@ -1771,6 +1782,7 @@ func (h *SettingHandler) UpdateSettings(c *gin.Context) {
 		ContactInfo:                            req.ContactInfo,
 		SupportEmail:                           supportEmail,
 		SupportDiscordURL:                      supportDiscordURL,
+		StatusPageURL:                          statusPageURL,
 		ReceiptMerchantName:                    receiptMerchantName,
 		ReceiptMerchantAddress:                 receiptMerchantAddress,
 		ReceiptMerchantEmail:                   receiptMerchantEmail,
@@ -2449,6 +2461,7 @@ func (h *SettingHandler) UpdateSettings(c *gin.Context) {
 		ContactInfo:                                            updatedSettings.ContactInfo,
 		SupportEmail:                                           updatedSettings.SupportEmail,
 		SupportDiscordURL:                                      updatedSettings.SupportDiscordURL,
+		StatusPageURL:                                          updatedSettings.StatusPageURL,
 		ReceiptMerchantName:                                    updatedSettings.ReceiptMerchantName,
 		ReceiptMerchantAddress:                                 updatedSettings.ReceiptMerchantAddress,
 		ReceiptMerchantEmail:                                   updatedSettings.ReceiptMerchantEmail,

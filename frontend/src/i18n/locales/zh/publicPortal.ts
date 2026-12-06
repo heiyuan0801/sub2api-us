@@ -96,6 +96,7 @@ export default {
     title: '服务状态',
     subtitle: '优先通过 HA 边缘就绪接口（/ingress-ready）检测，单机或未配置边缘时回退至 /api/v1/status，并明确区分探测范围与未观测项。',
     refresh: '立即重新检测',
+    openExternalMonitor: '打开实时状态监控页',
     checking: '检测中...',
     probeTarget: '检测接口',
     httpStatus: 'HTTP 状态码',

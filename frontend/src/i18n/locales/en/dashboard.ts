@@ -59,11 +59,6 @@ export default {
     addBalanceWithCode: 'Add balance with a code'
   },
 
-  // Groups (shared)
-  groups: {
-    subscription: 'Sub'
-  },
-
   // API Keys
   keys: {
     magpie: {
@@ -696,70 +691,6 @@ export default {
     }
   },
 
-  // Model Plaza (public group/model pricing showcase)
-  modelPlaza: {
-    title: 'Model Plaza',
-    description: 'Browse available models and pricing by group',
-    loading: 'Loading...',
-    empty: 'No groups to display',
-    loadFailed: 'Failed to load model plaza',
-    noSearchResult: 'No matching models',
-    anonymousHint: 'Sign in to see your exclusive groups and personal rates',
-    filters: {
-      platformLabel: 'Platform',
-      groupLabel: 'Group',
-      rateLabel: 'Rate',
-      modelLabel: 'Model',
-      searchPlaceholder: 'Search models',
-      all: 'All'
-    },
-    badges: {
-      exclusive: 'Exclusive',
-      subscription: 'Subscription'
-    },
-    detail: {
-      noModels: 'No models configured for this group',
-      noPricing: 'Pricing not configured',
-      peakNote: 'Peak hours {window}: billing rate ×{multiplier}',
-      longContextDisabledNote: 'Long-context tier pricing is disabled for this group: requests above the threshold are billed at the base tier; official tiers are for reference only'
-    },
-    table: {
-      model: 'Model',
-      copyModelId: 'Copy model ID {model}',
-      input: 'Input',
-      output: 'Output',
-      cache: 'Cache',
-      cacheWrite: 'Write',
-      cacheRead: 'Read',
-      cacheWriteShort: 'W',
-      cacheReadShort: 'R',
-      tierHint: 'The whole request is billed at the tier matching its total context (input + cache write + cache read)',
-      tierHintMarginal: 'Only the portion above the threshold is billed at this tier; output is unaffected',
-      reasoningMultiplierBadge: '{effort} ×{multiplier}',
-      reasoningMultiplierHint: 'When the forwarded reasoning effort is {effort}, billing and quota usage for the request are multiplied by {multiplier}. Unconfigured levels use 1×',
-      marginalBadge: 'excess-only tiers',
-      timePricingRowHint: 'Requests made within this period ({timezone} time) are billed at the prices in this row',
-      timePricingRowHintWeekdays:
-        'On weekdays (Mon–Fri) only, requests made within this period ({timezone} time) are billed at the prices in this row; weekends use the standard prices',
-      timePricingRowHintPeak:
-        '; prices in this row exclude the peak-hour rate — where this period overlaps the peak hours {window}, the overlapping portion is additionally multiplied by ×{multiplier}',
-      timePricingWeekdays: 'Weekdays',
-      timePricingRateHint: 'Effective rate {rate} × period multiplier {multiplier}',
-      paidPrice: 'Your Price (Discounted)',
-      officialPrice: 'Official Price',
-      rate: 'Rate',
-      unitPerMillion: '$ / 1M tokens',
-      perUnitRequest: '/ request',
-      perUnitImage: '/ image',
-      perRequest: 'Per request',
-      perImage: 'Per image'
-    },
-    nav: {
-      login: 'Sign In',
-      backToDashboard: 'Back to Console'
-    }
-  },
-
   affiliate: {
     title: 'Affiliate Rebates',
     description: 'Invite new users and convert your rebate quota into account balance',
@@ -1104,50 +1035,10 @@ export default {
     }
   },
 
-  // Empty States
-  empty: {
-    noData: 'No data found'
-  },
-
   // Table
   table: {
     expandActions: 'Expand More Actions',
     collapseActions: 'Collapse Actions'
-  },
-
-  // Pagination
-  pagination: {
-    showing: 'Showing',
-    to: 'to',
-    of: 'of',
-    results: 'results',
-    page: 'Page',
-    pageOf: 'Page {page} of {total}',
-    previous: 'Previous',
-    next: 'Next',
-    perPage: 'Per page',
-    goToPage: 'Go to page {page}',
-    jumpTo: 'Jump to',
-    jumpPlaceholder: 'Page',
-    jumpAction: 'Go'
-  },
-
-  // Errors
-  errors: {
-    somethingWentWrong: 'Something went wrong',
-    pageNotFound: 'Page not found',
-    pageNotFoundDescription: 'The page you are looking for doesn\'t exist or has been moved.',
-    goBack: 'Go Back',
-    goToDashboard: 'Go to Dashboard',
-    goToHome: 'Go to Home',
-    needHelp: 'Need help?',
-    contactSupport: 'Contact support',
-    unauthorized: 'Unauthorized',
-    forbidden: 'Forbidden',
-    serverError: 'Server error',
-    networkError: 'Network error',
-    timeout: 'Request timeout',
-    tryAgain: 'Please try again'
   },
 
   // Dates

@@ -130,6 +130,7 @@ describe('Public portal views & in-site status pill', () => {
     mocks.publicSettings.doc_url = ''
     mocks.publicSettings.registration_enabled = false
     mocks.publicSettings.payment_enabled = false
+    delete mocks.publicSettings.status_page_url
   })
 
   afterEach(() => {
@@ -175,7 +176,36 @@ describe('Public portal views & in-site status pill', () => {
     expect(wrapper.get('[data-testid="status-http-code"]').text()).toBe('503')
     expect(wrapper.get('[data-testid="status-scope-badge"]').text()).toContain('scopeBadges.haIngress')
     expect(wrapper.text()).toContain('states.notReadyIngress.title')
+    const externalMonitorLink = wrapper.get('[data-testid="status-external-monitor-link"]')
+    expect(externalMonitorLink.attributes('href')).toBe('https://status.weilai.chat/status/future')
+    expect(externalMonitorLink.attributes('target')).toBe('_blank')
+    expect(externalMonitorLink.attributes('rel')).toBe('noopener noreferrer')
     wrapper.unmount()
+  })
+
+  it('ServiceStatusView hides external monitor CTA when status_page_url is explicitly empty or unsafe', async () => {
+    globalThis.fetch = vi.fn(async () => {
+      return new Response(JSON.stringify({ status: 'ready' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    }) as typeof fetch
+
+    mocks.publicSettings.status_page_url = ''
+    const emptyWrapper = mount(ServiceStatusView, {
+      global: { stubs: { PublicSiteHeader: true, PublicSiteFooter: true } },
+    })
+    await flushPromises()
+    expect(emptyWrapper.find('[data-testid="status-external-monitor-link"]').exists()).toBe(false)
+    emptyWrapper.unmount()
+
+    mocks.publicSettings.status_page_url = 'javascript:alert(1)'
+    const unsafeWrapper = mount(ServiceStatusView, {
+      global: { stubs: { PublicSiteHeader: true, PublicSiteFooter: true } },
+    })
+    await flushPromises()
+    expect(unsafeWrapper.find('[data-testid="status-external-monitor-link"]').exists()).toBe(false)
+    unsafeWrapper.unmount()
   })
 
   it('SupportView renders honest empty contact state and prefills request_id from query', async () => {

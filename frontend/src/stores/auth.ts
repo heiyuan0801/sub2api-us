@@ -5,7 +5,9 @@
 
 import { defineStore } from 'pinia'
 import { ref, computed, readonly } from 'vue'
-import { authAPI, isTotp2FARequired, passkeyAPI, type LoginResponse } from '@/api'
+import { authAPI, isTotp2FARequired, type LoginResponse } from '@/api/auth'
+import { passkeyAPI } from '@/api/passkey'
+import { clearConsoleViewCaches } from '@/utils/consoleViewCache'
 import type {
   User,
   LoginRequest,
@@ -115,8 +117,12 @@ export const useAuthStore = defineStore('auth', () => {
 
     if (savedToken && savedUser) {
       try {
+        const parsedUser = JSON.parse(savedUser) as User
+        if (user.value?.id != null && user.value.id !== parsedUser?.id) {
+          clearConsoleViewCaches()
+        }
         token.value = savedToken
-        user.value = JSON.parse(savedUser)
+        user.value = parsedUser
         refreshTokenValue.value = savedRefreshToken
         tokenExpiresAt.value = savedExpiresAt ? parseInt(savedExpiresAt, 10) : null
 
@@ -297,6 +303,7 @@ export const useAuthStore = defineStore('auth', () => {
    * Internal helper function
    */
   function setAuthFromResponse(response: AuthResponse): void {
+    clearConsoleViewCaches()
     // Store token and user
     token.value = response.access_token
 
@@ -357,6 +364,7 @@ export const useAuthStore = defineStore('auth', () => {
   async function setToken(newToken: string): Promise<User> {
     // Clear any previous state first (avoid mixing sessions)
     // Note: Don't clear localStorage here as OAuth callback may have set refresh_token
+    clearConsoleViewCaches()
     stopAutoRefresh()
     stopTokenRefresh()
     token.value = null
@@ -443,6 +451,9 @@ export const useAuthStore = defineStore('auth', () => {
         runMode.value = response.data.run_mode
       }
       const { run_mode: _run_mode, ...userData } = response.data
+      if (user.value?.id != null && user.value.id !== userData.id) {
+        clearConsoleViewCaches()
+      }
       user.value = userData
 
       // Update localStorage
@@ -463,6 +474,7 @@ export const useAuthStore = defineStore('auth', () => {
    * Internal helper function
    */
   function clearAuth(options?: { preservePendingAuthSession?: boolean }): void {
+    clearConsoleViewCaches()
     // Stop auto-refresh
     stopAutoRefresh()
     // Stop token refresh

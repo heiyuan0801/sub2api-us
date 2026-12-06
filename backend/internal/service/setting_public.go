@@ -187,6 +187,7 @@ func (s *SettingService) GetPublicSettings(ctx context.Context) (*PublicSettings
 		SettingKeyContactInfo,
 		SettingKeySupportEmail,
 		SettingKeySupportDiscordURL,
+		SettingKeyStatusPageURL,
 		SettingKeyDocURL,
 		SettingKeyHomeContent,
 		SettingKeyCompactHomeEnabled,
@@ -341,6 +342,7 @@ func (s *SettingService) GetPublicSettings(ctx context.Context) (*PublicSettings
 		ContactInfo:                         settings[SettingKeyContactInfo],
 		SupportEmail:                        strings.TrimSpace(settings[SettingKeySupportEmail]),
 		SupportDiscordURL:                   strings.TrimSpace(settings[SettingKeySupportDiscordURL]),
+		StatusPageURL:                       resolveStatusPageURL(settings),
 		DocURL:                              settings[SettingKeyDocURL],
 		HomeContent:                         settings[SettingKeyHomeContent],
 		CompactHomeEnabled:                  settings[SettingKeyCompactHomeEnabled] == "true",
@@ -617,6 +619,7 @@ type PublicSettingsInjectionPayload struct {
 	ContactInfo                         string                   `json:"contact_info"`
 	SupportEmail                        string                   `json:"support_email"`
 	SupportDiscordURL                   string                   `json:"support_discord_url"`
+	StatusPageURL                       string                   `json:"status_page_url"`
 	DocURL                              string                   `json:"doc_url"`
 	HomeContent                         string                   `json:"home_content"`
 	CompactHomeEnabled                  bool                     `json:"compact_home_enabled"`
@@ -722,6 +725,7 @@ func (s *SettingService) GetPublicSettingsForInjection(ctx context.Context) (any
 		ContactInfo:                         settings.ContactInfo,
 		SupportEmail:                        settings.SupportEmail,
 		SupportDiscordURL:                   settings.SupportDiscordURL,
+		StatusPageURL:                       settings.StatusPageURL,
 		DocURL:                              settings.DocURL,
 		HomeContent:                         settings.HomeContent,
 		CompactHomeEnabled:                  settings.CompactHomeEnabled,

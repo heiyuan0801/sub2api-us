@@ -40,7 +40,15 @@
           >
             <Icon name="book" size="md" />
           </a>
-          <RouterLink v-else :to="localizedPublicPath('/docs', locale)" :title="t('docs.title')" :aria-label="t('docs.title')" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 dark:text-dark-400 dark:hover:bg-dark-800">
+          <RouterLink
+            v-else
+            :to="localizedPublicPath('/docs', locale)"
+            :title="t('docs.title')"
+            :aria-label="t('docs.title')"
+            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 dark:text-dark-400 dark:hover:bg-dark-800"
+            @pointerenter="prefetchPath(localizedPublicPath('/docs', locale))"
+            @focus="prefetchPath(localizedPublicPath('/docs', locale))"
+          >
             <Icon name="book" size="md" />
           </RouterLink>
           <RouterLink
@@ -48,6 +56,8 @@
             :title="t('blog.title')"
             :aria-label="t('blog.title')"
             class="flex h-10 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:text-dark-400 dark:hover:bg-dark-800 dark:hover:text-white"
+            @pointerenter="prefetchPath(localizedPublicPath('/blog', locale))"
+            @focus="prefetchPath(localizedPublicPath('/blog', locale))"
           >
             <Newspaper class="size-4" aria-hidden="true" />
             <span class="hidden sm:inline">{{ t('blog.title') }}</span>
@@ -57,6 +67,8 @@
             :to="localizedPublicPath('/model-plaza', locale)"
             class="flex h-10 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:text-dark-400 dark:hover:bg-dark-800 dark:hover:text-white"
             :title="t('nav.modelPlaza')"
+            @pointerenter="prefetchPath(localizedPublicPath('/model-plaza', locale))"
+            @focus="prefetchPath(localizedPublicPath('/model-plaza', locale))"
           >
             <Icon name="grid" size="md" />
             <span class="hidden sm:inline">{{ t('nav.modelPlaza') }}</span>
@@ -103,62 +115,140 @@
   </div>
 
   <!-- Default public home; custom and compact home settings take precedence. -->
-  <div v-else class="public-home">
+  <div v-else class="public-home min-h-screen bg-white text-zinc-950 dark:bg-[#09090b] dark:text-zinc-50">
     <PublicSiteHeader variant="landing" />
 
     <main>
-      <section class="gateway-hero" aria-labelledby="hero-heading">
-        <div class="gateway-hero-copy">
-          <RouterLink
-            v-if="showModelPlazaEntry && featuredModel"
-            :to="modelLink(featuredModel)"
-            class="gateway-announcement featured-model-announcement"
-            :aria-label="t('publicHome.announcement.label', { model: featuredModel })"
-          >
-            {{ t('publicHome.announcement.newModel') }} · {{ featuredModel }}
-            <span><ArrowRight :size="14" aria-hidden="true" /></span>
-          </RouterLink>
-          <a v-else href="#quick-start" class="gateway-announcement">
-            {{ landing.guide }}
-            <span><ArrowRight :size="14" aria-hidden="true" /></span>
-          </a>
+      <!-- Hero Section: OpenRouter × Vercel × Linear × Resend Aesthetic -->
+      <section class="hero-surface relative overflow-hidden pb-16 pt-10 sm:pb-20 sm:pt-14" aria-labelledby="hero-heading">
+        <div class="hero-grid-bg pointer-events-none absolute inset-0" aria-hidden="true" />
+        <div class="hero-spotlight pointer-events-none absolute inset-x-0 top-0 h-[380px]" aria-hidden="true" />
 
-          <h1 id="hero-heading">
-            <span>{{ siteName }} — {{ landing.title[0] }}</span>
-            <span>{{ landing.title[1] }}</span>
-            <span>{{ landing.title[2] }}</span>
-          </h1>
-          <p class="gateway-hero-lead">{{ heroSubtitle }}</p>
-          <RouterLink to="/keys" class="gateway-key-button">
-            {{ landing.getKey }}
-            <ArrowRight :size="22" aria-hidden="true" />
-          </RouterLink>
+        <div class="relative mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
+          <div class="mx-auto max-w-3xl text-center">
+            <!-- Announcement Pill -->
+            <RouterLink
+              v-if="showModelPlazaEntry && featuredModel"
+              :to="modelLink(featuredModel)"
+              class="featured-model-announcement inline-flex max-w-full items-center gap-2 rounded-full border border-zinc-200/90 bg-zinc-50/90 py-1 pl-3 pr-2.5 text-xs font-medium text-zinc-700 transition-colors hover:border-zinc-300 hover:bg-zinc-100/80 dark:border-white/10 dark:bg-white/[0.03] dark:text-zinc-300 dark:hover:border-white/20 dark:hover:bg-white/[0.06]"
+              :aria-label="t('publicHome.announcement.label', { model: featuredModel })"
+              @pointerenter="prefetchPath(modelLink(featuredModel))"
+              @focus="prefetchPath(modelLink(featuredModel))"
+            >
+              <span class="relative flex h-2 w-2 shrink-0" aria-hidden="true">
+                <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-65" />
+                <span class="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+              </span>
+              <span class="truncate">
+                {{ t('publicHome.announcement.newModel') }} ·
+                <span class="font-mono text-zinc-950 dark:text-white">{{ featuredModel }}</span>
+              </span>
+              <ArrowRight :size="13" class="shrink-0 text-zinc-400" aria-hidden="true" />
+            </RouterLink>
+            <RouterLink
+              v-else
+              :to="localizedPublicPath('/quickstart', locale)"
+              class="inline-flex max-w-full items-center gap-2 rounded-full border border-zinc-200/90 bg-zinc-50/90 py-1 pl-3 pr-2.5 text-xs font-medium text-zinc-700 transition-colors hover:border-zinc-300 hover:bg-zinc-100/80 dark:border-white/10 dark:bg-white/[0.03] dark:text-zinc-300 dark:hover:border-white/20 dark:hover:bg-white/[0.06]"
+              @pointerenter="prefetchPath(localizedPublicPath('/quickstart', locale))"
+              @focus="prefetchPath(localizedPublicPath('/quickstart', locale))"
+            >
+              <span class="h-2 w-2 shrink-0 rounded-full bg-emerald-500" aria-hidden="true" />
+              <span class="truncate">{{ landing.guide }}</span>
+              <ArrowRight :size="13" class="shrink-0 text-zinc-400" aria-hidden="true" />
+            </RouterLink>
 
-          <ul class="gateway-hero-benefits">
-            <li v-for="benefit in benefits" :key="benefit">
-              <Check :size="15" aria-hidden="true" />
-              {{ t(benefit) }}
-            </li>
-          </ul>
-        </div>
+            <!-- Display Headline -->
+            <h1
+              id="hero-heading"
+              class="mt-5 text-[clamp(1.85rem,3.4vw,2.75rem)] font-semibold leading-[1.15] tracking-[-0.03em] text-zinc-950 dark:text-zinc-50"
+            >
+              <span class="block">{{ landing.titleLine1 }}</span>
+              <span class="block text-zinc-500 dark:text-zinc-400">{{ landing.titleLine2 }}</span>
+            </h1>
 
-        <div class="gateway-shell gateway-hero-bottom">
-          <div v-if="showModelPlazaEntry && marketData" class="gateway-stats">
-            <dl>
-              <div v-for="stat in catalogStats" :key="stat.label">
-                <dt>{{ stat.label }}</dt>
-                <dd>{{ stat.value.toLocaleString(locale) }}</dd>
-              </div>
-            </dl>
-            <div class="gateway-stats-caption">
-              <p>{{ landing.stats }}</p>
-              <RouterLink :to="localizedPublicPath('/model-plaza', locale)">
-                {{ t('publicSite.market.explore') }} <ArrowRight :size="14" aria-hidden="true" />
+            <!-- Subheadline -->
+            <p class="mx-auto mt-4 max-w-[640px] text-[15px] leading-[1.65] text-zinc-600 sm:text-[16px] dark:text-zinc-400">
+              {{ heroSubtitle }}
+            </p>
+
+            <!-- Action Row + Inline Base URL Copy Pill -->
+            <div class="mt-6 flex flex-wrap items-center justify-center gap-3">
+              <RouterLink
+                :to="startPath"
+                class="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-zinc-950 px-5 text-sm font-medium text-white transition-colors hover:bg-zinc-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 dark:focus-visible:outline-white"
+                @pointerenter="prefetchPath(startPath)"
+                @focus="prefetchPath(startPath)"
+              >
+                <span>{{ landing.getKey }}</span>
+                <ArrowRight :size="15" aria-hidden="true" />
               </RouterLink>
+
+              <RouterLink
+                v-if="showModelPlazaEntry"
+                :to="localizedPublicPath('/model-plaza', locale)"
+                class="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-zinc-200 bg-white px-5 text-sm font-medium text-zinc-900 transition-colors hover:border-zinc-300 hover:bg-zinc-50 dark:border-white/[0.12] dark:bg-white/[0.03] dark:text-zinc-100 dark:hover:border-white/20 dark:hover:bg-white/[0.06]"
+                @pointerenter="prefetchPath(localizedPublicPath('/model-plaza', locale))"
+                @focus="prefetchPath(localizedPublicPath('/model-plaza', locale))"
+              >
+                <span>{{ landing.exploreModels }}</span>
+              </RouterLink>
+
+              <RouterLink
+                v-else
+                to="/playground"
+                class="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-zinc-200 bg-white px-5 text-sm font-medium text-zinc-900 transition-colors hover:border-zinc-300 hover:bg-zinc-50 dark:border-white/[0.12] dark:bg-white/[0.03] dark:text-zinc-100 dark:hover:border-white/20 dark:hover:bg-white/[0.06]"
+                @pointerenter="prefetchPath('/playground')"
+                @focus="prefetchPath('/playground')"
+              >
+                <span>{{ landing.tryPlayground }}</span>
+              </RouterLink>
+
+              <button
+                type="button"
+                class="inline-flex h-10 max-w-full items-center gap-2.5 rounded-lg border border-zinc-200/90 bg-zinc-50/90 px-3.5 font-mono text-xs text-zinc-700 transition-colors hover:border-zinc-300 hover:bg-zinc-100 dark:border-white/10 dark:bg-white/[0.03] dark:text-zinc-300 dark:hover:border-white/20 dark:hover:bg-white/[0.06]"
+                :aria-label="landing.copyBaseUrl"
+                :title="landing.copyBaseUrl"
+                @click="copyToClipboard(baseUrlV1)"
+              >
+                <span class="truncate">{{ baseUrlV1 }}</span>
+                <Check v-if="copied" :size="13" class="shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                <Copy v-else :size="13" class="shrink-0 text-zinc-400" aria-hidden="true" />
+              </button>
             </div>
+
+            <!-- Compatibility Micro-Strip -->
+            <p class="mt-5 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-zinc-500 dark:text-zinc-500">
+              <span class="font-medium text-zinc-600 dark:text-zinc-400">{{ landing.worksWith }}</span>
+              <span>Claude Code</span>
+              <span aria-hidden="true">·</span>
+              <span>Cursor</span>
+              <span aria-hidden="true">·</span>
+              <span>Codex CLI</span>
+              <span aria-hidden="true">·</span>
+              <span>Cline</span>
+              <span aria-hidden="true">·</span>
+              <span>OpenAI SDK</span>
+              <span aria-hidden="true">·</span>
+              <span>Anthropic SDK</span>
+              <span aria-hidden="true">·</span>
+              <span class="text-emerald-700 dark:text-emerald-400">{{ landing.zdrBadge }}</span>
+              <span aria-hidden="true">·</span>
+              <span>{{ landing.usdBadge }}</span>
+            </p>
           </div>
 
-          <GatewayDashboardDemo :start-path="startPath" :site-name="siteName" :site-logo="siteLogo" />
+          <!-- Hero Interactive Code / Gateway Terminal Frame -->
+          <div id="quick-start" class="mt-10 scroll-mt-24 sm:mt-12">
+            <GatewayDashboardDemo
+              :start-path="startPath"
+              :site-name="siteName"
+              :site-logo="siteLogo"
+              :gateway-root="gatewayRoot"
+              :featured-model="featuredModel"
+              :show-model-plaza="showModelPlazaEntry"
+              :stats="showModelPlazaEntry && marketData ? catalogStats : []"
+            />
+          </div>
         </div>
       </section>
 
@@ -169,11 +259,13 @@
         :show-model-plaza="showModelPlazaEntry"
         :show-monitor="showMonitor"
       />
+
       <GatewaySavingsCalculator
         :groups="marketGroups"
         :start-path="startPath"
         :is-authenticated="isAuthenticated"
       />
+
       <GatewayHomeDetails
         :site-name="siteName"
         :providers="providers"
@@ -184,8 +276,6 @@
         :gateway-root="gatewayRoot"
         :start-path="startPath"
         :is-authenticated="isAuthenticated"
-        :protocols="protocols"
-        :request-examples="requestExamples"
       />
     </main>
 
@@ -194,37 +284,42 @@
 </template>
 
 <script setup lang="ts">
-import { ArrowRight, Check, Newspaper } from '@lucide/vue'
-
-import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
+import { ArrowRight, Check, Copy, Newspaper } from '@lucide/vue'
+import { ref, computed, defineAsyncComponent, onMounted, onBeforeUnmount, watch } from 'vue'
 import { getActivePinia } from 'pinia'
 import { useI18n } from 'vue-i18n'
 import { localizedPublicPath } from '@/i18n/localeConfig'
-import { useAuthStore, useAppStore } from '@/stores'
+import { useAuthStore } from '@/stores/auth'
+import { useAppStore } from '@/stores/app'
 import { useThemeStore } from '@/stores/theme'
+import { useOptionalPublicCacheStore } from '@/stores/publicCache'
+import { useClipboard } from '@/composables/useClipboard'
+import { prefetchPath } from '@/composables/useRoutePrefetch'
 import LocaleSwitcher from '@/components/common/LocaleSwitcher.vue'
 import Icon from '@/components/icons/Icon.vue'
 import PublicSiteHeader from '@/components/public/PublicSiteHeader.vue'
 import PublicSiteFooter from '@/components/public/PublicSiteFooter.vue'
 import GatewayDashboardDemo from '@/components/public/home/GatewayDashboardDemo.vue'
 import GatewayHomeFeatures from '@/components/public/home/GatewayHomeFeatures.vue'
-import GatewaySavingsCalculator from '@/components/public/home/GatewaySavingsCalculator.vue'
-import GatewayHomeDetails from '@/components/public/home/GatewayHomeDetails.vue'
 import { landingCopy } from '@/components/public/home/landingCopy'
 import { sanitizeUrl } from '@/utils/url'
 import { FeatureFlags, isFeatureFlagEnabled } from '@/utils/featureFlags'
 import { getModelPlaza, type ModelPlazaResponse, type PlazaModel } from '@/api/modelPlaza'
 import { BILLING_MODE_TOKEN } from '@/constants/channel'
 
+const GatewaySavingsCalculator = defineAsyncComponent(
+  () => import('@/components/public/home/GatewaySavingsCalculator.vue'),
+)
+const GatewayHomeDetails = defineAsyncComponent(
+  () => import('@/components/public/home/GatewayHomeDetails.vue'),
+)
+
 const { t, locale } = useI18n()
 const authStore = useAuthStore()
 const appStore = useAppStore()
+const publicCache = useOptionalPublicCacheStore()
+const { copied, copyToClipboard } = useClipboard()
 const landing = computed(() => landingCopy(locale.value))
-const benefits = [
-  'publicHome.services.unifiedApi.title',
-  'publicHome.services.keys.title',
-  'publicHome.services.usage.title',
-]
 
 // Custom and compact home options retain their existing priority and behavior.
 const siteName = computed(() => appStore.cachedPublicSettings?.site_name || appStore.siteName || 'Sub2API')
@@ -253,6 +348,12 @@ const startPath = computed(() => isAuthenticated.value ? dashboardPath.value : r
 const currentYear = computed(() => new Date().getFullYear())
 const featuredModel = ref('')
 const marketData = ref<ModelPlazaResponse | null>(null)
+
+function applyMarketData(data: ModelPlazaResponse) {
+  marketData.value = data
+  const latestModel = data.latest_models?.[0]?.name
+  featuredModel.value = typeof latestModel === 'string' ? latestModel.trim() : ''
+}
 const marketGroups = computed(() => marketData.value?.groups ?? [])
 const catalogModels = computed(() => {
   const models = new Map<string, PlazaModel>()
@@ -268,10 +369,10 @@ const providers = computed(() => {
 })
 const showMonitor = computed(() => isFeatureFlagEnabled(FeatureFlags.channelMonitor))
 const catalogStats = computed(() => [
-  { value: marketGroups.value.length, label: t('publicSite.market.groups') },
-  { value: new Set(marketGroups.value.flatMap(group => group.models.map(model => model.pricing?.billing_mode || BILLING_MODE_TOKEN))).size, label: landing.value.billingModes },
   { value: catalogModels.value.length, label: t('publicSite.market.availableModels') },
   { value: providers.value.length, label: t('publicSite.market.providers') },
+  { value: new Set(marketGroups.value.flatMap(group => group.models.map(model => model.pricing?.billing_mode || BILLING_MODE_TOKEN))).size, label: landing.value.billingModes },
+  { value: marketGroups.value.length, label: t('publicSite.market.groups') },
 ])
 const modelLink = (modelName: string) => localizedPublicPath(`/models/${encodeURIComponent(modelName)}`, locale.value)
 const canLoadFeaturedModel = computed(() =>
@@ -314,11 +415,19 @@ async function refreshFeaturedModel() {
   const generation = featuredModelGeneration
   featuredModelRequest = controller
   try {
-    const data = await getModelPlaza({ signal: controller.signal })
+    const data = publicCache
+      ? await publicCache.getModelPlaza({
+          locale: locale.value,
+          signal: controller.signal,
+          onUpdate: (fresh) => {
+            if (!controller.signal.aborted && featuredModelMounted && generation === featuredModelGeneration && canLoadFeaturedModel.value) {
+              applyMarketData(fresh)
+            }
+          },
+        })
+      : await getModelPlaza({ signal: controller.signal })
     if (controller.signal.aborted || !featuredModelMounted || generation !== featuredModelGeneration || !canLoadFeaturedModel.value) return
-    marketData.value = data
-    const latestModel = data.latest_models?.[0]?.name
-    featuredModel.value = typeof latestModel === 'string' ? latestModel.trim() : ''
+    applyMarketData(data)
   } catch {
     if (!controller.signal.aborted && featuredModelMounted && generation === featuredModelGeneration) {
       featuredModel.value = ''
@@ -358,24 +467,11 @@ watch(
   { flush: 'sync' }
 )
 
-const protocols = computed(() => [
-  { id: 'chat', label: t('publicHome.examples.protocols.chat') },
-  { id: 'responses', label: t('publicHome.examples.protocols.responses') },
-  { id: 'claude', label: t('publicHome.examples.protocols.claude') },
-  { id: 'gemini', label: t('publicHome.examples.protocols.gemini') }
-] as const)
-type Protocol = typeof protocols.value[number]['id']
 const gatewayRoot = computed(() => {
   const configured = sanitizeUrl(appStore.cachedPublicSettings?.api_base_url || appStore.apiBaseUrl || '')
   return (configured || window.location.origin).replace(/\/+$/, '').replace(/\/v1$/, '')
 })
-
-const requestExamples = computed<Record<Protocol, string>>(() => ({
-  chat: `curl ${gatewayRoot.value}/v1/chat/completions \\\n  -H "Authorization: Bearer YOUR_API_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d '{\n    "model": "MODEL_ID",\n    "messages": [\n      { "role": "user", "content": ${JSON.stringify(t('publicHome.examples.prompt'))} }\n    ]\n  }'`,
-  responses: `curl ${gatewayRoot.value}/v1/responses \\\n  -H "Authorization: Bearer YOUR_API_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d '{\n    "model": "MODEL_ID",\n    "input": ${JSON.stringify(t('publicHome.examples.prompt'))}\n  }'`,
-  claude: `curl ${gatewayRoot.value}/v1/messages \\\n  -H "x-api-key: YOUR_API_KEY" \\\n  -H "anthropic-version: 2023-06-01" \\\n  -H "Content-Type: application/json" \\\n  -d '{\n    "model": "MODEL_ID",\n    "max_tokens": 1024,\n    "messages": [\n      { "role": "user", "content": ${JSON.stringify(t('publicHome.examples.prompt'))} }\n    ]\n  }'`,
-  gemini: `curl ${gatewayRoot.value}/v1beta/models/MODEL_ID:generateContent \\\n  -H "x-goog-api-key: YOUR_API_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d '{\n    "contents": [\n      { "parts": [{ "text": ${JSON.stringify(t('publicHome.examples.prompt'))} }] }\n    ]\n  }'`
-}))
+const baseUrlV1 = computed(() => `${gatewayRoot.value}/v1`)
 
 // The compact variant keeps its existing theme control, synced with themeStore when Pinia is active.
 const themeStore = getActivePinia() ? useThemeStore() : null
@@ -409,6 +505,10 @@ onMounted(() => {
   authStore.checkAuth()
   if (!appStore.publicSettingsLoaded) appStore.fetchPublicSettings()
   featuredModelMounted = true
+  if (canLoadFeaturedModel.value) {
+    const cached = publicCache?.peekModelPlaza(locale.value)
+    if (cached) applyMarketData(cached)
+  }
   document.addEventListener('visibilitychange', handleFeaturedModelVisibility)
   void refreshFeaturedModel()
 })
@@ -427,174 +527,31 @@ onBeforeUnmount(() => {
   font-weight: 100 900;
   font-display: swap;
 }
+
 .public-home {
-  --gateway-ink: hsl(var(--foreground));
-  --gateway-muted: hsl(var(--muted-foreground));
-  --gateway-accent: hsl(var(--primary));
-  --gateway-line: hsl(var(--border));
-  --gateway-surface: #ffffff;
-  --gateway-soft: hsl(var(--background));
-  --gateway-width: 1280px;
-  --gateway-gutter: clamp(16px, 3vw, 40px);
-  min-height: 100vh;
-  background: var(--gateway-surface);
-  color: var(--gateway-ink);
   font-family: var(--font-body, 'Gateway Inter', Inter, system-ui, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif);
 }
-.dark .public-home {
-  --gateway-ink: hsl(var(--foreground));
-  --gateway-muted: hsl(var(--muted-foreground));
-  --gateway-accent: hsl(var(--primary));
-  --gateway-line: hsl(var(--border));
-  --gateway-surface: hsl(var(--background));
-  --gateway-soft: hsl(var(--card));
+
+.hero-grid-bg {
+  background-image:
+    linear-gradient(to right, rgb(9 9 11 / 4.5%) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(9 9 11 / 4.5%) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse 75% 65% at 50% 0%, #000 35%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 75% 65% at 50% 0%, #000 35%, transparent 100%);
 }
-.public-home main { min-width: 0; }
-.gateway-shell { width: min(calc(100% - 2 * var(--gateway-gutter)), var(--gateway-width)); margin-inline: auto; }
-.gateway-hero {
-  background: radial-gradient(ellipse 66% 405px at 0% 20px, color-mix(in srgb, var(--gateway-soft) 93%, var(--gateway-line)), transparent 95%);
-  padding: 64px 0 0;
+
+html.dark .hero-grid-bg {
+  background-image:
+    linear-gradient(to right, rgb(255 255 255 / 4.5%) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(255 255 255 / 4.5%) 1px, transparent 1px);
 }
-.gateway-hero-copy { padding-inline: var(--gateway-gutter); text-align: center; }
-.gateway-announcement {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 13px;
-  max-width: 100%;
-  padding: 3px 4px 3px 15px;
-  border: 1px solid var(--gateway-line);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--gateway-soft) 55%, var(--gateway-line));
-  color: var(--gateway-ink);
-  box-shadow: 0 2px 5px #09090912, inset 0 1px 1px #fff3;
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 1.4;
-  overflow-wrap: anywhere;
+
+.hero-spotlight {
+  background: radial-gradient(ellipse 60% 60% at 50% 0%, rgb(16 185 129 / 6%), transparent 75%);
 }
-.gateway-announcement span {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: var(--gateway-surface);
-}
-.gateway-announcement:hover { border-color: var(--gateway-muted); }
-.gateway-hero h1 {
-  max-width: 896px;
-  margin: 44px auto 0;
-  color: var(--gateway-ink);
-  font-size: clamp(35px, 4.6vw, 60px);
-  font-weight: 700;
-  letter-spacing: -.025em;
-  line-height: 1;
-  overflow-wrap: anywhere;
-  text-wrap: balance;
-}
-.gateway-hero h1 span { display: block; }
-.gateway-hero-lead {
-  max-width: 620px;
-  margin: 27px auto 0;
-  color: var(--gateway-muted);
-  font-size: 18px;
-  line-height: 28px;
-  overflow-wrap: anywhere;
-  text-wrap: pretty;
-}
-.gateway-key-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  min-height: 62px;
-  margin-top: 39px;
-  padding: 12px 48px;
-  border-radius: 999px;
-  background: var(--gateway-accent);
-  color: hsl(var(--primary-foreground));
-  box-shadow: 0 3px 8px hsl(var(--primary) / 0.18), 0 10px 46px hsl(var(--primary) / 0.34);
-  font-size: 23px;
-  font-weight: 650;
-  line-height: 1.25;
-  transition: background .18s ease, transform .18s ease, opacity .18s ease;
-}
-.gateway-key-button:hover { transform: translateY(-1px); background: hsl(var(--primary) / 0.9); }
-.gateway-hero-benefits {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 8px 24px;
-  margin-top: 24px;
-  color: var(--gateway-muted);
-  font-size: 14px;
-}
-.gateway-hero-benefits li { display: inline-flex; align-items: center; gap: 7px; }
-.gateway-hero-benefits svg { color: #3b9254; }
-.dark .gateway-hero-benefits svg { color: #7fcb94; }
-.gateway-hero-bottom { margin-top: 78px; }
-.gateway-stats { margin-bottom: 42px; }
-.gateway-stats dl {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  overflow: hidden;
-  border: 1px solid var(--gateway-line);
-  border-radius: 16px;
-  background: var(--gateway-surface);
-}
-.gateway-stats dl div {
-  display: flex;
-  flex-direction: column-reverse;
-  justify-content: center;
-  gap: 4px;
-  min-width: 0;
-  padding: 17px 20px;
-}
-.gateway-stats dl div + div { border-inline-start: 1px solid var(--gateway-line); }
-.gateway-stats dt {
-  color: var(--gateway-muted);
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 10px;
-  letter-spacing: .16em;
-  text-transform: uppercase;
-}
-.gateway-stats dd {
-  font-size: 30px;
-  font-weight: 700;
-  letter-spacing: -.035em;
-  line-height: 1.1;
-  font-variant-numeric: tabular-nums;
-}
-.gateway-stats-caption {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
-  padding: 10px 3px 0;
-  color: var(--gateway-muted);
-  font-size: 13px;
-}
-.gateway-stats-caption a { display: inline-flex; align-items: center; gap: 6px; color: var(--gateway-ink); font-weight: 600; }
-.gateway-stats-caption a:hover { text-decoration: underline; text-underline-offset: 4px; }
-.gateway-hero :is(a, button):focus-visible { outline: 2px solid var(--gateway-accent); outline-offset: 4px; }
-@media (max-width: 767px) {
-  .gateway-hero { padding-top: 46px; }
-  .gateway-hero h1 { margin-top: 32px; font-size: clamp(26px, 7vw, 42px); line-height: 1.13; }
-  .gateway-hero-lead { margin-top: 20px; font-size: 16px; line-height: 25px; }
-  .gateway-key-button { min-height: 52px; margin-top: 29px; padding-inline: 27px; font-size: 18px; }
-  .gateway-hero-benefits { gap: 5px 12px; font-size: 12px; }
-  .gateway-hero-bottom { margin-top: 44px; }
-  .gateway-stats { margin-bottom: 26px; }
-  .gateway-stats dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .gateway-stats dl div { padding: 13px 14px; }
-  .gateway-stats dl div:nth-child(3) { border-inline-start: 0; }
-  .gateway-stats dl div:nth-child(n+3) { border-top: 1px solid var(--gateway-line); }
-  .gateway-stats dd { font-size: 24px; }
-  .gateway-stats-caption { align-items: flex-start; font-size: 12px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .gateway-key-button { transition: none; }
+
+html.dark .hero-spotlight {
+  background: radial-gradient(ellipse 60% 65% at 50% 0%, rgb(52 211 153 / 9%), transparent 75%);
 }
 </style>

@@ -74,6 +74,7 @@ import PrivacyView from '../PrivacyView.vue'
 import RefundPolicyView from '../RefundPolicyView.vue'
 import TermsView from '../TermsView.vue'
 import PublicSiteFooter from '@/components/public/PublicSiteFooter.vue'
+import PublicSiteHeader from '@/components/public/PublicSiteHeader.vue'
 
 describe('overseas locale defaults & compliance public routes', () => {
   it('defaults unknown/non-supported browser locales to en and supports /privacy and /refund-policy public URLs', () => {
@@ -100,6 +101,7 @@ describe('PrivacyView, RefundPolicyView, TermsView & PublicSiteFooter', () => {
     mocks.publicSettings.site_name = 'CloudGateway'
     mocks.publicSettings.support_email = 'support@cloudgateway.example'
     mocks.publicSettings.support_discord_url = 'https://discord.gg/cloudgateway'
+    delete mocks.publicSettings.status_page_url
   })
 
   it('PrivacyView renders ZDR policy using configured site_name and support channels', async () => {
@@ -142,7 +144,7 @@ describe('PrivacyView, RefundPolicyView, TermsView & PublicSiteFooter', () => {
     wrapper.unmount()
   })
 
-  it('PublicSiteFooter includes /terms, /privacy, /refund-policy, /playground, email, and Discord links', async () => {
+  it('PublicSiteFooter includes /terms, /privacy, /refund-policy, /playground, email, Discord, and external status links', async () => {
     const wrapper = mount(PublicSiteFooter)
     await flushPromises()
 
@@ -152,6 +154,51 @@ describe('PrivacyView, RefundPolicyView, TermsView & PublicSiteFooter', () => {
     expect(wrapper.find('a[href="/playground"]').exists()).toBe(true)
     expect(wrapper.find('a[href="mailto:support@cloudgateway.example"]').exists()).toBe(true)
     expect(wrapper.find('a[href="https://discord.gg/cloudgateway"]').exists()).toBe(true)
+    const statusLinks = wrapper.findAll('a[href="https://status.weilai.chat/status/future"]')
+    expect(statusLinks.length).toBe(2)
+    for (const link of statusLinks) {
+      expect(link.attributes('target')).toBe('_blank')
+      expect(link.attributes('rel')).toBe('noopener noreferrer')
+    }
     wrapper.unmount()
+  })
+
+  it('PublicSiteFooter and PublicSiteHeader fall back to /status when status_page_url is empty or unsafe', async () => {
+    mocks.publicSettings.status_page_url = ''
+    const footerEmpty = mount(PublicSiteFooter)
+    const headerEmpty = mount(PublicSiteHeader, {
+      global: { stubs: { LocaleSwitcher: true, AnnouncementBell: true } },
+    })
+    await flushPromises()
+
+    expect(footerEmpty.findAll('a[href="/status"]').length).toBe(2)
+    expect(headerEmpty.find('a[href="/status"]').exists()).toBe(true)
+    expect(headerEmpty.find('a[href="https://status.weilai.chat/status/future"]').exists()).toBe(false)
+    footerEmpty.unmount()
+    headerEmpty.unmount()
+
+    mocks.publicSettings.status_page_url = 'javascript:alert(1)'
+    const footerUnsafe = mount(PublicSiteFooter)
+    const headerUnsafe = mount(PublicSiteHeader, {
+      global: { stubs: { LocaleSwitcher: true, AnnouncementBell: true } },
+    })
+    await flushPromises()
+
+    expect(footerUnsafe.findAll('a[href="/status"]').length).toBe(2)
+    expect(footerUnsafe.find('a[href^="javascript:"]').exists()).toBe(false)
+    expect(headerUnsafe.find('a[href="/status"]').exists()).toBe(true)
+    expect(headerUnsafe.find('a[href^="javascript:"]').exists()).toBe(false)
+    footerUnsafe.unmount()
+    headerUnsafe.unmount()
+
+    mocks.publicSettings.status_page_url = 'https://status.example.com/live'
+    const headerCustom = mount(PublicSiteHeader, {
+      global: { stubs: { LocaleSwitcher: true, AnnouncementBell: true } },
+    })
+    await flushPromises()
+    const customLink = headerCustom.get('a[href="https://status.example.com/live"]')
+    expect(customLink.attributes('target')).toBe('_blank')
+    expect(customLink.attributes('rel')).toBe('noopener noreferrer')
+    headerCustom.unmount()
   })
 })

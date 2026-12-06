@@ -12,11 +12,19 @@
         >
           <ol>
             <li>
-              <RouterLink :to="homePath">{{ t('publicSite.market.home') }}</RouterLink>
+              <RouterLink
+                :to="homePath"
+                @pointerenter="prefetchPath(homePath)"
+                @focus="prefetchPath(homePath)"
+              >{{ t('publicSite.market.home') }}</RouterLink>
             </li>
             <li aria-hidden="true" class="crumb-sep"><ChevronRight :size="14" /></li>
             <li>
-              <RouterLink :to="catalogPath">{{ t('publicSite.modelPage.breadcrumbPricing') }}</RouterLink>
+              <RouterLink
+                :to="catalogPath"
+                @pointerenter="prefetchPath(catalogPath)"
+                @focus="prefetchPath(catalogPath)"
+              >{{ t('publicSite.modelPage.breadcrumbPricing') }}</RouterLink>
             </li>
             <li aria-hidden="true" class="crumb-sep"><ChevronRight :size="14" /></li>
             <li aria-current="page" class="crumb-current">
@@ -48,7 +56,7 @@
           <h1>{{ t('publicSite.modelPage.loadErrorTitle') }}</h1>
           <p>{{ t('publicSite.modelPage.loadErrorDescription') }}</p>
           <div class="state-actions">
-            <button type="button" class="cta-btn cta-primary" @click="loadCatalog">
+            <button type="button" class="cta-btn cta-primary" @click="loadCatalog(true)">
               {{ t('publicSite.performance.retry') }}
             </button>
             <RouterLink :to="catalogPath" class="cta-btn cta-outline">
@@ -148,15 +156,33 @@
 
             <!-- Direct Conversion CTAs -->
             <div class="model-hero-ctas" data-testid="model-detail-ctas">
-              <RouterLink to="/playground" class="cta-btn cta-primary" data-testid="cta-playground">
+              <RouterLink
+                to="/playground"
+                class="cta-btn cta-primary"
+                data-testid="cta-playground"
+                @pointerenter="prefetchPath('/playground')"
+                @focus="prefetchPath('/playground')"
+              >
                 <Play :size="15" aria-hidden="true" />
                 <span>{{ t('publicSite.modelPage.ctaPlayground') }}</span>
               </RouterLink>
-              <RouterLink to="/keys" class="cta-btn cta-secondary" data-testid="cta-get-key">
+              <RouterLink
+                to="/keys"
+                class="cta-btn cta-secondary"
+                data-testid="cta-get-key"
+                @pointerenter="prefetchPath('/keys')"
+                @focus="prefetchPath('/keys')"
+              >
                 <KeyRound :size="15" aria-hidden="true" />
                 <span>{{ t('publicSite.modelPage.ctaGetKey') }}</span>
               </RouterLink>
-              <RouterLink :to="quickstartPath" class="cta-btn cta-outline" data-testid="cta-quickstart">
+              <RouterLink
+                :to="quickstartPath"
+                class="cta-btn cta-outline"
+                data-testid="cta-quickstart"
+                @pointerenter="prefetchPath(quickstartPath)"
+                @focus="prefetchPath(quickstartPath)"
+              >
                 <BookOpen :size="15" aria-hidden="true" />
                 <span>{{ t('publicSite.modelPage.ctaQuickstart') }}</span>
                 <ArrowRight :size="14" aria-hidden="true" />
@@ -340,6 +366,8 @@
                 :to="modelDetailPath(item.model.name)"
                 class="related-card"
                 data-testid="related-model-link"
+                @pointerenter="prefetchPath(modelDetailPath(item.model.name))"
+                @focus="prefetchPath(modelDetailPath(item.model.name))"
               >
                 <div class="related-card-top">
                   <span class="related-brand">
@@ -414,8 +442,10 @@ import { BILLING_MODE_IMAGE, BILLING_MODE_TOKEN, BILLING_MODE_VIDEO } from '@/co
 import { getGrowthCopy } from '@/features/overseas/growthCopy'
 import { isLocaleCode, localizedPublicPath } from '@/i18n/localeConfig'
 import { useClipboard } from '@/composables/useClipboard'
+import { prefetchPath } from '@/composables/useRoutePrefetch'
 import { useAppStore } from '@/stores/app'
 import { useAuthStore } from '@/stores/auth'
+import { useOptionalPublicCacheStore } from '@/stores/publicCache'
 import type { GroupPlatform } from '@/types'
 import { platformLabel } from '@/utils/platformColors'
 import {
@@ -431,11 +461,13 @@ const { t, locale } = useI18n()
 const route = useRoute()
 const appStore = useAppStore()
 const authStore = useAuthStore()
+const publicCache = useOptionalPublicCacheStore()
 const { copyToClipboard } = useClipboard()
 const growthCopy = computed(() => getGrowthCopy(locale))
 
-const data = ref<ModelPlazaResponse | null>(null)
-const loading = ref(true)
+const initialCached = publicCache?.peekModelPlaza(locale.value) ?? null
+const data = ref<ModelPlazaResponse | null>(initialCached)
+const loading = ref(!initialCached)
 const loadFailed = ref(false)
 const selectedGroupId = ref<number | undefined>(undefined)
 const copiedKey = ref<string | null>(null)
@@ -685,17 +717,36 @@ async function copyValue(value: string, key: string) {
   }, 2000)
 }
 
-async function loadCatalog() {
+async function loadCatalog(force = false) {
   currentRequest?.abort()
   const request = new AbortController()
   currentRequest = request
-  loading.value = true
-  loadFailed.value = false
+  const cached = !force ? (publicCache?.peekModelPlaza(locale.value) ?? null) : null
+  if (cached) {
+    data.value = cached
+    loading.value = false
+    loadFailed.value = false
+  } else {
+    loading.value = true
+    loadFailed.value = false
+  }
   try {
-    const response = await getModelPlaza({ signal: request.signal })
+    const response = publicCache
+      ? await publicCache.getModelPlaza({
+          locale: locale.value,
+          signal: request.signal,
+          force,
+          onUpdate: (fresh) => {
+            if (!request.signal.aborted) {
+              data.value = fresh
+              loadFailed.value = false
+            }
+          },
+        })
+      : await getModelPlaza({ signal: request.signal })
     if (!request.signal.aborted) data.value = response
   } catch {
-    if (!request.signal.aborted) loadFailed.value = true
+    if (!request.signal.aborted && !data.value) loadFailed.value = true
   } finally {
     if (!request.signal.aborted) loading.value = false
   }

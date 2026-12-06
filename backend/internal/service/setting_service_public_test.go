@@ -116,6 +116,7 @@ func TestSettingService_GetPublicSettings_ExposesSupportContacts(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "help@example.com", settings.SupportEmail)
 	require.Equal(t, "https://discord.gg/sub2api", settings.SupportDiscordURL)
+	require.Equal(t, DefaultStatusPageURL, settings.StatusPageURL)
 
 	injected, err := svc.GetPublicSettingsForInjection(context.Background())
 	require.NoError(t, err)
@@ -123,6 +124,15 @@ func TestSettingService_GetPublicSettings_ExposesSupportContacts(t *testing.T) {
 	require.True(t, ok)
 	require.Equal(t, "help@example.com", payload.SupportEmail)
 	require.Equal(t, "https://discord.gg/sub2api", payload.SupportDiscordURL)
+	require.Equal(t, DefaultStatusPageURL, payload.StatusPageURL)
+
+	// Explicitly cleared status_page_url overrides default to empty string
+	clearedSvc := NewSettingService(&settingPublicRepoStub{
+		values: map[string]string{SettingKeyStatusPageURL: ""},
+	}, &config.Config{})
+	cleared, err := clearedSvc.GetPublicSettings(context.Background())
+	require.NoError(t, err)
+	require.Equal(t, "", cleared.StatusPageURL)
 }
 
 func TestSettingService_ChannelMonitorHideThroughputDefaultsToPrivate(t *testing.T) {

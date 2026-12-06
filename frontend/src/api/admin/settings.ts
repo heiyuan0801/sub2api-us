@@ -488,6 +488,7 @@ export interface SystemSettings {
   contact_info: string;
   support_discord_url?: string;
   support_email?: string;
+  status_page_url?: string;
   receipt_merchant_name?: string;
   receipt_merchant_address?: string;
   receipt_merchant_email?: string;
@@ -854,6 +855,7 @@ export interface UpdateSettingsRequest {
   contact_info?: string;
   support_discord_url?: string;
   support_email?: string;
+  status_page_url?: string;
   receipt_merchant_name?: string;
   receipt_merchant_address?: string;
   receipt_merchant_email?: string;

@@ -1,56 +1,79 @@
 <template>
   <!-- 后台内嵌形态:?embedded=1 且已登录,套完整后台布局 -->
   <AppLayout v-if="isEmbedded">
-    <PlazaCatalog :response="data" :loading="loading" :error="loadFailed" embedded @retry="loadCatalog" />
+    <PlazaCatalog :response="data" :loading="loading" :error="loadFailed" embedded @retry="loadCatalog(true)" />
   </AppLayout>
 
   <!-- 独立形态使用与首页一致的公开站点导航。 -->
   <div v-else class="public-model-plaza">
     <PublicSiteHeader />
     <main>
-      <PlazaCatalog :response="data" :loading="loading" :error="loadFailed" @retry="loadCatalog" />
+      <PlazaCatalog :response="data" :loading="loading" :error="loadFailed" @retry="loadCatalog(true)" />
     </main>
     <PublicSiteFooter />
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import AppLayout from '@/components/layout/AppLayout.vue'
 import PublicSiteHeader from '@/components/public/PublicSiteHeader.vue'
 import PublicSiteFooter from '@/components/public/PublicSiteFooter.vue'
 import PlazaCatalog from '@/components/modelPlaza/PlazaCatalog.vue'
 import { getModelPlaza, type ModelPlazaResponse } from '@/api/modelPlaza'
 import { useAppStore } from '@/stores/app'
 import { useAuthStore } from '@/stores/auth'
+import { useOptionalPublicCacheStore } from '@/stores/publicCache'
+
+const AppLayout = defineAsyncComponent(() => import('@/components/layout/AppLayout.vue'))
 
 const route = useRoute()
 const appStore = useAppStore()
 const authStore = useAuthStore()
+const publicCache = useOptionalPublicCacheStore()
 const { locale } = useI18n()
 
 // embedded=1 但未登录(如转发的链接)自动降级为独立形态。
 const isEmbedded = computed(() => route.query.embedded === '1' && authStore.isAuthenticated)
 
-const data = ref<ModelPlazaResponse | null>(null)
-const loading = ref(true)
+const initialCached = publicCache?.peekModelPlaza(locale.value) ?? null
+const data = ref<ModelPlazaResponse | null>(initialCached)
+const loading = ref(!initialCached)
 const loadFailed = ref(false)
 const viewer = computed(() => authStore.isAuthenticated ? authStore.user?.id ?? true : null)
 let currentRequest: AbortController | undefined
 
-async function loadCatalog() {
+async function loadCatalog(force = false) {
   currentRequest?.abort()
   const request = new AbortController()
   currentRequest = request
-  loading.value = true
-  loadFailed.value = false
+  const cached = !force ? (publicCache?.peekModelPlaza(locale.value) ?? null) : null
+  if (cached) {
+    data.value = cached
+    loading.value = false
+    loadFailed.value = false
+  } else {
+    loading.value = true
+    loadFailed.value = false
+  }
   try {
-    const response = await getModelPlaza({ signal: request.signal })
+    const response = publicCache
+      ? await publicCache.getModelPlaza({
+          locale: locale.value,
+          signal: request.signal,
+          force,
+          onUpdate: (fresh) => {
+            if (!request.signal.aborted) {
+              data.value = fresh
+              loadFailed.value = false
+            }
+          },
+        })
+      : await getModelPlaza({ signal: request.signal })
     if (!request.signal.aborted) data.value = response
   } catch {
-    if (!request.signal.aborted) loadFailed.value = true
+    if (!request.signal.aborted && !data.value) loadFailed.value = true
   } finally {
     if (!request.signal.aborted) loading.value = false
   }
@@ -62,7 +85,9 @@ watch([locale, viewer], ([, account], previous) => {
 }, { immediate: true })
 
 onMounted(() => {
-  void appStore.fetchPublicSettings()
+  if (!appStore.publicSettingsLoaded) {
+    void appStore.fetchPublicSettings()
+  }
 })
 onBeforeUnmount(() => currentRequest?.abort())
 </script>

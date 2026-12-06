@@ -919,6 +919,7 @@ export default {
       title: 'Estado del servicio',
       subtitle: 'Disponibilidad en tiempo real mediante /ingress-ready en despliegues HA o /api/v1/status en despliegues individuales. Lo no observado figura abajo.',
       refresh: 'Comprobar ahora',
+      openExternalMonitor: 'Abrir monitor de estado en vivo',
       checking: 'Comprobando...',
       probeTarget: 'Endpoint consultado',
       httpStatus: 'Estado HTTP',

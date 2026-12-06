@@ -11,7 +11,7 @@ import { useNavigationLoadingState } from '@/composables/useNavigationLoading'
 import { useRoutePrefetch } from '@/composables/useRoutePrefetch'
 import { getSetupStatus } from '@/api/setup'
 import { resolveCompletedSetupRedirectPath } from './setupRedirect'
-import { getLocale, getPreferredLocale, setLocale } from '@/i18n'
+import { ensureFullLocaleLoaded, getLocale, getPreferredLocale, isPublicLocalePath, setLocale } from '@/i18n'
 import { isLocaleCode, localeHasPublicUrl } from '@/i18n/localeConfig'
 
 /**
@@ -1081,15 +1081,20 @@ router.beforeEach(async (to, _from, next) => {
   const pageLocale = localeHasPublicUrl(to.path) && isLocaleCode(requestedLocale)
     ? requestedLocale
     : to.name === 'BlogIndex' ? getPreferredLocale() : undefined
-  if (pageLocale && pageLocale !== getLocale()) {
-    await setLocale(pageLocale, { persist: false })
-  }
-
-  const appStore = useAppStore()
 
   // Check if route requires authentication
   const requiresAuth = to.meta.requiresAuth !== false // Default to true
   const requiresAdmin = to.meta.requiresAdmin === true
+  const needsFullLocale = requiresAuth || !isPublicLocalePath(to.path, to.fullPath)
+
+  if (pageLocale && pageLocale !== getLocale()) {
+    await setLocale(pageLocale, { persist: false, full: needsFullLocale })
+  }
+  if (needsFullLocale) {
+    await ensureFullLocaleLoaded()
+  }
+
+  const appStore = useAppStore()
 
   if (to.path === '/setup') {
     try {

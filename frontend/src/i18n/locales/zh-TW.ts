@@ -907,6 +907,7 @@ export default {
       "title": "服務狀態",
       "subtitle": "優先透過 HA 邊緣就緒介面（/ingress-ready）檢測，單機或未設定邊緣時回退至 /api/v1/status，並區分探測範圍與未觀測項。",
       "refresh": "立即重新檢測",
+      "openExternalMonitor": "開啟即時狀態監控頁",
       "checking": "檢測中...",
       "probeTarget": "檢測端點",
       "httpStatus": "HTTP 狀態碼",
