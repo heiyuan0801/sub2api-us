@@ -33,7 +33,7 @@ func (r *blogRepository) blogPublication(ctx context.Context, slug string, withM
 		UNION ALL
 		SELECT post_id,slug,title,description,locale,`+markdown+` FROM blog_translation_publications WHERE slug=$1
 	)
-	SELECT v.post_id,v.slug,v.title,v.description,p.published_at,`+blogCoverField+`,
+	SELECT v.post_id,v.slug,v.title,v.description,p.published_at,`+blogPublicationCoverField+`,
 		v.locale,
 		CASE WHEN b.revision = p.revision THEN GREATEST(p.published_at, b.updated_at) ELSE p.published_at END,
 		v.markdown,p.slug,p.locale,COALESCE((

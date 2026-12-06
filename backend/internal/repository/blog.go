@@ -28,6 +28,7 @@ func blogError(err error) error {
 }
 
 const blogCoverField = "COALESCE('" + service.BlogImagePrefix + "' || cover_image_id::text,'')"
+const blogPublicationCoverField = "COALESCE('" + service.BlogImagePrefix + "' || p.cover_image_id::text,'')"
 const blogAdminFields = "b.id,b.slug,b.title,b.description,b.revision,b.status,coalesce(p.revision,0),coalesce(p.slug,''),b.updated_at,COALESCE('" + service.BlogImagePrefix + "' || b.cover_image_id::text,''),b.locale"
 const blogAdminFrom = " FROM blog_posts b LEFT JOIN blog_publications p ON p.post_id=b.id"
 
@@ -59,7 +60,7 @@ func blogPage[T any](ctx context.Context, db *sql.DB, page pagination.Pagination
 
 func (r *blogRepository) PublicPosts(ctx context.Context, page pagination.PaginationParams, locale string) ([]service.BlogSummary, int64, error) {
 	return blogPage(ctx, r.db, page, "SELECT count(*) FROM blog_publications",
-		"SELECT p.post_id,COALESCE(t.slug,p.slug),COALESCE(t.title,p.title),COALESCE(t.description,p.description),p.published_at,"+blogCoverField+`,
+		"SELECT p.post_id,COALESCE(t.slug,p.slug),COALESCE(t.title,p.title),COALESCE(t.description,p.description),p.published_at,"+blogPublicationCoverField+`,
 		COALESCE(t.locale,p.locale) FROM blog_publications p
 		LEFT JOIN blog_translation_publications t ON t.post_id=p.post_id AND t.locale=$3
 		ORDER BY p.published_at DESC,p.post_id DESC LIMIT $1 OFFSET $2`, blogPublicFieldsTo, locale)
