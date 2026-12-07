@@ -978,13 +978,19 @@ func (s *PublicSEO) Sitemap(w http.ResponseWriter, request *http.Request) {
 			}
 		}
 	}
+	// Clear HTML nonce CSP on pure XML so browser built-in XML tree viewers
+	// (e.g. Chromium XMLViewer) can render formatted XML instead of raw text nodes.
+	w.Header().Del("Content-Security-Policy")
 	w.Header().Set("Content-Type", "application/xml; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-cache")
 	if request.Method == http.MethodHead {
 		return
 	}
 	_, _ = fmt.Fprint(w, xml.Header)
-	_ = xml.NewEncoder(w).Encode(sitemap)
+	enc := xml.NewEncoder(w)
+	enc.Indent("", "  ")
+	_ = enc.Encode(sitemap)
+	_, _ = fmt.Fprint(w, "\n")
 }
 
 func (s *PublicSEO) Robots(w http.ResponseWriter, request *http.Request) {

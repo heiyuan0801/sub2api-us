@@ -178,6 +178,8 @@ func TestEmbeddedPublicSEOSSRBodyModelsAndLLMsTxt(t *testing.T) {
 	r.ServeHTTP(wHome, httptest.NewRequest(http.MethodGet, "/home", nil))
 	require.Equal(t, http.StatusOK, wHome.Code)
 	require.Contains(t, wHome.Body.String(), `<div id="app"><main data-ssr-seo="true">`)
+	require.Contains(t, wHome.Body.String(), `main[data-ssr-seo="true"]{opacity:0;animation:ssr-seo-reveal`)
+	require.Contains(t, wHome.Body.String(), `<noscript><style data-public-seo>main[data-ssr-seo="true"]{opacity:1!important;animation:none!important}</style></noscript>`)
 	require.Contains(t, wHome.Body.String(), `href="/models/claude-sonnet-4-5"`)
 
 	// 2. Unauthenticated browser/crawler GET /models/claude-sonnet-4-5 serves SSR SEO HTML (200)

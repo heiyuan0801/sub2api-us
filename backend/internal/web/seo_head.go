@@ -187,12 +187,29 @@ func injectPageMetadata(page []byte, meta PageMetadata, nonce string) []byte {
 		fmt.Fprintf(&tags, `<script id="public-seo-jsonld" type="application/ld+json" nonce="%s" data-public-seo>%s</script>`,
 			html.EscapeString(nonce), meta.Structured)
 	}
+	if meta.BodyHTML != "" && !meta.NoIndex {
+		// Prevent a flash of unstyled SSR SEO text while the SPA bundle mounts,
+		// while keeping the full semantic DOM intact for crawlers and revealing
+		// cleanly styled content if JS is disabled or slow to boot.
+		tags.WriteString(ssrSEOBodyStyleTag)
+	}
 	page = bytes.Replace(page, []byte("</head>"), []byte(tags.String()+"</head>"), 1)
 	if meta.BodyHTML != "" && !meta.NoIndex {
 		page = bytes.Replace(page, []byte(`<div id="app"></div>`), []byte(`<div id="app">`+meta.BodyHTML+`</div>`), 1)
 	}
 	return page
 }
+
+const ssrSEOBodyStyleTag = `<style data-public-seo>` +
+	`main[data-ssr-seo="true"]{opacity:0;animation:ssr-seo-reveal .2s ease 2s forwards;max-width:760px;margin:0 auto;padding:56px 24px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif;line-height:1.65;color:#18181b}` +
+	`main[data-ssr-seo="true"] h1{font-size:1.75rem;line-height:1.25;margin:0 0 12px}` +
+	`main[data-ssr-seo="true"] h2{font-size:1.125rem;margin:28px 0 10px}` +
+	`main[data-ssr-seo="true"] a{color:#059669;text-decoration:none}` +
+	`main[data-ssr-seo="true"] nav ul{display:flex;flex-wrap:wrap;gap:8px 16px;list-style:none;padding:0;margin:24px 0 0;font-size:.875rem}` +
+	`@keyframes ssr-seo-reveal{to{opacity:1}}` +
+	`@media (prefers-color-scheme:dark){main[data-ssr-seo="true"]{color:#e4e4e7}main[data-ssr-seo="true"] a{color:#34d399}}` +
+	`</style>` +
+	`<noscript><style data-public-seo>main[data-ssr-seo="true"]{opacity:1!important;animation:none!important}</style></noscript>`
 
 func writeSEOMeta(tags *strings.Builder, attribute, name, value string) {
 	if value != "" {
