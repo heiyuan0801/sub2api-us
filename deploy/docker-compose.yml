@@ -5,7 +5,7 @@
 #   1. Copy .env.example to .env and configure
 #   2. docker-compose up -d
 #   3. Check logs: docker-compose logs -f sub2api
-#   4. Access: http://localhost:8080
+#   4. Access: http://localhost:8081
 #
 # All configuration is done via environment variables.
 # No Setup Wizard needed - the system auto-initializes on first run.
@@ -16,8 +16,8 @@ services:
   # Sub2API Application
   # ===========================================================================
   sub2api:
-    image: weishaw/sub2api:latest
-    container_name: sub2api
+    image: ${SUB2API_IMAGE:-ghcr.io/heiyuan0801/sub2api-us:latest}
+    container_name: ${CONTAINER_PREFIX:-sub2api-us}
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
@@ -26,7 +26,7 @@ services:
         soft: 100000
         hard: 100000
     ports:
-      - "${BIND_HOST:-0.0.0.0}:${SERVER_PORT:-8080}:8080"
+      - "${BIND_HOST:-0.0.0.0}:${SERVER_PORT:-8081}:8080"
     volumes:
       # Data persistence (config.yaml will be auto-generated here)
       - sub2api_data:/app/data
@@ -238,7 +238,7 @@ services:
   # ===========================================================================
   postgres:
     image: postgres:18-alpine
-    container_name: sub2api-postgres
+    container_name: ${CONTAINER_PREFIX:-sub2api-us}-postgres
     restart: unless-stopped
     ulimits:
       nofile:
@@ -284,7 +284,7 @@ services:
   # ===========================================================================
   redis:
     image: redis:8-alpine
-    container_name: sub2api-redis
+    container_name: ${CONTAINER_PREFIX:-sub2api-us}-redis
     restart: unless-stopped
     ulimits:
       nofile:

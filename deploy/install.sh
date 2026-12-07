@@ -1,8 +1,8 @@
 #!/bin/bash
 #
-# Sub2API Installation Script
-# Sub2API 安装脚本
-# Usage: curl -sSL https://raw.githubusercontent.com/Wei-Shaw/sub2api/main/deploy/install.sh | bash
+# Sub2API US Installation Script
+# Sub2API US 安装脚本
+# Usage: curl -sSL https://raw.githubusercontent.com/heiyuan0801/sub2api-us/main/deploy/install.sh | bash
 #
 
 set -e
@@ -30,19 +30,19 @@ BLUE='\033[0;34m'
 CYAN='\033[0;36m'
 NC='\033[0m' # No Color
 
-# Configuration
-GITHUB_REPO="Wei-Shaw/sub2api"
-INSTALL_DIR="/opt/sub2api"
-SERVICE_NAME="sub2api"
-SERVICE_USER="sub2api"
-CONFIG_DIR="/etc/sub2api"
+# Configuration (can be overridden via environment variables or CLI flags)
+GITHUB_REPO="${GITHUB_REPO:-heiyuan0801/sub2api-us}"
+INSTALL_DIR="${INSTALL_DIR:-/opt/sub2api-us}"
+SERVICE_NAME="${SERVICE_NAME:-sub2api-us}"
+SERVICE_USER="${SERVICE_USER:-sub2api-us}"
+CONFIG_DIR="${CONFIG_DIR:-/etc/sub2api-us}"
 
 # Server configuration (will be set by user)
-SERVER_HOST="0.0.0.0"
-SERVER_PORT="8080"
+SERVER_HOST="${SERVER_HOST:-0.0.0.0}"
+SERVER_PORT="${SERVER_PORT:-8081}"
 
 # Language (default: zh = Chinese)
-LANG_CHOICE="zh"
+LANG_CHOICE="${LANG_CHOICE:-zh}"
 
 # ============================================================
 # Language strings / 语言字符串
@@ -151,7 +151,15 @@ declare -A MSG_ZH=(
     ["cmd_uninstall"]="卸载 Sub2API"
     ["cmd_install_version"]="安装/回退到指定版本"
     ["cmd_list_versions"]="列出可用版本"
-    ["opt_version"]="指定要安装的版本号 (例如: v1.0.0)"
+    ["opt_version"]="指定要安装的版本号 (例如: v0.2.27-us.8)"
+    ["opt_dir"]="安装目录 (默认: /opt/sub2api-us)"
+    ["opt_config_dir"]="配置目录 (默认: /etc/sub2api-us)"
+    ["opt_service_name"]="systemd 服务名称 (默认: sub2api-us)"
+    ["opt_user"]="运行服务的系统用户 (默认: sub2api-us)"
+    ["opt_host"]="服务器监听地址 (默认: 0.0.0.0)"
+    ["opt_port"]="服务器监听端口 (默认: 8081)"
+    ["opt_yes"]="跳过确认提示 (用于卸载)"
+    ["opt_purge"]="卸载时同时删除配置目录"
 
     # Server configuration
     ["server_config_title"]="服务器配置"
@@ -276,7 +284,15 @@ declare -A MSG_EN=(
     ["cmd_uninstall"]="Remove Sub2API"
     ["cmd_install_version"]="Install/rollback to a specific version"
     ["cmd_list_versions"]="List available versions"
-    ["opt_version"]="Specify version to install (e.g., v1.0.0)"
+    ["opt_version"]="Specify version to install (e.g., v0.2.27-us.8)"
+    ["opt_dir"]="Installation directory (default: /opt/sub2api-us)"
+    ["opt_config_dir"]="Configuration directory (default: /etc/sub2api-us)"
+    ["opt_service_name"]="systemd service name (default: sub2api-us)"
+    ["opt_user"]="System user for the service (default: sub2api-us)"
+    ["opt_host"]="Server listen address (default: 0.0.0.0)"
+    ["opt_port"]="Server listen port (default: 8081)"
+    ["opt_yes"]="Skip confirmation prompts (for uninstall)"
+    ["opt_purge"]="Also remove config directory during uninstall"
 
     # Server configuration
     ["server_config_title"]="Server Configuration"
@@ -336,7 +352,7 @@ is_interactive() {
 select_language() {
     # If not interactive (piped), use default language
     if ! is_interactive; then
-        LANG_CHOICE="zh"
+        LANG_CHOICE="${LANG_CHOICE:-zh}"
         return
     fi
 
@@ -528,10 +544,66 @@ github_api_curl() {
     fi
 }
 
+# Extract the first non-draft tag_name from a GitHub releases JSON array
+extract_first_nondraft_tag() {
+    local json="$1"
+    if [ -z "$json" ]; then
+        return 0
+    fi
+
+    if command -v python3 >/dev/null 2>&1; then
+        printf '%s' "$json" | python3 -c '
+import json, sys
+try:
+    data = json.load(sys.stdin)
+except Exception:
+    sys.exit(0)
+if isinstance(data, list):
+    for rel in data:
+        if isinstance(rel, dict) and not rel.get("draft", False):
+            tag = rel.get("tag_name") or ""
+            if tag:
+                print(tag)
+                break
+' 2>/dev/null || true
+        return 0
+    fi
+
+    printf '%s\n' "$json" | tr ',' '\n' | awk '
+        /"tag_name"[[:space:]]*:/ {
+            line = $0
+            sub(/.*"tag_name"[[:space:]]*:[[:space:]]*"/, "", line)
+            sub(/".*/, "", line)
+            tag = line
+        }
+        /"draft"[[:space:]]*:[[:space:]]*(true|false)/ {
+            line = $0
+            sub(/.*"draft"[[:space:]]*:[[:space:]]*/, "", line)
+            sub(/[^a-z].*/, "", line)
+            draft = line
+        }
+        tag != "" && draft != "" {
+            if (draft == "false") {
+                print tag
+                exit
+            }
+            tag = ""
+            draft = ""
+        }
+    ' || true
+}
+
 # Get latest release version
 get_latest_version() {
     print_info "$(msg 'fetching_version')"
-    LATEST_VERSION=$(github_api_curl -s --connect-timeout 10 --max-time 30 "https://api.github.com/repos/${GITHUB_REPO}/releases/latest" 2>/dev/null | grep '"tag_name"' | sed -E 's/.*"([^"]+)".*/\1/')
+    LATEST_VERSION=$(github_api_curl -s --connect-timeout 10 --max-time 30 "https://api.github.com/repos/${GITHUB_REPO}/releases/latest" 2>/dev/null | grep '"tag_name"' | sed -E 's/.*"([^"]+)".*/\1/' | head -1 || true)
+
+    # Fall back to /releases when /releases/latest is empty (e.g. only prerelease tags like v0.2.27-us.8 exist)
+    if [ -z "$LATEST_VERSION" ]; then
+        local releases_json
+        releases_json=$(github_api_curl -s --connect-timeout 10 --max-time 30 "https://api.github.com/repos/${GITHUB_REPO}/releases?per_page=10" 2>/dev/null || true)
+        LATEST_VERSION=$(extract_first_nondraft_tag "$releases_json")
+    fi
 
     if [ -z "$LATEST_VERSION" ]; then
         print_error "$(msg 'failed_get_version')"
@@ -607,7 +679,7 @@ validate_version() {
 get_current_version() {
     if [ -f "$INSTALL_DIR/sub2api" ]; then
         # Use grep -E for better compatibility (works on macOS and Linux)
-        "$INSTALL_DIR/sub2api" --version 2>/dev/null | grep -oE 'v?[0-9]+\.[0-9]+\.[0-9]+' | head -1 || echo "unknown"
+        "$INSTALL_DIR/sub2api" --version 2>/dev/null | grep -oE 'v?[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?' | head -1 || echo "unknown"
     else
         echo "not_installed"
     fi
@@ -714,35 +786,37 @@ setup_directories() {
 install_service() {
     print_info "$(msg 'installing_service')"
 
-    # Create service file with configured host and port
-    cat > /etc/systemd/system/sub2api.service << EOF
+    # Create service file with configured host, port, and isolated data/config paths
+    cat > "/etc/systemd/system/${SERVICE_NAME}.service" << EOF
 [Unit]
-Description=Sub2API - AI API Gateway Platform
-Documentation=https://github.com/Wei-Shaw/sub2api
+Description=Sub2API US (${SERVICE_NAME}) - AI API Gateway Platform
+Documentation=https://github.com/${GITHUB_REPO}
 After=network.target postgresql.service redis.service
 Wants=postgresql.service redis.service
 
 [Service]
 Type=simple
-User=sub2api
-Group=sub2api
-WorkingDirectory=/opt/sub2api
-ExecStart=/opt/sub2api/sub2api
+User=${SERVICE_USER}
+Group=${SERVICE_USER}
+WorkingDirectory=${INSTALL_DIR}
+ExecStart=${INSTALL_DIR}/sub2api
 Restart=always
 RestartSec=5
 StandardOutput=journal
 StandardError=journal
-SyslogIdentifier=sub2api
+SyslogIdentifier=${SERVICE_NAME}
 
 # Security hardening
 NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=true
 PrivateTmp=true
-ReadWritePaths=/opt/sub2api
+ReadWritePaths=${INSTALL_DIR} ${CONFIG_DIR}
 
-# Environment - Server configuration
+# Environment - Server configuration & instance isolation
 Environment=GIN_MODE=release
+Environment=DATA_DIR=${INSTALL_DIR}/data
+Environment=CONFIG_FILE=${INSTALL_DIR}/data/config.yaml
 Environment=SERVER_HOST=${SERVER_HOST}
 Environment=SERVER_PORT=${SERVER_PORT}
 
@@ -788,12 +862,12 @@ get_public_ip() {
 start_service() {
     print_info "$(msg 'starting_service')"
 
-    if systemctl start sub2api; then
+    if systemctl start "$SERVICE_NAME"; then
         print_success "$(msg 'service_started')"
         return 0
     else
         print_error "$(msg 'service_start_failed')"
-        print_info "sudo journalctl -u sub2api -n 50"
+        print_info "sudo journalctl -u ${SERVICE_NAME} -n 50"
         return 1
     fi
 }
@@ -802,7 +876,7 @@ start_service() {
 enable_autostart() {
     print_info "$(msg 'enabling_autostart')"
 
-    if systemctl enable sub2api 2>/dev/null; then
+    if systemctl enable "$SERVICE_NAME" 2>/dev/null; then
         print_success "$(msg 'autostart_enabled')"
         return 0
     else
@@ -843,10 +917,10 @@ print_completion() {
     echo "  $(msg 'useful_commands')"
     echo "=============================================="
     echo ""
-    echo "  $(msg 'cmd_status'):   sudo systemctl status sub2api"
-    echo "  $(msg 'cmd_logs'):     sudo journalctl -u sub2api -f"
-    echo "  $(msg 'cmd_restart'):  sudo systemctl restart sub2api"
-    echo "  $(msg 'cmd_stop'):     sudo systemctl stop sub2api"
+    echo "  $(msg 'cmd_status'):   sudo systemctl status ${SERVICE_NAME}"
+    echo "  $(msg 'cmd_logs'):     sudo journalctl -u ${SERVICE_NAME} -f"
+    echo "  $(msg 'cmd_restart'):  sudo systemctl restart ${SERVICE_NAME}"
+    echo "  $(msg 'cmd_stop'):     sudo systemctl stop ${SERVICE_NAME}"
     echo ""
     echo "=============================================="
 }
@@ -863,13 +937,13 @@ upgrade() {
     print_info "$(msg 'upgrading')"
 
     # Get current version
-    CURRENT_VERSION=$("$INSTALL_DIR/sub2api" --version 2>/dev/null | grep -oE 'v?[0-9]+\.[0-9]+\.[0-9]+' || echo "unknown")
+    CURRENT_VERSION=$("$INSTALL_DIR/sub2api" --version 2>/dev/null | grep -oE 'v?[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?' | head -1 || echo "unknown")
     print_info "$(msg 'current_version'): $CURRENT_VERSION"
 
     # Stop service
-    if systemctl is-active --quiet sub2api; then
+    if systemctl is-active --quiet "$SERVICE_NAME"; then
         print_info "$(msg 'stopping_service')"
-        systemctl stop sub2api
+        systemctl stop "$SERVICE_NAME"
     fi
 
     # Backup current binary
@@ -885,7 +959,7 @@ upgrade() {
 
     # Start service
     print_info "$(msg 'starting_service')"
-    systemctl start sub2api
+    systemctl start "$SERVICE_NAME"
 
     print_success "$(msg 'upgrade_complete')"
 }
@@ -919,9 +993,9 @@ install_version() {
     fi
 
     # Stop service if running
-    if systemctl is-active --quiet sub2api; then
+    if systemctl is-active --quiet "$SERVICE_NAME"; then
         print_info "$(msg 'stopping_service')"
-        systemctl stop sub2api
+        systemctl stop "$SERVICE_NAME"
     fi
 
     # Backup current binary (for potential recovery)
@@ -947,11 +1021,11 @@ install_version() {
 
     # Start service
     print_info "$(msg 'starting_service')"
-    if systemctl start sub2api; then
+    if systemctl start "$SERVICE_NAME"; then
         print_success "$(msg 'service_started')"
     else
         print_error "$(msg 'service_start_failed')"
-        print_info "sudo journalctl -u sub2api -n 50"
+        print_info "sudo journalctl -u ${SERVICE_NAME} -n 50"
     fi
 
     # Print completion message
@@ -986,11 +1060,11 @@ uninstall() {
     fi
 
     print_info "$(msg 'stopping_service')"
-    systemctl stop sub2api 2>/dev/null || true
-    systemctl disable sub2api 2>/dev/null || true
+    systemctl stop "$SERVICE_NAME" 2>/dev/null || true
+    systemctl disable "$SERVICE_NAME" 2>/dev/null || true
 
     print_info "$(msg 'removing_files')"
-    rm -f /etc/systemd/system/sub2api.service
+    rm -f "/etc/systemd/system/${SERVICE_NAME}.service"
     systemctl daemon-reload
 
     print_info "$(msg 'removing_install_dir')"
@@ -1003,6 +1077,7 @@ uninstall() {
     print_info "$(msg 'removing_install_lock')"
     rm -f "$CONFIG_DIR/.installed" 2>/dev/null || true
     rm -f "$INSTALL_DIR/.installed" 2>/dev/null || true
+    rm -f "$INSTALL_DIR/data/.installed" 2>/dev/null || true
     print_success "$(msg 'install_lock_removed')"
 
     # Ask about config directory removal (interactive mode only)
@@ -1032,10 +1107,16 @@ uninstall() {
 main() {
     # Parse flags first
     local target_version=""
+    local port_arg=""
+    local show_help="false"
     local positional_args=()
 
     while [[ $# -gt 0 ]]; do
         case "$1" in
+            -h|--help)
+                show_help="true"
+                shift
+                ;;
             -y|--yes)
                 FORCE_YES="true"
                 shift
@@ -1049,16 +1130,123 @@ main() {
                     target_version="$2"
                     shift 2
                 else
-                    echo "Error: --version requires a version argument"
+                    echo "Error: --version requires a version argument" >&2
                     exit 1
                 fi
                 ;;
             --version=*)
                 target_version="${1#*=}"
                 if [ -z "$target_version" ]; then
-                    echo "Error: --version requires a version argument"
+                    echo "Error: --version requires a version argument" >&2
                     exit 1
                 fi
+                shift
+                ;;
+            --dir|--install-dir)
+                if [ -n "${2:-}" ] && [[ ! "$2" =~ ^- ]]; then
+                    INSTALL_DIR="$2"
+                    shift 2
+                else
+                    echo "Error: $1 requires a directory argument" >&2
+                    exit 1
+                fi
+                ;;
+            --dir=*|--install-dir=*)
+                INSTALL_DIR="${1#*=}"
+                if [ -z "$INSTALL_DIR" ]; then
+                    echo "Error: ${1%%=*} requires a directory argument" >&2
+                    exit 1
+                fi
+                shift
+                ;;
+            --config-dir)
+                if [ -n "${2:-}" ] && [[ ! "$2" =~ ^- ]]; then
+                    CONFIG_DIR="$2"
+                    shift 2
+                else
+                    echo "Error: --config-dir requires a directory argument" >&2
+                    exit 1
+                fi
+                ;;
+            --config-dir=*)
+                CONFIG_DIR="${1#*=}"
+                if [ -z "$CONFIG_DIR" ]; then
+                    echo "Error: --config-dir requires a directory argument" >&2
+                    exit 1
+                fi
+                shift
+                ;;
+            --service-name)
+                if [ -n "${2:-}" ] && [[ ! "$2" =~ ^- ]]; then
+                    SERVICE_NAME="$2"
+                    shift 2
+                else
+                    echo "Error: --service-name requires a name argument" >&2
+                    exit 1
+                fi
+                ;;
+            --service-name=*)
+                SERVICE_NAME="${1#*=}"
+                if [ -z "$SERVICE_NAME" ]; then
+                    echo "Error: --service-name requires a name argument" >&2
+                    exit 1
+                fi
+                shift
+                ;;
+            --user)
+                if [ -n "${2:-}" ] && [[ ! "$2" =~ ^- ]]; then
+                    SERVICE_USER="$2"
+                    shift 2
+                else
+                    echo "Error: --user requires a username argument" >&2
+                    exit 1
+                fi
+                ;;
+            --user=*)
+                SERVICE_USER="${1#*=}"
+                if [ -z "$SERVICE_USER" ]; then
+                    echo "Error: --user requires a username argument" >&2
+                    exit 1
+                fi
+                shift
+                ;;
+            --host)
+                if [ -n "${2:-}" ] && [[ ! "$2" =~ ^- ]]; then
+                    SERVER_HOST="$2"
+                    shift 2
+                else
+                    echo "Error: --host requires an address argument" >&2
+                    exit 1
+                fi
+                ;;
+            --host=*)
+                SERVER_HOST="${1#*=}"
+                if [ -z "$SERVER_HOST" ]; then
+                    echo "Error: --host requires an address argument" >&2
+                    exit 1
+                fi
+                shift
+                ;;
+            --port)
+                if [ -n "${2:-}" ] && [[ ! "$2" =~ ^- ]]; then
+                    if ! validate_port "$2"; then
+                        echo "Error: invalid port '$2' (must be 1-65535)" >&2
+                        exit 1
+                    fi
+                    SERVER_PORT="$2"
+                    shift 2
+                else
+                    echo "Error: --port requires a port argument" >&2
+                    exit 1
+                fi
+                ;;
+            --port=*)
+                port_arg="${1#*=}"
+                if [ -z "$port_arg" ] || ! validate_port "$port_arg"; then
+                    echo "Error: invalid port '${port_arg}' (must be 1-65535)" >&2
+                    exit 1
+                fi
+                SERVER_PORT="$port_arg"
                 shift
                 ;;
             *)
@@ -1070,6 +1258,40 @@ main() {
 
     # Restore positional arguments
     set -- "${positional_args[@]}"
+
+    if [ "$show_help" = "true" ]; then
+        echo "$(msg 'usage'): $0 [command] [options]"
+        echo ""
+        echo "Commands:"
+        echo "  $(msg 'cmd_none')            $(msg 'cmd_install')"
+        echo "  install              $(msg 'cmd_install')"
+        echo "  upgrade              $(msg 'cmd_upgrade')"
+        echo "  rollback <version>   $(msg 'cmd_install_version')"
+        echo "  list-versions        $(msg 'cmd_list_versions')"
+        echo "  uninstall            $(msg 'cmd_uninstall')"
+        echo ""
+        echo "Options:"
+        echo "  -v, --version <ver>       $(msg 'opt_version')"
+        echo "  --dir, --install-dir <p>  $(msg 'opt_dir')"
+        echo "  --config-dir <path>       $(msg 'opt_config_dir')"
+        echo "  --service-name <name>     $(msg 'opt_service_name')"
+        echo "  --user <name>             $(msg 'opt_user')"
+        echo "  --host <addr>             $(msg 'opt_host')"
+        echo "  --port <port>             $(msg 'opt_port')"
+        echo "  -y, --yes                 $(msg 'opt_yes')"
+        echo "  --purge                   $(msg 'opt_purge')"
+        echo ""
+        echo "Examples:"
+        echo "  $0                                            # Install latest version"
+        echo "  $0 install -v v0.2.27-us.8                    # Install specific version"
+        echo "  $0 install --dir /opt/my-gateway --port 8082  # Custom directory and port"
+        echo "  $0 upgrade                                    # Upgrade to latest"
+        echo "  $0 upgrade -v v0.2.27-us.8                    # Upgrade to specific version"
+        echo "  $0 rollback v0.2.27-us.8                      # Rollback to v0.2.27-us.8"
+        echo "  $0 list-versions                              # List available versions"
+        echo ""
+        exit 0
+    fi
 
     # Select language first
     select_language
@@ -1162,31 +1384,6 @@ main() {
         uninstall|remove)
             check_root
             uninstall
-            exit 0
-            ;;
-        --help|-h)
-            echo "$(msg 'usage'): $0 [command] [options]"
-            echo ""
-            echo "Commands:"
-            echo "  $(msg 'cmd_none')            $(msg 'cmd_install')"
-            echo "  install              $(msg 'cmd_install')"
-            echo "  upgrade              $(msg 'cmd_upgrade')"
-            echo "  rollback <version>   $(msg 'cmd_install_version')"
-            echo "  list-versions        $(msg 'cmd_list_versions')"
-            echo "  uninstall            $(msg 'cmd_uninstall')"
-            echo ""
-            echo "Options:"
-            echo "  -v, --version <ver>  $(msg 'opt_version')"
-            echo "  -y, --yes            Skip confirmation prompts (for uninstall)"
-            echo ""
-            echo "Examples:"
-            echo "  $0                        # Install latest version"
-            echo "  $0 install -v v0.1.0      # Install specific version"
-            echo "  $0 upgrade                # Upgrade to latest"
-            echo "  $0 upgrade -v v0.2.0      # Upgrade to specific version"
-            echo "  $0 rollback v0.1.0        # Rollback to v0.1.0"
-            echo "  $0 list-versions          # List available versions"
-            echo ""
             exit 0
             ;;
     esac

@@ -1,33 +1,35 @@
 [Unit]
-Description=Sub2API - AI API Gateway Platform
-Documentation=https://github.com/Wei-Shaw/sub2api
+Description=Sub2API US (sub2api-us) - AI API Gateway Platform
+Documentation=https://github.com/heiyuan0801/sub2api-us
 After=network.target postgresql.service redis.service
 Wants=postgresql.service redis.service
 
 [Service]
 Type=simple
-User=sub2api
-Group=sub2api
-WorkingDirectory=/opt/sub2api
-ExecStart=/opt/sub2api/sub2api
+User=sub2api-us
+Group=sub2api-us
+WorkingDirectory=/opt/sub2api-us
+ExecStart=/opt/sub2api-us/sub2api
 Restart=always
 RestartSec=5
 StandardOutput=journal
 StandardError=journal
-SyslogIdentifier=sub2api
+SyslogIdentifier=sub2api-us
 
 # Security hardening
 NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=true
 PrivateTmp=true
-ReadWritePaths=/opt/sub2api
+ReadWritePaths=/opt/sub2api-us /etc/sub2api-us
 
-# Environment - Server configuration
+# Environment - Server configuration & instance isolation
 # Modify these values to change listen address and port
 Environment=GIN_MODE=release
+Environment=DATA_DIR=/opt/sub2api-us/data
+Environment=CONFIG_FILE=/opt/sub2api-us/data/config.yaml
 Environment=SERVER_HOST=0.0.0.0
-Environment=SERVER_PORT=8080
+Environment=SERVER_PORT=8081
 
 [Install]
 WantedBy=multi-user.target
