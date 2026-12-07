@@ -114,6 +114,11 @@ type modelPlazaResponse struct {
 	LatestModels []modelPlazaLatestModel `json:"latest_models"`
 }
 
+// publicGroupsResponse 公开真实分组列表响应（供首页费用计算器等场景使用）。
+type publicGroupsResponse struct {
+	Groups []modelPlazaGroup `json:"groups"`
+}
+
 type modelPlazaLatestModel struct {
 	Name          string    `json:"name"`
 	Platform      string    `json:"platform"`
@@ -145,11 +150,15 @@ func (h *ModelPlazaHandler) visibleGroups(c *gin.Context, subject middleware.Aut
 		response.ErrorFrom(c, err)
 		return nil, false
 	}
+	return h.visibleGroupsFrom(c, groups, subject, authed)
+}
 
+func (h *ModelPlazaHandler) visibleGroupsFrom(c *gin.Context, groups []service.PlazaGroup, subject middleware.AuthSubject, authed bool) ([]service.PlazaGroup, bool) {
 	// allowedGroups == nil 表示匿名；登录用户恒为非 nil（可能为空集合）。
 	var allowedGroups map[int64]struct{}
 	var restrictPublicGroups bool
-	if authed {
+	if authed && h.apiKeyService != nil {
+		var err error
 		allowedGroups, restrictPublicGroups, err = h.apiKeyService.GetUserGroupVisibility(c.Request.Context(), subject.UserID)
 		if err != nil {
 			// 可见性数据拿不到时不能静默降级成匿名视图（会错漏专属分组），直接报错。
@@ -158,6 +167,19 @@ func (h *ModelPlazaHandler) visibleGroups(c *gin.Context, subject middleware.Aut
 		}
 	}
 	return filterPlazaVisibleGroups(groups, allowedGroups, restrictPublicGroups), true
+}
+
+func (h *ModelPlazaHandler) resolveUserGroupRates(c *gin.Context, subject middleware.AuthSubject, authed bool) map[int64]float64 {
+	if !authed || h.apiKeyService == nil {
+		return nil
+	}
+	userRates, err := h.apiKeyService.GetUserGroupRates(c.Request.Context(), subject.UserID)
+	if err != nil {
+		// 专属倍率仅是展示增强，失败降级为分组默认倍率。
+		slog.Warn("model_plaza_user_rates_failed", "error", err, "user_id", subject.UserID)
+		return nil
+	}
+	return userRates
 }
 
 // Get 返回模型广场数据。
@@ -174,16 +196,7 @@ func (h *ModelPlazaHandler) Get(c *gin.Context) {
 		return
 	}
 
-	var userRates map[int64]float64
-	if authed {
-		var err error
-		userRates, err = h.apiKeyService.GetUserGroupRates(c.Request.Context(), subject.UserID)
-		if err != nil {
-			// 专属倍率仅是展示增强，失败降级为分组默认倍率。
-			slog.Warn("model_plaza_user_rates_failed", "error", err, "user_id", subject.UserID)
-			userRates = nil
-		}
-	}
+	userRates := h.resolveUserGroupRates(c, subject, authed)
 
 	// 广场可匿名访问，分组文案随请求语言变化，提示中间缓存按语言区分。
 	// 追加而非覆盖：CORS 中间件已为具体来源写入 Vary: Origin。
@@ -201,6 +214,32 @@ func (h *ModelPlazaHandler) Get(c *gin.Context) {
 		Groups:       out,
 		LatestModels: latestModels,
 	})
+}
+
+// GetPublicGroups 返回活跃分组真实倍率与模型定价（不依赖 model_plaza_enabled 开关，且包含尚无模型的活跃分组）。
+// GET /api/v1/public/groups
+func (h *ModelPlazaHandler) GetPublicGroups(c *gin.Context) {
+	c.Header("Cache-Control", "private, no-store")
+	c.Writer.Header().Add("Vary", "Accept-Language")
+	if h == nil || h.plazaService == nil {
+		response.Success(c, publicGroupsResponse{Groups: []modelPlazaGroup{}})
+		return
+	}
+
+	subject, authed := middleware.GetAuthSubjectFromContext(c)
+	groups, err := h.plazaService.ListAllActiveGroups(c.Request.Context())
+	if err != nil {
+		response.ErrorFrom(c, err)
+		return
+	}
+	visible, ok := h.visibleGroupsFrom(c, groups, subject, authed)
+	if !ok {
+		return
+	}
+
+	userRates := h.resolveUserGroupRates(c, subject, authed)
+	out := toLocalizedModelPlazaGroups(visible, userRates, c.GetHeader("Accept-Language"))
+	response.Success(c, publicGroupsResponse{Groups: out})
 }
 
 // PublicGroups returns non-exclusive active plaza groups for anonymous public SEO indexing and llms.txt.

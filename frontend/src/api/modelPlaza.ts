@@ -100,12 +100,26 @@ export interface ModelPlazaResponse {
   latest_models?: PlazaLatestModel[]
 }
 
+export interface PublicGroupsResponse {
+  groups: ModelPlazaGroup[]
+}
+
 /** 获取模型广场数据。开关未启用时后端返回 404。 */
 export async function getModelPlaza(options?: { signal?: AbortSignal }): Promise<ModelPlazaResponse> {
   const { data } = await apiClient.get<ModelPlazaResponse>('/model-plaza', {
     signal: options?.signal
   })
   return data
+}
+
+/** 获取公开分组列表与实时倍率（不受 model_plaza_enabled 开关限制，支持可选登录态返回用户专属倍率）。 */
+export async function getPublicGroups(options?: { signal?: AbortSignal }): Promise<PublicGroupsResponse> {
+  const { data } = await apiClient.get<PublicGroupsResponse>('/public/groups', {
+    signal: options?.signal,
+  })
+  return {
+    groups: Array.isArray(data?.groups) ? data.groups : [],
+  }
 }
 
 export type PlazaPerformanceRange = '24h' | '7d' | '30d'
@@ -157,6 +171,6 @@ export async function getModelPlazaPerformance(
   return data
 }
 
-export const modelPlazaAPI = { getModelPlaza, getModelPlazaPerformance }
+export const modelPlazaAPI = { getModelPlaza, getPublicGroups, getModelPlazaPerformance }
 
 export default modelPlazaAPI

@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { mount, RouterLinkStub } from '@vue/test-utils'
+import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
 import { ref } from 'vue'
 
 import HomeView from '../HomeView.vue'
 
-const { appStore, authStore } = vi.hoisted(() => ({
+const { appStore, authStore, getModelPlaza, getPublicGroups } = vi.hoisted(() => ({
   appStore: {
     cachedPublicSettings: {} as Record<string, unknown>,
     siteName: 'Fallback site',
@@ -16,9 +16,12 @@ const { appStore, authStore } = vi.hoisted(() => ({
   authStore: {
     isAuthenticated: false,
     isAdmin: false,
-    user: null as { email?: string } | null,
+    user: null as { id?: number; email?: string } | null,
+    token: null as string | null,
     checkAuth: vi.fn(),
   },
+  getModelPlaza: vi.fn(),
+  getPublicGroups: vi.fn(),
 }))
 
 vi.mock('@/stores', () => ({
@@ -32,7 +35,10 @@ vi.mock('@/stores/app', () => ({
 
 vi.mock('@/stores/auth', () => ({ useAuthStore: () => authStore }))
 vi.mock('vue-router', async (original) => ({ ...(await original<typeof import('vue-router')>()), useRoute: () => ({ name: 'Home', fullPath: '/home' }), useRouter: () => ({ push: vi.fn() }) }))
-vi.mock('@/api/modelPlaza', () => ({ getModelPlaza: vi.fn().mockResolvedValue({ groups: [] }) }))
+vi.mock('@/api/modelPlaza', () => ({
+  getModelPlaza,
+  getPublicGroups,
+}))
 
 vi.mock('vue-i18n', async (importOriginal) => {
   const actual = await importOriginal<typeof import('vue-i18n')>()
@@ -76,8 +82,11 @@ describe('HomeView compact mode', () => {
     authStore.isAuthenticated = false
     authStore.isAdmin = false
     authStore.user = null
+    authStore.token = null
     authStore.checkAuth.mockClear()
     appStore.fetchPublicSettings.mockClear()
+    getModelPlaza.mockReset().mockResolvedValue({ groups: [] })
+    getPublicGroups.mockReset().mockResolvedValue({ groups: [] })
     localStorage.clear()
     vi.spyOn(window, 'matchMedia').mockReturnValue({
       matches: false,
@@ -189,5 +198,79 @@ describe('HomeView compact mode', () => {
     })
 
     expect(modelPlazaDestination(wrapper)).toBeUndefined()
+    expect(getPublicGroups).not.toHaveBeenCalled()
+  })
+
+  it('loads real public groups for the savings calculator when model_plaza_enabled is false', async () => {
+    getPublicGroups.mockResolvedValueOnce({
+      groups: [
+        {
+          id: 7,
+          name: 'Claude Direct',
+          description: '',
+          platform: 'anthropic',
+          subscription_type: 'standard',
+          rate_multiplier: 0.6,
+          peak_rate_enabled: false,
+          peak_start: '',
+          peak_end: '',
+          peak_rate_multiplier: 1,
+          is_exclusive: false,
+          image_rate_independent: false,
+          image_rate_multiplier: 1,
+          video_rate_independent: false,
+          video_rate_multiplier: 1,
+          long_context_pricing_enabled: true,
+          models: [],
+        },
+      ],
+    })
+
+    const wrapper = mountHome({
+      compact_home_enabled: false,
+      model_plaza_enabled: false,
+    })
+    await flushPromises()
+
+    expect(getModelPlaza).not.toHaveBeenCalled()
+    expect(getPublicGroups).toHaveBeenCalledTimes(1)
+    expect(wrapper.find('[data-testid="compact-home"]').exists()).toBe(false)
+  })
+
+  it('falls back to getPublicGroups when model plaza is enabled but returns 0 groups', async () => {
+    getModelPlaza.mockResolvedValueOnce({ description: '', groups: [] })
+    getPublicGroups.mockResolvedValueOnce({
+      groups: [
+        {
+          id: 9,
+          name: 'OpenAI',
+          description: '',
+          platform: 'openai',
+          subscription_type: 'standard',
+          rate_multiplier: 0.8,
+          peak_rate_enabled: false,
+          peak_start: '',
+          peak_end: '',
+          peak_rate_multiplier: 1,
+          is_exclusive: false,
+          image_rate_independent: false,
+          image_rate_multiplier: 1,
+          video_rate_independent: false,
+          video_rate_multiplier: 1,
+          long_context_pricing_enabled: true,
+          models: [],
+        },
+      ],
+    })
+
+    mountHome({
+      compact_home_enabled: false,
+      model_plaza_enabled: true,
+      model_plaza_require_auth: false,
+    })
+    await flushPromises()
+
+    expect(getModelPlaza).toHaveBeenCalledTimes(1)
+    expect(getPublicGroups).toHaveBeenCalledTimes(1)
   })
 })

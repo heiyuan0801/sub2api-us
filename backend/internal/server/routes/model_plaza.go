@@ -28,4 +28,14 @@ func RegisterModelPlazaRoutes(
 		plaza.GET("", h.ModelPlaza.Get)
 		plaza.GET("/performance", h.ModelPlaza.Performance)
 	}
+
+	// 公开真实分组列表（首页费用计算器等场景）：与模型广场共享 OptionalJWT 与限流策略，
+	// 但不受 model_plaza_enabled 开关限制，且包含尚无模型的活跃非专属分组。
+	public := v1.Group("/public")
+	public.Use(panelRateLimiter.PublicIP())
+	public.Use(gin.HandlerFunc(optionalJWT))
+	public.Use(middleware.BackendModeUserGuard(settingService))
+	{
+		public.GET("/groups", h.ModelPlaza.GetPublicGroups)
+	}
 }

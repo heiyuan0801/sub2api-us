@@ -29,6 +29,7 @@ func (s *updateServiceCacheStub) SetUpdateInfo(_ context.Context, data string, _
 
 type updateServiceGitHubClientStub struct {
 	release        *GitHubRelease
+	latestErr      error
 	recentReleases []*GitHubRelease
 	recentErr      error
 	latestRepo     string
@@ -37,7 +38,7 @@ type updateServiceGitHubClientStub struct {
 
 func (s *updateServiceGitHubClientStub) FetchLatestRelease(_ context.Context, repo string) (*GitHubRelease, error) {
 	s.latestRepo = repo
-	return s.release, nil
+	return s.release, s.latestErr
 }
 
 func (s *updateServiceGitHubClientStub) FetchRecentReleases(_ context.Context, repo string, _ int) ([]*GitHubRelease, error) {
@@ -209,4 +210,71 @@ func TestUpdateServiceUsesOverseasGitHubRepo(t *testing.T) {
 	_, err = svc.ListRollbackVersions(context.Background())
 	require.NoError(t, err)
 	require.Equal(t, "heiyuan0801/sub2api-us", stub.recentRepo)
+}
+
+func TestCompareVersions_SemVerAndUSReleases(t *testing.T) {
+	tests := []struct {
+		current string
+		latest  string
+		want    int
+	}{
+		{"0.2.27-us.8", "0.2.27-us.9", -1},
+		{"0.2.27-us.9", "0.2.27-us.10", -1},
+		{"0.2.27-us.10", "0.2.28-us.1", -1},
+		{"0.2.27-us.10", "0.2.27-us.2", 1},
+		{"v0.2.27-us.8", "0.2.27-us.8", 0},
+		{"0.2.27-us.8+build1", "0.2.27-us.8+build2", 0},
+		{"0.2.27-rc.1", "0.2.27", -1},
+		{"0.2.27", "0.2.27-rc.1", 1},
+		{"0.2.27", "0.2.27", 0},
+		{"0.2.27-alpha.1", "0.2.27-beta.1", -1},
+		{"0.2.27-1", "0.2.27-alpha", -1},
+		{"0.2.27-us", "0.2.27-us.1", -1},
+	}
+	for _, tc := range tests {
+		require.Equal(t, tc.want, compareVersions(tc.current, tc.latest), "compareVersions(%q, %q)", tc.current, tc.latest)
+	}
+}
+
+func TestUpdateServiceCheckUpdateDetectsUSReleaseUpgradeAndFallbacksOnLatest404(t *testing.T) {
+	// Simulate GitHub /releases/latest returning 404 when only prerelease-flagged -us.X releases exist.
+	stub := &updateServiceGitHubClientStub{
+		latestErr: errors.New("404 Not Found"),
+		recentReleases: []*GitHubRelease{
+			{TagName: "v0.2.27-us.11", Draft: true},                        // draft: ignored
+			{TagName: "v0.2.27-us.9", Prerelease: true},                    // older
+			{TagName: "v0.2.27-us.10", Name: "v0.2.27-us.10", Prerelease: true}, // newest non-draft
+			{TagName: "v0.2.27-us.8", Prerelease: true},
+		},
+	}
+	svc := NewUpdateService(&updateServiceCacheStub{}, stub, "0.2.27-us.8", "release")
+
+	info, err := svc.CheckUpdate(context.Background(), true)
+	require.NoError(t, err)
+	require.Equal(t, "0.2.27-us.10", info.LatestVersion)
+	require.True(t, info.HasUpdate)
+	require.Empty(t, info.Warning)
+	require.Equal(t, "heiyuan0801/sub2api-us", stub.latestRepo)
+	require.Equal(t, "heiyuan0801/sub2api-us", stub.recentRepo)
+}
+
+func TestUpdateServiceListRollbackVersionsIncludesUSReleasesEvenWhenPrereleaseFlagged(t *testing.T) {
+	releases := []*GitHubRelease{
+		{TagName: "v0.2.28-us.1", Prerelease: true},  // newer than current: excluded
+		{TagName: "v0.2.27-us.10", Prerelease: true}, // current: excluded
+		{TagName: "v0.2.27-us.9", Prerelease: true},  // older -us.X prerelease-flagged: included
+		{TagName: "v0.2.27-us.8", Prerelease: true},  // older -us.X prerelease-flagged: included
+		{TagName: "v0.2.27-us.7", Draft: true},       // draft: excluded
+		{TagName: "v0.2.27-rc.1", Prerelease: true},  // non-us prerelease: excluded
+		{TagName: "v0.2.27-us.6", Prerelease: false}, // older -us.X: included
+		{TagName: "v0.2.27-us.5", Prerelease: true},  // beyond cap of 3: excluded
+	}
+	svc := newRollbackTestService("0.2.27-us.10", releases)
+
+	versions, err := svc.ListRollbackVersions(context.Background())
+	require.NoError(t, err)
+	require.Len(t, versions, 3)
+	require.Equal(t, "0.2.27-us.9", versions[0].Version)
+	require.Equal(t, "0.2.27-us.8", versions[1].Version)
+	require.Equal(t, "0.2.27-us.6", versions[2].Version)
 }

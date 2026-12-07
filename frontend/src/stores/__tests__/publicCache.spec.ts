@@ -1,12 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { reactive } from 'vue'
-import type { ModelPlazaResponse } from '@/api/modelPlaza'
+import type { ModelPlazaResponse, PublicGroupsResponse } from '@/api/modelPlaza'
 import type { DocNavigation, DocPublication } from '@/api/docs'
 import type { BlogPage, BlogPublication, BlogSummary } from '@/api/blog'
 
 const mocks = vi.hoisted(() => ({
   getModelPlaza: vi.fn(),
+  getPublicGroups: vi.fn(),
   docsNavigation: vi.fn(),
   docsArticle: vi.fn(),
   blogPublicPosts: vi.fn(),
@@ -21,6 +22,7 @@ const authState = reactive({
 
 vi.mock('@/api/modelPlaza', () => ({
   getModelPlaza: mocks.getModelPlaza,
+  getPublicGroups: mocks.getPublicGroups,
 }))
 
 vi.mock('@/api/docs', () => ({
@@ -49,6 +51,7 @@ vi.mock('@/i18n', () => ({
 import {
   MODEL_PLAZA_FRESH_TTL_MS,
   MODEL_PLAZA_SWR_TTL_MS,
+  PUBLIC_GROUPS_FRESH_TTL_MS,
   usePublicCacheStore,
 } from '../publicCache'
 
@@ -67,6 +70,33 @@ function makePlaza(tag: string): ModelPlazaResponse {
     description: tag,
     groups: [],
     latest_models: [{ name: `model-${tag}`, platform: 'openai', first_listed_at: '2026-01-01T00:00:00Z' }],
+  }
+}
+
+function makePublicGroups(name: string, rate: number, userRate?: number): PublicGroupsResponse {
+  return {
+    groups: [
+      {
+        id: 1,
+        name,
+        description: '',
+        platform: 'anthropic',
+        subscription_type: 'standard',
+        rate_multiplier: rate,
+        ...(userRate !== undefined ? { user_rate_multiplier: userRate } : {}),
+        peak_rate_enabled: false,
+        peak_start: '',
+        peak_end: '',
+        peak_rate_multiplier: 1,
+        is_exclusive: false,
+        image_rate_independent: false,
+        image_rate_multiplier: 1,
+        video_rate_independent: false,
+        video_rate_multiplier: 1,
+        long_context_pricing_enabled: true,
+        models: [],
+      },
+    ],
   }
 }
 
@@ -337,5 +367,50 @@ describe('usePublicCacheStore', () => {
     }
     expect(store.peekBlogArticle('article-0')).toBeNull()
     expect(store.peekBlogArticle('article-34')).not.toBeNull()
+  })
+
+  it('caches Public Groups by locale and auth viewer with SWR revalidation and strict login/logout isolation', async () => {
+    const store = usePublicCacheStore()
+    const anonEn = makePublicGroups('Claude EN', 0.8)
+    const anonZh = makePublicGroups('Claude 中文', 0.8)
+    const anonEnUpdated = makePublicGroups('Claude EN Updated', 0.7)
+    const userVip = makePublicGroups('Claude VIP', 0.8, 0.5)
+
+    // Anonymous EN fetch -> cached
+    mocks.getPublicGroups.mockResolvedValueOnce(anonEn)
+    expect(await store.getPublicGroups({ locale: 'en' })).toEqual(anonEn)
+    expect(store.peekPublicGroups('en')).toEqual(anonEn)
+    expect(mocks.getPublicGroups).toHaveBeenCalledTimes(1)
+
+    // Separate cache slot per locale
+    mocks.getPublicGroups.mockResolvedValueOnce(anonZh)
+    expect(await store.getPublicGroups({ locale: 'zh' })).toEqual(anonZh)
+    expect(store.peekPublicGroups('zh')).toEqual(anonZh)
+    expect(mocks.getPublicGroups).toHaveBeenCalledTimes(2)
+
+    // SWR revalidation after fresh TTL
+    vi.advanceTimersByTime(PUBLIC_GROUPS_FRESH_TTL_MS + 1_000)
+    const revalDeferred = createDeferred<PublicGroupsResponse>()
+    mocks.getPublicGroups.mockReturnValueOnce(revalDeferred.promise)
+    const onUpdate = vi.fn()
+    expect(await store.getPublicGroups({ locale: 'en', onUpdate })).toEqual(anonEn)
+    revalDeferred.resolve(anonEnUpdated)
+    for (let i = 0; i < 6; i++) await Promise.resolve()
+    expect(onUpdate).toHaveBeenCalledWith(anonEnUpdated)
+    expect(store.peekPublicGroups('en')).toEqual(anonEnUpdated)
+
+    // Login -> synchronously clears anonymous cache so user_rate_multiplier is fetched fresh
+    authState.isAuthenticated = true
+    authState.user = { id: 88 }
+    expect(store.peekPublicGroups('en')).toBeNull()
+    expect(store.peekPublicGroups('zh')).toBeNull()
+
+    mocks.getPublicGroups.mockResolvedValueOnce(userVip)
+    expect(await store.getPublicGroups({ locale: 'en' })).toEqual(userVip)
+
+    // Logout -> synchronously clears user-scoped multiplier cache
+    authState.isAuthenticated = false
+    authState.user = null
+    expect(store.peekPublicGroups('en')).toBeNull()
   })
 })

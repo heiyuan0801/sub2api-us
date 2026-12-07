@@ -14,7 +14,68 @@
             <h2 id="savings-calculator-title" class="savings-title">{{ copy.title }}</h2>
             <p class="savings-subtitle">{{ copy.subtitle }}</p>
 
-            <div class="savings-field">
+            <!-- Real Server Groups: Group-First Selector + Optional Scoped Model Selector -->
+            <template v-if="hasLiveGroups">
+              <div class="savings-field">
+                <div class="savings-field-header">
+                  <label :for="groupSelectId">{{ copy.groupLabel }}</label>
+                  <span class="savings-rate-pill" data-testid="calculator-rate-pill">
+                    {{ rateBadgeText }}
+                  </span>
+                </div>
+                <select
+                  :id="groupSelectId"
+                  v-model="selectedGroupId"
+                  data-testid="calculator-group-select"
+                  class="savings-select"
+                >
+                  <option
+                    v-for="group in liveGroupOptions"
+                    :key="group.id"
+                    :value="group.id"
+                  >
+                    {{ group.label }}
+                  </option>
+                </select>
+                <p
+                  v-if="selectedGroupOption?.description"
+                  class="savings-group-desc"
+                  data-testid="calculator-group-description"
+                >
+                  {{ selectedGroupOption.description }}
+                </p>
+              </div>
+
+              <div v-if="selectedGroupModels.length > 0" class="savings-field">
+                <div class="savings-field-header">
+                  <label :for="modelSelectId">{{ copy.modelLabel }}</label>
+                </div>
+                <select
+                  :id="modelSelectId"
+                  v-model="selectedModelId"
+                  data-testid="calculator-model-select"
+                  class="savings-select"
+                >
+                  <option
+                    v-for="option in selectedGroupModels"
+                    :key="option.id"
+                    :value="option.id"
+                  >
+                    {{ option.label }}
+                  </option>
+                </select>
+                <p
+                  v-if="selectedModelOption?.priceSummary"
+                  class="savings-model-prices"
+                  data-testid="calculator-price-summary"
+                >
+                  {{ selectedModelOption.priceSummary }}
+                </p>
+              </div>
+            </template>
+
+            <!-- Fallback Presets: ONLY when server genuinely has 0 active public groups -->
+            <div v-else class="savings-field">
               <div class="savings-field-header">
                 <label :for="modelSelectId">{{ copy.modelLabel }}</label>
                 <span class="savings-rate-pill" data-testid="calculator-rate-pill">
@@ -23,20 +84,24 @@
               </div>
               <select
                 :id="modelSelectId"
-                v-model="selectedOptionId"
+                v-model="selectedFallbackId"
                 data-testid="calculator-model-select"
                 class="savings-select"
               >
                 <option
-                  v-for="option in modelOptions"
+                  v-for="option in FALLBACK_OPTIONS"
                   :key="option.id"
                   :value="option.id"
                 >
                   {{ option.label }}
                 </option>
               </select>
-              <p v-if="selectedOption.priceSummary" class="savings-model-prices" data-testid="calculator-price-summary">
-                {{ selectedOption.priceSummary }}
+              <p
+                v-if="selectedFallbackOption.priceSummary"
+                class="savings-model-prices"
+                data-testid="calculator-price-summary"
+              >
+                {{ selectedFallbackOption.priceSummary }}
               </p>
             </div>
 
@@ -86,8 +151,9 @@
               <p class="savings-hint">{{ copy.spendHint }}</p>
             </div>
 
-            <p class="savings-source-note" data-testid="calculator-source-note">
-              {{ usingLiveCatalog ? copy.liveRatesNote : copy.sampleRatesNote }}
+            <p class="savings-source-note" :class="{ 'is-live': hasLiveGroups }" data-testid="calculator-source-note">
+              <span v-if="hasLiveGroups" class="savings-live-dot" aria-hidden="true" />
+              <span>{{ hasLiveGroups ? copy.liveRatesNote : copy.sampleRatesNote }}</span>
             </p>
           </div>
 
@@ -104,10 +170,18 @@
                   {{ saveBadgeText }}
                 </span>
               </div>
-              <div class="savings-highlight-amount" data-testid="calculator-monthly-savings">
+              <div
+                class="savings-highlight-amount"
+                :class="{ 'is-neutral': !isDiscounted }"
+                data-testid="calculator-monthly-savings"
+              >
                 ${{ formatUsd(monthlySavings) }}<span>{{ copy.perMonth }}</span>
               </div>
-              <div class="savings-annual" data-testid="calculator-annual-savings">
+              <div
+                class="savings-annual"
+                :class="{ 'is-neutral': !isDiscounted }"
+                data-testid="calculator-annual-savings"
+              >
                 <span>{{ copy.annualSavingsLabel }}</span>
                 <strong>${{ formatUsd(annualSavings) }}{{ copy.perYear }}</strong>
               </div>
@@ -120,7 +194,7 @@
                   ${{ formatUsd(clampedSpend) }}<span>{{ copy.perMonth }}</span>
                 </dd>
               </div>
-              <div class="compare-item compare-item-accent">
+              <div class="compare-item" :class="{ 'compare-item-accent': isDiscounted }">
                 <dt>{{ copy.yourCostLabel }}</dt>
                 <dd data-testid="calculator-your-cost">
                   ${{ formatUsd(yourMonthlyCost) }}<span>{{ copy.perMonth }}</span>
@@ -128,7 +202,10 @@
               </div>
             </dl>
 
-            <p v-if="savingsPercent <= 0" class="savings-standard-note">
+            <p v-if="isPremiumRate" class="savings-standard-note" data-testid="calculator-premium-note">
+              {{ premiumRateNoteText }}
+            </p>
+            <p v-else-if="isStandardRate || monthlySavings <= 0" class="savings-standard-note" data-testid="calculator-standard-note">
               {{ copy.standardRateNote }}
             </p>
 
@@ -164,9 +241,20 @@ import { useI18n } from 'vue-i18n'
 import { ArrowRight, Sparkles } from '@lucide/vue'
 import type { ModelPlazaGroup } from '@/api/modelPlaza'
 import { BILLING_MODE_TOKEN } from '@/constants/channel'
-import { catalogPrices, computeSavingsPercent, modelRate } from '@/components/modelPlaza/catalogPricing'
+import { catalogPrices, computeSavingsPercent, groupRate, modelRate } from '@/components/modelPlaza/catalogPricing'
 import { formatTemplatePercent, getWave2Copy } from '@/features/overseas/playgroundCopy'
 import { platformLabel } from '@/utils/platformColors'
+
+interface CalculatorGroupOption {
+  id: string
+  groupId: number
+  name: string
+  description: string
+  platform: string
+  label: string
+  rate: number
+  group: ModelPlazaGroup
+}
 
 interface CalculatorModelOption {
   id: string
@@ -260,6 +348,7 @@ const props = withDefaults(defineProps<{
 
 const i18n = useI18n()
 const copy = computed(() => getWave2Copy(i18n.locale).calculator)
+const groupSelectId = useId()
 const modelSelectId = useId()
 const spendInputId = useId()
 
@@ -275,59 +364,133 @@ function formatPricePerM(perToken: number | null): string | null {
   return `$${(perToken * 1_000_000).toFixed(2)}`
 }
 
-const liveOptions = computed<CalculatorModelOption[]>(() => {
-  const bestByModel = new Map<string, CalculatorModelOption>()
+function formatGroupLabel(group: ModelPlazaGroup, rate: number): string {
+  const name = group.name?.trim() || `Group #${group.id}`
+  const platformText = group.platform ? platformLabel(group.platform) : ''
+  const rateText = `${formatRate(rate)}x`
+  if (platformText && name.toLowerCase() !== platformText.toLowerCase()) {
+    return `${name} (${platformText} · ${rateText})`
+  }
+  return `${name} (${rateText})`
+}
+
+const liveGroupOptions = computed<CalculatorGroupOption[]>(() => {
+  const items: CalculatorGroupOption[] = []
 
   for (const group of props.groups) {
-    for (const model of group.models) {
-      const mode = model.pricing?.billing_mode || BILLING_MODE_TOKEN
-      if (mode !== BILLING_MODE_TOKEN) continue
-      const rate = modelRate(model, group)
-      if (!Number.isFinite(rate) || rate <= 0) continue
+    const rate = groupRate(group)
+    if (!Number.isFinite(rate) || rate <= 0) continue
 
-      const key = `${model.platform}:${model.name}`
-      const existing = bestByModel.get(key)
-      if (existing && existing.rate <= rate) continue
-
-      const prices = catalogPrices(model, group)
-      const baseIn = formatPricePerM(prices.base.input)
-      const baseOut = formatPricePerM(prices.base.output)
-      const effIn = formatPricePerM(prices.input)
-      const effOut = formatPricePerM(prices.output)
-      const priceSummary = baseIn && baseOut && effIn && effOut
-        ? `Official ${baseIn} / ${baseOut} → ${effIn} / ${effOut} per 1M tokens`
-        : ''
-
-      bestByModel.set(key, {
-        id: key,
-        name: model.name,
-        platform: model.platform,
-        label: `${model.name} (${platformLabel(model.platform)} · ${formatRate(rate)}x)`,
-        rate,
-        priceSummary,
-      })
-    }
+    const name = group.name?.trim() || `Group #${group.id}`
+    items.push({
+      id: String(group.id),
+      groupId: group.id,
+      name,
+      description: group.description?.trim() || '',
+      platform: group.platform || '',
+      label: formatGroupLabel(group, rate),
+      rate,
+      group,
+    })
   }
 
-  return [...bestByModel.values()]
-    .sort((a, b) => a.rate - b.rate || a.name.localeCompare(b.name))
-    .slice(0, 40)
+  return items.sort((a, b) => a.rate - b.rate || a.name.localeCompare(b.name) || a.groupId - b.groupId)
 })
 
-const usingLiveCatalog = computed(() => liveOptions.value.length > 0)
-const modelOptions = computed(() => (usingLiveCatalog.value ? liveOptions.value : FALLBACK_OPTIONS))
+const hasLiveGroups = computed(() => liveGroupOptions.value.length > 0)
 
-const selectedOptionId = ref(modelOptions.value[0]?.id ?? '')
+function pickDefaultGroupId(options: CalculatorGroupOption[]): string {
+  if (options.length === 0) return ''
+  const bestDiscount = options.find(option => option.rate < 1)
+  return (bestDiscount ?? options[0]).id
+}
 
-watch(modelOptions, (options) => {
-  if (!options.some(option => option.id === selectedOptionId.value)) {
-    selectedOptionId.value = options[0]?.id ?? ''
+const selectedGroupId = ref(pickDefaultGroupId(liveGroupOptions.value))
+
+watch(liveGroupOptions, (options) => {
+  if (!options.some(option => option.id === selectedGroupId.value)) {
+    selectedGroupId.value = pickDefaultGroupId(options)
   }
 }, { immediate: true })
 
-const selectedOption = computed<CalculatorModelOption>(() =>
-  modelOptions.value.find(option => option.id === selectedOptionId.value) ?? modelOptions.value[0]
+const selectedGroupOption = computed<CalculatorGroupOption | null>(() => {
+  if (!hasLiveGroups.value) return null
+  return liveGroupOptions.value.find(option => option.id === selectedGroupId.value) ?? liveGroupOptions.value[0] ?? null
+})
+
+const selectedGroupModels = computed<CalculatorModelOption[]>(() => {
+  const selected = selectedGroupOption.value
+  const group = selected?.group
+  if (!group || !Array.isArray(group.models) || group.models.length === 0) return []
+
+  const seen = new Set<string>()
+  const items: CalculatorModelOption[] = []
+
+  for (const model of group.models) {
+    const mode = model.pricing?.billing_mode || BILLING_MODE_TOKEN
+    if (mode !== BILLING_MODE_TOKEN) continue
+
+    const rate = modelRate(model, group)
+    if (!Number.isFinite(rate) || rate <= 0) continue
+
+    const prices = catalogPrices(model, group)
+    const rawBaseIn = prices.base.input ?? model.official_pricing?.input_price ?? null
+    const rawBaseOut = prices.base.output ?? model.official_pricing?.output_price ?? null
+    const rawEffIn = prices.input ?? (rawBaseIn != null ? rawBaseIn * rate : null)
+    const rawEffOut = prices.output ?? (rawBaseOut != null ? rawBaseOut * rate : null)
+
+    const baseIn = formatPricePerM(rawBaseIn)
+    const baseOut = formatPricePerM(rawBaseOut)
+    const effIn = formatPricePerM(rawEffIn)
+    const effOut = formatPricePerM(rawEffOut)
+    if (!baseIn || !baseOut || !effIn || !effOut) continue
+
+    const key = `${model.platform}:${model.name}`
+    if (seen.has(key)) continue
+    seen.add(key)
+
+    const showPlatformInModelLabel = Boolean(model.platform && model.platform !== group.platform)
+    const label = showPlatformInModelLabel
+      ? `${model.name} (${platformLabel(model.platform)})`
+      : model.name
+
+    items.push({
+      id: key,
+      name: model.name,
+      platform: model.platform,
+      label,
+      rate,
+      priceSummary: `Official ${baseIn} / ${baseOut} → ${effIn} / ${effOut} per 1M tokens`,
+    })
+  }
+
+  return items.sort((a, b) => a.name.localeCompare(b.name))
+})
+
+const selectedModelId = ref(selectedGroupModels.value[0]?.id ?? '')
+
+watch(selectedGroupModels, (models) => {
+  if (!models.some(option => option.id === selectedModelId.value)) {
+    selectedModelId.value = models[0]?.id ?? ''
+  }
+}, { immediate: true })
+
+const selectedModelOption = computed<CalculatorModelOption | null>(() => {
+  if (selectedGroupModels.value.length === 0) return null
+  return selectedGroupModels.value.find(option => option.id === selectedModelId.value) ?? selectedGroupModels.value[0] ?? null
+})
+
+const selectedFallbackId = ref(FALLBACK_OPTIONS[0].id)
+const selectedFallbackOption = computed<CalculatorModelOption>(() =>
+  FALLBACK_OPTIONS.find(option => option.id === selectedFallbackId.value) ?? FALLBACK_OPTIONS[0]
 )
+
+const activeRate = computed<number>(() => {
+  if (hasLiveGroups.value) {
+    return selectedModelOption.value?.rate ?? selectedGroupOption.value?.rate ?? 1
+  }
+  return selectedFallbackOption.value.rate
+})
 
 const clampedSpend = computed(() => {
   const raw = Number(monthlySpend.value)
@@ -339,13 +502,19 @@ function clampSpend() {
   monthlySpend.value = clampedSpend.value
 }
 
-const yourMonthlyCost = computed(() => Math.round(clampedSpend.value * selectedOption.value.rate * 100) / 100)
+const yourMonthlyCost = computed(() => Math.round(clampedSpend.value * activeRate.value * 100) / 100)
 const monthlySavings = computed(() => Math.max(0, Math.round((clampedSpend.value - yourMonthlyCost.value) * 100) / 100))
 const annualSavings = computed(() => Math.round(monthlySavings.value * 12 * 100) / 100)
 const savingsPercent = computed(() => computeSavingsPercent(clampedSpend.value, yourMonthlyCost.value) ?? 0)
+const isDiscounted = computed(() => activeRate.value < 1 - 0.0001 && monthlySavings.value > 0)
+const isStandardRate = computed(() => Math.abs(activeRate.value - 1) <= 0.0001)
+const isPremiumRate = computed(() => activeRate.value > 1 + 0.0001)
 
 const saveBadgeText = computed(() => formatTemplatePercent(copy.value.saveBadgeTemplate, savingsPercent.value))
-const rateBadgeText = computed(() => copy.value.rateBadgeTemplate.replace('{rate}', formatRate(selectedOption.value.rate)))
+const rateBadgeText = computed(() => copy.value.rateBadgeTemplate.replace('{rate}', formatRate(activeRate.value)))
+const premiumRateNoteText = computed(() =>
+  copy.value.premiumRateNoteTemplate.replace('{rate}', formatRate(activeRate.value))
+)
 const primaryCtaTarget = computed(() => props.startPath || '/register')
 
 function formatUsd(value: number): string {
@@ -495,6 +664,15 @@ html.dark .savings-select {
 html.dark .savings-select:focus {
   border-color: rgb(255 255 255 / 35%);
 }
+.savings-group-desc {
+  margin: 0;
+  color: #71717a;
+  font-size: 12px;
+  line-height: 1.5;
+}
+html.dark .savings-group-desc {
+  color: #a1a1aa;
+}
 .savings-model-prices {
   margin: 0;
   color: #71717a;
@@ -589,6 +767,24 @@ html.dark .savings-tick-btn.is-active {
   font-size: 12px;
   line-height: 1.5;
 }
+.savings-source-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.savings-source-note.is-live {
+  color: #52525b;
+}
+html.dark .savings-source-note.is-live {
+  color: #a1a1aa;
+}
+.savings-live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #10b981;
+  flex-shrink: 0;
+}
 html.dark .savings-hint,
 html.dark .savings-source-note {
   color: #71717a;
@@ -660,6 +856,12 @@ html.dark .savings-percent-badge {
 html.dark .savings-highlight-amount {
   color: #34d399;
 }
+.savings-highlight-amount.is-neutral {
+  color: #3f3f46;
+}
+html.dark .savings-highlight-amount.is-neutral {
+  color: #a1a1aa;
+}
 .savings-highlight-amount span {
   margin-inline-start: 4px;
   color: #71717a;
@@ -683,6 +885,14 @@ html.dark .savings-annual {
   border-color: rgb(52 211 153 / 20%);
   background: rgb(52 211 153 / 7%);
   color: #a1a1aa;
+}
+.savings-annual.is-neutral {
+  border-color: #e4e4e7;
+  background: #fafafa;
+}
+html.dark .savings-annual.is-neutral {
+  border-color: rgb(255 255 255 / 9%);
+  background: #111114;
 }
 .savings-annual strong {
   color: #09090b;

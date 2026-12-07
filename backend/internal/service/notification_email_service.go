@@ -50,7 +50,16 @@ const (
 var (
 	notificationEmailPlaceholderPattern = regexp.MustCompile(`{{\s*([a-zA-Z][a-zA-Z0-9_]*)\s*}}`)
 	notificationEmailLocales            = []string{notificationEmailDefaultLocale, notificationEmailLocaleChinese}
-	notificationEmailCommonPlaceholders = []string{"site_name", "recipient_name", "recipient_email"}
+	notificationEmailCommonPlaceholders = []string{
+		"site_name",
+		"site_subtitle",
+		"site_logo",
+		"frontend_url",
+		"brand_mark",
+		"brand_footer",
+		"recipient_name",
+		"recipient_email",
+	}
 	// Keep summary values separate so admins can rearrange or omit individual metrics in the template.
 	notificationEmailOpsSummaryPlaceholders = []string{
 		"report_summary_display",
@@ -521,7 +530,11 @@ func (s *NotificationEmailService) sampleVariables(ctx context.Context, event, l
 	for key, value := range notificationEmailSampleVariables(locale) {
 		variables[key] = value
 	}
-	variables["site_name"] = s.siteName(ctx)
+	brand := loadEmailBrandMeta(ctx, s.settingRepo, "")
+	variables["site_name"] = brand.SiteName
+	variables["site_subtitle"] = brand.SiteSubtitle
+	variables["site_logo"] = brand.SiteLogo
+	variables["frontend_url"] = brand.SiteURL
 	if variables["unsubscribe_url"] == "" && info.Optional {
 		variables["unsubscribe_url"] = "https://example.com/unsubscribe"
 	}
@@ -561,7 +574,11 @@ func (s *NotificationEmailService) runtimeVariables(ctx context.Context, event, 
 			}
 		}
 	}
-	variables["site_name"] = s.siteName(ctx)
+	brand := loadEmailBrandMeta(ctx, s.settingRepo, "")
+	variables["site_name"] = brand.SiteName
+	variables["site_subtitle"] = brand.SiteSubtitle
+	variables["site_logo"] = brand.SiteLogo
+	variables["frontend_url"] = brand.SiteURL
 	variables["recipient_email"] = input.RecipientEmail
 	if strings.TrimSpace(input.RecipientName) != "" {
 		variables["recipient_name"] = input.RecipientName
@@ -745,6 +762,19 @@ func renderNotificationEmailString(event, raw string, variables map[string]strin
 			renderErr = fmt.Errorf("unsupported placeholder {{%s}} for event %s", name, event)
 			return ""
 		}
+		// Brand chrome placeholders are always synthesized server-side from escaped/validated brand metadata.
+		switch name {
+		case "brand_mark":
+			if !escapeHTML {
+				return ""
+			}
+			return buildEmailBrandMarkHTML(brandMetaFromVariables(variables))
+		case "brand_footer":
+			if !escapeHTML {
+				return ""
+			}
+			return buildEmailBrandFooterHTML(brandMetaFromVariables(variables))
+		}
 		value := variables[name]
 		if escapeHTML && notificationEmailRawHTMLAllowed(event, name) {
 			if rawHTMLVariables != nil {
@@ -753,7 +783,12 @@ func renderNotificationEmailString(event, raw string, variables map[string]strin
 				}
 			}
 		}
-		if strings.HasSuffix(name, "_url") && !isSafeNotificationEmailURL(value) {
+		switch {
+		case name == "site_logo":
+			value = sanitizeEmailLogoURL(value)
+		case name == "frontend_url":
+			value = sanitizeEmailLinkURL(value)
+		case strings.HasSuffix(name, "_url") && !isSafeNotificationEmailURL(value):
 			value = ""
 		}
 		if escapeHTML {
@@ -765,6 +800,18 @@ func renderNotificationEmailString(event, raw string, variables map[string]strin
 		return "", renderErr
 	}
 	return rendered, nil
+}
+
+func brandMetaFromVariables(variables map[string]string) EmailBrandMeta {
+	if variables == nil {
+		return EmailBrandMeta{SiteName: defaultSiteName}
+	}
+	return normalizeEmailBrandMeta(EmailBrandMeta{
+		SiteName:     variables["site_name"],
+		SiteSubtitle: variables["site_subtitle"],
+		SiteLogo:     variables["site_logo"],
+		SiteURL:      variables["frontend_url"],
+	})
 }
 
 func notificationEmailRawHTMLAllowed(event, placeholder string) bool {
@@ -896,7 +943,7 @@ func isSafeNotificationEmailURL(raw string) bool {
 		scheme := strings.ToLower(parsed.Scheme)
 		return scheme == "http" || scheme == "https" || scheme == "mailto"
 	}
-	return strings.HasPrefix(trimmed, "/")
+	return strings.HasPrefix(trimmed, "/") && !strings.HasPrefix(trimmed, "//")
 }
 
 func notificationEmailSampleVariables(locale string) map[string]string {
@@ -1162,272 +1209,304 @@ var notificationEmailOfficialTemplates = map[string]map[string]notificationEmail
 	NotificationEmailEventAuthVerifyCode: {
 		notificationEmailDefaultLocale: {
 			Subject: "[{{site_name}}] Email verification code",
-			HTML: notificationEmailCard("#4f46e5", "Email verification code", `
-<p>Hello {{recipient_name}},</p>
-<p>Your verification code is:</p>
-<p style="font-size: 32px; font-weight: 700; letter-spacing: 8px; text-align: center;">{{verification_code}}</p>
-<p>This code expires in <strong>{{expires_in_minutes}}</strong> minutes.</p>
-<p>If you did not request this code, please ignore this email.</p>`),
+			HTML: notificationEmailCard(emailThemeAuth, "Security", "Verify your email address", notificationEmailFooterEN, `
+<p style="margin:0 0 12px 0;">Hello {{recipient_name}},</p>
+<p style="margin:0 0 4px 0;">Use the one-time verification code below to continue:</p>
+`+emailOTPBoxHTML("{{verification_code}}")+`
+<p style="margin:0 0 10px 0;">This code expires in <strong style="color:#09090b;">{{expires_in_minutes}} minutes</strong>.</p>
+<p style="margin:0;font-size:13px;color:#71717a;">If you did not request this code, you can safely ignore this email.</p>`),
 		},
 		notificationEmailLocaleChinese: {
 			Subject: "[{{site_name}}] 邮箱验证码",
-			HTML: notificationEmailCard("#4f46e5", "邮箱验证码", `
-<p>{{recipient_name}}，您好：</p>
-<p>您的验证码是：</p>
-<p style="font-size: 32px; font-weight: 700; letter-spacing: 8px; text-align: center;">{{verification_code}}</p>
-<p>验证码将在 <strong>{{expires_in_minutes}}</strong> 分钟后失效。</p>
-<p>如果不是您本人操作，请忽略此邮件。</p>`),
+			HTML: notificationEmailCard(emailThemeAuth, "安全验证", "验证您的邮箱", notificationEmailFooterZH, `
+<p style="margin:0 0 12px 0;">{{recipient_name}}，您好：</p>
+<p style="margin:0 0 4px 0;">请使用下方一次性验证码完成验证：</p>
+`+emailOTPBoxHTML("{{verification_code}}")+`
+<p style="margin:0 0 10px 0;">验证码将在 <strong style="color:#09090b;">{{expires_in_minutes}} 分钟</strong>后失效。</p>
+<p style="margin:0;font-size:13px;color:#71717a;">如果不是您本人操作，请直接忽略此邮件。</p>`),
 		},
 	},
 	NotificationEmailEventAuthPasswordReset: {
 		notificationEmailDefaultLocale: {
 			Subject: "[{{site_name}}] Password reset request",
-			HTML: notificationEmailCard("#7c3aed", "Password reset", `
-<p>Hello {{recipient_name}},</p>
-<p>We received a request to reset your password. Click the button below to set a new password.</p>
-<p><a class="button" href="{{reset_url}}">Reset password</a></p>
-<p>This link expires in <strong>{{expires_in_minutes}}</strong> minutes.</p>
-<p class="muted">If the button does not work, copy this link into your browser:<br>{{reset_url}}</p>
-<p>If you did not request this, you can safely ignore this email.</p>`),
+			HTML: notificationEmailCard(emailThemeAuth, "Account Security", "Reset your password", notificationEmailFooterEN, `
+<p style="margin:0 0 12px 0;">Hello {{recipient_name}},</p>
+<p style="margin:0 0 6px 0;">We received a request to reset your password. Click the button below to choose a new password.</p>
+`+emailDarkButtonHTML("{{reset_url}}", "Reset password")+`
+<p style="margin:0 0 14px 0;">This link expires in <strong style="color:#09090b;">{{expires_in_minutes}} minutes</strong>. If you did not request a password reset, you can safely ignore this email.</p>
+<div style="padding:12px 14px;background-color:#fafafa;border:1px solid #e4e4e7;border-radius:8px;font-size:12px;line-height:1.5;color:#71717a;word-break:break-all;">If the button does not work, copy and paste this link into your browser:<br><span style="color:#18181b;">{{reset_url}}</span></div>`),
 		},
 		notificationEmailLocaleChinese: {
 			Subject: "[{{site_name}}] 密码重置请求",
-			HTML: notificationEmailCard("#7c3aed", "密码重置", `
-<p>{{recipient_name}}，您好：</p>
-<p>我们收到了您的密码重置请求，请点击下方按钮设置新密码。</p>
-<p><a class="button" href="{{reset_url}}">重置密码</a></p>
-<p>此链接将在 <strong>{{expires_in_minutes}}</strong> 分钟后失效。</p>
-<p class="muted">如果按钮无法点击，请复制以下链接到浏览器中打开：<br>{{reset_url}}</p>
-<p>如果不是您本人操作，请忽略此邮件。</p>`),
+			HTML: notificationEmailCard(emailThemeAuth, "账户安全", "重置您的密码", notificationEmailFooterZH, `
+<p style="margin:0 0 12px 0;">{{recipient_name}}，您好：</p>
+<p style="margin:0 0 6px 0;">我们收到了您的密码重置请求，请点击下方按钮设置新密码。</p>
+`+emailDarkButtonHTML("{{reset_url}}", "重置密码")+`
+<p style="margin:0 0 14px 0;">此链接将在 <strong style="color:#09090b;">{{expires_in_minutes}} 分钟</strong>后失效。如果不是您本人操作，请忽略此邮件。</p>
+<div style="padding:12px 14px;background-color:#fafafa;border:1px solid #e4e4e7;border-radius:8px;font-size:12px;line-height:1.5;color:#71717a;word-break:break-all;">如果按钮无法点击，请复制以下链接到浏览器中打开：<br><span style="color:#18181b;">{{reset_url}}</span></div>`),
 		},
 	},
 	NotificationEmailEventNotificationEmailVerifyCode: {
 		notificationEmailDefaultLocale: {
 			Subject: "[{{site_name}}] Notification email verification code",
-			HTML: notificationEmailCard("#0ea5e9", "Notification email verification", `
-<p>Hello {{recipient_name}},</p>
-<p>You are adding this address as an extra notification email.</p>
-<p>Your verification code is:</p>
-<p style="font-size: 32px; font-weight: 700; letter-spacing: 8px; text-align: center;">{{verification_code}}</p>
-<p>This code expires in <strong>{{expires_in_minutes}}</strong> minutes.</p>
-<p>If you did not request this code, please ignore this email.</p>`),
+			HTML: notificationEmailCard(emailThemeInfo, "Notifications", "Verify notification email", notificationEmailFooterEN, `
+<p style="margin:0 0 12px 0;">Hello {{recipient_name}},</p>
+<p style="margin:0 0 4px 0;">You are adding this address as an additional notification email. Enter the verification code below to confirm:</p>
+`+emailOTPBoxHTML("{{verification_code}}")+`
+<p style="margin:0 0 10px 0;">This code expires in <strong style="color:#09090b;">{{expires_in_minutes}} minutes</strong>.</p>
+<p style="margin:0;font-size:13px;color:#71717a;">If you did not request this change, please ignore this email.</p>`),
 		},
 		notificationEmailLocaleChinese: {
 			Subject: "[{{site_name}}] 通知邮箱验证码",
-			HTML: notificationEmailCard("#0ea5e9", "通知邮箱验证", `
-<p>{{recipient_name}}，您好：</p>
-<p>您正在添加额外的通知邮箱，请输入以下验证码完成验证。</p>
-<p style="font-size: 32px; font-weight: 700; letter-spacing: 8px; text-align: center;">{{verification_code}}</p>
-<p>验证码将在 <strong>{{expires_in_minutes}}</strong> 分钟后失效。</p>
-<p>如果不是您本人操作，请忽略此邮件。</p>`),
+			HTML: notificationEmailCard(emailThemeInfo, "通知验证", "验证通知邮箱", notificationEmailFooterZH, `
+<p style="margin:0 0 12px 0;">{{recipient_name}}，您好：</p>
+<p style="margin:0 0 4px 0;">您正在将此地址添加为额外的通知邮箱，请输入以下验证码完成确认：</p>
+`+emailOTPBoxHTML("{{verification_code}}")+`
+<p style="margin:0 0 10px 0;">验证码将在 <strong style="color:#09090b;">{{expires_in_minutes}} 分钟</strong>后失效。</p>
+<p style="margin:0;font-size:13px;color:#71717a;">如果不是您本人操作，请忽略此邮件。</p>`),
 		},
 	},
 	NotificationEmailEventSubscriptionPurchaseSuccess: {
 		notificationEmailDefaultLocale: {
 			Subject: "[{{site_name}}] Subscription purchase successful",
-			HTML: notificationEmailCard("#2563eb", "Subscription activated", `
-<p>Hello {{recipient_name}},</p>
-<p>Your subscription for <strong>{{subscription_group}}</strong> has been activated for <strong>{{subscription_days}}</strong> days.</p>
-<p>Expiry time: <strong>{{expiry_time}}</strong></p>
-<p>Order ID: {{order_id}}</p>`),
+			HTML: notificationEmailCard(emailThemeSuccess, "Subscription", "Subscription activated", notificationEmailFooterEN, `
+<p style="margin:0 0 12px 0;">Hello {{recipient_name}},</p>
+<p style="margin:0 0 4px 0;">Your subscription has been activated and is ready to use.</p>
+`+emailKVTableHTML([]emailKVRow{
+				{Label: "Plan / Group", Value: "{{subscription_group}}"},
+				{Label: "Duration", Value: "{{subscription_days}} days"},
+				{Label: "Expires at", Value: "{{expiry_time}}"},
+				{Label: "Order ID", Value: "{{order_id}}"},
+			}, false)),
 		},
 		notificationEmailLocaleChinese: {
 			Subject: "[{{site_name}}] 订阅购买成功",
-			HTML: notificationEmailCard("#2563eb", "订阅已开通", `
-<p>{{recipient_name}}，您好：</p>
-<p>您的 <strong>{{subscription_group}}</strong> 订阅已成功开通，有效期 <strong>{{subscription_days}}</strong> 天。</p>
-<p>到期时间：<strong>{{expiry_time}}</strong></p>
-<p>订单号：{{order_id}}</p>`),
+			HTML: notificationEmailCard(emailThemeSuccess, "订阅通知", "订阅已开通", notificationEmailFooterZH, `
+<p style="margin:0 0 12px 0;">{{recipient_name}}，您好：</p>
+<p style="margin:0 0 4px 0;">您的订阅已成功开通并立即生效，详情如下：</p>
+`+emailKVTableHTML([]emailKVRow{
+				{Label: "订阅分组", Value: "{{subscription_group}}"},
+				{Label: "有效期", Value: "{{subscription_days}} 天"},
+				{Label: "到期时间", Value: "{{expiry_time}}"},
+				{Label: "订单号", Value: "{{order_id}}"},
+			}, false)),
 		},
 	},
 	NotificationEmailEventSubscriptionExpiryReminder: {
 		notificationEmailDefaultLocale: {
 			Subject: "[{{site_name}}] Subscription expires in {{days_remaining}} day(s)",
-			HTML: notificationEmailCard("#f97316", "Subscription expiry reminder", `
-<p>Hello {{recipient_name}},</p>
-<p>Your <strong>{{subscription_group}}</strong> subscription will expire in <strong>{{days_remaining}}</strong> day(s).</p>
-<p>Expiry time: <strong>{{expiry_time}}</strong></p>
-<p class="muted"><a href="{{unsubscribe_url}}">Unsubscribe from optional subscription reminders</a></p>`),
+			HTML: notificationEmailCard(emailThemeWarning, "Expiry Reminder", "Subscription expiring soon", notificationEmailFooterEN, `
+<p style="margin:0 0 12px 0;">Hello {{recipient_name}},</p>
+<p style="margin:0 0 4px 0;">Your active subscription will expire soon. Renew in time to avoid service interruption.</p>
+`+emailKVTableHTML([]emailKVRow{
+				{Label: "Plan / Group", Value: "{{subscription_group}}"},
+				{Label: "Days remaining", Value: "{{days_remaining}} day(s)", Emphasized: true},
+				{Label: "Expires at", Value: "{{expiry_time}}"},
+			}, false)+`
+<p style="margin:14px 0 0 0;font-size:12px;color:#71717a;"><a href="{{unsubscribe_url}}" style="color:#71717a;text-decoration:underline;">Unsubscribe from optional subscription reminders</a></p>`),
 		},
 		notificationEmailLocaleChinese: {
 			Subject: "[{{site_name}}] 订阅将在 {{days_remaining}} 天后到期",
-			HTML: notificationEmailCard("#f97316", "订阅到期提醒", `
-<p>{{recipient_name}}，您好：</p>
-<p>您的 <strong>{{subscription_group}}</strong> 订阅将在 <strong>{{days_remaining}}</strong> 天后到期。</p>
-<p>到期时间：<strong>{{expiry_time}}</strong></p>
-<p class="muted"><a href="{{unsubscribe_url}}">退订此类订阅提醒</a></p>`),
+			HTML: notificationEmailCard(emailThemeWarning, "到期提醒", "订阅即将到期", notificationEmailFooterZH, `
+<p style="margin:0 0 12px 0;">{{recipient_name}}，您好：</p>
+<p style="margin:0 0 4px 0;">您的订阅即将到期，请及时续费以免影响服务使用。</p>
+`+emailKVTableHTML([]emailKVRow{
+				{Label: "订阅分组", Value: "{{subscription_group}}"},
+				{Label: "剩余天数", Value: "{{days_remaining}} 天", Emphasized: true},
+				{Label: "到期时间", Value: "{{expiry_time}}"},
+			}, false)+`
+<p style="margin:14px 0 0 0;font-size:12px;color:#71717a;"><a href="{{unsubscribe_url}}" style="color:#71717a;text-decoration:underline;">退订此类订阅提醒</a></p>`),
 		},
 	},
 	NotificationEmailEventBalanceLow: {
 		notificationEmailDefaultLocale: {
 			Subject: "[{{site_name}}] Low balance alert",
-			HTML: notificationEmailCard("#d97706", "Low balance alert", `
-<p>Hello {{recipient_name}},</p>
-<p>Your current balance is <strong>${{current_balance}}</strong>, below the configured alert threshold of <strong>${{threshold}}</strong>.</p>
-<p>Please recharge in time to avoid service interruption.</p>
-<p><a class="button" href="{{recharge_url}}">Recharge now</a></p>
-<p class="muted"><a href="{{unsubscribe_url}}">Unsubscribe from optional balance alerts</a></p>`),
+			HTML: notificationEmailCard(emailThemeWarning, "Billing Alert", "Your balance is running low", notificationEmailFooterEN, `
+<p style="margin:0 0 12px 0;">Hello {{recipient_name}},</p>
+<p style="margin:0 0 4px 0;">Your account balance has fallen below your configured alert threshold.</p>
+`+emailKVTableHTML([]emailKVRow{
+				{Label: "Current balance", Value: "${{current_balance}}", Emphasized: true},
+				{Label: "Alert threshold", Value: "${{threshold}}"},
+			}, false)+`
+<p style="margin:0 0 4px 0;">Top up your account to keep API traffic running without interruption.</p>
+`+emailDarkButtonHTML("{{recharge_url}}", "Top up balance")+`
+<p style="margin:8px 0 0 0;font-size:12px;color:#71717a;"><a href="{{unsubscribe_url}}" style="color:#71717a;text-decoration:underline;">Unsubscribe from optional balance alerts</a></p>`),
 		},
 		notificationEmailLocaleChinese: {
 			Subject: "[{{site_name}}] 余额不足提醒",
-			HTML: notificationEmailCard("#d97706", "余额不足提醒", `
-<p>{{recipient_name}}，您好：</p>
-<p>您当前余额为 <strong>${{current_balance}}</strong>，已低于提醒阈值 <strong>${{threshold}}</strong>。</p>
-<p>请及时充值以免服务中断。</p>
-<p><a class="button" href="{{recharge_url}}">立即充值</a></p>
-<p class="muted"><a href="{{unsubscribe_url}}">退订此类余额提醒</a></p>`),
+			HTML: notificationEmailCard(emailThemeWarning, "余额提醒", "账户余额不足提醒", notificationEmailFooterZH, `
+<p style="margin:0 0 12px 0;">{{recipient_name}}，您好：</p>
+<p style="margin:0 0 4px 0;">您的账户余额已低于设定的告警阈值，请及时充值以免服务中断。</p>
+`+emailKVTableHTML([]emailKVRow{
+				{Label: "当前余额", Value: "${{current_balance}}", Emphasized: true},
+				{Label: "提醒阈值", Value: "${{threshold}}"},
+			}, false)+`
+`+emailDarkButtonHTML("{{recharge_url}}", "立即充值")+`
+<p style="margin:8px 0 0 0;font-size:12px;color:#71717a;"><a href="{{unsubscribe_url}}" style="color:#71717a;text-decoration:underline;">退订此类余额提醒</a></p>`),
 		},
 	},
 	NotificationEmailEventBalanceRechargeSuccess: {
 		notificationEmailDefaultLocale: {
 			Subject: "[{{site_name}}] Balance recharge successful",
-			HTML: notificationEmailCard("#16a34a", "Recharge successful", `
-<p>Hello {{recipient_name}},</p>
-<p>Your balance recharge of <strong>${{recharge_amount}}</strong> has been completed.</p>
-<p>Current balance: <strong>${{current_balance}}</strong></p>
-<p>Order ID: {{order_id}}</p>`),
+			HTML: notificationEmailCard(emailThemeSuccess, "Billing", "Balance top-up completed", notificationEmailFooterEN, `
+<p style="margin:0 0 12px 0;">Hello {{recipient_name}},</p>
+<p style="margin:0 0 4px 0;">Your balance recharge has been credited to your account.</p>
+`+emailKVTableHTML([]emailKVRow{
+				{Label: "Amount credited", Value: "${{recharge_amount}}"},
+				{Label: "Current balance", Value: "${{current_balance}}"},
+				{Label: "Order ID", Value: "{{order_id}}"},
+			}, false)),
 		},
 		notificationEmailLocaleChinese: {
 			Subject: "[{{site_name}}] 余额充值成功",
-			HTML: notificationEmailCard("#16a34a", "余额充值成功", `
-<p>{{recipient_name}}，您好：</p>
-<p>您的余额充值 <strong>${{recharge_amount}}</strong> 已完成。</p>
-<p>当前余额：<strong>${{current_balance}}</strong></p>
-			<p>订单号：{{order_id}}</p>`),
+			HTML: notificationEmailCard(emailThemeSuccess, "充值成功", "余额充值已完成", notificationEmailFooterZH, `
+<p style="margin:0 0 12px 0;">{{recipient_name}}，您好：</p>
+<p style="margin:0 0 4px 0;">您的余额充值已到账，明细如下：</p>
+`+emailKVTableHTML([]emailKVRow{
+				{Label: "充值金额", Value: "${{recharge_amount}}"},
+				{Label: "当前余额", Value: "${{current_balance}}"},
+				{Label: "订单号", Value: "{{order_id}}"},
+			}, false)),
 		},
 	},
 	NotificationEmailEventAccountQuotaAlert: {
 		notificationEmailDefaultLocale: {
 			Subject: "[{{site_name}}] Account quota alert - {{account_name}}",
-			HTML: notificationEmailCard("#dc2626", "Account quota alert", `
-<p>The upstream account <strong>{{account_name}}</strong> has crossed its configured quota alert threshold.</p>
-<table style="width:100%;border-collapse:collapse;">
-  <tr><td>Account ID</td><td>{{account_id}}</td></tr>
-  <tr><td>Platform</td><td>{{platform}}</td></tr>
-  <tr><td>Dimension</td><td>{{quota_dimension}}</td></tr>
-  <tr><td>Used / Limit</td><td>{{quota_used}} / {{quota_limit}}</td></tr>
-  <tr><td>Remaining</td><td>{{quota_remaining}}</td></tr>
-  <tr><td>Threshold</td><td>{{quota_threshold}}</td></tr>
-</table>`),
+			HTML: notificationEmailCard(emailThemeDanger, "Quota Alert", "Upstream account quota alert", notificationEmailFooterEN, `
+<p style="margin:0 0 4px 0;">The upstream account <strong style="color:#09090b;">{{account_name}}</strong> has crossed its configured quota alert threshold.</p>
+`+emailKVTableHTML([]emailKVRow{
+				{Label: "Account ID", Value: "{{account_id}}"},
+				{Label: "Platform", Value: "{{platform}}"},
+				{Label: "Dimension", Value: "{{quota_dimension}}"},
+				{Label: "Used / Limit", Value: "{{quota_used}} / {{quota_limit}}"},
+				{Label: "Remaining", Value: "{{quota_remaining}}", Emphasized: true},
+				{Label: "Alert threshold", Value: "{{quota_threshold}}"},
+			}, false)),
 		},
 		notificationEmailLocaleChinese: {
 			Subject: "[{{site_name}}] 账号限额告警 - {{account_name}}",
-			HTML: notificationEmailCard("#dc2626", "账号限额告警", `
-<p>上游账号 <strong>{{account_name}}</strong> 已触发配置的额度告警阈值。</p>
-<table style="width:100%;border-collapse:collapse;">
-  <tr><td>账号 ID</td><td>{{account_id}}</td></tr>
-  <tr><td>平台</td><td>{{platform}}</td></tr>
-  <tr><td>维度</td><td>{{quota_dimension}}</td></tr>
-  <tr><td>已用 / 限额</td><td>{{quota_used}} / {{quota_limit}}</td></tr>
-  <tr><td>剩余额度</td><td>{{quota_remaining}}</td></tr>
-  <tr><td>告警阈值</td><td>{{quota_threshold}}</td></tr>
-</table>`),
+			HTML: notificationEmailCard(emailThemeDanger, "额度告警", "上游账号限额告警", notificationEmailFooterZH, `
+<p style="margin:0 0 4px 0;">上游账号 <strong style="color:#09090b;">{{account_name}}</strong> 已触发配置的额度告警阈值。</p>
+`+emailKVTableHTML([]emailKVRow{
+				{Label: "账号 ID", Value: "{{account_id}}"},
+				{Label: "平台", Value: "{{platform}}"},
+				{Label: "维度", Value: "{{quota_dimension}}"},
+				{Label: "已用 / 限额", Value: "{{quota_used}} / {{quota_limit}}"},
+				{Label: "剩余额度", Value: "{{quota_remaining}}", Emphasized: true},
+				{Label: "告警阈值", Value: "{{quota_threshold}}"},
+			}, false)),
 		},
 	},
 	NotificationEmailEventContentModerationViolation: {
 		notificationEmailDefaultLocale: {
 			Subject: "[{{site_name}}] Risk control notice",
-			HTML: notificationEmailCard("#ef4444", "Risk control notice", `
-<p>Hello {{recipient_name}},</p>
-<p>Your API request triggered the platform content moderation/risk-control policy.</p>
-<table style="width:100%;border-collapse:collapse;">
-  <tr><td>Triggered at</td><td>{{triggered_at}}</td></tr>
-  <tr><td>Group</td><td>{{group_name}}</td></tr>
-  <tr><td>Category / Score</td><td>{{moderation_category}} / {{moderation_score}}</td></tr>
-  <tr><td>Violation count</td><td>{{violation_count}} / {{ban_threshold}}</td></tr>
-</table>
-<p>Please review your request content to avoid future service interruptions.</p>`),
+			HTML: notificationEmailCard(emailThemeDanger, "Risk Control", "Content moderation notice", notificationEmailFooterEN, `
+<p style="margin:0 0 12px 0;">Hello {{recipient_name}},</p>
+<p style="margin:0 0 4px 0;">An API request from your account triggered the platform content moderation and risk-control policy.</p>
+`+emailKVTableHTML([]emailKVRow{
+				{Label: "Triggered at", Value: "{{triggered_at}}"},
+				{Label: "Group", Value: "{{group_name}}"},
+				{Label: "Category / Score", Value: "{{moderation_category}} / {{moderation_score}}"},
+				{Label: "Violation count", Value: "{{violation_count}} / {{ban_threshold}}", Emphasized: true},
+			}, false)+`
+<p style="margin:12px 0 0 0;font-size:13px;color:#71717a;">Please review your request content to avoid future service interruptions.</p>`),
 		},
 		notificationEmailLocaleChinese: {
 			Subject: "[{{site_name}}] 账户风控提醒",
-			HTML: notificationEmailCard("#ef4444", "账户风控提醒", `
-<p>{{recipient_name}}，您好：</p>
-<p>您的 API 请求触发了平台内容审核/风控策略。</p>
-<table style="width:100%;border-collapse:collapse;">
-  <tr><td>触发时间</td><td>{{triggered_at}}</td></tr>
-  <tr><td>所属分组</td><td>{{group_name}}</td></tr>
-  <tr><td>命中类别 / 分数</td><td>{{moderation_category}} / {{moderation_score}}</td></tr>
-  <tr><td>累计触发次数</td><td>{{violation_count}} / {{ban_threshold}}</td></tr>
-</table>
-<p>请检查请求内容，避免后续服务受到影响。</p>`),
+			HTML: notificationEmailCard(emailThemeDanger, "风控提醒", "账户内容风控提醒", notificationEmailFooterZH, `
+<p style="margin:0 0 12px 0;">{{recipient_name}}，您好：</p>
+<p style="margin:0 0 4px 0;">您的 API 请求触发了平台内容审核/风控策略。</p>
+`+emailKVTableHTML([]emailKVRow{
+				{Label: "触发时间", Value: "{{triggered_at}}"},
+				{Label: "所属分组", Value: "{{group_name}}"},
+				{Label: "命中类别 / 分数", Value: "{{moderation_category}} / {{moderation_score}}"},
+				{Label: "累计触发次数", Value: "{{violation_count}} / {{ban_threshold}}", Emphasized: true},
+			}, false)+`
+<p style="margin:12px 0 0 0;font-size:13px;color:#71717a;">请检查请求内容，避免后续服务受到影响。</p>`),
 		},
 	},
 	NotificationEmailEventContentModerationDisabled: {
 		notificationEmailDefaultLocale: {
 			Subject: "[{{site_name}}] Account disabled by risk control",
-			HTML: notificationEmailCard("#b91c1c", "Account disabled", `
-<p>Hello {{recipient_name}},</p>
-<p>Your account has repeatedly triggered platform content moderation/risk-control rules and has been automatically disabled.</p>
-<table style="width:100%;border-collapse:collapse;">
-  <tr><td>Disabled at</td><td>{{triggered_at}}</td></tr>
-  <tr><td>Group</td><td>{{group_name}}</td></tr>
-  <tr><td>Category / Score</td><td>{{moderation_category}} / {{moderation_score}}</td></tr>
-  <tr><td>Violation count</td><td>{{violation_count}} / {{ban_threshold}}</td></tr>
-</table>
-<p>Please contact the administrator if you need to appeal or restore access.</p>`),
+			HTML: notificationEmailCard(emailThemeDanger, "Account Disabled", "Your account has been disabled", notificationEmailFooterEN, `
+<p style="margin:0 0 12px 0;">Hello {{recipient_name}},</p>
+<p style="margin:0 0 4px 0;">Your account repeatedly triggered platform content moderation and risk-control rules and has been automatically disabled.</p>
+`+emailKVTableHTML([]emailKVRow{
+				{Label: "Disabled at", Value: "{{triggered_at}}"},
+				{Label: "Group", Value: "{{group_name}}"},
+				{Label: "Category / Score", Value: "{{moderation_category}} / {{moderation_score}}"},
+				{Label: "Violation count", Value: "{{violation_count}} / {{ban_threshold}}", Emphasized: true},
+			}, false)+`
+<p style="margin:12px 0 0 0;font-size:13px;color:#71717a;">Please contact the administrator if you need to appeal or restore access.</p>`),
 		},
 		notificationEmailLocaleChinese: {
 			Subject: "[{{site_name}}] 账户已被禁用",
-			HTML: notificationEmailCard("#b91c1c", "账户已被禁用", `
-<p>{{recipient_name}}，您好：</p>
-<p>您的账户在统计周期内多次触发平台内容审核/风控规则，系统已自动禁用该账户。</p>
-<table style="width:100%;border-collapse:collapse;">
-  <tr><td>禁用时间</td><td>{{triggered_at}}</td></tr>
-  <tr><td>所属分组</td><td>{{group_name}}</td></tr>
-  <tr><td>命中类别 / 分数</td><td>{{moderation_category}} / {{moderation_score}}</td></tr>
-  <tr><td>累计触发次数</td><td>{{violation_count}} / {{ban_threshold}}</td></tr>
-</table>
-<p>如需申诉或恢复账号，请联系平台管理员处理。</p>`),
+			HTML: notificationEmailCard(emailThemeDanger, "账户禁用", "您的账户已被自动禁用", notificationEmailFooterZH, `
+<p style="margin:0 0 12px 0;">{{recipient_name}}，您好：</p>
+<p style="margin:0 0 4px 0;">您的账户在统计周期内多次触发平台内容审核/风控规则，系统已自动禁用该账户。</p>
+`+emailKVTableHTML([]emailKVRow{
+				{Label: "禁用时间", Value: "{{triggered_at}}"},
+				{Label: "所属分组", Value: "{{group_name}}"},
+				{Label: "命中类别 / 分数", Value: "{{moderation_category}} / {{moderation_score}}"},
+				{Label: "累计触发次数", Value: "{{violation_count}} / {{ban_threshold}}", Emphasized: true},
+			}, false)+`
+<p style="margin:12px 0 0 0;font-size:13px;color:#71717a;">如需申诉或恢复账号，请联系平台管理员处理。</p>`),
 		},
 	},
 	NotificationEmailEventCyberPolicyNotice: {
 		notificationEmailDefaultLocale: {
 			Subject: "[{{site_name}}] Cyber-security policy notice",
-			HTML: notificationEmailCard("#ef4444", "Cyber-security policy notice", `
-<p>Hello {{recipient_name}},</p>
-<p>Your request was blocked by the upstream provider's cyber-security policy.</p>
-<table style="width:100%;border-collapse:collapse;table-layout:fixed;">
-  <tr><td style="width:128px;vertical-align:top;">Triggered at</td><td style="overflow-wrap:anywhere;word-break:break-word;">{{triggered_at}}</td></tr>
-  <tr><td style="width:128px;vertical-align:top;">Model</td><td style="overflow-wrap:anywhere;word-break:break-word;">{{model}}</td></tr>
-  <tr><td style="width:128px;vertical-align:top;">Group</td><td style="overflow-wrap:anywhere;word-break:break-word;">{{group_name}}</td></tr>
-  <tr><td style="width:128px;vertical-align:top;">Upstream message</td><td style="overflow-wrap:anywhere;word-break:break-all;white-space:pre-wrap;">{{upstream_message}}</td></tr>
-</table>
-<p>If you believe this is a mistake, try rephrasing your request, or apply for authorized security access.</p>`),
+			HTML: notificationEmailCard(emailThemeDanger, "Policy Notice", "Cyber-security policy notice", notificationEmailFooterEN, `
+<p style="margin:0 0 12px 0;">Hello {{recipient_name}},</p>
+<p style="margin:0 0 4px 0;">Your request was blocked by the upstream provider's cyber-security policy.</p>
+`+emailKVTableHTML([]emailKVRow{
+				{Label: "Triggered at", Value: "{{triggered_at}}"},
+				{Label: "Model", Value: "{{model}}"},
+				{Label: "Group", Value: "{{group_name}}"},
+				{Label: "Upstream message", Value: "{{upstream_message}}", PreWrap: true},
+			}, true)+`
+<p style="margin:12px 0 0 0;font-size:13px;color:#71717a;">If you believe this is a mistake, try rephrasing your request, or apply for authorized security access.</p>`),
 		},
 		notificationEmailLocaleChinese: {
 			Subject: "[{{site_name}}] 网络安全策略拦截提醒",
-			HTML: notificationEmailCard("#ef4444", "网络安全策略拦截提醒", `
-<p>{{recipient_name}}，您好：</p>
-<p>您的请求被上游服务商的网络安全策略（cyber policy）拦截。</p>
-<table style="width:100%;border-collapse:collapse;table-layout:fixed;">
-  <tr><td style="width:128px;vertical-align:top;">触发时间</td><td style="overflow-wrap:anywhere;word-break:break-word;">{{triggered_at}}</td></tr>
-  <tr><td style="width:128px;vertical-align:top;">模型</td><td style="overflow-wrap:anywhere;word-break:break-word;">{{model}}</td></tr>
-  <tr><td style="width:128px;vertical-align:top;">所属分组</td><td style="overflow-wrap:anywhere;word-break:break-word;">{{group_name}}</td></tr>
-  <tr><td style="width:128px;vertical-align:top;">上游说明</td><td style="overflow-wrap:anywhere;word-break:break-all;white-space:pre-wrap;">{{upstream_message}}</td></tr>
-</table>
-<p>如认为系误判，可调整请求措辞后重试，或申请获得授权的安全访问权限。</p>`),
+			HTML: notificationEmailCard(emailThemeDanger, "安全策略", "网络安全策略拦截提醒", notificationEmailFooterZH, `
+<p style="margin:0 0 12px 0;">{{recipient_name}}，您好：</p>
+<p style="margin:0 0 4px 0;">您的请求被上游服务商的网络安全策略（cyber policy）拦截。</p>
+`+emailKVTableHTML([]emailKVRow{
+				{Label: "触发时间", Value: "{{triggered_at}}"},
+				{Label: "模型", Value: "{{model}}"},
+				{Label: "所属分组", Value: "{{group_name}}"},
+				{Label: "上游说明", Value: "{{upstream_message}}", PreWrap: true},
+			}, true)+`
+<p style="margin:12px 0 0 0;font-size:13px;color:#71717a;">如认为系误判，可调整请求措辞后重试，或申请获得授权的安全访问权限。</p>`),
 		},
 	},
 	NotificationEmailEventOpsAlert: {
 		notificationEmailDefaultLocale: {
 			Subject: "[Ops Alert][{{severity}}] {{rule_name}}",
-			HTML: notificationEmailCard("#ea580c", "Ops alert", `
-<p><strong>Rule</strong>: {{rule_name}}</p>
-<p><strong>Severity</strong>: {{severity}}</p>
-<p><strong>Status</strong>: {{alert_status}}</p>
-<p><strong>Metric</strong>: {{metric_type}} {{operator}} {{metric_value}} (threshold {{threshold_value}})</p>
-<p><strong>Fired at</strong>: {{triggered_at}}</p>
-<p><strong>Description</strong>: {{alert_description}}</p>`),
+			HTML: notificationEmailCard(emailThemeOps, "Ops Alert", "{{rule_name}}", notificationEmailFooterEN, `
+<p style="margin:0 0 4px 0;">An operations monitoring alert rule has changed state.</p>
+`+emailKVTableHTML([]emailKVRow{
+				{Label: "Rule", Value: "{{rule_name}}"},
+				{Label: "Severity", Value: "{{severity}}", Emphasized: true},
+				{Label: "Status", Value: "{{alert_status}}"},
+				{Label: "Metric", Value: "{{metric_type}} {{operator}} {{metric_value}} (threshold {{threshold_value}})"},
+				{Label: "Fired at", Value: "{{triggered_at}}"},
+				{Label: "Description", Value: "{{alert_description}}"},
+			}, false)),
 		},
 		notificationEmailLocaleChinese: {
 			Subject: "[运维告警][{{severity}}] {{rule_name}}",
-			HTML: notificationEmailCard("#ea580c", "运维告警", `
-<p><strong>规则</strong>：{{rule_name}}</p>
-<p><strong>严重级别</strong>：{{severity}}</p>
-<p><strong>状态</strong>：{{alert_status}}</p>
-<p><strong>指标</strong>：{{metric_type}} {{operator}} {{metric_value}}（阈值 {{threshold_value}}）</p>
-<p><strong>触发时间</strong>：{{triggered_at}}</p>
-<p><strong>说明</strong>：{{alert_description}}</p>`),
+			HTML: notificationEmailCard(emailThemeOps, "运维告警", "{{rule_name}}", notificationEmailFooterZH, `
+<p style="margin:0 0 4px 0;">系统运维监控告警规则状态已更新，详情如下：</p>
+`+emailKVTableHTML([]emailKVRow{
+				{Label: "规则", Value: "{{rule_name}}"},
+				{Label: "严重级别", Value: "{{severity}}", Emphasized: true},
+				{Label: "状态", Value: "{{alert_status}}"},
+				{Label: "指标", Value: "{{metric_type}} {{operator}} {{metric_value}}（阈值 {{threshold_value}}）"},
+				{Label: "触发时间", Value: "{{triggered_at}}"},
+				{Label: "说明", Value: "{{alert_description}}"},
+			}, false)),
 		},
 	},
 	NotificationEmailEventOpsScheduledReport: {
@@ -1442,221 +1521,158 @@ var notificationEmailOfficialTemplates = map[string]map[string]notificationEmail
 	},
 }
 
+const (
+	notificationEmailFooterEN = "This email was sent automatically by {{site_name}}. Please do not reply directly."
+	notificationEmailFooterZH = "此邮件由 {{site_name}} 自动发送，请勿直接回复。"
+)
+
 func notificationEmailOpsScheduledReportTemplate(locale string) string {
-	if normalizeNotificationLocale(locale) == notificationEmailLocaleChinese {
-		return `<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <style>
-    body { margin: 0; padding: 24px 12px; background: #f4f6f8; color: #1f2937; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
-    .container { width: 100%; max-width: 680px; margin: 0 auto; background: #ffffff; border: 1px solid #dfe7ea; border-radius: 8px; overflow: hidden; }
-    .header { padding: 28px 32px 24px; background: #0f766e; color: #ffffff; }
-    .eyebrow { margin: 0 0 8px; color: #ccfbf1; font-size: 12px; font-weight: 700; letter-spacing: 0; text-transform: uppercase; }
-    h1 { margin: 0; font-size: 26px; line-height: 1.3; }
-    .header p { margin: 8px 0 0; color: #e6fffb; font-size: 14px; }
-    .content { padding: 28px 32px 32px; }
-    .meta { width: 100%; margin: 0 0 20px; border-collapse: collapse; background: #f8fafc; border: 1px solid #e2e8f0; }
-    .meta td { padding: 10px 12px; border-bottom: 1px solid #e2e8f0; font-size: 13px; vertical-align: top; }
-    .meta tr:last-child td { border-bottom: 0; }
-    .meta-label { width: 112px; color: #64748b; font-weight: 600; }
-    .section-title { margin: 28px 0 12px; color: #0f172a; font-size: 16px; line-height: 1.4; }
-    .metric-grid { width: 100%; border-collapse: separate; border-spacing: 8px; margin: -8px; }
-    .metric-cell { width: 50%; padding: 14px 16px; border: 1px solid #e2e8f0; background: #ffffff; vertical-align: top; }
-    .metric-label { display: block; color: #64748b; font-size: 12px; line-height: 1.4; }
-    .metric-value { display: block; margin-top: 6px; color: #0f172a; font-size: 20px; font-weight: 700; line-height: 1.2; }
-    .metric-value.good { color: #15803d; }
-    .metric-value.alert { color: #b91c1c; }
-    .detail { width: 100%; border-collapse: collapse; }
-    .detail td { padding: 10px 12px; border-bottom: 1px solid #e2e8f0; font-size: 13px; }
-    .detail td:first-child { width: 56%; color: #475569; }
-    .detail td:last-child { color: #0f172a; font-weight: 600; text-align: right; }
-    .report-detail { margin-top: 28px; }
-    .report-detail:empty { display: none; }
-    .footer { padding: 18px 32px; background: #f8fafc; border-top: 1px solid #e2e8f0; color: #64748b; font-size: 12px; line-height: 1.6; }
-    @media only screen and (max-width: 620px) {
-      body { padding: 0; }
-      .container { border: 0; border-radius: 0; }
-      .header, .content, .footer { padding-left: 20px; padding-right: 20px; }
-      .metric-grid, .metric-grid tbody, .metric-grid tr, .metric-cell { display: block; width: 100% !important; box-sizing: border-box; }
-      .metric-cell { margin: 8px 0; }
-    }
-  </style>
-</head>
-<body>
-  <div class="container">
-    <div class="header">
-      <p class="eyebrow">运维报表</p>
-      <h1>{{report_name}}</h1>
-      <p>{{site_name}} 的运行概览</p>
-    </div>
-    <div class="content">
-      <table class="meta" role="presentation">
-        <tr><td class="meta-label">报表</td><td>{{report_name}}</td></tr>
-        <tr><td class="meta-label">类型</td><td>{{report_type}}</td></tr>
-        <tr><td class="meta-label">统计周期</td><td>{{report_start_time}} 至 {{report_end_time}} (UTC)</td></tr>
-      </table>
+	const extraCSS = `    @media only screen and (max-width: 620px) {
+      .ops-metric-cell { display: block !important; width: 100% !important; box-sizing: border-box !important; margin-bottom: 8px !important; }
+    }`
+	isZH := normalizeNotificationLocale(locale) == notificationEmailLocaleChinese
+	if isZH {
+		body := `<p style="margin:0 0 16px 0;color:#52525b;">{{site_name}} 周期运行概览</p>` +
+			emailKVTableHTML([]emailKVRow{
+				{Label: "报表名称", Value: "{{report_name}}"},
+				{Label: "报表类型", Value: "{{report_type}}"},
+				{Label: "统计周期", Value: "{{report_start_time}} 至 {{report_end_time}} (UTC)"},
+			}, false) + `
+<div style="display: {{report_summary_display}};">
+  <h2 style="margin:22px 0 10px 0;font-size:14px;font-weight:700;color:#09090b;letter-spacing:-0.01em;">请求概览</h2>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:separate;border-spacing:8px;margin:-8px 0 8px -8px;">
+    <tr>
+      <td class="ops-metric-cell" width="50%" style="width:50%;padding:14px 16px;background-color:#fafafa;border:1px solid #e4e4e7;border-radius:10px;vertical-align:top;">
+        <div style="font-size:12px;color:#71717a;">总请求数</div>
+        <div style="margin-top:6px;font-size:20px;font-weight:700;color:#09090b;font-family:` + emailMonoFontStack + `;">{{report_total_requests}}</div>
+      </td>
+      <td class="ops-metric-cell" width="50%" style="width:50%;padding:14px 16px;background-color:#fafafa;border:1px solid #e4e4e7;border-radius:10px;vertical-align:top;">
+        <div style="font-size:12px;color:#71717a;">成功请求</div>
+        <div style="margin-top:6px;font-size:20px;font-weight:700;color:#047857;font-family:` + emailMonoFontStack + `;">{{report_success_count}}</div>
+      </td>
+    </tr>
+    <tr>
+      <td class="ops-metric-cell" width="50%" style="width:50%;padding:14px 16px;background-color:#fafafa;border:1px solid #e4e4e7;border-radius:10px;vertical-align:top;">
+        <div style="font-size:12px;color:#71717a;">SLA 错误</div>
+        <div style="margin-top:6px;font-size:20px;font-weight:700;color:#b91c1c;font-family:` + emailMonoFontStack + `;">{{report_sla_error_count}}</div>
+      </td>
+      <td class="ops-metric-cell" width="50%" style="width:50%;padding:14px 16px;background-color:#fafafa;border:1px solid #e4e4e7;border-radius:10px;vertical-align:top;">
+        <div style="font-size:12px;color:#71717a;">业务限流</div>
+        <div style="margin-top:6px;font-size:20px;font-weight:700;color:#09090b;font-family:` + emailMonoFontStack + `;">{{report_business_limited_count}}</div>
+      </td>
+    </tr>
+  </table>
+  <h2 style="margin:20px 0 8px 0;font-size:14px;font-weight:700;color:#09090b;">可靠性</h2>` +
+			emailKVTableHTML([]emailKVRow{
+				{Label: "SLA", Value: "{{report_sla}}"},
+				{Label: "错误率", Value: "{{report_error_rate}}"},
+				{Label: "上游错误率（不含 429 / 529）", Value: "{{report_upstream_error_rate}}"},
+				{Label: "上游错误（不含 429 / 529）", Value: "{{report_upstream_error_count_excl_429_529}}"},
+				{Label: "上游 429 / 529", Value: "{{report_upstream_429_count}} / {{report_upstream_529_count}}"},
+			}, false) + `
+  <h2 style="margin:20px 0 8px 0;font-size:14px;font-weight:700;color:#09090b;">延迟表现</h2>` +
+			emailKVTableHTML([]emailKVRow{
+				{Label: "请求延迟 p50 / p99", Value: "{{report_latency_p50}} / {{report_latency_p99}}"},
+				{Label: "首 Token 时间 p50 / p99", Value: "{{report_ttft_p50}} / {{report_ttft_p99}}"},
+			}, false) + `
+  <h2 style="margin:20px 0 8px 0;font-size:14px;font-weight:700;color:#09090b;">吞吐量</h2>` +
+			emailKVTableHTML([]emailKVRow{
+				{Label: "Token 消耗", Value: "{{report_tokens}}"},
+				{Label: "QPS（当前 / 峰值 / 平均）", Value: "{{report_qps_current}} / {{report_qps_peak}} / {{report_qps_avg}}"},
+				{Label: "TPS（当前 / 峰值 / 平均）", Value: "{{report_tps_current}} / {{report_tps_peak}} / {{report_tps_avg}}"},
+			}, false) + `
+</div>
+<div style="margin-top:20px;"><div style="display: {{report_detail_display}};">{{report_html}}</div></div>`
 
-      <div style="display: {{report_summary_display}};">
-      <h2 class="section-title">请求概览</h2>
-      <table class="metric-grid" role="presentation"><tr>
-        <td class="metric-cell"><span class="metric-label">总请求数</span><span class="metric-value">{{report_total_requests}}</span></td>
-        <td class="metric-cell"><span class="metric-label">成功请求</span><span class="metric-value good">{{report_success_count}}</span></td>
-      </tr><tr>
-        <td class="metric-cell"><span class="metric-label">SLA 错误</span><span class="metric-value alert">{{report_sla_error_count}}</span></td>
-        <td class="metric-cell"><span class="metric-label">业务限流</span><span class="metric-value">{{report_business_limited_count}}</span></td>
-      </tr></table>
-
-      <h2 class="section-title">可靠性</h2>
-      <table class="detail" role="presentation">
-        <tr><td>SLA</td><td>{{report_sla}}</td></tr>
-        <tr><td>错误率</td><td>{{report_error_rate}}</td></tr>
-        <tr><td>上游错误率（不含 429 / 529）</td><td>{{report_upstream_error_rate}}</td></tr>
-        <tr><td>上游错误（不含 429 / 529）</td><td>{{report_upstream_error_count_excl_429_529}}</td></tr>
-        <tr><td>上游 429 / 529</td><td>{{report_upstream_429_count}} / {{report_upstream_529_count}}</td></tr>
-      </table>
-
-      <h2 class="section-title">延迟表现</h2>
-      <table class="detail" role="presentation">
-        <tr><td>请求延迟 p50 / p99</td><td>{{report_latency_p50}} / {{report_latency_p99}}</td></tr>
-        <tr><td>首 Token 时间 p50 / p99</td><td>{{report_ttft_p50}} / {{report_ttft_p99}}</td></tr>
-      </table>
-
-      <h2 class="section-title">吞吐量</h2>
-      <table class="detail" role="presentation">
-        <tr><td>Token 消耗</td><td>{{report_tokens}}</td></tr>
-        <tr><td>QPS（当前 / 峰值 / 平均）</td><td>{{report_qps_current}} / {{report_qps_peak}} / {{report_qps_avg}}</td></tr>
-        <tr><td>TPS（当前 / 峰值 / 平均）</td><td>{{report_tps_current}} / {{report_tps_peak}} / {{report_tps_avg}}</td></tr>
-      </table>
-
-      </div>
-      <div class="report-detail" style="display: {{report_detail_display}};">{{report_html}}</div>
-    </div>
-    <div class="footer">此邮件由 {{site_name}} 自动发送，请勿直接回复。</div>
-  </div>
-</body>
-</html>`
+		return renderBrandedEmailFrame(brandedEmailFrameOptions{
+			Theme:          emailThemeReport,
+			MaxWidthPx:     660,
+			BrandMarkHTML:  "{{brand_mark}}",
+			SiteNameHTML:   "{{site_name}}",
+			PillText:       "运维报表",
+			Title:          "{{report_name}}",
+			BodyHTML:       body,
+			FooterNoteHTML: notificationEmailFooterZH,
+			BrandFooter:    "{{brand_footer}}",
+			ExtraHeadCSS:   extraCSS,
+		})
 	}
 
-	return `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <style>
-    body { margin: 0; padding: 24px 12px; background: #f4f6f8; color: #1f2937; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
-    .container { width: 100%; max-width: 680px; margin: 0 auto; background: #ffffff; border: 1px solid #dfe7ea; border-radius: 8px; overflow: hidden; }
-    .header { padding: 28px 32px 24px; background: #0f766e; color: #ffffff; }
-    .eyebrow { margin: 0 0 8px; color: #ccfbf1; font-size: 12px; font-weight: 700; letter-spacing: 0; text-transform: uppercase; }
-    h1 { margin: 0; font-size: 26px; line-height: 1.3; }
-    .header p { margin: 8px 0 0; color: #e6fffb; font-size: 14px; }
-    .content { padding: 28px 32px 32px; }
-    .meta { width: 100%; margin: 0 0 20px; border-collapse: collapse; background: #f8fafc; border: 1px solid #e2e8f0; }
-    .meta td { padding: 10px 12px; border-bottom: 1px solid #e2e8f0; font-size: 13px; vertical-align: top; }
-    .meta tr:last-child td { border-bottom: 0; }
-    .meta-label { width: 112px; color: #64748b; font-weight: 600; }
-    .section-title { margin: 28px 0 12px; color: #0f172a; font-size: 16px; line-height: 1.4; }
-    .metric-grid { width: 100%; border-collapse: separate; border-spacing: 8px; margin: -8px; }
-    .metric-cell { width: 50%; padding: 14px 16px; border: 1px solid #e2e8f0; background: #ffffff; vertical-align: top; }
-    .metric-label { display: block; color: #64748b; font-size: 12px; line-height: 1.4; }
-    .metric-value { display: block; margin-top: 6px; color: #0f172a; font-size: 20px; font-weight: 700; line-height: 1.2; }
-    .metric-value.good { color: #15803d; }
-    .metric-value.alert { color: #b91c1c; }
-    .detail { width: 100%; border-collapse: collapse; }
-    .detail td { padding: 10px 12px; border-bottom: 1px solid #e2e8f0; font-size: 13px; }
-    .detail td:first-child { width: 56%; color: #475569; }
-    .detail td:last-child { color: #0f172a; font-weight: 600; text-align: right; }
-    .report-detail { margin-top: 28px; }
-    .report-detail:empty { display: none; }
-    .footer { padding: 18px 32px; background: #f8fafc; border-top: 1px solid #e2e8f0; color: #64748b; font-size: 12px; line-height: 1.6; }
-    @media only screen and (max-width: 620px) {
-      body { padding: 0; }
-      .container { border: 0; border-radius: 0; }
-      .header, .content, .footer { padding-left: 20px; padding-right: 20px; }
-      .metric-grid, .metric-grid tbody, .metric-grid tr, .metric-cell { display: block; width: 100% !important; box-sizing: border-box; }
-      .metric-cell { margin: 8px 0; }
-    }
-  </style>
-</head>
-<body>
-  <div class="container">
-    <div class="header">
-      <p class="eyebrow">Operations report</p>
-      <h1>{{report_name}}</h1>
-      <p>{{site_name}} runtime overview</p>
-    </div>
-    <div class="content">
-      <table class="meta" role="presentation">
-        <tr><td class="meta-label">Report</td><td>{{report_name}}</td></tr>
-        <tr><td class="meta-label">Type</td><td>{{report_type}}</td></tr>
-        <tr><td class="meta-label">Reporting period</td><td>{{report_start_time}} to {{report_end_time}} (UTC)</td></tr>
-      </table>
+	body := `<p style="margin:0 0 16px 0;color:#52525b;">{{site_name}} runtime overview</p>` +
+		emailKVTableHTML([]emailKVRow{
+			{Label: "Report", Value: "{{report_name}}"},
+			{Label: "Type", Value: "{{report_type}}"},
+			{Label: "Reporting period", Value: "{{report_start_time}} to {{report_end_time}} (UTC)"},
+		}, false) + `
+<div style="display: {{report_summary_display}};">
+  <h2 style="margin:22px 0 10px 0;font-size:14px;font-weight:700;color:#09090b;letter-spacing:-0.01em;">Request Overview</h2>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:separate;border-spacing:8px;margin:-8px 0 8px -8px;">
+    <tr>
+      <td class="ops-metric-cell" width="50%" style="width:50%;padding:14px 16px;background-color:#fafafa;border:1px solid #e4e4e7;border-radius:10px;vertical-align:top;">
+        <div style="font-size:12px;color:#71717a;">Total Requests</div>
+        <div style="margin-top:6px;font-size:20px;font-weight:700;color:#09090b;font-family:` + emailMonoFontStack + `;">{{report_total_requests}}</div>
+      </td>
+      <td class="ops-metric-cell" width="50%" style="width:50%;padding:14px 16px;background-color:#fafafa;border:1px solid #e4e4e7;border-radius:10px;vertical-align:top;">
+        <div style="font-size:12px;color:#71717a;">Successful Requests</div>
+        <div style="margin-top:6px;font-size:20px;font-weight:700;color:#047857;font-family:` + emailMonoFontStack + `;">{{report_success_count}}</div>
+      </td>
+    </tr>
+    <tr>
+      <td class="ops-metric-cell" width="50%" style="width:50%;padding:14px 16px;background-color:#fafafa;border:1px solid #e4e4e7;border-radius:10px;vertical-align:top;">
+        <div style="font-size:12px;color:#71717a;">SLA Errors</div>
+        <div style="margin-top:6px;font-size:20px;font-weight:700;color:#b91c1c;font-family:` + emailMonoFontStack + `;">{{report_sla_error_count}}</div>
+      </td>
+      <td class="ops-metric-cell" width="50%" style="width:50%;padding:14px 16px;background-color:#fafafa;border:1px solid #e4e4e7;border-radius:10px;vertical-align:top;">
+        <div style="font-size:12px;color:#71717a;">Business Limited</div>
+        <div style="margin-top:6px;font-size:20px;font-weight:700;color:#09090b;font-family:` + emailMonoFontStack + `;">{{report_business_limited_count}}</div>
+      </td>
+    </tr>
+  </table>
+  <h2 style="margin:20px 0 8px 0;font-size:14px;font-weight:700;color:#09090b;">Reliability</h2>` +
+		emailKVTableHTML([]emailKVRow{
+			{Label: "SLA", Value: "{{report_sla}}"},
+			{Label: "Error Rate", Value: "{{report_error_rate}}"},
+			{Label: "Upstream Error Rate (excl. 429 / 529)", Value: "{{report_upstream_error_rate}}"},
+			{Label: "Upstream Errors (excl. 429 / 529)", Value: "{{report_upstream_error_count_excl_429_529}}"},
+			{Label: "Upstream 429 / 529", Value: "{{report_upstream_429_count}} / {{report_upstream_529_count}}"},
+		}, false) + `
+  <h2 style="margin:20px 0 8px 0;font-size:14px;font-weight:700;color:#09090b;">Latency</h2>` +
+		emailKVTableHTML([]emailKVRow{
+			{Label: "Request Latency p50 / p99", Value: "{{report_latency_p50}} / {{report_latency_p99}}"},
+			{Label: "Time to First Token p50 / p99", Value: "{{report_ttft_p50}} / {{report_ttft_p99}}"},
+		}, false) + `
+  <h2 style="margin:20px 0 8px 0;font-size:14px;font-weight:700;color:#09090b;">Throughput</h2>` +
+		emailKVTableHTML([]emailKVRow{
+			{Label: "Tokens Consumed", Value: "{{report_tokens}}"},
+			{Label: "QPS (current / peak / average)", Value: "{{report_qps_current}} / {{report_qps_peak}} / {{report_qps_avg}}"},
+			{Label: "TPS (current / peak / average)", Value: "{{report_tps_current}} / {{report_tps_peak}} / {{report_tps_avg}}"},
+		}, false) + `
+</div>
+<div style="margin-top:20px;"><div style="display: {{report_detail_display}};">{{report_html}}</div></div>`
 
-      <div style="display: {{report_summary_display}};">
-      <h2 class="section-title">Request Overview</h2>
-      <table class="metric-grid" role="presentation"><tr>
-        <td class="metric-cell"><span class="metric-label">Total Requests</span><span class="metric-value">{{report_total_requests}}</span></td>
-        <td class="metric-cell"><span class="metric-label">Successful Requests</span><span class="metric-value good">{{report_success_count}}</span></td>
-      </tr><tr>
-        <td class="metric-cell"><span class="metric-label">SLA Errors</span><span class="metric-value alert">{{report_sla_error_count}}</span></td>
-        <td class="metric-cell"><span class="metric-label">Business Limited</span><span class="metric-value">{{report_business_limited_count}}</span></td>
-      </tr></table>
-
-      <h2 class="section-title">Reliability</h2>
-      <table class="detail" role="presentation">
-        <tr><td>SLA</td><td>{{report_sla}}</td></tr>
-        <tr><td>Error Rate</td><td>{{report_error_rate}}</td></tr>
-        <tr><td>Upstream Error Rate (excluding 429 / 529)</td><td>{{report_upstream_error_rate}}</td></tr>
-        <tr><td>Upstream Errors (excluding 429 / 529)</td><td>{{report_upstream_error_count_excl_429_529}}</td></tr>
-        <tr><td>Upstream 429 / 529</td><td>{{report_upstream_429_count}} / {{report_upstream_529_count}}</td></tr>
-      </table>
-
-      <h2 class="section-title">Latency</h2>
-      <table class="detail" role="presentation">
-        <tr><td>Request Latency p50 / p99</td><td>{{report_latency_p50}} / {{report_latency_p99}}</td></tr>
-        <tr><td>Time to First Token p50 / p99</td><td>{{report_ttft_p50}} / {{report_ttft_p99}}</td></tr>
-      </table>
-
-      <h2 class="section-title">Throughput</h2>
-      <table class="detail" role="presentation">
-        <tr><td>Tokens Consumed</td><td>{{report_tokens}}</td></tr>
-        <tr><td>QPS (current / peak / average)</td><td>{{report_qps_current}} / {{report_qps_peak}} / {{report_qps_avg}}</td></tr>
-        <tr><td>TPS (current / peak / average)</td><td>{{report_tps_current}} / {{report_tps_peak}} / {{report_tps_avg}}</td></tr>
-      </table>
-
-      </div>
-      <div class="report-detail" style="display: {{report_detail_display}};">{{report_html}}</div>
-    </div>
-    <div class="footer">This email was sent automatically by {{site_name}}. Please do not reply directly.</div>
-  </div>
-</body>
-</html>`
+	return renderBrandedEmailFrame(brandedEmailFrameOptions{
+		Theme:          emailThemeReport,
+		MaxWidthPx:     660,
+		BrandMarkHTML:  "{{brand_mark}}",
+		SiteNameHTML:   "{{site_name}}",
+		PillText:       "Ops Report",
+		Title:          "{{report_name}}",
+		BodyHTML:       body,
+		FooterNoteHTML: notificationEmailFooterEN,
+		BrandFooter:    "{{brand_footer}}",
+		ExtraHeadCSS:   extraCSS,
+	})
 }
 
-func notificationEmailCard(accent, title, content string) string {
-	return `<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <style>
-    body { margin: 0; padding: 24px; background: #f4f4f5; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #18181b; }
-    .container { max-width: 640px; margin: 0 auto; background: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 8px 30px rgba(15, 23, 42, 0.10); }
-    .header { background: ` + accent + `; color: #ffffff; padding: 28px 32px; }
-    .header h1 { margin: 0; font-size: 24px; line-height: 1.25; }
-    .content { padding: 32px; font-size: 15px; line-height: 1.7; }
-    .button { display: inline-block; margin-top: 12px; padding: 11px 18px; border-radius: 8px; background: ` + accent + `; color: #ffffff; text-decoration: none; font-weight: 600; }
-    .muted { color: #71717a; font-size: 13px; }
-    .footer { padding: 18px 32px; background: #fafafa; color: #a1a1aa; font-size: 12px; }
-  </style>
-</head>
-<body>
-  <div class="container">
-    <div class="header"><h1>` + title + `</h1></div>
-    <div class="content">` + content + `</div>
-    <div class="footer">This email was sent by {{site_name}}. Please do not reply directly.</div>
-  </div>
-</body>
-</html>`
+func notificationEmailCard(theme emailVisualTheme, pill, title, footerNote, content string) string {
+	return renderBrandedEmailFrame(brandedEmailFrameOptions{
+		Theme:          theme,
+		BrandMarkHTML:  "{{brand_mark}}",
+		SiteNameHTML:   "{{site_name}}",
+		PillText:       pill,
+		Title:          title,
+		BodyHTML:       strings.TrimSpace(content),
+		FooterNoteHTML: footerNote,
+		BrandFooter:    "{{brand_footer}}",
+	})
 }

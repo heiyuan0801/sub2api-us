@@ -371,10 +371,13 @@ func (s *UpdateService) fetchRollbackCandidates(ctx context.Context) ([]*GitHubR
 	seen := make(map[string]bool, len(releases))
 	candidates := make([]*GitHubRelease, 0, maxRollbackVersions)
 	for _, r := range releases {
-		if r == nil || r.Draft || r.Prerelease {
+		if r == nil || r.Draft {
 			continue
 		}
-		v := strings.TrimPrefix(r.TagName, "v")
+		v := strings.TrimPrefix(strings.TrimSpace(r.TagName), "v")
+		if r.Prerelease && !isUSReleaseVersion(v) {
+			continue
+		}
 		if v == "" || seen[v] {
 			continue
 		}
@@ -401,11 +404,21 @@ func (s *UpdateService) fetchRollbackCandidates(ctx context.Context) ([]*GitHubR
 
 func (s *UpdateService) fetchLatestRelease(ctx context.Context) (*UpdateInfo, error) {
 	release, err := s.githubClient.FetchLatestRelease(ctx, githubRepo)
-	if err != nil {
-		return nil, err
+	if err != nil || release == nil || strings.TrimSpace(release.TagName) == "" {
+		fallback, fallbackErr := s.fetchLatestNonDraftFromRecent(ctx)
+		if fallbackErr != nil || fallback == nil {
+			if err != nil {
+				return nil, err
+			}
+			if fallbackErr != nil {
+				return nil, fallbackErr
+			}
+			return nil, fmt.Errorf("no published release found")
+		}
+		release = fallback
 	}
 
-	latestVersion := strings.TrimPrefix(release.TagName, "v")
+	latestVersion := strings.TrimPrefix(strings.TrimSpace(release.TagName), "v")
 
 	assets := make([]Asset, len(release.Assets))
 	for i, a := range release.Assets {
@@ -430,6 +443,49 @@ func (s *UpdateService) fetchLatestRelease(ctx context.Context) (*UpdateInfo, er
 		Cached:    false,
 		BuildType: s.buildType,
 	}, nil
+}
+
+// fetchLatestNonDraftFromRecent falls back to listing recent releases when GitHub's
+// /releases/latest endpoint fails (e.g. 404 when only prerelease-flagged -us.X tags exist).
+// Prefers stable or -us.X non-draft releases; if none exist, falls back to the newest non-draft release.
+func (s *UpdateService) fetchLatestNonDraftFromRecent(ctx context.Context) (*GitHubRelease, error) {
+	releases, err := s.githubClient.FetchRecentReleases(ctx, githubRepo, rollbackFetchPageSize)
+	if err != nil {
+		return nil, err
+	}
+
+	var bestPreferred *GitHubRelease
+	var bestPreferredVersion string
+	var bestAny *GitHubRelease
+	var bestAnyVersion string
+
+	for _, r := range releases {
+		if r == nil || r.Draft {
+			continue
+		}
+		v := strings.TrimPrefix(strings.TrimSpace(r.TagName), "v")
+		if v == "" {
+			continue
+		}
+		if bestAny == nil || compareVersions(v, bestAnyVersion) > 0 {
+			bestAny = r
+			bestAnyVersion = v
+		}
+		if !r.Prerelease || isUSReleaseVersion(v) {
+			if bestPreferred == nil || compareVersions(v, bestPreferredVersion) > 0 {
+				bestPreferred = r
+				bestPreferredVersion = v
+			}
+		}
+	}
+
+	if bestPreferred != nil {
+		return bestPreferred, nil
+	}
+	if bestAny != nil {
+		return bestAny, nil
+	}
+	return nil, fmt.Errorf("no published release found")
 }
 
 func (s *UpdateService) downloadFile(ctx context.Context, downloadURL, dest string) error {
@@ -637,33 +693,132 @@ func (s *UpdateService) saveToCache(ctx context.Context, info *UpdateInfo) {
 	_ = s.cache.SetUpdateInfo(ctx, string(data), time.Duration(updateCacheTTL)*time.Second)
 }
 
-// compareVersions compares two semantic versions
+type parsedSemVer struct {
+	core       [3]int
+	prerelease []string
+}
+
+// compareVersions compares two semantic versions including dot-separated prerelease identifiers
+// (e.g. 0.2.27-us.8 < 0.2.27-us.9 < 0.2.27-us.10 < 0.2.28-us.1 and 0.2.27-rc.1 < 0.2.27).
 func compareVersions(current, latest string) int {
-	currentParts := parseVersion(current)
-	latestParts := parseVersion(latest)
+	a := parseSemVer(current)
+	b := parseSemVer(latest)
 
 	for i := 0; i < 3; i++ {
-		if currentParts[i] < latestParts[i] {
+		if a.core[i] < b.core[i] {
 			return -1
 		}
-		if currentParts[i] > latestParts[i] {
+		if a.core[i] > b.core[i] {
 			return 1
 		}
+	}
+
+	aPre, bPre := a.prerelease, b.prerelease
+	if len(aPre) == 0 && len(bPre) == 0 {
+		return 0
+	}
+	// SemVer 2.0.0: normal release has higher precedence than a pre-release of the same core version.
+	if len(aPre) == 0 {
+		return 1
+	}
+	if len(bPre) == 0 {
+		return -1
+	}
+
+	limit := len(aPre)
+	if len(bPre) < limit {
+		limit = len(bPre)
+	}
+	for i := 0; i < limit; i++ {
+		if cmp := comparePrereleaseIdentifier(aPre[i], bPre[i]); cmp != 0 {
+			return cmp
+		}
+	}
+	if len(aPre) < len(bPre) {
+		return -1
+	}
+	if len(aPre) > len(bPre) {
+		return 1
 	}
 	return 0
 }
 
-func parseVersion(v string) [3]int {
-	v = strings.TrimPrefix(v, "v")
-	if idx := strings.IndexByte(v, '-'); idx != -1 {
-		v = v[:idx]
+func parseSemVer(raw string) parsedSemVer {
+	v := strings.TrimSpace(raw)
+	if strings.HasPrefix(v, "v") || strings.HasPrefix(v, "V") {
+		v = v[1:]
 	}
+	// Strip SemVer build metadata (+...) which does not affect precedence.
+	if plusIdx := strings.IndexByte(v, '+'); plusIdx != -1 {
+		v = v[:plusIdx]
+	}
+
+	var preParts []string
+	if dashIdx := strings.IndexByte(v, '-'); dashIdx != -1 {
+		pre := strings.TrimSpace(v[dashIdx+1:])
+		if pre != "" {
+			preParts = strings.Split(pre, ".")
+		}
+		v = v[:dashIdx]
+	}
+
 	parts := strings.Split(v, ".")
-	result := [3]int{0, 0, 0}
+	core := [3]int{0, 0, 0}
 	for i := 0; i < len(parts) && i < 3; i++ {
 		if parsed, err := strconv.Atoi(parts[i]); err == nil {
-			result[i] = parsed
+			core[i] = parsed
 		}
 	}
-	return result
+	return parsedSemVer{
+		core:       core,
+		prerelease: preParts,
+	}
+}
+
+func isAllDigits(s string) bool {
+	if s == "" {
+		return false
+	}
+	for i := 0; i < len(s); i++ {
+		if s[i] < '0' || s[i] > '9' {
+			return false
+		}
+	}
+	return true
+}
+
+func comparePrereleaseIdentifier(a, b string) int {
+	aNum := isAllDigits(a)
+	bNum := isAllDigits(b)
+	switch {
+	case aNum && bNum:
+		ai, aErr := strconv.ParseUint(a, 10, 64)
+		bi, bErr := strconv.ParseUint(b, 10, 64)
+		if aErr == nil && bErr == nil {
+			if ai < bi {
+				return -1
+			}
+			if ai > bi {
+				return 1
+			}
+			return 0
+		}
+	case aNum && !bNum:
+		// SemVer 2.0.0: numeric identifiers always have lower precedence than non-numeric identifiers.
+		return -1
+	case !aNum && bNum:
+		return 1
+	}
+	if a < b {
+		return -1
+	}
+	if a > b {
+		return 1
+	}
+	return 0
+}
+
+func isUSReleaseVersion(version string) bool {
+	v := parseSemVer(version)
+	return len(v.prerelease) >= 2 && strings.EqualFold(v.prerelease[0], "us") && isAllDigits(v.prerelease[1])
 }

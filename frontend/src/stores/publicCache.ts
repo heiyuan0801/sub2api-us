@@ -14,7 +14,12 @@
 
 import { defineStore, getActivePinia } from 'pinia'
 import { watch } from 'vue'
-import { getModelPlaza as fetchModelPlazaApi, type ModelPlazaResponse } from '@/api/modelPlaza'
+import {
+  getModelPlaza as fetchModelPlazaApi,
+  getPublicGroups as fetchPublicGroupsApi,
+  type ModelPlazaResponse,
+  type PublicGroupsResponse,
+} from '@/api/modelPlaza'
 import { docsAPI, type DocNavigation, type DocPublication } from '@/api/docs'
 import {
   blogAPI,
@@ -28,18 +33,21 @@ import { getLocale } from '@/i18n'
 
 export const MODEL_PLAZA_FRESH_TTL_MS = 45_000
 export const MODEL_PLAZA_SWR_TTL_MS = 5 * 60_000
+export const PUBLIC_GROUPS_FRESH_TTL_MS = 45_000
+export const PUBLIC_GROUPS_SWR_TTL_MS = 5 * 60_000
 export const DOCS_FRESH_TTL_MS = 60_000
 export const DOCS_SWR_TTL_MS = 5 * 60_000
 export const BLOG_FRESH_TTL_MS = 60_000
 export const BLOG_SWR_TTL_MS = 5 * 60_000
 
 const MAX_MODEL_PLAZA_ENTRIES = 8
+const MAX_PUBLIC_GROUPS_ENTRIES = 8
 const MAX_DOCS_NAV_ENTRIES = 8
 const MAX_DOCS_ARTICLE_ENTRIES = 40
 const MAX_BLOG_LIST_ENTRIES = 20
 const MAX_BLOG_ARTICLE_ENTRIES = 30
 
-export type PublicCacheScope = 'all' | 'modelPlaza' | 'docs' | 'blog'
+export type PublicCacheScope = 'all' | 'modelPlaza' | 'publicGroups' | 'docs' | 'blog'
 
 export interface SwrRequestOptions<T> {
   signal?: AbortSignal
@@ -243,6 +251,11 @@ export const usePublicCacheStore = defineStore('publicCache', () => {
     MODEL_PLAZA_SWR_TTL_MS,
     MAX_MODEL_PLAZA_ENTRIES,
   )
+  const publicGroupsBucket = createSwrBucket<PublicGroupsResponse>(
+    PUBLIC_GROUPS_FRESH_TTL_MS,
+    PUBLIC_GROUPS_SWR_TTL_MS,
+    MAX_PUBLIC_GROUPS_ENTRIES,
+  )
   const docsNavBucket = createSwrBucket<DocNavigation>(
     DOCS_FRESH_TTL_MS,
     DOCS_SWR_TTL_MS,
@@ -282,6 +295,9 @@ export const usePublicCacheStore = defineStore('publicCache', () => {
     if (scope === 'all' || scope === 'modelPlaza') {
       modelPlazaBucket.clear()
     }
+    if (scope === 'all' || scope === 'publicGroups') {
+      publicGroupsBucket.clear()
+    }
     if (scope === 'all' || scope === 'docs') {
       docsNavBucket.clear()
       docsArticleBucket.clear()
@@ -313,6 +329,10 @@ export const usePublicCacheStore = defineStore('publicCache', () => {
   }
 
   function modelPlazaKey(locale?: string): string {
+    return `${getViewerKey()}:${resolveLocale(locale)}`
+  }
+
+  function publicGroupsKey(locale?: string): string {
     return `${getViewerKey()}:${resolveLocale(locale)}`
   }
 
@@ -353,6 +373,33 @@ export const usePublicCacheStore = defineStore('publicCache', () => {
     syncViewerIsolation()
     const key = modelPlazaKey(locale)
     return modelPlazaBucket.prefetch(key, (signal) => fetchModelPlazaApi({ signal }))
+  }
+
+  // ==================== Public Groups ====================
+
+  function peekPublicGroups(locale?: string): PublicGroupsResponse | null {
+    syncViewerIsolation()
+    return publicGroupsBucket.peek(publicGroupsKey(locale))
+  }
+
+  function getPublicGroups(opts?: SwrRequestOptions<PublicGroupsResponse>): Promise<PublicGroupsResponse> {
+    syncViewerIsolation()
+    const key = publicGroupsKey(opts?.locale)
+    return publicGroupsBucket.get(
+      key,
+      (signal) => fetchPublicGroupsApi({ signal }),
+      {
+        signal: opts?.signal,
+        force: opts?.force,
+        onUpdate: opts?.onUpdate,
+      },
+    )
+  }
+
+  function prefetchPublicGroups(locale?: string): Promise<void> {
+    syncViewerIsolation()
+    const key = publicGroupsKey(locale)
+    return publicGroupsBucket.prefetch(key, (signal) => fetchPublicGroupsApi({ signal }))
   }
 
   // ==================== Docs ====================
@@ -466,6 +513,9 @@ export const usePublicCacheStore = defineStore('publicCache', () => {
     peekModelPlaza,
     getModelPlaza,
     prefetchModelPlaza,
+    peekPublicGroups,
+    getPublicGroups,
+    prefetchPublicGroups,
     peekDocsNavigation,
     getDocsNavigation,
     prefetchDocsNav,

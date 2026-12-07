@@ -261,7 +261,7 @@
       />
 
       <GatewaySavingsCalculator
-        :groups="marketGroups"
+        :groups="calculatorGroups"
         :start-path="startPath"
         :is-authenticated="isAuthenticated"
       />
@@ -304,7 +304,13 @@ import GatewayHomeFeatures from '@/components/public/home/GatewayHomeFeatures.vu
 import { landingCopy } from '@/components/public/home/landingCopy'
 import { sanitizeUrl } from '@/utils/url'
 import { FeatureFlags, isFeatureFlagEnabled } from '@/utils/featureFlags'
-import { getModelPlaza, type ModelPlazaResponse, type PlazaModel } from '@/api/modelPlaza'
+import {
+  getModelPlaza,
+  getPublicGroups,
+  type ModelPlazaGroup,
+  type ModelPlazaResponse,
+  type PlazaModel,
+} from '@/api/modelPlaza'
 import { BILLING_MODE_TOKEN } from '@/constants/channel'
 
 const GatewaySavingsCalculator = defineAsyncComponent(
@@ -348,6 +354,7 @@ const startPath = computed(() => isAuthenticated.value ? dashboardPath.value : r
 const currentYear = computed(() => new Date().getFullYear())
 const featuredModel = ref('')
 const marketData = ref<ModelPlazaResponse | null>(null)
+const publicGroups = ref<ModelPlazaGroup[]>([])
 
 function applyMarketData(data: ModelPlazaResponse) {
   marketData.value = data
@@ -355,6 +362,7 @@ function applyMarketData(data: ModelPlazaResponse) {
   featuredModel.value = typeof latestModel === 'string' ? latestModel.trim() : ''
 }
 const marketGroups = computed(() => marketData.value?.groups ?? [])
+const calculatorGroups = computed(() => (marketGroups.value.length > 0 ? marketGroups.value : publicGroups.value))
 const catalogModels = computed(() => {
   const models = new Map<string, PlazaModel>()
   for (const group of marketGroups.value) {
@@ -379,12 +387,19 @@ const canLoadFeaturedModel = computed(() =>
   !hasHomeContent.value && !compactHomeEnabled.value && showModelPlazaEntry.value &&
   (!appStore.backendModeEnabled || authStore.isAdmin)
 )
+const canLoadPublicGroups = computed(() =>
+  !hasHomeContent.value && !compactHomeEnabled.value &&
+  (!appStore.backendModeEnabled || authStore.isAdmin)
+)
 const featuredModelRefreshInterval = 60_000
 let featuredModelMounted = false
 let featuredModelRequest: AbortController | null = null
 let featuredModelTimer: ReturnType<typeof setTimeout> | null = null
 let featuredModelGeneration = 0
 let refreshFeaturedModelAfterRequest = false
+let publicGroupsRequest: AbortController | null = null
+let publicGroupsGeneration = 0
+let refreshPublicGroupsAfterRequest = false
 
 function clearFeaturedModelTimer() {
   if (featuredModelTimer !== null) {
@@ -400,6 +415,53 @@ function resetFeaturedModel() {
   featuredModelGeneration++
   refreshFeaturedModelAfterRequest = false
   featuredModelRequest?.abort()
+}
+
+function resetPublicGroups() {
+  publicGroups.value = []
+  publicGroupsGeneration++
+  refreshPublicGroupsAfterRequest = false
+  publicGroupsRequest?.abort()
+}
+
+async function refreshPublicGroups() {
+  if (!featuredModelMounted || !canLoadPublicGroups.value || document.visibilityState !== 'visible') return
+  if (marketGroups.value.length > 0) return
+  if (publicGroupsRequest) {
+    refreshPublicGroupsAfterRequest = true
+    return
+  }
+
+  const controller = new AbortController()
+  const generation = publicGroupsGeneration
+  publicGroupsRequest = controller
+  try {
+    const data = publicCache
+      ? await publicCache.getPublicGroups({
+          locale: locale.value,
+          signal: controller.signal,
+          onUpdate: (fresh) => {
+            if (!controller.signal.aborted && featuredModelMounted && generation === publicGroupsGeneration && canLoadPublicGroups.value) {
+              publicGroups.value = Array.isArray(fresh?.groups) ? fresh.groups : []
+            }
+          },
+        })
+      : await getPublicGroups({ signal: controller.signal })
+    if (controller.signal.aborted || !featuredModelMounted || generation !== publicGroupsGeneration || !canLoadPublicGroups.value) return
+    publicGroups.value = Array.isArray(data?.groups) ? data.groups : []
+  } catch {
+    if (!controller.signal.aborted && featuredModelMounted && generation === publicGroupsGeneration) {
+      publicGroups.value = []
+    }
+  } finally {
+    if (publicGroupsRequest === controller) publicGroupsRequest = null
+    if (featuredModelMounted && canLoadPublicGroups.value && document.visibilityState === 'visible' && refreshPublicGroupsAfterRequest) {
+      refreshPublicGroupsAfterRequest = false
+      if (marketGroups.value.length === 0) {
+        void refreshPublicGroups()
+      }
+    }
+  }
 }
 
 async function refreshFeaturedModel() {
@@ -422,16 +484,23 @@ async function refreshFeaturedModel() {
           onUpdate: (fresh) => {
             if (!controller.signal.aborted && featuredModelMounted && generation === featuredModelGeneration && canLoadFeaturedModel.value) {
               applyMarketData(fresh)
+              if (marketGroups.value.length === 0) {
+                void refreshPublicGroups()
+              }
             }
           },
         })
       : await getModelPlaza({ signal: controller.signal })
     if (controller.signal.aborted || !featuredModelMounted || generation !== featuredModelGeneration || !canLoadFeaturedModel.value) return
     applyMarketData(data)
+    if (marketGroups.value.length === 0) {
+      void refreshPublicGroups()
+    }
   } catch {
     if (!controller.signal.aborted && featuredModelMounted && generation === featuredModelGeneration) {
       featuredModel.value = ''
       marketData.value = null
+      void refreshPublicGroups()
     }
   } finally {
     if (featuredModelRequest === controller) featuredModelRequest = null
@@ -452,17 +521,29 @@ function handleFeaturedModelVisibility() {
     featuredModelGeneration++
     refreshFeaturedModelAfterRequest = false
     featuredModelRequest?.abort()
+    publicGroupsGeneration++
+    refreshPublicGroupsAfterRequest = false
+    publicGroupsRequest?.abort()
     return
   }
-  void refreshFeaturedModel()
+  if (canLoadFeaturedModel.value) {
+    void refreshFeaturedModel()
+  } else if (canLoadPublicGroups.value) {
+    void refreshPublicGroups()
+  }
 }
 
 watch(
-  [canLoadFeaturedModel, modelPlazaRequiresAuth, isAuthenticated, () => authStore.user?.id, () => authStore.token],
+  [canLoadFeaturedModel, canLoadPublicGroups, modelPlazaRequiresAuth, isAuthenticated, () => authStore.user?.id, () => authStore.token, () => locale.value],
   () => {
-    // Anonymous and signed-in catalogs may contain different private models.
+    // Anonymous and signed-in catalogs/groups may contain different private models, multipliers, or locales.
     resetFeaturedModel()
-    void refreshFeaturedModel()
+    resetPublicGroups()
+    if (canLoadFeaturedModel.value) {
+      void refreshFeaturedModel()
+    } else if (canLoadPublicGroups.value) {
+      void refreshPublicGroups()
+    }
   },
   { flush: 'sync' }
 )
@@ -509,12 +590,21 @@ onMounted(() => {
     const cached = publicCache?.peekModelPlaza(locale.value)
     if (cached) applyMarketData(cached)
   }
+  if (canLoadPublicGroups.value && marketGroups.value.length === 0) {
+    const cachedGroups = publicCache?.peekPublicGroups(locale.value)
+    if (cachedGroups) publicGroups.value = cachedGroups.groups
+  }
   document.addEventListener('visibilitychange', handleFeaturedModelVisibility)
-  void refreshFeaturedModel()
+  if (canLoadFeaturedModel.value) {
+    void refreshFeaturedModel()
+  } else if (canLoadPublicGroups.value) {
+    void refreshPublicGroups()
+  }
 })
 onBeforeUnmount(() => {
   featuredModelMounted = false
   resetFeaturedModel()
+  resetPublicGroups()
   document.removeEventListener('visibilitychange', handleFeaturedModelVisibility)
 })
 </script>

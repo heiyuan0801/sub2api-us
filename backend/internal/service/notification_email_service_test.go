@@ -475,6 +475,83 @@ func TestNotificationEmailSendRespectsLegacyDeliveryKey(t *testing.T) {
 	require.NoError(t, svc.Send(ctx, input))
 }
 
+func TestNotificationEmailAllOfficialTemplatesValidateAndRenderBrandedChrome(t *testing.T) {
+	ctx := context.Background()
+	repo := newNotificationEmailMemorySettingRepo()
+	require.NoError(t, repo.SetMultiple(ctx, map[string]string{
+		SettingKeySiteName:     "NovaRelay Cloud",
+		SettingKeySiteSubtitle: "Global AI Gateway",
+		SettingKeySiteLogo:     "https://cdn.novarelay.example/logo.png",
+		SettingKeyFrontendURL:  "https://novarelay.example",
+	}))
+	svc := NewNotificationEmailService(repo, nil)
+
+	for _, event := range notificationEmailEventOrder {
+		for _, locale := range notificationEmailLocales {
+			tmpl, err := svc.GetTemplate(ctx, event, locale)
+			require.NoError(t, err, "event=%s locale=%s", event, locale)
+			require.NoError(t, validateNotificationEmailTemplate(event, tmpl.Subject, tmpl.HTML), "official template must pass validation: %s/%s", event, locale)
+			require.LessOrEqual(t, len(tmpl.HTML), notificationEmailMaxHTMLLength, "official template too large: %s/%s", event, locale)
+			require.NotContains(t, tmpl.HTML, "#667eea")
+			require.NotContains(t, tmpl.HTML, "#764ba2")
+
+			preview, err := svc.PreviewTemplate(ctx, NotificationEmailPreviewInput{
+				Event:  event,
+				Locale: locale,
+			})
+			require.NoError(t, err, "preview failed for %s/%s", event, locale)
+			require.Contains(t, preview.HTML, "NovaRelay Cloud", "brand name missing for %s/%s", event, locale)
+			require.Contains(t, preview.HTML, "Global AI Gateway", "subtitle missing for %s/%s", event, locale)
+			require.Contains(t, preview.HTML, `<img src="https://cdn.novarelay.example/logo.png"`, "https logo missing for %s/%s", event, locale)
+			require.Contains(t, preview.HTML, `href="https://novarelay.example"`, "frontend_url link missing for %s/%s", event, locale)
+			require.NotContains(t, preview.HTML, "{{brand_mark}}")
+			require.NotContains(t, preview.HTML, "{{brand_footer}}")
+			require.NotContains(t, preview.HTML, "{{site_name}}")
+		}
+	}
+}
+
+func TestNotificationEmailBrandChromeSanitizesUnsafeInputsAndSkipsDataURI(t *testing.T) {
+	ctx := context.Background()
+	repo := newNotificationEmailMemorySettingRepo()
+	require.NoError(t, repo.SetMultiple(ctx, map[string]string{
+		SettingKeySiteName:     `<script>alert("s")</script>Acme`,
+		SettingKeySiteSubtitle: `<b>Sub</b>`,
+		SettingKeySiteLogo:     "data:image/png;base64,iVBORw0KGgo=",
+		SettingKeyFrontendURL:  "javascript:alert(1)",
+	}))
+	svc := NewNotificationEmailService(repo, nil)
+
+	preview, err := svc.PreviewTemplate(ctx, NotificationEmailPreviewInput{
+		Event:  NotificationEmailEventAuthVerifyCode,
+		Locale: "en",
+		Variables: map[string]string{
+			// Even if caller attempts raw injection via brand_mark / brand_footer, server ignores it.
+			"brand_mark":   `<img src=x onerror=alert(1)>`,
+			"brand_footer": `<script>evil()</script>`,
+		},
+	})
+	require.NoError(t, err)
+	require.NotContains(t, preview.HTML, "<script>")
+	require.NotContains(t, preview.HTML, "<img")
+	require.NotContains(t, preview.HTML, "data:image")
+	require.NotContains(t, preview.HTML, "javascript:")
+	require.NotContains(t, preview.HTML, "onerror=")
+	require.Contains(t, preview.HTML, "&lt;script&gt;alert(&#34;s&#34;)&lt;/script&gt;Acme")
+	require.Contains(t, preview.HTML, "&lt;b&gt;Sub&lt;/b&gt;")
+
+	// Also reject http:// (non-https) logos and javascript: logos.
+	for _, badLogo := range []string{"http://insecure.example/logo.png", "javascript:alert(1)", "data:image/svg+xml,<svg/>"} {
+		require.Empty(t, sanitizeEmailLogoURL(badLogo), "expected logo URL %q to be rejected", badLogo)
+	}
+	for _, badLink := range []string{"javascript:alert(1)", "data:text/html,<script>", "ftp://example.com"} {
+		require.Empty(t, sanitizeEmailLinkURL(badLink), "expected link URL %q to be rejected", badLink)
+	}
+	// Protocol-relative URLs must also be rejected by isSafeNotificationEmailURL.
+	require.False(t, isSafeNotificationEmailURL("//evil.example/phish"))
+	require.True(t, isSafeNotificationEmailURL("/api/v1/settings/email-unsubscribe?token=abc"))
+}
+
 type notificationEmailMemorySettingRepo struct {
 	mu     sync.RWMutex
 	values map[string]string

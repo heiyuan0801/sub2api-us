@@ -39,6 +39,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@/api/modelPlaza', () => ({
   getModelPlaza: mocks.getModelPlaza,
+  getPublicGroups: vi.fn().mockResolvedValue({ groups: [] }),
   getModelPlazaPerformance: vi.fn().mockResolvedValue({
     range: '24h',
     bucket_seconds: 3600,

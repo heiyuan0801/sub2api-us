@@ -9,6 +9,7 @@ import {
   MERGE_TAG_UNSUBSCRIBE_URL,
   RESEND_API_KEYS_URL,
   RESEND_DASHBOARD_BROADCASTS_URL,
+  buildBroadcastStarterTemplates,
 } from '../emailBroadcastTemplates'
 
 import enCommon from '@/i18n/locales/en/common'
@@ -41,6 +42,7 @@ const {
   getGroupsAll,
   showError,
   showSuccess,
+  mockAppStore,
 } = vi.hoisted(() => ({
   getConfig: vi.fn(),
   listSegments: vi.fn(),
@@ -57,6 +59,14 @@ const {
   getGroupsAll: vi.fn(),
   showError: vi.fn(),
   showSuccess: vi.fn(),
+  mockAppStore: {
+    cachedPublicSettings: null as Record<string, string> | null,
+    siteName: 'Sub2API',
+    siteLogo: '',
+    apiBaseUrl: '',
+    publicSettingsLoaded: true,
+    fetchPublicSettings: vi.fn(),
+  },
 }))
 
 vi.mock('@/api/admin', () => ({
@@ -83,6 +93,7 @@ vi.mock('@/api/admin', () => ({
 
 vi.mock('@/stores', () => ({
   useAppStore: () => ({
+    ...mockAppStore,
     showError,
     showSuccess,
     showInfo: vi.fn(),
@@ -234,6 +245,15 @@ function getLeafValue(obj: Record<string, unknown>, path: string): unknown {
 describe('EmailBroadcastsView', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    mockAppStore.cachedPublicSettings = {
+      site_name: 'Acme AI Gateway',
+      api_base_url: 'https://gateway.acme.dev/v1',
+      site_logo: '',
+    }
+    mockAppStore.siteName = 'Acme AI Gateway'
+    mockAppStore.siteLogo = ''
+    mockAppStore.apiBaseUrl = ''
+    mockAppStore.publicSettingsLoaded = true
     getConfig.mockResolvedValue({ ...defaultConfig })
     listSegments.mockResolvedValue({ items: [...sampleSegments], has_more: false })
     listBroadcasts.mockResolvedValue({ items: [...sampleBroadcasts], has_more: false })
@@ -327,6 +347,9 @@ describe('EmailBroadcastsView', () => {
     const htmlVal = (htmlInput.element as HTMLTextAreaElement).value
     expect(htmlVal).toContain(MERGE_TAG_FIRST_NAME)
     expect(htmlVal).toContain(MERGE_TAG_UNSUBSCRIBE_URL)
+    expect(htmlVal).toContain('Acme AI Gateway')
+    expect(htmlVal).toContain('https://gateway.acme.dev/model-plaza')
+    expect(htmlVal).toContain('background-color:#09090b')
 
     // Verify preview iframe is strictly sandboxed (empty sandbox attribute, no allow-scripts / allow-same-origin)
     const previewIframe = wrapper.find('[data-testid="broadcast-preview-iframe"]')
@@ -496,6 +519,76 @@ describe('EmailBroadcastsView', () => {
     expect(wrapper.find('[data-testid="metric-preserved-unsubscribed"]').text()).toBe('7')
     expect(wrapper.find('[data-testid="metric-skipped-invalid"]').text()).toBe('2')
     expect(wrapper.find('[data-testid="metric-failed"]').text()).toBe('1')
+  })
+
+  it('generates branded starter templates with dynamic siteName/siteUrl, strict HTML escaping, and URL scheme filtering', () => {
+    const templates = buildBroadcastStarterTemplates({
+      siteName: '<script>alert("xss")</script> & Co\'s',
+      siteUrl: 'https://api.example.com/v1/',
+      siteLogo: 'https://cdn.example.com/logo.png',
+    })
+
+    expect(templates).toHaveLength(3)
+    const [launch, update, promo] = templates
+
+    // Dynamic CTA URLs resolve cleanly without /v1 suffix
+    expect(launch.html).toContain('href="https://api.example.com/model-plaza"')
+    expect(update.html).toContain('href="https://api.example.com/dashboard"')
+    expect(promo.html).toContain('href="https://api.example.com/purchase"')
+
+    for (const tpl of templates) {
+      // Escaped brand name, zero raw script tags
+      expect(tpl.html).not.toContain('<script>')
+      expect(tpl.html).toContain('&lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt; &amp; Co&#39;s')
+      // Branded #09090b CTA button + safe https logo + Resend merge tags preserved
+      expect(tpl.html).toContain('background-color:#09090b')
+      expect(tpl.html).toContain('src="https://cdn.example.com/logo.png"')
+      expect(tpl.html).toContain(MERGE_TAG_FIRST_NAME)
+      expect(tpl.html).toContain(MERGE_TAG_UNSUBSCRIBE_URL)
+    }
+
+    // Reject javascript: and data: URLs for both siteUrl and siteLogo (and non-https logo)
+    const unsafeTemplates = buildBroadcastStarterTemplates({
+      siteName: 'Safe Brand',
+      siteUrl: 'javascript:alert(1)',
+      siteLogo: 'data:image/svg+xml,<svg onload=alert(1)>',
+    })
+    for (const tpl of unsafeTemplates) {
+      expect(tpl.html).not.toContain('javascript:')
+      expect(tpl.html).not.toContain('data:image')
+      expect(tpl.html).not.toContain('<img')
+      expect(tpl.html).toContain('https://yourdomain.com/')
+      expect(tpl.html).toContain(MERGE_TAG_UNSUBSCRIBE_URL)
+    }
+
+    const httpLogoTemplates = buildBroadcastStarterTemplates({
+      siteName: 'HTTP Logo Test',
+      siteUrl: 'https://valid.example.com',
+      siteLogo: 'http://insecure.example.com/logo.png',
+    })
+    expect(httpLogoTemplates[0].html).not.toContain('<img')
+    expect(httpLogoTemplates[0].html).not.toContain('http://insecure.example.com')
+  })
+
+  it('falls back to window.location.origin for starter template links when api_base_url is unset', async () => {
+    mockAppStore.cachedPublicSettings = {
+      site_name: 'Origin Brand',
+      api_base_url: '',
+      site_logo: '',
+    }
+
+    const wrapper = mountView()
+    await flushPromises()
+
+    await wrapper.find('[data-testid="new-broadcast-btn"]').trigger('click')
+    await flushPromises()
+    await wrapper.find('[data-testid="template-btn-promo_offer"]').trigger('click')
+    await flushPromises()
+
+    const htmlVal = (wrapper.find('[data-testid="composer-html-textarea"]').element as HTMLTextAreaElement).value
+    expect(htmlVal).toContain('Origin Brand')
+    expect(htmlVal).toContain(`${window.location.origin}/purchase`)
+    expect(htmlVal).toContain(MERGE_TAG_UNSUBSCRIBE_URL)
   })
 
   it('provides complete and vue-i18n-compilable emailBroadcasts translations across all 9 locales', () => {

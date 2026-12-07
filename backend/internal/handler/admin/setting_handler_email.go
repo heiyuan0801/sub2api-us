@@ -1,7 +1,6 @@
 package admin
 
 import (
-	"html"
 	"strings"
 
 	"github.com/Wei-Shaw/sub2api/internal/handler/dto"
@@ -222,38 +221,8 @@ type SendTestEmailRequest struct {
 	ResendReplyTo   string `json:"resend_reply_to"`
 }
 
-func buildTestEmailHTML(siteName, providerLabel string) string {
-	return `
-<!DOCTYPE html>
-<html>
-<head>
-    <meta charset="UTF-8">
-    <style>
-        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: #f5f5f5; margin: 0; padding: 20px; }
-        .container { max-width: 600px; margin: 0 auto; background-color: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
-        .header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 30px; text-align: center; }
-        .content { padding: 40px 30px; text-align: center; }
-        .success { color: #10b981; font-size: 48px; margin-bottom: 20px; }
-        .footer { background-color: #f8f9fa; padding: 20px; text-align: center; color: #999; font-size: 12px; }
-    </style>
-</head>
-<body>
-    <div class="container">
-        <div class="header">
-            <h1>` + html.EscapeString(siteName) + `</h1>
-        </div>
-        <div class="content">
-            <div class="success">✓</div>
-            <h2>Email Configuration Successful!</h2>
-            <p>This is a test email to verify your ` + html.EscapeString(providerLabel) + ` settings are working correctly.</p>
-        </div>
-        <div class="footer">
-            <p>This is an automated test message.</p>
-        </div>
-    </div>
-</body>
-</html>
-`
+func buildTestEmailHTML(brand service.EmailBrandMeta, providerLabel string) string {
+	return service.BuildBrandedTestEmailHTML(brand, providerLabel)
 }
 
 // SendTestEmail 发送测试邮件
@@ -278,11 +247,13 @@ func (h *SettingHandler) SendTestEmail(c *gin.Context) {
 		return
 	}
 
-	siteName := "Sub2API"
+	brand := service.EmailBrandMeta{SiteName: "Sub2API"}
 	if h.settingService != nil {
-		if name := strings.TrimSpace(h.settingService.GetSiteName(c.Request.Context())); name != "" {
-			siteName = name
-		}
+		brand = h.settingService.GetEmailBrandMeta(c.Request.Context())
+	}
+	siteName := strings.NewReplacer("\r", "", "\n", "").Replace(strings.TrimSpace(brand.SiteName))
+	if siteName == "" {
+		siteName = "Sub2API"
 	}
 	subject := "[" + siteName + "] Test Email"
 
@@ -291,7 +262,7 @@ func (h *SettingHandler) SendTestEmail(c *gin.Context) {
 		if !valid {
 			return
 		}
-		body := buildTestEmailHTML(siteName, "Resend")
+		body := buildTestEmailHTML(brand, "Resend")
 		emailID, err := h.emailService.SendEmailWithResendConfig(c.Request.Context(), resendCfg, req.Email, subject, body, "")
 		if err != nil {
 			response.BadRequest(c, "Failed to send test email via Resend: "+err.Error())
@@ -351,7 +322,7 @@ func (h *SettingHandler) SendTestEmail(c *gin.Context) {
 		UseTLS:   resolveSMTPUseTLS(req.SMTPUseTLS, savedConfig),
 	}
 
-	body := buildTestEmailHTML(siteName, "SMTP")
+	body := buildTestEmailHTML(brand, "SMTP")
 	if err := h.emailService.SendEmailWithConfig(config, req.Email, subject, body); err != nil {
 		response.BadRequest(c, "Failed to send test email: "+err.Error())
 		return

@@ -110,9 +110,27 @@ func NewModelPlazaService(
 //
 // 可见性过滤（专属分组）不在此层做，由 handler 按登录态裁剪。
 func (s *ModelPlazaService) ListGroups(ctx context.Context) ([]PlazaGroup, error) {
-	channels, err := s.channelRepo.ListAll(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("list channels: %w", err)
+	return s.listGroups(ctx, false)
+}
+
+// ListAllActiveGroups 返回所有活跃分组（即使当前分组下尚无已定价模型，也以 models: [] 返回）。
+// 供公开首页费用计算器（GET /api/v1/public/groups）使用，不依赖 model_plaza_enabled 开关。
+// 可见性过滤（专属分组与受限公开分组）仍由 handler 按登录态裁剪。
+func (s *ModelPlazaService) ListAllActiveGroups(ctx context.Context) ([]PlazaGroup, error) {
+	return s.listGroups(ctx, true)
+}
+
+func (s *ModelPlazaService) listGroups(ctx context.Context, includeEmpty bool) ([]PlazaGroup, error) {
+	if s == nil || s.groupRepo == nil {
+		return []PlazaGroup{}, nil
+	}
+	var channels []Channel
+	if s.channelRepo != nil {
+		var err error
+		channels, err = s.channelRepo.ListAll(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("list channels: %w", err)
+		}
 	}
 	groups, err := s.groupRepo.ListActive(ctx)
 	if err != nil {
@@ -129,6 +147,10 @@ func (s *ModelPlazaService) ListGroups(ctx context.Context) ([]PlazaGroup, error
 	order := make([]int64, 0, len(groups))
 	for i := range groups {
 		g := &groups[i]
+		// 防御性校验：即使自定义或测试 repository 返回了非 active 分组也一律过滤。
+		if status := strings.TrimSpace(g.Status); status != "" && status != StatusActive {
+			continue
+		}
 		byGroup[g.ID] = &PlazaGroup{
 			ID:                        g.ID,
 			Name:                      g.Name,
@@ -149,6 +171,7 @@ func (s *ModelPlazaService) ListGroups(ctx context.Context) ([]PlazaGroup, error
 			VideoRateIndependent:      g.VideoRateIndependent,
 			VideoRateMultiplier:       g.VideoRateMultiplier,
 			LongContextPricingEnabled: g.LongContextPricingEnabled,
+			Models:                    []PlazaModel{},
 		}
 		groupEnt[g.ID] = g
 		groupPlatforms[g.ID] = g.Platform
@@ -219,19 +242,21 @@ func (s *ModelPlazaService) ListGroups(ctx context.Context) ([]PlazaGroup, error
 	out := make([]PlazaGroup, 0, len(order))
 	for _, gid := range order {
 		pg := byGroup[gid]
-		if len(pg.Models) == 0 {
+		if !includeEmpty && len(pg.Models) == 0 {
 			continue
 		}
-		sort.SliceStable(pg.Models, func(i, j int) bool {
-			if pg.Models[i].Name != pg.Models[j].Name {
-				return pg.Models[i].Name < pg.Models[j].Name
+		if len(pg.Models) > 0 {
+			sort.SliceStable(pg.Models, func(i, j int) bool {
+				if pg.Models[i].Name != pg.Models[j].Name {
+					return pg.Models[i].Name < pg.Models[j].Name
+				}
+				return pg.Models[i].Platform < pg.Models[j].Platform
+			})
+			g := groupEnt[gid]
+			for j := range pg.Models {
+				s.fillDisplayPricing(ctx, pricingSnapshot, &pg.Models[j], g)
+				pg.Models[j].OfficialPricing = s.lookupOfficialPricing(ctx, pg.Models[j].Name, officialMemo)
 			}
-			return pg.Models[i].Platform < pg.Models[j].Platform
-		})
-		g := groupEnt[gid]
-		for j := range pg.Models {
-			s.fillDisplayPricing(ctx, pricingSnapshot, &pg.Models[j], g)
-			pg.Models[j].OfficialPricing = s.lookupOfficialPricing(ctx, pg.Models[j].Name, officialMemo)
 		}
 		out = append(out, *pg)
 	}

@@ -350,3 +350,289 @@ func TestModelPlazaPerformanceAccess(t *testing.T) {
 		})
 	}
 }
+
+type publicGroupsSettingRepoStub struct {
+	service.SettingRepository
+	values map[string]string
+}
+
+func (r publicGroupsSettingRepoStub) GetMultiple(_ context.Context, keys []string) (map[string]string, error) {
+	out := make(map[string]string, len(keys))
+	for _, key := range keys {
+		if v, ok := r.values[key]; ok {
+			out[key] = v
+		}
+	}
+	return out, nil
+}
+
+type publicGroupsChannelRepoStub struct {
+	service.ChannelRepository
+	channels []service.Channel
+}
+
+func (r publicGroupsChannelRepoStub) ListAll(context.Context) ([]service.Channel, error) {
+	return r.channels, nil
+}
+
+type publicGroupsGroupRepoStub struct {
+	service.GroupRepository
+	groups []service.Group
+}
+
+func (r publicGroupsGroupRepoStub) ListActive(context.Context) ([]service.Group, error) {
+	return r.groups, nil
+}
+
+type publicGroupsUserRepoStub struct {
+	service.UserRepository
+	users map[int64]*service.User
+}
+
+func (r publicGroupsUserRepoStub) GetByID(_ context.Context, id int64) (*service.User, error) {
+	u, ok := r.users[id]
+	if !ok {
+		return nil, service.ErrUserNotFound
+	}
+	return u, nil
+}
+
+type publicGroupsUserSubRepoStub struct {
+	service.UserSubscriptionRepository
+	subs map[int64][]service.UserSubscription
+}
+
+func (r publicGroupsUserSubRepoStub) ListActiveByUserID(_ context.Context, userID int64) ([]service.UserSubscription, error) {
+	return r.subs[userID], nil
+}
+
+type publicGroupsUserRateRepoStub struct {
+	service.UserGroupRateRepository
+	rates map[int64]map[int64]float64
+}
+
+func (r publicGroupsUserRateRepoStub) GetByUserID(_ context.Context, userID int64) (map[int64]float64, error) {
+	return r.rates[userID], nil
+}
+
+func newPublicGroupsTestHandler() *ModelPlazaHandler {
+	groupRepo := publicGroupsGroupRepoStub{
+		groups: []service.Group{
+			{
+				ID:                   1,
+				Name:                 "Claude Direct",
+				Description:          "Direct Anthropic route",
+				I18n:                 service.GroupI18n{"zh": {Name: "Claude 直连", Description: "Anthropic 直连线路"}},
+				Platform:             service.PlatformAnthropic,
+				SubscriptionType:     "standard",
+				RateMultiplier:       0.6,
+				Status:               service.StatusActive,
+				ImageRateIndependent: true,
+				ImageRateMultiplier:  0.8,
+				VideoRateIndependent: true,
+				VideoRateMultiplier:  0.75,
+			},
+			{
+				ID:               2,
+				Name:             "OpenAI No Models Yet",
+				Description:      "Active public group without channel models yet",
+				Platform:         service.PlatformOpenAI,
+				SubscriptionType: "standard",
+				RateMultiplier:   0.8,
+				Status:           service.StatusActive,
+			},
+			{
+				ID:               3,
+				Name:             "VIP Exclusive",
+				Description:      "Private exclusive group",
+				Platform:         service.PlatformAnthropic,
+				SubscriptionType: "standard",
+				RateMultiplier:   0.4,
+				IsExclusive:      true,
+				Status:           service.StatusActive,
+			},
+			{
+				ID:               4,
+				Name:             "Hidden Exclusive",
+				Description:      "Ungranted exclusive group",
+				Platform:         service.PlatformOpenAI,
+				SubscriptionType: "standard",
+				RateMultiplier:   0.3,
+				IsExclusive:      true,
+				Status:           service.StatusActive,
+			},
+			{
+				ID:               5,
+				Name:             "Disabled Public Group",
+				Description:      "Should never be returned even if repo returned it",
+				Platform:         service.PlatformOpenAI,
+				SubscriptionType: "standard",
+				RateMultiplier:   0.5,
+				IsExclusive:      false,
+				Status:           service.StatusDisabled,
+			},
+		},
+	}
+	channelRepo := publicGroupsChannelRepoStub{
+		channels: []service.Channel{
+			{
+				ID:       10,
+				Name:     "anthropic-main",
+				Status:   service.StatusActive,
+				GroupIDs: []int64{1, 3},
+				ModelPricing: []service.ChannelModelPricing{
+					{
+						Platform:    service.PlatformAnthropic,
+						Models:      []string{"claude-sonnet-4-5"},
+						BillingMode: service.BillingModeToken,
+						InputPrice:  testPtr(3e-6),
+						OutputPrice: testPtr(15e-6),
+					},
+				},
+			},
+		},
+	}
+	settingSvc := service.NewSettingService(publicGroupsSettingRepoStub{
+		values: map[string]string{
+			service.SettingKeyModelPlazaEnabled:     "false",
+			service.SettingKeyModelPlazaRequireAuth: "true",
+		},
+	}, &config.Config{})
+	apiKeySvc := service.NewAPIKeyService(
+		nil,
+		publicGroupsUserRepoStub{
+			users: map[int64]*service.User{
+				7:  {ID: 7, AllowedGroups: []int64{3}, RestrictPublicGroups: false},
+				8:  {ID: 8, AllowedGroups: []int64{1, 3}, RestrictPublicGroups: true},
+				99: {ID: 99, AllowedGroups: nil, RestrictPublicGroups: false},
+			},
+		},
+		groupRepo,
+		publicGroupsUserSubRepoStub{subs: map[int64][]service.UserSubscription{}},
+		publicGroupsUserRateRepoStub{
+			rates: map[int64]map[int64]float64{
+				7: {1: 0.45, 3: 0.35},
+				8: {1: 0.5},
+			},
+		},
+		nil,
+		&config.Config{},
+	)
+	plazaSvc := service.NewModelPlazaService(channelRepo, groupRepo, nil, nil, nil)
+	return NewModelPlazaHandler(plazaSvc, apiKeySvc, settingSvc, nil)
+}
+
+func TestPublicGroups_AnonymousWorksWhenPlazaDisabledAndIncludesEmptyGroups(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	h := newPublicGroupsTestHandler()
+	r := gin.New()
+	r.GET("/api/v1/model-plaza", h.Get)
+	r.GET("/api/v1/public/groups", h.GetPublicGroups)
+
+	// Model Plaza itself remains disabled (404).
+	plazaRec := httptest.NewRecorder()
+	r.ServeHTTP(plazaRec, httptest.NewRequest(http.MethodGet, "/api/v1/model-plaza", nil))
+	require.Equal(t, http.StatusNotFound, plazaRec.Code)
+
+	// Public groups works even with model_plaza_enabled=false & model_plaza_require_auth=true.
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/public/groups", nil)
+	req.Header.Set("Accept-Language", "zh-CN,zh;q=0.9")
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, req)
+
+	require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+	require.Equal(t, "private, no-store", w.Header().Get("Cache-Control"))
+	require.Contains(t, w.Header().Values("Vary"), "Accept-Language")
+
+	var resp struct {
+		Code int `json:"code"`
+		Data struct {
+			Groups []map[string]any `json:"groups"`
+		} `json:"data"`
+	}
+	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &resp))
+	require.Equal(t, 0, resp.Code)
+	// Anonymous sees ONLY active non-exclusive groups (1 and 2); exclusive (3, 4) and disabled (5) are hidden.
+	require.Len(t, resp.Data.Groups, 2)
+
+	first := resp.Data.Groups[0]
+	require.EqualValues(t, 1, first["id"])
+	require.Equal(t, "Claude 直连", first["name"])
+	require.Equal(t, "Anthropic 直连线路", first["description"])
+	require.Equal(t, "anthropic", first["platform"])
+	require.Equal(t, "standard", first["subscription_type"])
+	require.InDelta(t, 0.6, first["rate_multiplier"].(float64), 1e-9)
+	require.Equal(t, true, first["image_rate_independent"])
+	require.InDelta(t, 0.8, first["image_rate_multiplier"].(float64), 1e-9)
+	require.Equal(t, true, first["video_rate_independent"])
+	require.InDelta(t, 0.75, first["video_rate_multiplier"].(float64), 1e-9)
+	_, hasUserRate := first["user_rate_multiplier"]
+	require.False(t, hasUserRate, "anonymous caller must not receive user_rate_multiplier")
+	modelsFirst, ok := first["models"].([]any)
+	require.True(t, ok)
+	require.Len(t, modelsFirst, 1)
+
+	second := resp.Data.Groups[1]
+	require.EqualValues(t, 2, second["id"])
+	require.Equal(t, "OpenAI No Models Yet", second["name"])
+	require.InDelta(t, 0.8, second["rate_multiplier"].(float64), 1e-9)
+	modelsSecond, ok := second["models"].([]any)
+	require.True(t, ok, "empty models must serialize as [] instead of null")
+	require.Empty(t, modelsSecond)
+}
+
+func TestPublicGroups_AuthenticatedGetsAllowedGroupsAndUserRates(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	h := newPublicGroupsTestHandler()
+
+	// Normal authenticated user: sees public active groups (1, 2) + granted exclusive (3); never sees ungranted (4) or disabled (5).
+	r := gin.New()
+	r.GET("/api/v1/public/groups", func(c *gin.Context) {
+		c.Set(string(middleware.ContextKeyUser), middleware.AuthSubject{UserID: 7})
+		h.GetPublicGroups(c)
+	})
+	w := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/public/groups", nil)
+	req.Header.Set("Accept-Language", "en-US")
+	r.ServeHTTP(w, req)
+
+	require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+	var resp struct {
+		Data struct {
+			Groups []map[string]any `json:"groups"`
+		} `json:"data"`
+	}
+	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &resp))
+	require.Len(t, resp.Data.Groups, 3)
+
+	// Sorted by rate_multiplier asc: group 3 (0.4), group 1 (0.6), group 2 (0.8).
+	require.EqualValues(t, 3, resp.Data.Groups[0]["id"])
+	require.InDelta(t, 0.35, resp.Data.Groups[0]["user_rate_multiplier"].(float64), 1e-9)
+
+	require.EqualValues(t, 1, resp.Data.Groups[1]["id"])
+	require.Equal(t, "Claude Direct", resp.Data.Groups[1]["name"])
+	require.InDelta(t, 0.45, resp.Data.Groups[1]["user_rate_multiplier"].(float64), 1e-9)
+
+	require.EqualValues(t, 2, resp.Data.Groups[2]["id"])
+	_, hasRateOnGroup2 := resp.Data.Groups[2]["user_rate_multiplier"]
+	require.False(t, hasRateOnGroup2)
+
+	// Restricted authenticated user (user 8): only sees explicitly allowed groups (1 and 3); public group 2 is hidden.
+	rRestricted := gin.New()
+	rRestricted.GET("/api/v1/public/groups", func(c *gin.Context) {
+		c.Set(string(middleware.ContextKeyUser), middleware.AuthSubject{UserID: 8})
+		h.GetPublicGroups(c)
+	})
+	wRestricted := httptest.NewRecorder()
+	rRestricted.ServeHTTP(wRestricted, httptest.NewRequest(http.MethodGet, "/api/v1/public/groups", nil))
+	require.Equal(t, http.StatusOK, wRestricted.Code)
+	var respRestricted struct {
+		Data struct {
+			Groups []map[string]any `json:"groups"`
+		} `json:"data"`
+	}
+	require.NoError(t, json.Unmarshal(wRestricted.Body.Bytes(), &respRestricted))
+	require.Len(t, respRestricted.Data.Groups, 2)
+	ids := []int64{int64(respRestricted.Data.Groups[0]["id"].(float64)), int64(respRestricted.Data.Groups[1]["id"].(float64))}
+	require.ElementsMatch(t, []int64{1, 3}, ids)
+}

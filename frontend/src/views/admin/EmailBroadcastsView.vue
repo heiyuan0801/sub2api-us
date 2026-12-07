@@ -772,7 +772,7 @@
           </label>
           <div class="flex flex-wrap gap-2">
             <button
-              v-for="tpl in BROADCAST_STARTER_TEMPLATES"
+              v-for="tpl in starterTemplates"
               :key="tpl.id"
               type="button"
               :data-testid="`template-btn-${tpl.id}`"
@@ -1385,11 +1385,11 @@ import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import Skeleton from '@/components/common/Skeleton.vue'
 import { formatDateTime } from '@/utils/format'
 import {
-  BROADCAST_STARTER_TEMPLATES,
   MERGE_TAG_FIRST_NAME,
   MERGE_TAG_UNSUBSCRIBE_URL,
   RESEND_API_KEYS_URL,
   RESEND_DASHBOARD_BROADCASTS_URL,
+  buildBroadcastStarterTemplates,
   renderBroadcastPreviewHtml,
   type BroadcastStarterTemplate,
   type BroadcastStarterTemplateId,
@@ -1587,6 +1587,19 @@ const composerForm = reactive({
 })
 
 const composerPreviewHtml = computed(() => renderBroadcastPreviewHtml(composerForm.html))
+
+const starterTemplates = computed<BroadcastStarterTemplate[]>(() => {
+  const settings = appStore.cachedPublicSettings
+  const siteName = settings?.site_name?.trim() || appStore.siteName?.trim() || 'Sub2API'
+  const configuredUrl = settings?.api_base_url?.trim() || appStore.apiBaseUrl?.trim() || ''
+  const originUrl = typeof window !== 'undefined' && window.location?.origin ? window.location.origin : ''
+  const siteLogo = settings?.site_logo?.trim() || appStore.siteLogo?.trim() || ''
+  return buildBroadcastStarterTemplates({
+    siteName,
+    siteUrl: configuredUrl || originUrl,
+    siteLogo,
+  })
+})
 
 function openComposer(): void {
   composerForm.name = ''
@@ -2042,6 +2055,9 @@ async function handleRunSync(): Promise<void> {
 }
 
 onMounted(() => {
+  if (!appStore.publicSettingsLoaded && typeof appStore.fetchPublicSettings === 'function') {
+    void appStore.fetchPublicSettings()
+  }
   void refreshAll()
 })
 </script>

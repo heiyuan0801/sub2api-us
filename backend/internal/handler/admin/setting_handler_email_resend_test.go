@@ -304,3 +304,58 @@ func TestDiffSettings_ResendAuditNamesOnlyNoSecretValues(t *testing.T) {
 		require.NotContains(t, entry, secret)
 	}
 }
+
+func TestAdminSendTestEmail_BrandedHTMLAndSecurity(t *testing.T) {
+	var capturedHTML string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		raw, err := io.ReadAll(r.Body)
+		require.NoError(t, err)
+		var payload map[string]any
+		require.NoError(t, json.Unmarshal(raw, &payload))
+		capturedHTML, _ = payload["html"].(string)
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte(`{"id":"re_branded_1"}`))
+	}))
+	defer srv.Close()
+
+	// 1. Valid https logo + frontend URL rendered cleanly; no legacy purple gradient.
+	h, _, emailSvc := newResendSettingTestHandler(t, map[string]string{
+		service.SettingKeySiteName:        "Sub2API US",
+		service.SettingKeySiteSubtitle:    "API Gateway",
+		service.SettingKeySiteLogo:        "https://cdn.example.com/logo.png",
+		service.SettingKeyFrontendURL:     "https://gateway.example.com",
+		service.SettingKeyEmailProvider:   service.EmailProviderResend,
+		service.SettingKeyResendAPIKey:    "re_key_1",
+		service.SettingKeyResendFromEmail: "noreply@mail.example.com",
+	})
+	require.NoError(t, emailSvc.SetResendHTTPClientAndBaseURL(srv.Client(), srv.URL))
+
+	rec := doAdminJSONRequest(t, http.MethodPost, "/api/v1/admin/settings/send-test-email", map[string]any{
+		"email":          "admin@example.com",
+		"email_provider": "resend",
+	}, h.SendTestEmail)
+	require.Equal(t, http.StatusOK, rec.Code)
+	require.Contains(t, capturedHTML, "Sub2API US")
+	require.Contains(t, capturedHTML, "API Gateway")
+	require.Contains(t, capturedHTML, "Resend")
+	require.Contains(t, capturedHTML, `<img src="https://cdn.example.com/logo.png"`)
+	require.Contains(t, capturedHTML, `href="https://gateway.example.com"`)
+	require.NotContains(t, capturedHTML, "#667eea")
+	require.NotContains(t, capturedHTML, "#764ba2")
+
+	// 2. Escapes malicious site_name/provider and rejects data: logo + javascript: URL.
+	unsafeHTML := buildTestEmailHTML(service.EmailBrandMeta{
+		SiteName:     `<script>alert(1)</script>Brand`,
+		SiteSubtitle: `<img src=x onerror=alert(1)>`,
+		SiteLogo:     "data:image/png;base64,abc",
+		SiteURL:      "javascript:alert(1)",
+	}, `SMTP<svg/onload=alert(1)>`)
+	require.NotContains(t, unsafeHTML, "<script>")
+	require.NotContains(t, unsafeHTML, "<img")
+	require.NotContains(t, unsafeHTML, "data:image")
+	require.NotContains(t, unsafeHTML, "javascript:")
+	require.NotContains(t, unsafeHTML, "<svg")
+	require.Contains(t, unsafeHTML, "&lt;script&gt;alert(1)&lt;/script&gt;Brand")
+	require.Contains(t, unsafeHTML, "SMTP&lt;svg/onload=alert(1)&gt;")
+}

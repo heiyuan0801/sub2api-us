@@ -47,6 +47,7 @@ vi.mock('@/api', () => ({
 
 vi.mock('@/api/modelPlaza', () => ({
   getModelPlaza: getModelPlazaMock,
+  getPublicGroups: vi.fn().mockResolvedValue({ groups: [] }),
 }))
 
 vi.mock('@/stores/app', () => ({

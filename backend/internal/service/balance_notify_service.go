@@ -390,7 +390,7 @@ func (s *BalanceNotifyService) sendBalanceLowEmails(parent context.Context, reci
 		recipients = fallbackRecipients
 	}
 	subject := fmt.Sprintf("[%s] 余额不足提醒 / Balance Low Alert", sanitizeEmailHeader(siteName))
-	body := s.buildBalanceLowEmailBody(html.EscapeString(displayName), balance, threshold, html.EscapeString(siteName), rechargeURL)
+	body := s.buildBalanceLowEmailBodyWithContext(parent, displayName, balance, threshold, siteName, rechargeURL)
 	s.sendEmails(parent, recipients, subject, body, "user_email", userEmail, "balance", balance)
 }
 
@@ -453,7 +453,7 @@ func (s *BalanceNotifyService) sendQuotaAlertEmails(parent context.Context, admi
 	}
 
 	subject := fmt.Sprintf("[%s] 账号限额告警 / Account Quota Alert - %s", sanitizeEmailHeader(siteName), sanitizeEmailHeader(accountName))
-	body := s.buildQuotaAlertEmailBody(accountID, html.EscapeString(accountName), html.EscapeString(platform), html.EscapeString(dimLabel), used, dim.limit, remaining, thresholdDisplay, html.EscapeString(siteName))
+	body := s.buildQuotaAlertEmailBodyWithContext(parent, accountID, accountName, platform, dimLabel, used, dim.limit, remaining, thresholdDisplay, siteName)
 	s.sendEmails(parent, adminEmails, subject, body, "account", accountName, "dimension", dim.name)
 }
 
@@ -462,101 +462,84 @@ func sanitizeEmailHeader(s string) string {
 	return strings.NewReplacer("\r", "", "\n", "").Replace(s)
 }
 
-// balanceLowEmailTemplate is the HTML template for balance low notifications.
-// Format args: siteName, userName, userName, balance, threshold, threshold.
-// The recharge button is appended dynamically when rechargeURL is set.
-const balanceLowEmailTemplate = `<!DOCTYPE html>
-<html>
-<head>
-    <meta charset="UTF-8">
-    <style>
-        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: #f5f5f5; margin: 0; padding: 20px; }
-        .container { max-width: 600px; margin: 0 auto; background-color: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
-        .header { background: linear-gradient(135deg, #f59e0b 0%%, #d97706 100%%); color: white; padding: 30px; text-align: center; }
-        .header h1 { margin: 0; font-size: 24px; }
-        .content { padding: 40px 30px; text-align: center; }
-        .balance { font-size: 36px; font-weight: bold; color: #dc2626; margin: 20px 0; }
-        .info { color: #666; font-size: 14px; line-height: 1.6; margin-top: 20px; }
-        .recharge-btn { display: inline-block; margin-top: 24px; padding: 12px 32px; background: linear-gradient(135deg, #f59e0b 0%%, #d97706 100%%); color: #fff; text-decoration: none; border-radius: 6px; font-size: 16px; font-weight: bold; }
-        .footer { background-color: #f8f9fa; padding: 20px; text-align: center; color: #999; font-size: 12px; }
-    </style>
-</head>
-<body>
-    <div class="container">
-        <div class="header"><h1>%s</h1></div>
-        <div class="content">
-            <p style="font-size: 18px; color: #333;">%s，您的余额不足</p>
-            <p style="color: #666;">Dear %s, your balance is running low</p>
-            <div class="balance">$%.2f</div>
-            <div class="info">
-                <p>您的账户余额已低于提醒阈值 <strong>$%.2f</strong>。</p>
-                <p>Your account balance has fallen below the alert threshold of <strong>$%.2f</strong>.</p>
-                <p>请及时充值以免服务中断。</p>
-                <p>Please top up to avoid service interruption.</p>
-            </div>
-            %s
-        </div>
-        <div class="footer"><p>此邮件由系统自动发送，请勿回复。</p></div>
-    </div>
-</body>
-</html>`
-
-// quotaAlertEmailTemplate is the HTML template for account quota alert notifications.
-// Format args: siteName, accountID, accountName, platform, dimLabel, used, limitStr, remaining, thresholdDisplay.
-const quotaAlertEmailTemplate = `<!DOCTYPE html>
-<html>
-<head>
-    <meta charset="UTF-8">
-    <style>
-        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: #f5f5f5; margin: 0; padding: 20px; }
-        .container { max-width: 600px; margin: 0 auto; background-color: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
-        .header { background: linear-gradient(135deg, #ef4444 0%%, #dc2626 100%%); color: white; padding: 30px; text-align: center; }
-        .header h1 { margin: 0; font-size: 24px; }
-        .content { padding: 40px 30px; }
-        .metric { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #eee; }
-        .metric-label { color: #666; }
-        .metric-value { font-weight: bold; color: #333; }
-        .info { color: #666; font-size: 14px; line-height: 1.6; margin-top: 20px; text-align: center; }
-        .footer { background-color: #f8f9fa; padding: 20px; text-align: center; color: #999; font-size: 12px; }
-    </style>
-</head>
-<body>
-    <div class="container">
-        <div class="header"><h1>%s</h1></div>
-        <div class="content">
-            <p style="font-size: 18px; color: #333; text-align: center;">账号限额告警 / Account Quota Alert</p>
-            <div class="metric"><span class="metric-label">账号 ID / Account ID</span><span class="metric-value">#%d</span></div>
-            <div class="metric"><span class="metric-label">账号 / Account</span><span class="metric-value">%s</span></div>
-            <div class="metric"><span class="metric-label">平台 / Platform</span><span class="metric-value">%s</span></div>
-            <div class="metric"><span class="metric-label">维度 / Dimension</span><span class="metric-value">%s</span></div>
-            <div class="metric"><span class="metric-label">已使用 / Used</span><span class="metric-value">$%.2f</span></div>
-            <div class="metric"><span class="metric-label">限额 / Limit</span><span class="metric-value">%s</span></div>
-            <div class="metric"><span class="metric-label">剩余额度 / Remaining</span><span class="metric-value">$%.2f</span></div>
-            <div class="metric"><span class="metric-label">提醒阈值 / Alert Threshold</span><span class="metric-value">%s</span></div>
-            <div class="info">
-                <p>账号剩余额度已低于提醒阈值，请及时关注。</p>
-                <p>Account remaining quota has fallen below the alert threshold.</p>
-            </div>
-        </div>
-        <div class="footer"><p>此邮件由系统自动发送，请勿回复。</p></div>
-    </div>
-</body>
-</html>`
-
 // buildBalanceLowEmailBody builds HTML email for balance low notification.
 func (s *BalanceNotifyService) buildBalanceLowEmailBody(userName string, balance, threshold float64, siteName, rechargeURL string) string {
-	rechargeBlock := ""
-	if rechargeURL != "" {
-		rechargeBlock = fmt.Sprintf(`<a href="%s" class="recharge-btn">立即充值 / Top Up Now</a>`, html.EscapeString(rechargeURL))
+	return s.buildBalanceLowEmailBodyWithContext(context.Background(), userName, balance, threshold, siteName, rechargeURL)
+}
+
+func (s *BalanceNotifyService) buildBalanceLowEmailBodyWithContext(ctx context.Context, userName string, balance, threshold float64, siteName, rechargeURL string) string {
+	var repo SettingRepository
+	if s != nil {
+		repo = s.settingRepo
 	}
-	return fmt.Sprintf(balanceLowEmailTemplate, siteName, userName, userName, balance, threshold, threshold, rechargeBlock)
+	brand := loadEmailBrandMeta(ctx, repo, siteName)
+	escapedSite := html.EscapeString(brand.SiteName)
+	escapedUser := html.EscapeString(userName)
+	safeRechargeURL := sanitizeEmailLinkURL(rechargeURL)
+
+	var body strings.Builder
+	body.WriteString(`<p style="margin:0 0 8px 0;">Hello <strong style="color:#09090b;">` + escapedUser + `</strong>, your account balance is running low.</p>`)
+	body.WriteString(`<p style="margin:0 0 4px 0;color:#71717a;">` + escapedUser + `，您好，您的账户余额已低于提醒阈值。</p>`)
+	body.WriteString(emailKVTableHTML([]emailKVRow{
+		{Label: "Current Balance / 当前余额", Value: fmt.Sprintf("$%.2f", balance), Emphasized: true},
+		{Label: "Alert Threshold / 提醒阈值", Value: fmt.Sprintf("$%.2f", threshold)},
+	}, false))
+	body.WriteString(`<p style="margin:0 0 6px 0;">Please top up to avoid service interruption.</p>`)
+	body.WriteString(`<p style="margin:0;color:#71717a;font-size:13px;">请及时充值以免服务中断。</p>`)
+	if safeRechargeURL != "" {
+		body.WriteString(emailDarkButtonHTML(html.EscapeString(safeRechargeURL), "Top Up Now / 立即充值"))
+	}
+
+	return renderBrandedEmailFrame(brandedEmailFrameOptions{
+		Theme:          emailThemeWarning,
+		BrandMarkHTML:  buildEmailBrandMarkHTML(brand),
+		SiteNameHTML:   escapedSite,
+		PillText:       "Billing Alert",
+		Title:          "Low Balance Alert / 余额不足提醒",
+		BodyHTML:       body.String(),
+		FooterNoteHTML: "This email was sent automatically by " + escapedSite + ". 此邮件由系统自动发送，请勿回复。",
+		BrandFooter:    buildEmailBrandFooterHTML(brand),
+	})
 }
 
 // buildQuotaAlertEmailBody builds HTML email for account quota alert.
 func (s *BalanceNotifyService) buildQuotaAlertEmailBody(accountID int64, accountName, platform, dimLabel string, used, limit, remaining float64, thresholdDisplay, siteName string) string {
+	return s.buildQuotaAlertEmailBodyWithContext(context.Background(), accountID, accountName, platform, dimLabel, used, limit, remaining, thresholdDisplay, siteName)
+}
+
+func (s *BalanceNotifyService) buildQuotaAlertEmailBodyWithContext(ctx context.Context, accountID int64, accountName, platform, dimLabel string, used, limit, remaining float64, thresholdDisplay, siteName string) string {
+	var repo SettingRepository
+	if s != nil {
+		repo = s.settingRepo
+	}
+	brand := loadEmailBrandMeta(ctx, repo, siteName)
+	escapedSite := html.EscapeString(brand.SiteName)
 	limitStr := fmt.Sprintf("$%.2f", limit)
 	if limit <= 0 {
 		limitStr = "无限制 / Unlimited"
 	}
-	return fmt.Sprintf(quotaAlertEmailTemplate, siteName, accountID, accountName, platform, dimLabel, used, limitStr, remaining, thresholdDisplay)
+
+	body := `<p style="margin:0 0 4px 0;">An upstream account's remaining quota has fallen below the configured alert threshold.</p>` +
+		`<p style="margin:0 0 4px 0;color:#71717a;font-size:13px;">上游账号剩余额度已低于提醒阈值，请及时关注。</p>` +
+		emailKVTableHTML([]emailKVRow{
+			{Label: "Account ID / 账号 ID", Value: fmt.Sprintf("#%d", accountID)},
+			{Label: "Account / 账号", Value: html.EscapeString(accountName)},
+			{Label: "Platform / 平台", Value: html.EscapeString(platform)},
+			{Label: "Dimension / 维度", Value: html.EscapeString(dimLabel)},
+			{Label: "Used / 已使用", Value: fmt.Sprintf("$%.2f", used)},
+			{Label: "Limit / 限额", Value: limitStr},
+			{Label: "Remaining / 剩余额度", Value: fmt.Sprintf("$%.2f", remaining), Emphasized: true},
+			{Label: "Alert Threshold / 提醒阈值", Value: html.EscapeString(thresholdDisplay)},
+		}, false)
+
+	return renderBrandedEmailFrame(brandedEmailFrameOptions{
+		Theme:          emailThemeDanger,
+		BrandMarkHTML:  buildEmailBrandMarkHTML(brand),
+		SiteNameHTML:   escapedSite,
+		PillText:       "Quota Alert",
+		Title:          "Account Quota Alert / 账号限额告警",
+		BodyHTML:       body,
+		FooterNoteHTML: "This email was sent automatically by " + escapedSite + ". 此邮件由系统自动发送，请勿回复。",
+		BrandFooter:    buildEmailBrandFooterHTML(brand),
+	})
 }
