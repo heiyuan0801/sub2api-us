@@ -8766,21 +8766,30 @@
             </div>
           </div>
 
-          <!-- SMTP Settings - Only show when email verification is enabled -->
-          <div v-if="form.email_verify_enabled" class="card">
+          <!-- Email Provider Settings (SMTP / Resend) -->
+          <div data-testid="email-provider-settings-card" class="card">
             <div
               class="flex items-center justify-between border-b border-gray-100 px-6 py-4 dark:border-dark-700"
             >
               <div>
                 <h2 class="text-lg font-semibold text-gray-900 dark:text-white">
-                  {{ t("admin.settings.smtp.title") }}
+                  {{
+                    form.email_provider === "resend"
+                      ? t("admin.settings.resend.title")
+                      : t("admin.settings.smtp.title")
+                  }}
                 </h2>
                 <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                  {{ t("admin.settings.smtp.description") }}
+                  {{
+                    form.email_provider === "resend"
+                      ? t("admin.settings.resend.description")
+                      : t("admin.settings.smtp.description")
+                  }}
                 </p>
               </div>
               <button
                 type="button"
+                data-testid="email-test-connection-btn"
                 @click="testSmtpConnection"
                 :disabled="testingSmtp || loadFailed"
                 class="btn btn-secondary btn-sm"
@@ -8813,124 +8822,356 @@
               </button>
             </div>
             <div class="space-y-6 p-6">
-              <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
-                <div>
-                  <label
-                    class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
-                  >
-                    {{ t("admin.settings.smtp.host") }}
-                  </label>
-                  <input
-                    v-model="form.smtp_host"
-                    type="text"
-                    class="input"
-                    :placeholder="t('admin.settings.smtp.hostPlaceholder')"
-                  />
-                </div>
-                <div>
-                  <label
-                    class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
-                  >
-                    {{ t("admin.settings.smtp.port") }}
-                  </label>
-                  <input
-                    v-model.number="form.smtp_port"
-                    type="number"
-                    min="1"
-                    max="65535"
-                    class="input"
-                    :placeholder="t('admin.settings.smtp.portPlaceholder')"
-                  />
-                </div>
-                <div>
-                  <label
-                    class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
-                  >
-                    {{ t("admin.settings.smtp.username") }}
-                  </label>
-                  <input
-                    v-model="form.smtp_username"
-                    type="text"
-                    class="input"
-                    :placeholder="t('admin.settings.smtp.usernamePlaceholder')"
-                  />
-                </div>
-                <div>
-                  <label
-                    class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
-                  >
-                    {{ t("admin.settings.smtp.password") }}
-                  </label>
-                  <input
-                    v-model="form.smtp_password"
-                    type="password"
-                    class="input"
-                    autocomplete="new-password"
-                    autocapitalize="off"
-                    spellcheck="false"
-                    @keydown="smtpPasswordManuallyEdited = true"
-                    @paste="smtpPasswordManuallyEdited = true"
-                    :placeholder="
-                      form.smtp_password_configured
-                        ? t('admin.settings.smtp.passwordConfiguredPlaceholder')
-                        : t('admin.settings.smtp.passwordPlaceholder')
+              <!-- Email Provider Switcher -->
+              <div>
+                <label
+                  class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
+                >
+                  {{ t("admin.settings.emailProvider.label") }}
+                </label>
+                <div
+                  class="grid grid-cols-2 gap-2 rounded-lg bg-gray-100 p-1 dark:bg-dark-700"
+                >
+                  <button
+                    type="button"
+                    data-testid="email-provider-smtp"
+                    :aria-pressed="form.email_provider === 'smtp'"
+                    class="inline-flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition"
+                    :class="
+                      form.email_provider === 'smtp'
+                        ? 'bg-white text-primary-700 shadow-sm dark:bg-dark-800 dark:text-primary-300'
+                        : 'text-gray-600 hover:text-gray-900 dark:text-dark-300 dark:hover:text-white'
                     "
-                  />
-                  <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
-                    {{
-                      form.smtp_password_configured
-                        ? t("admin.settings.smtp.passwordConfiguredHint")
-                        : t("admin.settings.smtp.passwordHint")
-                    }}
-                  </p>
-                </div>
-                <div>
-                  <label
-                    class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
+                    @click="form.email_provider = 'smtp'"
                   >
-                    {{ t("admin.settings.smtp.fromEmail") }}
-                  </label>
-                  <input
-                    v-model="form.smtp_from_email"
-                    type="email"
-                    class="input"
-                    :placeholder="t('admin.settings.smtp.fromEmailPlaceholder')"
-                  />
-                </div>
-                <div>
-                  <label
-                    class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
+                    {{ t("admin.settings.emailProvider.smtp") }}
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="email-provider-resend"
+                    :aria-pressed="form.email_provider === 'resend'"
+                    class="inline-flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition"
+                    :class="
+                      form.email_provider === 'resend'
+                        ? 'bg-white text-primary-700 shadow-sm dark:bg-dark-800 dark:text-primary-300'
+                        : 'text-gray-600 hover:text-gray-900 dark:text-dark-300 dark:hover:text-white'
+                    "
+                    @click="form.email_provider = 'resend'"
                   >
-                    {{ t("admin.settings.smtp.fromName") }}
-                  </label>
-                  <input
-                    v-model="form.smtp_from_name"
-                    type="text"
-                    class="input"
-                    :placeholder="t('admin.settings.smtp.fromNamePlaceholder')"
-                  />
+                    {{ t("admin.settings.emailProvider.resend") }}
+                  </button>
                 </div>
+                <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
+                  {{
+                    form.email_provider === "resend"
+                      ? t("admin.settings.emailProvider.resendHint")
+                      : t("admin.settings.emailProvider.smtpHint")
+                  }}
+                </p>
               </div>
 
-              <!-- Use TLS Toggle -->
-              <div
-                class="flex items-center justify-between border-t border-gray-100 pt-4 dark:border-dark-700"
-              >
-                <div>
-                  <label class="font-medium text-gray-900 dark:text-white">{{
-                    t("admin.settings.smtp.useTls")
-                  }}</label>
-                  <p class="text-sm text-gray-500 dark:text-gray-400">
-                    {{ t("admin.settings.smtp.useTlsHint") }}
-                  </p>
+              <!-- SMTP fields -->
+              <template v-if="form.email_provider === 'smtp'">
+                <div
+                  data-testid="smtp-settings-fields"
+                  class="grid grid-cols-1 gap-6 md:grid-cols-2"
+                >
+                  <div>
+                    <label
+                      class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
+                    >
+                      {{ t("admin.settings.smtp.host") }}
+                    </label>
+                    <input
+                      v-model="form.smtp_host"
+                      type="text"
+                      class="input"
+                      :placeholder="t('admin.settings.smtp.hostPlaceholder')"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
+                    >
+                      {{ t("admin.settings.smtp.port") }}
+                    </label>
+                    <input
+                      v-model.number="form.smtp_port"
+                      type="number"
+                      min="1"
+                      max="65535"
+                      class="input"
+                      :placeholder="t('admin.settings.smtp.portPlaceholder')"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
+                    >
+                      {{ t("admin.settings.smtp.username") }}
+                    </label>
+                    <input
+                      v-model="form.smtp_username"
+                      type="text"
+                      class="input"
+                      :placeholder="t('admin.settings.smtp.usernamePlaceholder')"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
+                    >
+                      {{ t("admin.settings.smtp.password") }}
+                    </label>
+                    <input
+                      v-model="form.smtp_password"
+                      type="password"
+                      class="input"
+                      autocomplete="new-password"
+                      autocapitalize="off"
+                      spellcheck="false"
+                      @keydown="smtpPasswordManuallyEdited = true"
+                      @paste="smtpPasswordManuallyEdited = true"
+                      :placeholder="
+                        form.smtp_password_configured
+                          ? t('admin.settings.smtp.passwordConfiguredPlaceholder')
+                          : t('admin.settings.smtp.passwordPlaceholder')
+                      "
+                    />
+                    <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
+                      {{
+                        form.smtp_password_configured
+                          ? t("admin.settings.smtp.passwordConfiguredHint")
+                          : t("admin.settings.smtp.passwordHint")
+                      }}
+                    </p>
+                  </div>
+                  <div>
+                    <label
+                      class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
+                    >
+                      {{ t("admin.settings.smtp.fromEmail") }}
+                    </label>
+                    <input
+                      v-model="form.smtp_from_email"
+                      type="email"
+                      class="input"
+                      :placeholder="t('admin.settings.smtp.fromEmailPlaceholder')"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
+                    >
+                      {{ t("admin.settings.smtp.fromName") }}
+                    </label>
+                    <input
+                      v-model="form.smtp_from_name"
+                      type="text"
+                      class="input"
+                      :placeholder="t('admin.settings.smtp.fromNamePlaceholder')"
+                    />
+                  </div>
                 </div>
-                <Toggle v-model="form.smtp_use_tls" />
+
+                <!-- Use TLS Toggle -->
+                <div
+                  class="flex items-center justify-between border-t border-gray-100 pt-4 dark:border-dark-700"
+                >
+                  <div>
+                    <label class="font-medium text-gray-900 dark:text-white">{{
+                      t("admin.settings.smtp.useTls")
+                    }}</label>
+                    <p class="text-sm text-gray-500 dark:text-gray-400">
+                      {{ t("admin.settings.smtp.useTlsHint") }}
+                    </p>
+                  </div>
+                  <Toggle v-model="form.smtp_use_tls" />
+                </div>
+              </template>
+
+              <!-- Resend (HTTP API) fields -->
+              <div
+                v-else
+                data-testid="resend-settings-fields"
+                class="space-y-6"
+              >
+                <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+                  <div>
+                    <label
+                      class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
+                    >
+                      {{ t("admin.settings.resend.apiKey") }}
+                    </label>
+                    <input
+                      v-model="form.resend_api_key"
+                      data-testid="resend-api-key-input"
+                      type="password"
+                      class="input font-mono text-sm"
+                      autocomplete="new-password"
+                      autocapitalize="off"
+                      spellcheck="false"
+                      @keydown="resendApiKeyManuallyEdited = true"
+                      @paste="resendApiKeyManuallyEdited = true"
+                      @input="resendApiKeyManuallyEdited = true"
+                      :placeholder="
+                        form.resend_api_key_configured
+                          ? t('admin.settings.resend.apiKeyConfiguredPlaceholder')
+                          : t('admin.settings.resend.apiKeyPlaceholder')
+                      "
+                    />
+                    <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
+                      {{
+                        form.resend_api_key_configured
+                          ? t("admin.settings.resend.apiKeyConfiguredHint")
+                          : t("admin.settings.resend.apiKeyHint")
+                      }}
+                      <a
+                        href="https://resend.com/api-keys"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="text-primary-600 hover:text-primary-500 dark:text-primary-400"
+                        >{{ t("admin.settings.resend.apiKeysLink") }}</a
+                      >
+                    </p>
+                  </div>
+                  <div>
+                    <label
+                      class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
+                    >
+                      {{ t("admin.settings.resend.fromEmail") }}
+                    </label>
+                    <input
+                      v-model="form.resend_from_email"
+                      data-testid="resend-from-email-input"
+                      type="email"
+                      class="input"
+                      :placeholder="t('admin.settings.resend.fromEmailPlaceholder')"
+                    />
+                    <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
+                      {{ t("admin.settings.resend.fromEmailHint") }}
+                    </p>
+                  </div>
+                  <div>
+                    <label
+                      class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
+                    >
+                      {{ t("admin.settings.resend.fromName") }}
+                    </label>
+                    <input
+                      v-model="form.resend_from_name"
+                      data-testid="resend-from-name-input"
+                      type="text"
+                      class="input"
+                      :placeholder="t('admin.settings.resend.fromNamePlaceholder')"
+                    />
+                    <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
+                      {{ t("admin.settings.resend.fromNameHint") }}
+                    </p>
+                  </div>
+                  <div>
+                    <label
+                      class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
+                    >
+                      {{ t("admin.settings.resend.replyTo") }}
+                    </label>
+                    <input
+                      v-model="form.resend_reply_to"
+                      data-testid="resend-reply-to-input"
+                      type="email"
+                      class="input"
+                      :placeholder="t('admin.settings.resend.replyToPlaceholder')"
+                    />
+                    <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
+                      {{ t("admin.settings.resend.replyToHint") }}
+                    </p>
+                  </div>
+                </div>
+
+                <!-- Broadcasts & Subdomain Isolation (Optional) -->
+                <div
+                  data-testid="resend-broadcast-settings-section"
+                  class="rounded-xl border border-gray-200 bg-gray-50/70 p-5 dark:border-dark-700 dark:bg-dark-900/40"
+                >
+                  <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                    <div class="space-y-1">
+                      <h3 class="text-sm font-semibold text-gray-900 dark:text-white">
+                        {{ t("admin.settings.resend.broadcastSectionTitle") }}
+                      </h3>
+                      <p class="text-xs leading-5 text-gray-600 dark:text-gray-400">
+                        {{ t("admin.settings.resend.broadcastSectionDescription") }}
+                      </p>
+                    </div>
+                    <router-link
+                      to="/admin/email-broadcasts"
+                      data-testid="open-customer-broadcasts-link"
+                      class="btn btn-secondary btn-sm inline-flex shrink-0 items-center gap-1.5"
+                    >
+                      <span>{{ t("admin.settings.resend.openBroadcastsLink") }}</span>
+                      <span aria-hidden="true">→</span>
+                    </router-link>
+                  </div>
+
+                  <div class="grid grid-cols-1 gap-5 md:grid-cols-3">
+                    <div>
+                      <label
+                        class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
+                      >
+                        {{ t("admin.settings.resend.broadcastFromEmail") }}
+                      </label>
+                      <input
+                        v-model="form.resend_broadcast_from_email"
+                        data-testid="resend-broadcast-from-email-input"
+                        type="email"
+                        class="input"
+                        :placeholder="t('admin.settings.resend.broadcastFromEmailPlaceholder')"
+                      />
+                      <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
+                        {{ t("admin.settings.resend.broadcastFromEmailHint") }}
+                      </p>
+                    </div>
+                    <div>
+                      <label
+                        class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
+                      >
+                        {{ t("admin.settings.resend.broadcastFromName") }}
+                      </label>
+                      <input
+                        v-model="form.resend_broadcast_from_name"
+                        data-testid="resend-broadcast-from-name-input"
+                        type="text"
+                        class="input"
+                        :placeholder="t('admin.settings.resend.broadcastFromNamePlaceholder')"
+                      />
+                      <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
+                        {{ t("admin.settings.resend.broadcastFromNameHint") }}
+                      </p>
+                    </div>
+                    <div>
+                      <label
+                        class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
+                      >
+                        {{ t("admin.settings.resend.broadcastReplyTo") }}
+                      </label>
+                      <input
+                        v-model="form.resend_broadcast_reply_to"
+                        data-testid="resend-broadcast-reply-to-input"
+                        type="email"
+                        class="input"
+                        :placeholder="t('admin.settings.resend.broadcastReplyToPlaceholder')"
+                      />
+                      <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
+                        {{ t("admin.settings.resend.broadcastReplyToHint") }}
+                      </p>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
 
-          <!-- Send Test Email - Only show when email verification is enabled -->
-          <div v-if="form.email_verify_enabled" class="card">
+          <!-- Send Test Email -->
+          <div data-testid="send-test-email-card" class="card">
             <div
               class="border-b border-gray-100 px-6 py-4 dark:border-dark-700"
             >
@@ -8938,7 +9179,11 @@
                 {{ t("admin.settings.testEmail.title") }}
               </h2>
               <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                {{ t("admin.settings.testEmail.description") }}
+                {{
+                  form.email_provider === "resend"
+                    ? t("admin.settings.testEmail.descriptionResend")
+                    : t("admin.settings.testEmail.description")
+                }}
               </p>
             </div>
             <div class="p-6">
@@ -8951,6 +9196,7 @@
                   </label>
                   <input
                     v-model="testEmailAddress"
+                    data-testid="test-email-recipient-input"
                     type="email"
                     class="input"
                     :placeholder="
@@ -8960,6 +9206,7 @@
                 </div>
                 <button
                   type="button"
+                  data-testid="send-test-email-btn"
                   @click="sendTestEmail"
                   :disabled="
                     sendingTestEmail || !testEmailAddress || loadFailed
@@ -9259,6 +9506,7 @@ import {
   defaultWeChatConnectScopesForMode,
   deriveWeChatConnectStoredMode,
   normalizeDefaultSubscriptionSettings,
+  normalizeEmailProvider,
   resolveWeChatConnectModeCapabilities,
 } from "@/api/admin/settings";
 import type {
@@ -9444,6 +9692,7 @@ const saving = ref(false);
 const testingSmtp = ref(false);
 const sendingTestEmail = ref(false);
 const smtpPasswordManuallyEdited = ref(false);
+const resendApiKeyManuallyEdited = ref(false);
 const testEmailAddress = ref("");
 const registrationEmailSuffixWhitelistTags = ref<string[]>([]);
 const registrationEmailSuffixWhitelistDraft = ref("");
@@ -9997,6 +10246,10 @@ type SettingsForm = Omit<
   trial_credit_enabled: boolean;
   trial_credit_require_email_verified: boolean;
   smtp_password: string;
+  resend_api_key: string;
+  resend_broadcast_from_email: string;
+  resend_broadcast_from_name: string;
+  resend_broadcast_reply_to: string;
   turnstile_secret_key: string;
   tencent_captcha_app_secret_key: string;
   tencent_captcha_cloud_secret_id: string;
@@ -10153,6 +10406,7 @@ const form = reactive<SettingsForm>({
     description: string;
   }>,
   frontend_url: "",
+  email_provider: "smtp",
   smtp_host: "",
   smtp_port: 587,
   smtp_username: "",
@@ -10161,6 +10415,14 @@ const form = reactive<SettingsForm>({
   smtp_from_email: "",
   smtp_from_name: "",
   smtp_use_tls: true,
+  resend_api_key: "",
+  resend_api_key_configured: false,
+  resend_from_email: "",
+  resend_from_name: "",
+  resend_reply_to: "",
+  resend_broadcast_from_email: "",
+  resend_broadcast_from_name: "",
+  resend_broadcast_reply_to: "",
   // Cloudflare Turnstile
   turnstile_enabled: false,
   turnstile_site_key: "",
@@ -11449,8 +11711,14 @@ async function loadSettings() {
         : [10, 20, 50, 100],
     );
     registrationEmailSuffixWhitelistDraft.value = "";
+    form.email_provider = normalizeEmailProvider(settings.email_provider);
     form.smtp_password = "";
     smtpPasswordManuallyEdited.value = false;
+    form.resend_api_key = "";
+    resendApiKeyManuallyEdited.value = false;
+    form.resend_broadcast_from_email = settings.resend_broadcast_from_email || "";
+    form.resend_broadcast_from_name = settings.resend_broadcast_from_name || "";
+    form.resend_broadcast_reply_to = settings.resend_broadcast_reply_to || "";
     form.turnstile_secret_key = "";
     form.tencent_captcha_app_secret_key = "";
     form.tencent_captcha_cloud_secret_id = "";
@@ -11860,6 +12128,7 @@ async function saveSettings() {
       custom_menu_items: form.custom_menu_items,
       custom_endpoints: form.custom_endpoints,
       frontend_url: form.frontend_url,
+      email_provider: form.email_provider,
       smtp_host: form.smtp_host,
       smtp_port: form.smtp_port,
       smtp_username: form.smtp_username,
@@ -11867,6 +12136,13 @@ async function saveSettings() {
       smtp_from_email: form.smtp_from_email,
       smtp_from_name: form.smtp_from_name,
       smtp_use_tls: form.smtp_use_tls,
+      resend_api_key: form.resend_api_key.trim() || undefined,
+      resend_from_email: form.resend_from_email.trim(),
+      resend_from_name: form.resend_from_name.trim(),
+      resend_reply_to: form.resend_reply_to.trim(),
+      resend_broadcast_from_email: form.resend_broadcast_from_email.trim(),
+      resend_broadcast_from_name: form.resend_broadcast_from_name.trim(),
+      resend_broadcast_reply_to: form.resend_broadcast_reply_to.trim(),
       turnstile_enabled: form.turnstile_enabled,
       turnstile_site_key: form.turnstile_site_key,
       turnstile_secret_key: form.turnstile_secret_key || undefined,
@@ -12205,8 +12481,14 @@ async function saveSettings() {
         : [10, 20, 50, 100],
     );
     registrationEmailSuffixWhitelistDraft.value = "";
+    form.email_provider = normalizeEmailProvider(updated.email_provider);
     form.smtp_password = "";
     smtpPasswordManuallyEdited.value = false;
+    form.resend_api_key = "";
+    resendApiKeyManuallyEdited.value = false;
+    form.resend_broadcast_from_email = updated.resend_broadcast_from_email || "";
+    form.resend_broadcast_from_name = updated.resend_broadcast_from_name || "";
+    form.resend_broadcast_reply_to = updated.resend_broadcast_reply_to || "";
     form.turnstile_secret_key = "";
     form.aliyun_captcha_access_key_secret = "";
     form.linuxdo_connect_client_secret = "";
@@ -12291,6 +12573,20 @@ async function saveSettings() {
 async function testSmtpConnection() {
   testingSmtp.value = true;
   try {
+    if (form.email_provider === "resend") {
+      const resendApiKeyForTest = resendApiKeyManuallyEdited.value
+        ? form.resend_api_key.trim()
+        : "";
+      const result = await adminAPI.settings.testSmtpConnection({
+        email_provider: "resend",
+        resend_api_key: resendApiKeyForTest,
+      });
+      appStore.showSuccess(
+        result.message || t("admin.settings.resend.connectionSuccess"),
+      );
+      return;
+    }
+
     const smtpPasswordForTest = smtpPasswordManuallyEdited.value
       ? form.smtp_password
       : "";
@@ -12307,7 +12603,12 @@ async function testSmtpConnection() {
     );
   } catch (error: unknown) {
     appStore.showError(
-      extractApiErrorMessage(error, t("admin.settings.failedToTestSmtp")),
+      extractApiErrorMessage(
+        error,
+        form.email_provider === "resend"
+          ? t("admin.settings.resend.failedToTest")
+          : t("admin.settings.failedToTestSmtp"),
+      ),
     );
   } finally {
     testingSmtp.value = false;
@@ -12315,18 +12616,41 @@ async function testSmtpConnection() {
 }
 
 async function sendTestEmail() {
-  if (!testEmailAddress.value) {
+  const recipient = testEmailAddress.value.trim();
+  if (!recipient) {
     appStore.showError(t("admin.settings.testEmail.enterRecipientHint"));
     return;
   }
 
   sendingTestEmail.value = true;
   try {
+    if (form.email_provider === "resend") {
+      const resendApiKeyForSend = resendApiKeyManuallyEdited.value
+        ? form.resend_api_key.trim()
+        : "";
+      const result = await adminAPI.settings.sendTestEmail({
+        email: recipient,
+        email_provider: "resend",
+        resend_api_key: resendApiKeyForSend,
+        resend_from_email: form.resend_from_email.trim(),
+        resend_from_name: form.resend_from_name.trim(),
+        resend_reply_to: form.resend_reply_to.trim(),
+      });
+      const baseMsg = result.message || t("admin.settings.testEmailSent");
+      const successMsg =
+        result.email_id && !baseMsg.includes(result.email_id)
+          ? `${baseMsg} (ID: ${result.email_id})`
+          : baseMsg;
+      appStore.showSuccess(successMsg);
+      return;
+    }
+
     const smtpPasswordForSend = smtpPasswordManuallyEdited.value
       ? form.smtp_password
       : "";
     const result = await adminAPI.settings.sendTestEmail({
-      email: testEmailAddress.value,
+      email: recipient,
+      email_provider: "smtp",
       smtp_host: form.smtp_host,
       smtp_port: form.smtp_port,
       smtp_username: form.smtp_username,

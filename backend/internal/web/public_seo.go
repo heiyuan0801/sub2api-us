@@ -112,6 +112,7 @@ var knownSPARoutes = map[string]struct{}{
 	"/admin/accounts":                 {},
 	"/admin/plugins":                  {},
 	"/admin/announcements":            {},
+	"/admin/email-broadcasts":         {},
 	"/admin/tickets":                  {},
 	"/admin/proxies":                  {},
 	"/admin/redeem":                   {},

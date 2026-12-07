@@ -245,13 +245,23 @@ const (
 	SettingKeyLoginAgreementDocuments             = "login_agreement_documents"        // 条款文档列表（JSON，Markdown 内容）
 
 	// 邮件服务设置
-	SettingKeySMTPHost     = "smtp_host"      // SMTP服务器地址
-	SettingKeySMTPPort     = "smtp_port"      // SMTP端口
-	SettingKeySMTPUsername = "smtp_username"  // SMTP用户名
-	SettingKeySMTPPassword = "smtp_password"  // SMTP密码（加密存储）
-	SettingKeySMTPFrom     = "smtp_from"      // 发件人地址
-	SettingKeySMTPFromName = "smtp_from_name" // 发件人名称
-	SettingKeySMTPUseTLS   = "smtp_use_tls"   // 是否使用TLS
+	EmailProviderSMTP         = "smtp"
+	EmailProviderResend       = "resend"
+	SettingKeyEmailProvider   = "email_provider"    // 邮件服务提供商（"smtp" | "resend"，默认 "smtp"）
+	SettingKeySMTPHost        = "smtp_host"         // SMTP服务器地址
+	SettingKeySMTPPort        = "smtp_port"         // SMTP端口
+	SettingKeySMTPUsername    = "smtp_username"     // SMTP用户名
+	SettingKeySMTPPassword    = "smtp_password"     // SMTP密码（加密存储）
+	SettingKeySMTPFrom        = "smtp_from"         // 发件人地址
+	SettingKeySMTPFromName    = "smtp_from_name"    // 发件人名称
+	SettingKeySMTPUseTLS      = "smtp_use_tls"      // 是否使用TLS
+	SettingKeyResendAPIKey             = "resend_api_key"              // Resend API Key（敏感凭据，不回显）
+	SettingKeyResendFromEmail          = "resend_from_email"           // Resend 发件人邮箱
+	SettingKeyResendFromName           = "resend_from_name"            // Resend 发件人名称（可选）
+	SettingKeyResendReplyTo            = "resend_reply_to"             // Resend Reply-To 邮箱（可选）
+	SettingKeyResendBroadcastFromEmail = "resend_broadcast_from_email" // Resend 广播专用发件人邮箱（可选，子域名隔离）
+	SettingKeyResendBroadcastFromName  = "resend_broadcast_from_name"  // Resend 广播专用发件人名称（可选）
+	SettingKeyResendBroadcastReplyTo   = "resend_broadcast_reply_to"   // Resend 广播专用 Reply-To 邮箱（可选）
 
 	// Cloudflare Turnstile 设置
 	SettingKeyTurnstileEnabled   = "turnstile_enabled"    // 是否启用 Turnstile 验证

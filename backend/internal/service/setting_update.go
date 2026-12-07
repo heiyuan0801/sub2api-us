@@ -193,7 +193,40 @@ func (s *SettingService) buildSystemSettingsUpdates(ctx context.Context, setting
 	updates[SettingKeyLoginAgreementUpdatedAt] = settings.LoginAgreementUpdatedAt
 	updates[SettingKeyLoginAgreementDocuments] = loginAgreementDocumentsJSON
 
-	// 邮件服务设置（只有非空才更新密码）
+	// 邮件服务设置（只有非空才更新密码/密钥；ClearResendAPIKey 可显式清空 Resend API Key）
+	emailProvider, err := normalizeEmailProviderForSave(settings.EmailProvider)
+	if err != nil {
+		return nil, err
+	}
+	resendAPIKey, err := validateResendAPIKey(settings.ResendAPIKey)
+	if err != nil {
+		return nil, err
+	}
+	resendFromEmail, err := validateOptionalEmailAddress(settings.ResendFromEmail, "resend_from_email")
+	if err != nil {
+		return nil, err
+	}
+	resendFromName, err := validateOptionalEmailDisplayName(settings.ResendFromName, "resend_from_name")
+	if err != nil {
+		return nil, err
+	}
+	resendReplyTo, err := validateOptionalEmailAddress(settings.ResendReplyTo, "resend_reply_to")
+	if err != nil {
+		return nil, err
+	}
+	resendBroadcastFromEmail, err := validateOptionalEmailAddress(settings.ResendBroadcastFromEmail, "resend_broadcast_from_email")
+	if err != nil {
+		return nil, err
+	}
+	resendBroadcastFromName, err := validateOptionalEmailDisplayName(settings.ResendBroadcastFromName, "resend_broadcast_from_name")
+	if err != nil {
+		return nil, err
+	}
+	resendBroadcastReplyTo, err := validateOptionalEmailAddress(settings.ResendBroadcastReplyTo, "resend_broadcast_reply_to")
+	if err != nil {
+		return nil, err
+	}
+	updates[SettingKeyEmailProvider] = emailProvider
 	updates[SettingKeySMTPHost] = settings.SMTPHost
 	updates[SettingKeySMTPPort] = strconv.Itoa(settings.SMTPPort)
 	updates[SettingKeySMTPUsername] = settings.SMTPUsername
@@ -203,6 +236,17 @@ func (s *SettingService) buildSystemSettingsUpdates(ctx context.Context, setting
 	updates[SettingKeySMTPFrom] = settings.SMTPFrom
 	updates[SettingKeySMTPFromName] = settings.SMTPFromName
 	updates[SettingKeySMTPUseTLS] = strconv.FormatBool(settings.SMTPUseTLS)
+	if resendAPIKey != "" {
+		updates[SettingKeyResendAPIKey] = resendAPIKey
+	} else if settings.ClearResendAPIKey {
+		updates[SettingKeyResendAPIKey] = ""
+	}
+	updates[SettingKeyResendFromEmail] = resendFromEmail
+	updates[SettingKeyResendFromName] = resendFromName
+	updates[SettingKeyResendReplyTo] = resendReplyTo
+	updates[SettingKeyResendBroadcastFromEmail] = resendBroadcastFromEmail
+	updates[SettingKeyResendBroadcastFromName] = resendBroadcastFromName
+	updates[SettingKeyResendBroadcastReplyTo] = resendBroadcastReplyTo
 
 	// Cloudflare Turnstile 设置（只有非空才更新密钥）
 	updates[SettingKeyTurnstileEnabled] = strconv.FormatBool(settings.TurnstileEnabled)

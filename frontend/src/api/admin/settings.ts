@@ -134,6 +134,15 @@ export type PaymentVisibleMethodSource =
   | "easypay_alipay"
   | "official_wxpay"
   | "easypay_wxpay";
+export type EmailProvider = "smtp" | "resend";
+
+export function normalizeEmailProvider(value: unknown): EmailProvider {
+  if (typeof value === "string" && value.trim().toLowerCase() === "resend") {
+    return "resend";
+  }
+  return "smtp";
+}
+
 export type WeChatConnectMode = "open" | "mp" | "mobile";
 
 export interface PaymentVisibleMethodSourceOption {
@@ -510,7 +519,8 @@ export interface SystemSettings {
   backend_mode_enabled: boolean;
   custom_menu_items: CustomMenuItem[];
   custom_endpoints: CustomEndpoint[];
-  // SMTP settings
+  // Email provider & SMTP / Resend settings
+  email_provider: EmailProvider;
   smtp_host: string;
   smtp_port: number;
   smtp_username: string;
@@ -518,6 +528,13 @@ export interface SystemSettings {
   smtp_from_email: string;
   smtp_from_name: string;
   smtp_use_tls: boolean;
+  resend_api_key_configured: boolean;
+  resend_from_email: string;
+  resend_from_name: string;
+  resend_reply_to: string;
+  resend_broadcast_from_email?: string;
+  resend_broadcast_from_name?: string;
+  resend_broadcast_reply_to?: string;
   // Cloudflare Turnstile settings
   turnstile_enabled: boolean;
   turnstile_site_key: string;
@@ -877,6 +894,7 @@ export interface UpdateSettingsRequest {
   backend_mode_enabled?: boolean;
   custom_menu_items?: CustomMenuItem[];
   custom_endpoints?: CustomEndpoint[];
+  email_provider?: EmailProvider;
   smtp_host?: string;
   smtp_port?: number;
   smtp_username?: string;
@@ -884,6 +902,14 @@ export interface UpdateSettingsRequest {
   smtp_from_email?: string;
   smtp_from_name?: string;
   smtp_use_tls?: boolean;
+  resend_api_key?: string;
+  clear_resend_api_key?: boolean;
+  resend_from_email?: string;
+  resend_from_name?: string;
+  resend_reply_to?: string;
+  resend_broadcast_from_email?: string;
+  resend_broadcast_from_name?: string;
+  resend_broadcast_reply_to?: string;
   turnstile_enabled?: boolean;
   turnstile_site_key?: string;
   turnstile_secret_key?: string;
@@ -1127,25 +1153,32 @@ export async function updateSettings(
 }
 
 /**
- * Test SMTP connection request
+ * Test email connection request (SMTP or Resend)
  */
 export interface TestSmtpRequest {
-  smtp_host: string;
-  smtp_port: number;
-  smtp_username: string;
-  smtp_password: string;
-  smtp_use_tls: boolean;
+  email_provider?: EmailProvider;
+  smtp_host?: string;
+  smtp_port?: number;
+  smtp_username?: string;
+  smtp_password?: string;
+  smtp_use_tls?: boolean;
+  resend_api_key?: string;
+}
+
+export interface TestEmailConnectionResponse {
+  message: string;
+  provider?: EmailProvider;
 }
 
 /**
- * Test SMTP connection with provided config
- * @param config - SMTP configuration to test
+ * Test email provider connection with provided config (SMTP or Resend)
+ * @param config - Email provider configuration to test
  * @returns Test result message
  */
 export async function testSmtpConnection(
   config: TestSmtpRequest,
-): Promise<{ message: string }> {
-  const { data } = await apiClient.post<{ message: string }>(
+): Promise<TestEmailConnectionResponse> {
+  const { data } = await apiClient.post<TestEmailConnectionResponse>(
     "/admin/settings/test-smtp",
     config,
   );
@@ -1153,28 +1186,39 @@ export async function testSmtpConnection(
 }
 
 /**
- * Send test email request
+ * Send test email request (SMTP or Resend)
  */
 export interface SendTestEmailRequest {
   email: string;
-  smtp_host: string;
-  smtp_port: number;
-  smtp_username: string;
-  smtp_password: string;
-  smtp_from_email: string;
-  smtp_from_name: string;
-  smtp_use_tls: boolean;
+  email_provider?: EmailProvider;
+  smtp_host?: string;
+  smtp_port?: number;
+  smtp_username?: string;
+  smtp_password?: string;
+  smtp_from_email?: string;
+  smtp_from_name?: string;
+  smtp_use_tls?: boolean;
+  resend_api_key?: string;
+  resend_from_email?: string;
+  resend_from_name?: string;
+  resend_reply_to?: string;
+}
+
+export interface SendTestEmailResponse {
+  message: string;
+  provider?: EmailProvider;
+  email_id?: string;
 }
 
 /**
- * Send test email with provided SMTP config
- * @param request - Email address and SMTP config
- * @returns Test result message
+ * Send test email with provided email provider config (SMTP or Resend)
+ * @param request - Recipient email address and provider config
+ * @returns Test result message and optional Resend email ID
  */
 export async function sendTestEmail(
   request: SendTestEmailRequest,
-): Promise<{ message: string }> {
-  const { data } = await apiClient.post<{ message: string }>(
+): Promise<SendTestEmailResponse> {
+  const { data } = await apiClient.post<SendTestEmailResponse>(
     "/admin/settings/send-test-email",
     request,
   );

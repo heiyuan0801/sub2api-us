@@ -420,7 +420,11 @@ func (s *NotificationEmailService) Send(ctx context.Context, input NotificationE
 	if s.emailService == nil {
 		return notificationEmailConfigErr(errors.New("email service is not configured"))
 	}
-	if err := s.emailService.SendEmail(ctx, recipient, rendered.Subject, rendered.HTML); err != nil {
+	sendCtx := ctx
+	if deliveryKey != "" {
+		sendCtx = WithEmailIdempotencyKey(ctx, deliveryKey)
+	}
+	if err := s.emailService.SendEmail(sendCtx, recipient, rendered.Subject, rendered.HTML); err != nil {
 		return notificationEmailDeliveryErr(err)
 	}
 	if deliveryKey != "" {

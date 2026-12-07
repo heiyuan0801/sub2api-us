@@ -109,13 +109,15 @@ type EmailService struct {
 	settingRepo              SettingRepository
 	cache                    EmailCache
 	notificationEmailService *NotificationEmailService
+	resendSender             resendEmailSender
 }
 
 // NewEmailService 创建邮件服务实例
 func NewEmailService(settingRepo SettingRepository, cache EmailCache) *EmailService {
 	return &EmailService{
-		settingRepo: settingRepo,
-		cache:       cache,
+		settingRepo:  settingRepo,
+		cache:        cache,
+		resendSender: newDefaultResendEmailSender(),
 	}
 }
 
@@ -183,8 +185,20 @@ func (s *EmailService) GetSMTPConfig(ctx context.Context) (*SMTPConfig, error) {
 	}, nil
 }
 
-// SendEmail 发送邮件（使用数据库中保存的配置）
+// SendEmail 发送邮件（使用数据库中保存的配置，按 email_provider 路由 SMTP 或 Resend）
 func (s *EmailService) SendEmail(ctx context.Context, to, subject, body string) error {
+	provider, err := s.GetEmailProvider(ctx)
+	if err != nil {
+		return err
+	}
+	if provider == EmailProviderResend {
+		config, err := s.GetResendConfig(ctx)
+		if err != nil {
+			return err
+		}
+		_, err = s.SendEmailWithResendConfig(ctx, config, to, subject, body, emailIdempotencyKeyFromContext(ctx))
+		return err
+	}
 	config, err := s.GetSMTPConfig(ctx)
 	if err != nil {
 		return err

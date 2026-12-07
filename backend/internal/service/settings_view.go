@@ -30,6 +30,7 @@ type SystemSettings struct {
 	LoginAgreementUpdatedAt             string
 	LoginAgreementDocuments             []LoginAgreementDocument
 
+	EmailProvider          string
 	SMTPHost               string
 	SMTPPort               int
 	SMTPUsername           string
@@ -38,6 +39,15 @@ type SystemSettings struct {
 	SMTPFrom               string
 	SMTPFromName           string
 	SMTPUseTLS             bool
+	ResendAPIKey             string
+	ResendAPIKeyConfigured   bool
+	ClearResendAPIKey        bool
+	ResendFromEmail          string
+	ResendFromName           string
+	ResendReplyTo            string
+	ResendBroadcastFromEmail string
+	ResendBroadcastFromName  string
+	ResendBroadcastReplyTo   string
 
 	TurnstileEnabled                       bool
 	TurnstileSiteKey                       string

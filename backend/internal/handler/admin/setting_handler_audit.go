@@ -80,6 +80,9 @@ func diffSettings(before *service.SystemSettings, after *service.SystemSettings,
 	if !equalLoginAgreementDocuments(before.LoginAgreementDocuments, after.LoginAgreementDocuments) {
 		changed = append(changed, "login_agreement_documents")
 	}
+	if before.EmailProvider != after.EmailProvider {
+		changed = append(changed, "email_provider")
+	}
 	if before.SMTPHost != after.SMTPHost {
 		changed = append(changed, "smtp_host")
 	}
@@ -100,6 +103,27 @@ func diffSettings(before *service.SystemSettings, after *service.SystemSettings,
 	}
 	if before.SMTPUseTLS != after.SMTPUseTLS {
 		changed = append(changed, "smtp_use_tls")
+	}
+	if req.ResendAPIKey != "" || (req.ClearResendAPIKey != nil && *req.ClearResendAPIKey && before.ResendAPIKeyConfigured && !after.ResendAPIKeyConfigured) {
+		changed = append(changed, "resend_api_key")
+	}
+	if before.ResendFromEmail != after.ResendFromEmail {
+		changed = append(changed, "resend_from_email")
+	}
+	if before.ResendFromName != after.ResendFromName {
+		changed = append(changed, "resend_from_name")
+	}
+	if before.ResendReplyTo != after.ResendReplyTo {
+		changed = append(changed, "resend_reply_to")
+	}
+	if before.ResendBroadcastFromEmail != after.ResendBroadcastFromEmail {
+		changed = append(changed, "resend_broadcast_from_email")
+	}
+	if before.ResendBroadcastFromName != after.ResendBroadcastFromName {
+		changed = append(changed, "resend_broadcast_from_name")
+	}
+	if before.ResendBroadcastReplyTo != after.ResendBroadcastReplyTo {
+		changed = append(changed, "resend_broadcast_reply_to")
 	}
 	if before.TurnstileEnabled != after.TurnstileEnabled {
 		changed = append(changed, "turnstile_enabled")

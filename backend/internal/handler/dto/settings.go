@@ -50,6 +50,7 @@ type SystemSettings struct {
 	LoginAgreementUpdatedAt             string                   `json:"login_agreement_updated_at"`
 	LoginAgreementDocuments             []LoginAgreementDocument `json:"login_agreement_documents"`
 
+	EmailProvider          string `json:"email_provider"`
 	SMTPHost               string `json:"smtp_host"`
 	SMTPPort               int    `json:"smtp_port"`
 	SMTPUsername           string `json:"smtp_username"`
@@ -57,6 +58,13 @@ type SystemSettings struct {
 	SMTPFrom               string `json:"smtp_from_email"`
 	SMTPFromName           string `json:"smtp_from_name"`
 	SMTPUseTLS             bool   `json:"smtp_use_tls"`
+	ResendAPIKeyConfigured   bool   `json:"resend_api_key_configured"`
+	ResendFromEmail          string `json:"resend_from_email"`
+	ResendFromName           string `json:"resend_from_name"`
+	ResendReplyTo            string `json:"resend_reply_to"`
+	ResendBroadcastFromEmail string `json:"resend_broadcast_from_email"`
+	ResendBroadcastFromName  string `json:"resend_broadcast_from_name"`
+	ResendBroadcastReplyTo   string `json:"resend_broadcast_reply_to"`
 
 	TurnstileEnabled                       bool     `json:"turnstile_enabled"`
 	TurnstileSiteKey                       string   `json:"turnstile_site_key"`

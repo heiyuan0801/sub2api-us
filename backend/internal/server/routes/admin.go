@@ -56,6 +56,8 @@ func RegisterAdminRoutes(
 
 		// 公告管理
 		registerAnnouncementRoutes(admin, h)
+		// 客户邮件广播（Resend Broadcasts + Segments）
+		registerEmailBroadcastRoutes(admin, h)
 		registerAdminDocsRoutes(admin, h.Docs)
 		registerAdminBlogRoutes(admin, h.Blog)
 
@@ -478,6 +480,24 @@ func registerAnnouncementRoutes(admin *gin.RouterGroup, h *handler.Handlers) {
 		announcements.POST("/:id/retry", h.Admin.Announcement.Retry)
 		announcements.GET("/:id/stats", h.Admin.Announcement.Stats)
 		announcements.GET("/:id/deliveries", h.Admin.Announcement.Deliveries)
+	}
+}
+
+func registerEmailBroadcastRoutes(admin *gin.RouterGroup, h *handler.Handlers) {
+	broadcasts := admin.Group("/email-broadcasts")
+	{
+		broadcasts.GET("/config", h.Admin.EmailBroadcast.GetConfig)
+		broadcasts.GET("/segments", h.Admin.EmailBroadcast.ListSegments)
+		broadcasts.POST("/segments", h.Admin.EmailBroadcast.CreateSegment)
+		broadcasts.DELETE("/segments/:id", h.Admin.EmailBroadcast.DeleteSegment)
+		broadcasts.POST("/sync/preview", h.Admin.EmailBroadcast.PreviewSync)
+		broadcasts.POST("/sync", h.Admin.EmailBroadcast.SyncContacts)
+		broadcasts.POST("/test-send", h.Admin.EmailBroadcast.SendTestPreview)
+		broadcasts.GET("", h.Admin.EmailBroadcast.ListBroadcasts)
+		broadcasts.POST("", h.Admin.EmailBroadcast.CreateBroadcast)
+		broadcasts.GET("/:id", h.Admin.EmailBroadcast.GetBroadcast)
+		broadcasts.POST("/:id/send", h.Admin.EmailBroadcast.SendBroadcast)
+		broadcasts.DELETE("/:id", h.Admin.EmailBroadcast.DeleteBroadcast)
 	}
 }
 

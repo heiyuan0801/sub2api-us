@@ -666,6 +666,7 @@ export default {
   },
   "nav": {
     "dashboard": "儀表板",
+    "emailBroadcasts": "郵件廣播",
     "apiKeys": "API 金鑰",
     "playground": "線上測試場",
     "playgroundDescription": "即時串流測試 AI 模型，檢視延遲、速度與省費估算",
@@ -1419,6 +1420,251 @@ export default {
       "statusExpired": "此邀請連結已過期。",
       "statusRevoked": "此邀請連結已被撤銷。",
       "statusAccepted": "此邀請已被接受。"
+    }
+  },
+  "admin": {
+    "settings": {
+      "emailProvider": {
+        "label": "郵件服務商",
+        "smtp": "SMTP",
+        "resend": "Resend (HTTP API)",
+        "smtpHint": "透過標準 SMTP 伺服器發送郵件。",
+        "resendHint": "透過 Resend HTTP API 發送郵件，無需開放 SMTP 連接埠。"
+      },
+      "resend": {
+        "title": "Resend 設定",
+        "description": "設定 Resend HTTP API 以穩定發送交易型電子郵件",
+        "apiKey": "Resend API Key",
+        "apiKeyPlaceholder": "re_xxxxxxxxx",
+        "apiKeyConfiguredPlaceholder": "已設定（留空以保留）",
+        "apiKeyHint": "請在 Resend 主控台建立 API Key：",
+        "apiKeyConfiguredHint": "API Key 已設定。留空以保留目前值，或前往管理：",
+        "apiKeysLink": "Resend API Keys",
+        "fromEmail": "寄件人電子郵件",
+        "fromEmailPlaceholder": "noreply{'@'}mail.yourdomain.com",
+        "fromEmailHint": "請使用已驗證網域的信箱（例如 noreply{'@'}mail.yourdomain.com），或使用 onboarding{'@'}resend.dev 進行沙盒測試。",
+        "fromName": "寄件人名稱",
+        "fromNamePlaceholder": "Sub2API",
+        "fromNameHint": "可選，收件人看到的寄件人顯示名稱。",
+        "replyTo": "回覆信箱（Reply-To）",
+        "replyToPlaceholder": "support{'@'}yourdomain.com",
+        "replyToHint": "可選，用於接收使用者回覆系統郵件的信箱地址。",
+        "connectionSuccess": "Resend API 連線驗證成功",
+        "failedToTest": "Resend API 連線驗證失敗",
+        "broadcastSectionTitle": "群發廣播與子網域隔離（選填）",
+        "broadcastSectionDescription": "建議為客戶廣播設定獨立子網域信箱（例如 news{'@'}news.yourdomain.com），避免行銷退訂或退信影響驗證碼與重設密碼等交易型郵件送達率；留空則沿用上方寄件人信箱。",
+        "openBroadcastsLink": "前往客戶郵件廣播",
+        "broadcastFromEmail": "廣播寄件人信箱",
+        "broadcastFromEmailPlaceholder": "news{'@'}news.yourdomain.com",
+        "broadcastFromEmailHint": "可選獨立子網域地址（例如 news{'@'}news.yourdomain.com），留空時自動回退至上方寄件人信箱。",
+        "broadcastFromName": "廣播寄件人名稱",
+        "broadcastFromNamePlaceholder": "Sub2API 產品動態",
+        "broadcastFromNameHint": "可選廣播顯示名稱，留空時回退至上方寄件人名稱或網站名稱。",
+        "broadcastReplyTo": "廣播回覆信箱（Reply-To）",
+        "broadcastReplyToPlaceholder": "hello{'@'}yourdomain.com",
+        "broadcastReplyToHint": "可選接收廣播回覆的信箱地址，留空時回退至上方回覆信箱。"
+      },
+      "testEmail": {
+        "descriptionResend": "透過 Resend 發送測試郵件以驗證 API Key 與寄件人設定"
+      }
+    },
+    "emailBroadcasts": {
+      "title": "郵件群發廣播",
+      "description": "同步 Sub2API 客戶分群，並透過 Resend Broadcasts 發送新模型上線、產品更新與優惠活動通知。",
+      "actions": {
+        "emailSettings": "郵件設定",
+        "openResendDashboard": "開啟 Resend 主控台",
+        "refresh": "重新整理",
+        "newBroadcast": "建立廣播"
+      },
+      "status": {
+        "fromLabel": "廣播寄件人",
+        "replyToLabel": "回覆信箱",
+        "notConfigured": "未設定",
+        "dedicatedDomainBadge": "已啟用獨立廣播寄件網域",
+        "subdomainTipBadge": "建議子網域隔離",
+        "subdomainTipHint": "目前與交易型郵件共用寄件地址。建議於郵件設定中指定獨立子網域（例如 news{'@'}news.yourdomain.com）以保護驗證碼郵件送達率。"
+      },
+      "alerts": {
+        "notConfiguredTitle": "尚未設定 Resend API Key",
+        "notConfiguredDesc": "請先於郵件設定中填寫 Resend API Key 與已驗證的寄件人網域，再進行聯絡人同步或發送廣播。",
+        "goToSettings": "前往郵件設定",
+        "fullAccessTitle": "需要 Resend Full Access API Key",
+        "fullAccessDesc": "Resend 廣播、分群與聯絡人介面需要 Full Access 權限的 API Key（僅傳送權限的金鑰無法存取）。請於 Resend 建立 Full Access 金鑰並在郵件設定中更新。",
+        "openResendApiKeys": "開啟 Resend API Keys"
+      },
+      "tabs": {
+        "broadcasts": "群發廣播",
+        "segmentsSync": "客戶分群與同步"
+      },
+      "table": {
+        "name": "廣播名稱",
+        "subject": "郵件主旨",
+        "segment": "目標分群",
+        "status": "狀態",
+        "time": "排程 / 發送時間",
+        "actions": "操作",
+        "untitled": "未命名廣播",
+        "sentAt": "已發送",
+        "scheduledAt": "已排程",
+        "createdAt": "建立於",
+        "emptyTitle": "尚無郵件廣播",
+        "emptyDesc": "先同步客戶分群，即可建立並發送你的第一封廣播郵件。",
+        "viewDetail": "檢視詳情",
+        "sendNow": "立即發送",
+        "schedule": "排程發送",
+        "delete": "刪除"
+      },
+      "broadcastStatuses": {
+        "draft": "草稿",
+        "queued": "排隊中",
+        "sending": "發送中",
+        "sent": "已發送",
+        "scheduled": "已排程",
+        "cancelled": "已取消"
+      },
+      "composer": {
+        "title": "建立郵件廣播",
+        "starterTemplates": "快速起始範本",
+        "templates": {
+          "model_launch": "新模型上線通知",
+          "product_update": "產品功能更新",
+          "promo_offer": "限時儲值優惠活動"
+        },
+        "nameLabel": "廣播名稱",
+        "namePlaceholder": "例如：Q2 新模型上線通知",
+        "segmentLabel": "目標分群",
+        "segmentPlaceholder": "選擇 Resend 客戶分群",
+        "noSegmentsHint": "目前尚無可用分群。",
+        "manageSegmentsLink": "前往建立或同步分群",
+        "subjectLabel": "郵件主旨",
+        "subjectPlaceholder": "輸入收件匣顯示的郵件主旨",
+        "previewTextLabel": "摘要預覽文字",
+        "previewTextPlaceholder": "收件匣列表顯示的簡短摘要（選填）",
+        "senderOverridesToggle": "自訂寄件人覆寫（選填）",
+        "fromEmailLabel": "寄件人信箱覆寫",
+        "fromNameLabel": "寄件人名稱覆寫",
+        "replyToLabel": "回覆信箱覆寫",
+        "htmlContentLabel": "HTML 郵件內容",
+        "htmlPlaceholder": "貼上或撰寫響應式 HTML 郵件內容...",
+        "viewSplit": "分割檢視",
+        "viewHtml": "HTML 原始碼",
+        "viewPreview": "即時預覽",
+        "mergeTagsLabel": "插入變數",
+        "mergeTagFirstNameTitle": "插入收件人名字及預設回退文字",
+        "mergeTagUnsubscribeTitle": "插入 Resend 一鍵退訂連結變數",
+        "previewHeading": "沙盒即時預覽",
+        "complianceNote": "系統會在每封廣播自動確保包含 List-Unsubscribe 標頭與合規的一鍵退訂頁尾連結。",
+        "testPreviewLabel": "發送測試預覽郵件",
+        "testPreviewPlaceholder": "admin{'@'}yourdomain.com",
+        "sendTestPreview": "發送測試預覽",
+        "sendingTest": "測試發送中...",
+        "scheduleAtLabel": "排程發送時間",
+        "saveDraft": "存為草稿",
+        "scheduleSend": "排程發送",
+        "sendNow": "立即發送",
+        "saving": "儲存中...",
+        "sending": "發送中...",
+        "validationRequired": "請選擇目標分群，並填寫郵件主旨與 HTML 內容。",
+        "validationTestEmail": "請輸入有效的測試預覽收件人信箱。",
+        "validationScheduleTime": "請選擇有效的排程日期與時間。"
+      },
+      "detail": {
+        "title": "廣播詳情",
+        "from": "寄件人",
+        "replyTo": "回覆信箱",
+        "segment": "目標分群",
+        "status": "狀態",
+        "subject": "主旨",
+        "previewText": "摘要預覽",
+        "createdAt": "建立時間",
+        "scheduledAt": "排程時間",
+        "sentAt": "實際發送時間",
+        "htmlPreview": "沙盒 HTML 預覽"
+      },
+      "confirmSend": {
+        "title": "確認立即發送廣播",
+        "message": "確認後將立即向目標分群內所有未退訂聯絡人排程投遞此廣播。",
+        "segmentLabel": "目標分群",
+        "subjectLabel": "郵件主旨",
+        "confirmButton": "確認並立即發送"
+      },
+      "scheduleDialog": {
+        "title": "排程發送草稿廣播",
+        "message": "請選擇 Resend 預定發送此草稿廣播的日期與時間。",
+        "datetimeLabel": "發送時間",
+        "confirmButton": "確認排程發送"
+      },
+      "confirmDeleteBroadcast": {
+        "title": "刪除廣播",
+        "message": "確定要刪除廣播「{name}」嗎？此操作無法復原。"
+      },
+      "segments": {
+        "title": "Resend 客戶分群",
+        "description": "管理儲存於 Resend 帳戶中的受眾分群。",
+        "createPlaceholder": "新分群名稱（例如：活躍開發者）",
+        "createButton": "建立分群",
+        "emptyTitle": "尚無分群",
+        "emptyDesc": "在此建立分群，或於右側同步客戶時直接新建。",
+        "copyId": "複製 ID",
+        "copiedId": "已複製",
+        "createdAt": "建立於",
+        "delete": "刪除分群",
+        "confirmDeleteTitle": "刪除分群",
+        "confirmDeleteMessage": "確定要從 Resend 刪除分群「{name}」嗎？聯絡人仍會保留在 Resend，但會解除與此分群的關聯。"
+      },
+      "sync": {
+        "title": "同步 Sub2API 客戶至分群",
+        "description": "依條件篩選 Sub2API 活躍使用者，一鍵同步至 Resend 分群用於廣播。",
+        "targetSegmentLabel": "目標分群",
+        "modeExisting": "選擇現有分群",
+        "modeCreateNew": "直接新建分群",
+        "newSegmentNamePlaceholder": "例如：付費餘額客戶",
+        "audienceFilterLabel": "受眾篩選條件",
+        "filters": {
+          "all_active": "全部活躍使用者",
+          "positive_balance": "付費 / 正餘額使用者",
+          "group": "指定群組使用者",
+          "recent_active": "近期活躍使用者"
+        },
+        "groupLabel": "目標群組",
+        "groupPlaceholder": "請選擇使用者群組",
+        "daysLabel": "近幾天內活躍",
+        "daysUnit": "天",
+        "limitLabel": "單次同步上限",
+        "limitHint": "每次同步的安全上限（1 至 5,000 位聯絡人）。",
+        "previewButton": "預覽符合條件的使用者",
+        "previewing": "預覽中...",
+        "syncButton": "同步至 Resend 分群",
+        "syncing": "同步中...",
+        "unsubscribeNote": "已在 Resend 退訂的聯絡人狀態會嚴格保留，同步流程絕不會將其重新訂閱。",
+        "previewMatchedCount": "共符合 {count} 位使用者",
+        "previewSampleLabel": "符合範例信箱：",
+        "freeTierWarning": "超過 Resend 免費方案上限（{limit} 位聯絡人）",
+        "resultTitle": "同步結果摘要 — {segment}",
+        "metrics": {
+          "totalMatched": "總符合人數",
+          "created": "新建聯絡人",
+          "linkedExisting": "關聯既有",
+          "preservedUnsubscribed": "保留退訂狀態",
+          "skippedInvalid": "略過無效信箱",
+          "failed": "失敗"
+        },
+        "errorsTitle": "部分同步錯誤（已去識別化）：",
+        "validationTarget": "請選擇現有分群或輸入新分群名稱。",
+        "validationGroup": "請為「指定群組使用者」篩選條件選擇一個群組。"
+      },
+      "toasts": {
+        "loadFailed": "呼叫 Resend 廣播 API 失敗",
+        "broadcastCreatedDraft": "廣播已存為草稿",
+        "broadcastSent": "廣播已送出至傳送佇列",
+        "broadcastScheduled": "廣播已成功排程",
+        "broadcastDeleted": "廣播已刪除",
+        "testSent": "測試預覽已寄送至 {email}（ID: {id}）",
+        "segmentCreated": "已建立分群「{name}」",
+        "segmentDeleted": "分群已刪除",
+        "syncCompleted": "客戶同步完成（新建 {created}，關聯 {linked}）"
+      }
     }
   }
 }

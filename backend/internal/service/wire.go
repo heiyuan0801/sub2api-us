@@ -997,6 +997,7 @@ var ProviderSet = wire.NewSet(
 	ProvideOpsCleanupService,
 	ProvideOpsScheduledReportService,
 	NewEmailService,
+	NewResendBroadcastService,
 	NewNotificationEmailService,
 	ProvideEmailQueueService,
 	NewTurnstileService,

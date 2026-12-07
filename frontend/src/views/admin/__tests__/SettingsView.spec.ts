@@ -6,11 +6,20 @@ import enCommon from "@/i18n/locales/en/common";
 import enSettings from "@/i18n/locales/en/admin/settings";
 import zhCommon from "@/i18n/locales/zh/common";
 import zhSettings from "@/i18n/locales/zh/admin/settings";
+import zhTW from "@/i18n/locales/zh-TW";
+import ja from "@/i18n/locales/ja";
+import ko from "@/i18n/locales/ko";
+import es from "@/i18n/locales/es";
+import fr from "@/i18n/locales/fr";
+import de from "@/i18n/locales/de";
+import ptBR from "@/i18n/locales/pt-BR";
 import SettingsView from "../SettingsView.vue";
 
 const {
   getSettings,
   updateSettings,
+  testSmtpConnection,
+  sendTestEmail,
   getWebSearchEmulationConfig,
   updateWebSearchEmulationConfig,
   getAdminApiKey,
@@ -39,6 +48,8 @@ const {
 } = vi.hoisted(() => ({
   getSettings: vi.fn(),
   updateSettings: vi.fn(),
+  testSmtpConnection: vi.fn(),
+  sendTestEmail: vi.fn(),
   getWebSearchEmulationConfig: vi.fn(),
   updateWebSearchEmulationConfig: vi.fn(),
   getAdminApiKey: vi.fn(),
@@ -86,6 +97,8 @@ vi.mock("@/api", () => ({
     settings: {
       getSettings,
       updateSettings,
+      testSmtpConnection,
+      sendTestEmail,
       getWebSearchEmulationConfig,
       updateWebSearchEmulationConfig,
       getAdminApiKey,
@@ -397,6 +410,7 @@ const baseSettingsResponse = {
   custom_menu_items: [],
   custom_endpoints: [],
   frontend_url: "",
+  email_provider: "smtp",
   smtp_host: "",
   smtp_port: 587,
   smtp_username: "",
@@ -404,6 +418,13 @@ const baseSettingsResponse = {
   smtp_from_email: "",
   smtp_from_name: "",
   smtp_use_tls: true,
+  resend_api_key_configured: false,
+  resend_from_email: "",
+  resend_from_name: "",
+  resend_reply_to: "",
+  resend_broadcast_from_email: "",
+  resend_broadcast_from_name: "",
+  resend_broadcast_reply_to: "",
   turnstile_enabled: false,
   turnstile_site_key: "",
   turnstile_secret_key_configured: false,
@@ -564,9 +585,27 @@ function mountView() {
         ProxySelector: true,
         ImageUpload: ImageUploadStub,
         BackupSettings: true,
+        EmailTemplateEditor: true,
+        RouterLink: defineComponent({
+          name: "RouterLink",
+          props: { to: { type: String, default: "" } },
+          setup(props, { slots, attrs }) {
+            return () => h("a", { ...attrs, href: props.to }, slots.default?.());
+          },
+        }),
       },
     },
   });
+}
+
+async function openEmailTab(wrapper: ReturnType<typeof mountView>) {
+  const emailTabButton = wrapper
+    .findAll("button")
+    .find((node) => node.text().includes("admin.settings.tabs.email"));
+
+  expect(emailTabButton).toBeDefined();
+  await emailTabButton?.trigger("click");
+  await flushPromises();
 }
 
 async function openPaymentTab(wrapper: ReturnType<typeof mountView>) {
@@ -2126,5 +2165,280 @@ describe("admin SettingsView platform quota matrix", () => {
     const quotas = payload["default_platform_quotas"] as Record<string, Record<string, unknown>>;
     // 不管输入是什么，提交值应为 null（而非 "" 或 NaN）
     expect(quotas["anthropic"]?.["daily"]).toBe(null);
+  });
+});
+
+describe("admin SettingsView email provider & Resend settings", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localeRef.value = "en";
+
+    getSettings.mockResolvedValue({ ...baseSettingsResponse });
+    updateSettings.mockImplementation(async (payload) => ({
+      ...baseSettingsResponse,
+      ...payload,
+      resend_api_key_configured: Boolean(payload.resend_api_key) || false,
+    }));
+    testSmtpConnection.mockResolvedValue({
+      message: "OK",
+      provider: "smtp",
+    });
+    sendTestEmail.mockResolvedValue({
+      message: "Test email sent",
+      provider: "smtp",
+    });
+    getWebSearchEmulationConfig.mockResolvedValue({ enabled: false, providers: [] });
+    updateWebSearchEmulationConfig.mockResolvedValue({ enabled: false, providers: [] });
+    getAdminApiKey.mockResolvedValue({ exists: false, masked_key: "" });
+    getOverloadCooldownSettings.mockResolvedValue({});
+    getRateLimit429CooldownSettings.mockResolvedValue({});
+    updateRateLimit429CooldownSettings.mockResolvedValue({});
+    getStreamTimeoutSettings.mockResolvedValue({});
+    getRectifierSettings.mockResolvedValue({});
+    getBetaPolicySettings.mockResolvedValue({});
+    getGroups.mockResolvedValue([]);
+    listProxies.mockResolvedValue({ items: [] });
+    getProviders.mockResolvedValue({ data: [] });
+  });
+
+  it("defaults to SMTP, toggles to Resend fields with API key link, and toggles back", async () => {
+    const wrapper = mountView();
+    await flushPromises();
+    await openEmailTab(wrapper);
+
+    expect(wrapper.find('[data-testid="smtp-settings-fields"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="resend-settings-fields"]').exists()).toBe(false);
+
+    await wrapper.find('[data-testid="email-provider-resend"]').trigger("click");
+    await flushPromises();
+
+    expect(wrapper.find('[data-testid="smtp-settings-fields"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="resend-settings-fields"]').exists()).toBe(true);
+    expect(wrapper.find('a[href="https://resend.com/api-keys"]').exists()).toBe(true);
+
+    await wrapper.find('[data-testid="email-provider-smtp"]').trigger("click");
+    await flushPromises();
+
+    expect(wrapper.find('[data-testid="smtp-settings-fields"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="resend-settings-fields"]').exists()).toBe(false);
+  });
+
+  it("preserves configured Resend API key when left blank and updates it when edited", async () => {
+    getSettings.mockResolvedValueOnce({
+      ...baseSettingsResponse,
+      email_provider: "resend",
+      resend_api_key_configured: true,
+      resend_from_email: "noreply@mail.example.com",
+      resend_from_name: "Sub2API",
+      resend_reply_to: "support@example.com",
+    });
+    updateSettings.mockImplementationOnce(async (payload) => ({
+      ...baseSettingsResponse,
+      ...payload,
+      resend_api_key_configured: true,
+    }));
+
+    const wrapper = mountView();
+    await flushPromises();
+    await openEmailTab(wrapper);
+
+    const apiKeyInput = wrapper.find('[data-testid="resend-api-key-input"]');
+    expect(apiKeyInput.exists()).toBe(true);
+    expect(apiKeyInput.attributes("placeholder")).toBe(
+      "admin.settings.resend.apiKeyConfiguredPlaceholder",
+    );
+
+    // Save without touching API key -> resend_api_key must be omitted (undefined)
+    await wrapper.find('[data-testid="resend-from-name-input"]').setValue("Sub2API Mail");
+    await wrapper.find("form").trigger("submit.prevent");
+    await flushPromises();
+
+    const firstPayload = updateSettings.mock.calls.at(-1)?.[0] as Record<string, unknown>;
+    expect(firstPayload.email_provider).toBe("resend");
+    expect(firstPayload.resend_api_key).toBeUndefined();
+    expect(firstPayload.resend_from_email).toBe("noreply@mail.example.com");
+    expect(firstPayload.resend_from_name).toBe("Sub2API Mail");
+    expect(firstPayload.resend_reply_to).toBe("support@example.com");
+
+    // Enter a new Resend API key and save -> sent in payload and cleared afterwards
+    await apiKeyInput.setValue("mock-resend-secret-key");
+    await wrapper.find("form").trigger("submit.prevent");
+    await flushPromises();
+
+    const secondPayload = updateSettings.mock.calls.at(-1)?.[0] as Record<string, unknown>;
+    expect(secondPayload.email_provider).toBe("resend");
+    expect(secondPayload.resend_api_key).toBe("mock-resend-secret-key");
+    expect((apiKeyInput.element as HTMLInputElement).value).toBe("");
+  });
+
+  it("sends Resend test email and connection check with saved or overridden credentials", async () => {
+    getSettings.mockResolvedValueOnce({
+      ...baseSettingsResponse,
+      email_provider: "resend",
+      resend_api_key_configured: true,
+      resend_from_email: "onboarding@resend.dev",
+      resend_from_name: "Sub2API Sandbox",
+      resend_reply_to: "help@example.com",
+    });
+    testSmtpConnection.mockResolvedValueOnce({
+      message: "Resend API connection verified",
+      provider: "resend",
+    });
+    sendTestEmail.mockResolvedValueOnce({
+      message: "Test email sent",
+      provider: "resend",
+      email_id: "email_12345",
+    });
+
+    const wrapper = mountView();
+    await flushPromises();
+    await openEmailTab(wrapper);
+
+    // Test connection without entering new API key -> sends blank override to fall back to DB
+    await wrapper.find('[data-testid="email-test-connection-btn"]').trigger("click");
+    await flushPromises();
+    expect(testSmtpConnection).toHaveBeenCalledWith({
+      email_provider: "resend",
+      resend_api_key: "",
+    });
+    expect(showSuccess).toHaveBeenCalledWith("Resend API connection verified");
+
+    // Enter recipient and send test email with overridden API key
+    await wrapper.find('[data-testid="resend-api-key-input"]').setValue("mock-resend-override-key");
+    await wrapper.find('[data-testid="test-email-recipient-input"]').setValue("admin@example.com");
+    await wrapper.find('[data-testid="send-test-email-btn"]').trigger("click");
+    await flushPromises();
+
+    expect(sendTestEmail).toHaveBeenCalledWith({
+      email: "admin@example.com",
+      email_provider: "resend",
+      resend_api_key: "mock-resend-override-key",
+      resend_from_email: "onboarding@resend.dev",
+      resend_from_name: "Sub2API Sandbox",
+      resend_reply_to: "help@example.com",
+    });
+    expect(showSuccess).toHaveBeenCalledWith("Test email sent (ID: email_12345)");
+  });
+
+  it("keeps existing SMTP test connection and test email calls unchanged when SMTP is active", async () => {
+    getSettings.mockResolvedValueOnce({
+      ...baseSettingsResponse,
+      email_provider: "smtp",
+      smtp_host: "smtp.example.com",
+      smtp_port: 465,
+      smtp_username: "mailer@example.com",
+      smtp_password_configured: true,
+      smtp_from_email: "noreply@example.com",
+      smtp_from_name: "Sub2API",
+      smtp_use_tls: true,
+    });
+
+    const wrapper = mountView();
+    await flushPromises();
+    await openEmailTab(wrapper);
+
+    await wrapper.find('[data-testid="email-test-connection-btn"]').trigger("click");
+    await flushPromises();
+    expect(testSmtpConnection).toHaveBeenCalledWith({
+      smtp_host: "smtp.example.com",
+      smtp_port: 465,
+      smtp_username: "mailer@example.com",
+      smtp_password: "",
+      smtp_use_tls: true,
+    });
+
+    await wrapper.find('[data-testid="test-email-recipient-input"]').setValue("ops@example.com");
+    await wrapper.find('[data-testid="send-test-email-btn"]').trigger("click");
+    await flushPromises();
+    expect(sendTestEmail).toHaveBeenCalledWith({
+      email: "ops@example.com",
+      email_provider: "smtp",
+      smtp_host: "smtp.example.com",
+      smtp_port: 465,
+      smtp_username: "mailer@example.com",
+      smtp_password: "",
+      smtp_from_email: "noreply@example.com",
+      smtp_from_name: "Sub2API",
+      smtp_use_tls: true,
+    });
+  });
+
+  it("provides Email Provider and Resend i18n keys across all 9 locales", () => {
+    const localeSettings: Record<string, any> = {
+      en: enSettings.settings,
+      zh: zhSettings.settings,
+      "zh-TW": zhTW.admin.settings,
+      ja: ja.admin.settings,
+      ko: ko.admin.settings,
+      es: es.admin.settings,
+      fr: fr.admin.settings,
+      de: de.admin.settings,
+      "pt-BR": ptBR.admin.settings,
+    };
+
+    for (const [locale, settings] of Object.entries(localeSettings)) {
+      expect(settings.emailProvider?.label, `${locale} emailProvider.label`).toBeTruthy();
+      expect(settings.emailProvider?.smtp, `${locale} emailProvider.smtp`).toBeTruthy();
+      expect(settings.emailProvider?.resend, `${locale} emailProvider.resend`).toBeTruthy();
+      expect(settings.resend?.apiKey, `${locale} resend.apiKey`).toBeTruthy();
+      expect(settings.resend?.apiKeyConfiguredPlaceholder, `${locale} resend.apiKeyConfiguredPlaceholder`).toBeTruthy();
+      expect(settings.resend?.fromEmail, `${locale} resend.fromEmail`).toBeTruthy();
+      expect(settings.resend?.fromName, `${locale} resend.fromName`).toBeTruthy();
+      expect(settings.resend?.replyTo, `${locale} resend.replyTo`).toBeTruthy();
+      expect(settings.resend?.broadcastSectionTitle, `${locale} resend.broadcastSectionTitle`).toBeTruthy();
+      expect(settings.resend?.broadcastSectionDescription, `${locale} resend.broadcastSectionDescription`).toBeTruthy();
+      expect(settings.resend?.openBroadcastsLink, `${locale} resend.openBroadcastsLink`).toBeTruthy();
+      expect(settings.resend?.broadcastFromEmail, `${locale} resend.broadcastFromEmail`).toBeTruthy();
+      expect(settings.resend?.broadcastFromName, `${locale} resend.broadcastFromName`).toBeTruthy();
+      expect(settings.resend?.broadcastReplyTo, `${locale} resend.broadcastReplyTo`).toBeTruthy();
+      expect(settings.testEmail?.descriptionResend, `${locale} testEmail.descriptionResend`).toBeTruthy();
+    }
+  });
+
+  it("loads and saves optional Resend broadcast sender fields and links to Customer Broadcasts", async () => {
+    getSettings.mockResolvedValueOnce({
+      ...baseSettingsResponse,
+      email_provider: "resend",
+      resend_api_key_configured: true,
+      resend_from_email: "noreply@mail.example.com",
+      resend_from_name: "Sub2API",
+      resend_reply_to: "support@example.com",
+      resend_broadcast_from_email: "news@news.example.com",
+      resend_broadcast_from_name: "Sub2API Updates",
+      resend_broadcast_reply_to: "hello@example.com",
+    });
+    updateSettings.mockImplementationOnce(async (payload) => ({
+      ...baseSettingsResponse,
+      ...payload,
+      resend_api_key_configured: true,
+    }));
+
+    const wrapper = mountView();
+    await flushPromises();
+    await openEmailTab(wrapper);
+
+    expect(wrapper.find('[data-testid="resend-broadcast-settings-section"]').exists()).toBe(true);
+    expect(
+      wrapper.find('[data-testid="open-customer-broadcasts-link"]').attributes("href"),
+    ).toBe("/admin/email-broadcasts");
+
+    const broadcastFromEmail = wrapper.find('[data-testid="resend-broadcast-from-email-input"]');
+    const broadcastFromName = wrapper.find('[data-testid="resend-broadcast-from-name-input"]');
+    const broadcastReplyTo = wrapper.find('[data-testid="resend-broadcast-reply-to-input"]');
+
+    expect((broadcastFromEmail.element as HTMLInputElement).value).toBe("news@news.example.com");
+    expect((broadcastFromName.element as HTMLInputElement).value).toBe("Sub2API Updates");
+    expect((broadcastReplyTo.element as HTMLInputElement).value).toBe("hello@example.com");
+
+    await broadcastFromEmail.setValue("  updates@news.example.com  ");
+    await broadcastFromName.setValue("  Sub2API News  ");
+    await broadcastReplyTo.setValue("  replies@example.com  ");
+    await wrapper.find("form").trigger("submit.prevent");
+    await flushPromises();
+
+    const payload = updateSettings.mock.calls.at(-1)?.[0] as Record<string, unknown>;
+    expect(payload.resend_broadcast_from_email).toBe("updates@news.example.com");
+    expect(payload.resend_broadcast_from_name).toBe("Sub2API News");
+    expect(payload.resend_broadcast_reply_to).toBe("replies@example.com");
   });
 });

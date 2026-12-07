@@ -666,6 +666,7 @@ export default {
   },
   "nav": {
     "dashboard": "ダッシュボード",
+    "emailBroadcasts": "メール一斉配信",
     "apiKeys": "APIキー",
     "playground": "プレイグラウンド",
     "playgroundDescription": "ストリーミング応答とコスト削減をリアルタイムでテスト",
@@ -1419,6 +1420,251 @@ export default {
       "statusExpired": "この招待リンクは期限切れです。",
       "statusRevoked": "この招待は取り消されました。",
       "statusAccepted": "この招待はすでに承諾されています。"
+    }
+  },
+  "admin": {
+    "settings": {
+      "emailProvider": {
+        "label": "メールプロバイダー",
+        "smtp": "SMTP",
+        "resend": "Resend (HTTP API)",
+        "smtpHint": "標準の SMTP サーバー経由でメールを送信します。",
+        "resendHint": "SMTP ポートを開放せずに Resend の HTTP API 経由でメールを送信します。"
+      },
+      "resend": {
+        "title": "Resend 設定",
+        "description": "トランザクションメール配信のための Resend HTTP API を設定します",
+        "apiKey": "Resend API キー",
+        "apiKeyPlaceholder": "re_xxxxxxxxx",
+        "apiKeyConfiguredPlaceholder": "設定済み（変更しない場合は空欄）",
+        "apiKeyHint": "Resend ダッシュボードで API キーを作成してください：",
+        "apiKeyConfiguredHint": "API キーは設定済みです。現在の値を維持する場合は空欄のままにしてください。管理先：",
+        "apiKeysLink": "Resend API Keys",
+        "fromEmail": "送信元メールアドレス",
+        "fromEmailPlaceholder": "noreply{'@'}mail.yourdomain.com",
+        "fromEmailHint": "認証済みドメインのアドレス（例：noreply{'@'}mail.yourdomain.com）、またはサンドボックステスト用の onboarding{'@'}resend.dev を使用してください。",
+        "fromName": "送信元名",
+        "fromNamePlaceholder": "Sub2API",
+        "fromNameHint": "任意。受信者に表示される送信者名です。",
+        "replyTo": "返信先メールアドレス（Reply-To）",
+        "replyToPlaceholder": "support{'@'}yourdomain.com",
+        "replyToHint": "任意。システムメールへの返信を受け取るメールアドレスです。",
+        "connectionSuccess": "Resend API 接続を確認しました",
+        "failedToTest": "Resend API 接続の確認に失敗しました",
+        "broadcastSectionTitle": "ブロードキャストとサブドメイン分離（任意）",
+        "broadcastSectionDescription": "一斉配信用に専用のサブドメイン（例：news{'@'}news.yourdomain.com）を使用することで、配信停止やバウンスが認証コード・パスワードリセットなどのトランザクションメール到達率に影響するのを防げます。空欄の場合は上記の送信元メールアドレスを再利用します。",
+        "openBroadcastsLink": "メール一斉配信を開く",
+        "broadcastFromEmail": "配信用送信元メールアドレス",
+        "broadcastFromEmailPlaceholder": "news{'@'}news.yourdomain.com",
+        "broadcastFromEmailHint": "任意の専用サブドメインアドレス（例：news{'@'}news.yourdomain.com）。空欄の場合は上記の送信元メールにフォールバックします。",
+        "broadcastFromName": "配信用送信元名",
+        "broadcastFromNamePlaceholder": "Sub2API お知らせ",
+        "broadcastFromNameHint": "任意の配信用表示名。空欄の場合は送信元名またはサイト名を使用します。",
+        "broadcastReplyTo": "配信用返信先（Reply-To）",
+        "broadcastReplyToPlaceholder": "hello{'@'}yourdomain.com",
+        "broadcastReplyToHint": "任意の配信メール向け返信先アドレス。空欄の場合は上記の返信先メールを使用します。"
+      },
+      "testEmail": {
+        "descriptionResend": "Resend 経由でテストメールを送信し、API キーと送信元設定を確認します"
+      }
+    },
+    "emailBroadcasts": {
+      "title": "メール一斉配信",
+      "description": "顧客セグメントを同期し、Resend Broadcasts を使って新モデル公開や製品アップデートのお知らせを配信します。",
+      "actions": {
+        "emailSettings": "メール設定",
+        "openResendDashboard": "Resend ダッシュボードを開く",
+        "refresh": "更新",
+        "newBroadcast": "新規ブロードキャスト"
+      },
+      "status": {
+        "fromLabel": "配信送信元",
+        "replyToLabel": "返信先",
+        "notConfigured": "未設定",
+        "dedicatedDomainBadge": "専用配信ドメインを使用中",
+        "subdomainTipBadge": "サブドメイン分離を推奨",
+        "subdomainTipHint": "トランザクションメールと同じ送信元を使用しています。メール設定で専用サブドメイン（例：news{'@'}news.yourdomain.com）を設定すると到達率を保護できます。"
+      },
+      "alerts": {
+        "notConfiguredTitle": "Resend API キーが未設定です",
+        "notConfiguredDesc": "連絡先の同期やブロードキャスト送信を行う前に、メール設定で Resend API キーと認証済み送信元ドメインを設定してください。",
+        "goToSettings": "メール設定へ移動",
+        "fullAccessTitle": "Resend Full Access API キーが必要です",
+        "fullAccessDesc": "Resend のブロードキャスト・セグメント・連絡先 API には Full Access 権限の API キーが必要です（送信専用キーでは利用できません）。Resend で作成してメール設定を更新してください。",
+        "openResendApiKeys": "Resend API Keys を開く"
+      },
+      "tabs": {
+        "broadcasts": "ブロードキャスト",
+        "segmentsSync": "セグメントと顧客同期"
+      },
+      "table": {
+        "name": "キャンペーン名",
+        "subject": "件名",
+        "segment": "セグメント",
+        "status": "ステータス",
+        "time": "予約 / 送信日時",
+        "actions": "操作",
+        "untitled": "無題のブロードキャスト",
+        "sentAt": "送信済",
+        "scheduledAt": "予約済",
+        "createdAt": "作成日",
+        "emptyTitle": "ブロードキャストはまだありません",
+        "emptyDesc": "顧客セグメントを同期して、最初のメールブロードキャストを作成しましょう。",
+        "viewDetail": "詳細",
+        "sendNow": "今すぐ送信",
+        "schedule": "予約送信",
+        "delete": "削除"
+      },
+      "broadcastStatuses": {
+        "draft": "下書き",
+        "queued": "送信待ち",
+        "sending": "送信中",
+        "sent": "送信済み",
+        "scheduled": "予約済み",
+        "cancelled": "キャンセル済み"
+      },
+      "composer": {
+        "title": "新規メールブロードキャスト",
+        "starterTemplates": "クイックテンプレート",
+        "templates": {
+          "model_launch": "新モデル公開",
+          "product_update": "製品アップデート",
+          "promo_offer": "期間限定チャージ特典"
+        },
+        "nameLabel": "キャンペーン名",
+        "namePlaceholder": "例：Q2 新モデル公開のお知らせ",
+        "segmentLabel": "配信先セグメント",
+        "segmentPlaceholder": "Resend セグメントを選択",
+        "noSegmentsHint": "セグメントがまだありません。",
+        "manageSegmentsLink": "セグメントを作成または同期する",
+        "subjectLabel": "件名",
+        "subjectPlaceholder": "メールの件名を入力",
+        "previewTextLabel": "プレビューテキスト",
+        "previewTextPlaceholder": "受信トレイに表示される短い要約（任意）",
+        "senderOverridesToggle": "送信元の上書き設定（任意）",
+        "fromEmailLabel": "送信元メールアドレス（上書き）",
+        "fromNameLabel": "送信元名（上書き）",
+        "replyToLabel": "返信先メールアドレス（上書き）",
+        "htmlContentLabel": "HTML 本文",
+        "htmlPlaceholder": "レスポンシブな HTML メール本文を貼り付けまたは入力...",
+        "viewSplit": "分割",
+        "viewHtml": "HTML",
+        "viewPreview": "プレビュー",
+        "mergeTagsLabel": "変数を挿入",
+        "mergeTagFirstNameTitle": "フォールバック付きで受信者の名前を挿入",
+        "mergeTagUnsubscribeTitle": "Resend ワンクリック配信停止 URL を挿入",
+        "previewHeading": "サンドボックスライブプレビュー",
+        "complianceNote": "すべてのブロードキャストに List-Unsubscribe ヘッダーとワンクリック配信停止フッターが自動で確保されます。",
+        "testPreviewLabel": "テストプレビューを送信",
+        "testPreviewPlaceholder": "admin{'@'}yourdomain.com",
+        "sendTestPreview": "テスト送信",
+        "sendingTest": "テスト送信中...",
+        "scheduleAtLabel": "予約送信日時",
+        "saveDraft": "下書き保存",
+        "scheduleSend": "予約送信",
+        "sendNow": "今すぐ送信",
+        "saving": "保存中...",
+        "sending": "送信中...",
+        "validationRequired": "配信先セグメントを選択し、件名と HTML 本文を入力してください。",
+        "validationTestEmail": "テストプレビュー用の有効なメールアドレスを入力してください。",
+        "validationScheduleTime": "有効な予約日時を選択してください。"
+      },
+      "detail": {
+        "title": "ブロードキャスト詳細",
+        "from": "送信元",
+        "replyTo": "返信先",
+        "segment": "セグメント",
+        "status": "ステータス",
+        "subject": "件名",
+        "previewText": "プレビューテキスト",
+        "createdAt": "作成日時",
+        "scheduledAt": "予約日時",
+        "sentAt": "送信日時",
+        "htmlPreview": "サンドボックス HTML プレビュー"
+      },
+      "confirmSend": {
+        "title": "ブロードキャスト送信の確認",
+        "message": "選択したセグメント内の購読中すべての連絡先へ直ちに送信キューへ登録します。",
+        "segmentLabel": "配信先セグメント",
+        "subjectLabel": "件名",
+        "confirmButton": "確認して今すぐ送信"
+      },
+      "scheduleDialog": {
+        "title": "下書きブロードキャストの予約送信",
+        "message": "Resend がこの下書きを配信する日時を選択してください。",
+        "datetimeLabel": "配信日時",
+        "confirmButton": "予約送信を確定"
+      },
+      "confirmDeleteBroadcast": {
+        "title": "ブロードキャストを削除",
+        "message": "ブロードキャスト「{name}」を削除してもよろしいですか？この操作は取り消せません。"
+      },
+      "segments": {
+        "title": "Resend セグメント",
+        "description": "Resend アカウントに保存されている配信先セグメントを管理します。",
+        "createPlaceholder": "新しいセグメント名（例：アクティブ開発者）",
+        "createButton": "セグメント作成",
+        "emptyTitle": "セグメントがまだありません",
+        "emptyDesc": "ここで作成するか、右側の顧客同期フォームから同時に作成できます。",
+        "copyId": "ID をコピー",
+        "copiedId": "コピー済み",
+        "createdAt": "作成日",
+        "delete": "セグメントを削除",
+        "confirmDeleteTitle": "セグメントを削除",
+        "confirmDeleteMessage": "Resend からセグメント「{name}」を削除しますか？連絡先自体は残りますが、このセグメントとの紐付けは解除されます。"
+      },
+      "sync": {
+        "title": "Sub2API 顧客をセグメントへ同期",
+        "description": "条件に一致する Sub2API のアクティブユーザーを抽出し、Resend セグメントへ同期します。",
+        "targetSegmentLabel": "同期先セグメント",
+        "modeExisting": "既存セグメント",
+        "modeCreateNew": "新規セグメント作成",
+        "newSegmentNamePlaceholder": "例：課金ユーザー",
+        "audienceFilterLabel": "対象フィルター",
+        "filters": {
+          "all_active": "すべてのアクティブユーザー",
+          "positive_balance": "課金 / 残高ありユーザー",
+          "group": "特定グループのユーザー",
+          "recent_active": "最近アクティブなユーザー"
+        },
+        "groupLabel": "対象グループ",
+        "groupPlaceholder": "グループを選択",
+        "daysLabel": "直近アクティブ日数",
+        "daysUnit": "日",
+        "limitLabel": "最大同期件数",
+        "limitHint": "1 回の同期における安全上限（1〜5,000 件）。",
+        "previewButton": "一致ユーザーをプレビュー",
+        "previewing": "プレビュー中...",
+        "syncButton": "Resend セグメントへ同期",
+        "syncing": "同期中...",
+        "unsubscribeNote": "Resend 側で既に配信停止（Unsubscribed）となっている連絡先は厳格に維持され、再購読されることはありません。",
+        "previewMatchedCount": "{count} 件の一致ユーザーが見つかりました",
+        "previewSampleLabel": "一致メールのサンプル：",
+        "freeTierWarning": "Resend 無料枠（{limit} 件）を超えています",
+        "resultTitle": "同期結果サマリー — {segment}",
+        "metrics": {
+          "totalMatched": "総一致数",
+          "created": "新規作成",
+          "linkedExisting": "既存紐付け",
+          "preservedUnsubscribed": "配信停止を維持",
+          "skippedInvalid": "無効をスキップ",
+          "failed": "失敗"
+        },
+        "errorsTitle": "一部の同期エラー（機密情報マスク済み）：",
+        "validationTarget": "既存のセグメントを選択するか、新しいセグメント名を入力してください。",
+        "validationGroup": "グループフィルターを使用する場合はグループを選択してください。"
+      },
+      "toasts": {
+        "loadFailed": "Resend ブロードキャスト API の呼び出しに失敗しました",
+        "broadcastCreatedDraft": "ブロードキャストを下書きとして保存しました",
+        "broadcastSent": "ブロードキャストを送信キューに登録しました",
+        "broadcastScheduled": "ブロードキャストを予約しました",
+        "broadcastDeleted": "ブロードキャストを削除しました",
+        "testSent": "{email} へテストプレビューを送信しました（ID: {id}）",
+        "segmentCreated": "セグメント「{name}」を作成しました",
+        "segmentDeleted": "セグメントを削除しました",
+        "syncCompleted": "顧客同期が完了しました（新規 {created}、既存紐付け {linked}）"
+      }
     }
   }
 }

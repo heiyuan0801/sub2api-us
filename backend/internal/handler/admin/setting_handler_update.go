@@ -43,13 +43,22 @@ type UpdateSettingsRequest struct {
 	LoginAgreementDocuments             []dto.LoginAgreementDocument `json:"login_agreement_documents"`
 
 	// 邮件服务设置
-	SMTPHost     string `json:"smtp_host"`
-	SMTPPort     int    `json:"smtp_port"`
-	SMTPUsername string `json:"smtp_username"`
-	SMTPPassword string `json:"smtp_password"`
-	SMTPFrom     string `json:"smtp_from_email"`
-	SMTPFromName string `json:"smtp_from_name"`
-	SMTPUseTLS   bool   `json:"smtp_use_tls"`
+	EmailProvider     string `json:"email_provider"`
+	SMTPHost          string `json:"smtp_host"`
+	SMTPPort          int    `json:"smtp_port"`
+	SMTPUsername      string `json:"smtp_username"`
+	SMTPPassword      string `json:"smtp_password"`
+	SMTPFrom          string `json:"smtp_from_email"`
+	SMTPFromName      string `json:"smtp_from_name"`
+	SMTPUseTLS        bool   `json:"smtp_use_tls"`
+	ResendAPIKey             string `json:"resend_api_key"`
+	ClearResendAPIKey        *bool  `json:"clear_resend_api_key"`
+	ResendFromEmail          string `json:"resend_from_email"`
+	ResendFromName           string `json:"resend_from_name"`
+	ResendReplyTo            string `json:"resend_reply_to"`
+	ResendBroadcastFromEmail string `json:"resend_broadcast_from_email"`
+	ResendBroadcastFromName  string `json:"resend_broadcast_from_name"`
+	ResendBroadcastReplyTo   string `json:"resend_broadcast_reply_to"`
 
 	// Cloudflare Turnstile 设置
 	TurnstileEnabled   bool   `json:"turnstile_enabled"`
@@ -500,6 +509,8 @@ func omittedSettingKeys(sentFields map[string]json.RawMessage) service.OmittedSe
 }
 
 func settingsAuditRequest(req UpdateSettingsRequest) UpdateSettingsRequest {
+	req.SMTPPassword = strings.TrimSpace(req.SMTPPassword)
+	req.ResendAPIKey = strings.TrimSpace(req.ResendAPIKey)
 	req.TencentCaptchaAppSecretKey = strings.TrimSpace(req.TencentCaptchaAppSecretKey)
 	req.TencentCaptchaCloudSecretID = strings.TrimSpace(req.TencentCaptchaCloudSecretID)
 	req.TencentCaptchaCloudSecretKey = strings.TrimSpace(req.TencentCaptchaCloudSecretKey)
@@ -662,6 +673,83 @@ func (h *SettingHandler) UpdateSettings(c *gin.Context) {
 		req.SMTPFrom = previousSettings.SMTPFrom
 		req.SMTPFromName = previousSettings.SMTPFromName
 		req.SMTPUseTLS = previousSettings.SMTPUseTLS
+	}
+
+	// 邮件服务提供商与 Resend 配置校验
+	emailProvider := previousSettings.EmailProvider
+	if emailProvider == "" {
+		emailProvider = service.EmailProviderSMTP
+	}
+	if _, sent := sentFields["email_provider"]; sent {
+		normalizedProvider, err := service.NormalizeEmailProvider(req.EmailProvider)
+		if err != nil {
+			response.BadRequest(c, err.Error())
+			return
+		}
+		emailProvider = normalizedProvider
+	}
+	if strings.ContainsAny(req.ResendAPIKey, "\r\n") {
+		response.BadRequest(c, "Resend API key must not contain line breaks")
+		return
+	}
+	req.ResendAPIKey = strings.TrimSpace(req.ResendAPIKey)
+	clearResendAPIKey := req.ClearResendAPIKey != nil && *req.ClearResendAPIKey && req.ResendAPIKey == ""
+	if clearResendAPIKey {
+		delete(omitted, service.SettingKeyResendAPIKey)
+	}
+	resendFromEmail := previousSettings.ResendFromEmail
+	if _, sent := sentFields["resend_from_email"]; sent {
+		validatedFromEmail, err := service.ValidateOptionalEmailAddress(req.ResendFromEmail, "Resend from email")
+		if err != nil {
+			response.BadRequest(c, err.Error())
+			return
+		}
+		resendFromEmail = validatedFromEmail
+	}
+	resendFromName := previousSettings.ResendFromName
+	if _, sent := sentFields["resend_from_name"]; sent {
+		validatedFromName, err := service.ValidateOptionalEmailDisplayName(req.ResendFromName, "Resend from name")
+		if err != nil {
+			response.BadRequest(c, err.Error())
+			return
+		}
+		resendFromName = validatedFromName
+	}
+	resendReplyTo := previousSettings.ResendReplyTo
+	if _, sent := sentFields["resend_reply_to"]; sent {
+		validatedReplyTo, err := service.ValidateOptionalEmailAddress(req.ResendReplyTo, "Resend reply-to email")
+		if err != nil {
+			response.BadRequest(c, err.Error())
+			return
+		}
+		resendReplyTo = validatedReplyTo
+	}
+	resendBroadcastFromEmail := previousSettings.ResendBroadcastFromEmail
+	if _, sent := sentFields["resend_broadcast_from_email"]; sent {
+		validatedBroadcastFromEmail, err := service.ValidateOptionalEmailAddress(req.ResendBroadcastFromEmail, "Resend broadcast from email")
+		if err != nil {
+			response.BadRequest(c, err.Error())
+			return
+		}
+		resendBroadcastFromEmail = validatedBroadcastFromEmail
+	}
+	resendBroadcastFromName := previousSettings.ResendBroadcastFromName
+	if _, sent := sentFields["resend_broadcast_from_name"]; sent {
+		validatedBroadcastFromName, err := service.ValidateOptionalEmailDisplayName(req.ResendBroadcastFromName, "Resend broadcast from name")
+		if err != nil {
+			response.BadRequest(c, err.Error())
+			return
+		}
+		resendBroadcastFromName = validatedBroadcastFromName
+	}
+	resendBroadcastReplyTo := previousSettings.ResendBroadcastReplyTo
+	if _, sent := sentFields["resend_broadcast_reply_to"]; sent {
+		validatedBroadcastReplyTo, err := service.ValidateOptionalEmailAddress(req.ResendBroadcastReplyTo, "Resend broadcast reply-to email")
+		if err != nil {
+			response.BadRequest(c, err.Error())
+			return
+		}
+		resendBroadcastReplyTo = validatedBroadcastReplyTo
 	}
 
 	turnstileEnabled := req.TurnstileEnabled
@@ -1678,6 +1766,7 @@ func (h *SettingHandler) UpdateSettings(c *gin.Context) {
 		LoginAgreementMode:                  loginAgreementMode,
 		LoginAgreementUpdatedAt:             loginAgreementUpdatedAt,
 		LoginAgreementDocuments:             loginAgreementDocuments,
+		EmailProvider:                       emailProvider,
 		SMTPHost:                            req.SMTPHost,
 		SMTPPort:                            req.SMTPPort,
 		SMTPUsername:                        req.SMTPUsername,
@@ -1685,6 +1774,14 @@ func (h *SettingHandler) UpdateSettings(c *gin.Context) {
 		SMTPFrom:                            req.SMTPFrom,
 		SMTPFromName:                        req.SMTPFromName,
 		SMTPUseTLS:                          req.SMTPUseTLS,
+		ResendAPIKey:                        req.ResendAPIKey,
+		ClearResendAPIKey:                   clearResendAPIKey,
+		ResendFromEmail:                     resendFromEmail,
+		ResendFromName:                      resendFromName,
+		ResendReplyTo:                       resendReplyTo,
+		ResendBroadcastFromEmail:            resendBroadcastFromEmail,
+		ResendBroadcastFromName:             resendBroadcastFromName,
+		ResendBroadcastReplyTo:              resendBroadcastReplyTo,
 		TurnstileEnabled:                    req.TurnstileEnabled,
 		TurnstileSiteKey:                    req.TurnstileSiteKey,
 		TurnstileSecretKey:                  req.TurnstileSecretKey,
@@ -2362,6 +2459,7 @@ func (h *SettingHandler) UpdateSettings(c *gin.Context) {
 		LoginAgreementMode:                                     updatedSettings.LoginAgreementMode,
 		LoginAgreementUpdatedAt:                                updatedSettings.LoginAgreementUpdatedAt,
 		LoginAgreementDocuments:                                loginAgreementDocumentsToDTO(updatedSettings.LoginAgreementDocuments),
+		EmailProvider:                                          updatedSettings.EmailProvider,
 		SMTPHost:                                               updatedSettings.SMTPHost,
 		SMTPPort:                                               updatedSettings.SMTPPort,
 		SMTPUsername:                                           updatedSettings.SMTPUsername,
@@ -2369,6 +2467,13 @@ func (h *SettingHandler) UpdateSettings(c *gin.Context) {
 		SMTPFrom:                                               updatedSettings.SMTPFrom,
 		SMTPFromName:                                           updatedSettings.SMTPFromName,
 		SMTPUseTLS:                                             updatedSettings.SMTPUseTLS,
+		ResendAPIKeyConfigured:                                 updatedSettings.ResendAPIKeyConfigured,
+		ResendFromEmail:                                        updatedSettings.ResendFromEmail,
+		ResendFromName:                                         updatedSettings.ResendFromName,
+		ResendReplyTo:                                          updatedSettings.ResendReplyTo,
+		ResendBroadcastFromEmail:                               updatedSettings.ResendBroadcastFromEmail,
+		ResendBroadcastFromName:                                updatedSettings.ResendBroadcastFromName,
+		ResendBroadcastReplyTo:                                 updatedSettings.ResendBroadcastReplyTo,
 		TurnstileEnabled:                                       updatedSettings.TurnstileEnabled,
 		TurnstileSiteKey:                                       updatedSettings.TurnstileSiteKey,
 		TurnstileSecretKeyConfigured:                           updatedSettings.TurnstileSecretKeyConfigured,

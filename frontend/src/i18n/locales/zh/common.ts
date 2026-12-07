@@ -165,6 +165,7 @@ export default {
   nav: {
     dashboard: '仪表盘',
     announcements: '公告',
+    emailBroadcasts: '邮件广播',
     apiKeys: 'API 密钥',
     playground: '在线调试',
     playgroundDescription: '实时流式测试 AI 模型，查看延迟、速度与节省费用估算',

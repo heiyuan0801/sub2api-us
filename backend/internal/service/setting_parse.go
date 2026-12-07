@@ -167,6 +167,7 @@ func (s *SettingService) InitializeDefaultSettings(ctx context.Context) error {
 		SettingKeyAuthSourceDefaultDingTalkGrantOnSignup:    "false",
 		SettingKeyAuthSourceDefaultDingTalkGrantOnFirstBind: "false",
 		SettingKeyForceEmailOnThirdPartySignup:              "false",
+		SettingKeyEmailProvider:                             EmailProviderSMTP,
 		SettingKeySMTPPort:                                  "587",
 		SettingKeySMTPUseTLS:                                "false",
 		// Model fallback defaults
@@ -345,12 +346,20 @@ func (s *SettingService) parseSettings(settings map[string]string) *SystemSettin
 		LoginAgreementMode:                     normalizeLoginAgreementMode(settings[SettingKeyLoginAgreementMode]),
 		LoginAgreementUpdatedAt:                loginAgreementUpdatedAt,
 		LoginAgreementDocuments:                loginAgreementDocuments,
+		EmailProvider:                          normalizeStoredEmailProvider(settings[SettingKeyEmailProvider]),
 		SMTPHost:                               settings[SettingKeySMTPHost],
 		SMTPUsername:                           settings[SettingKeySMTPUsername],
 		SMTPFrom:                               settings[SettingKeySMTPFrom],
 		SMTPFromName:                           settings[SettingKeySMTPFromName],
 		SMTPUseTLS:                             settings[SettingKeySMTPUseTLS] == "true",
 		SMTPPasswordConfigured:                 settings[SettingKeySMTPPassword] != "",
+		ResendAPIKeyConfigured:                 strings.TrimSpace(settings[SettingKeyResendAPIKey]) != "",
+		ResendFromEmail:                        strings.TrimSpace(settings[SettingKeyResendFromEmail]),
+		ResendFromName:                         strings.TrimSpace(settings[SettingKeyResendFromName]),
+		ResendReplyTo:                          strings.TrimSpace(settings[SettingKeyResendReplyTo]),
+		ResendBroadcastFromEmail:               strings.TrimSpace(settings[SettingKeyResendBroadcastFromEmail]),
+		ResendBroadcastFromName:                strings.TrimSpace(settings[SettingKeyResendBroadcastFromName]),
+		ResendBroadcastReplyTo:                 strings.TrimSpace(settings[SettingKeyResendBroadcastReplyTo]),
 		TurnstileEnabled:                       settings[SettingKeyTurnstileEnabled] == "true",
 		TurnstileSiteKey:                       settings[SettingKeyTurnstileSiteKey],
 		TurnstileSecretKeyConfigured:           settings[SettingKeyTurnstileSecretKey] != "",
@@ -444,6 +453,7 @@ func (s *SettingService) parseSettings(settings map[string]string) *SystemSettin
 
 	// 敏感信息直接返回，方便测试连接时使用
 	result.SMTPPassword = settings[SettingKeySMTPPassword]
+	result.ResendAPIKey = strings.TrimSpace(settings[SettingKeyResendAPIKey])
 	result.TurnstileSecretKey = settings[SettingKeyTurnstileSecretKey]
 	result.TencentCaptchaAppSecretKey = settings[SettingKeyTencentCaptchaAppSecretKey]
 	result.TencentCaptchaCloudSecretID = settings[SettingKeyTencentCaptchaCloudSecretID]

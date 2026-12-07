@@ -666,6 +666,7 @@ export default {
   },
   "nav": {
     "dashboard": "대시보드",
+    "emailBroadcasts": "이메일 브로드캐스트",
     "apiKeys": "API 키",
     "playground": "플레이그라운드",
     "playgroundDescription": "실시간 스트리밍 텔레메트리와 비용 절감 효과를 바로 테스트하세요",
@@ -1419,6 +1420,251 @@ export default {
       "statusExpired": "이 초대 링크는 만료되었습니다.",
       "statusRevoked": "이 초대는 취소되었습니다.",
       "statusAccepted": "이 초대는 이미 수락되었습니다."
+    }
+  },
+  "admin": {
+    "settings": {
+      "emailProvider": {
+        "label": "이메일 제공업체",
+        "smtp": "SMTP",
+        "resend": "Resend (HTTP API)",
+        "smtpHint": "표준 SMTP 서버를 통해 이메일을 발송합니다.",
+        "resendHint": "SMTP 포트를 열지 않고 Resend HTTP API를 통해 이메일을 발송합니다."
+      },
+      "resend": {
+        "title": "Resend 설정",
+        "description": "안정적인 트랜잭션 이메일 발송을 위한 Resend HTTP API 설정",
+        "apiKey": "Resend API 키",
+        "apiKeyPlaceholder": "re_xxxxxxxxx",
+        "apiKeyConfiguredPlaceholder": "설정됨 (유지하려면 비워 두세요)",
+        "apiKeyHint": "Resend 대시보드에서 API 키를 생성하세요:",
+        "apiKeyConfiguredHint": "API 키가 설정되어 있습니다. 현재 값을 유지하려면 비워 두거나 다음에서 관리하세요:",
+        "apiKeysLink": "Resend API Keys",
+        "fromEmail": "발신 이메일",
+        "fromEmailPlaceholder": "noreply{'@'}mail.yourdomain.com",
+        "fromEmailHint": "인증된 도메인 주소(예: noreply{'@'}mail.yourdomain.com) 또는 샌드박스 테스트용 onboarding{'@'}resend.dev를 사용하세요.",
+        "fromName": "발신자 이름",
+        "fromNamePlaceholder": "Sub2API",
+        "fromNameHint": "선택 사항이며 수신자에게 표시되는 발신자 이름입니다.",
+        "replyTo": "회신 이메일 (Reply-To)",
+        "replyToPlaceholder": "support{'@'}yourdomain.com",
+        "replyToHint": "선택 사항이며 시스템 이메일에 대한 회신을 받을 주소입니다.",
+        "connectionSuccess": "Resend API 연결이 확인되었습니다",
+        "failedToTest": "Resend API 연결 확인에 실패했습니다",
+        "broadcastSectionTitle": "브로드캐스트 및 서브도메인 격리 (선택 사항)",
+        "broadcastSectionDescription": "마케팅 수신 거부나 반송이 인증 코드·비밀번호 재설정 같은 트랜잭션 이메일 도달률에 영향을 주지 않도록 전용 서브도메인(예: news{'@'}news.yourdomain.com) 사용을 권장합니다. 비워 두면 위 발신 이메일을 그대로 사용합니다.",
+        "openBroadcastsLink": "고객 브로드캐스트 열기",
+        "broadcastFromEmail": "브로드캐스트 발신 이메일",
+        "broadcastFromEmailPlaceholder": "news{'@'}news.yourdomain.com",
+        "broadcastFromEmailHint": "선택 사항이며 전용 서브도메인 주소(예: news{'@'}news.yourdomain.com)를 입력하세요. 비워 두면 위 발신 이메일을 사용합니다.",
+        "broadcastFromName": "브로드캐스트 발신자 이름",
+        "broadcastFromNamePlaceholder": "Sub2API 업데이트",
+        "broadcastFromNameHint": "선택 사항인 브로드캐스트 표시 이름입니다. 비워 두면 발신자 이름 또는 사이트 이름을 사용합니다.",
+        "broadcastReplyTo": "브로드캐스트 회신 이메일 (Reply-To)",
+        "broadcastReplyToPlaceholder": "hello{'@'}yourdomain.com",
+        "broadcastReplyToHint": "선택 사항인 브로드캐스트 회신 주소입니다. 비워 두면 위 회신 이메일을 사용합니다."
+      },
+      "testEmail": {
+        "descriptionResend": "Resend를 통해 테스트 이메일을 발송하여 API 키와 발신 설정을 확인합니다"
+      }
+    },
+    "emailBroadcasts": {
+      "title": "이메일 브로드캐스트",
+      "description": "고객 세그먼트를 동기화하고 Resend Broadcasts를 통해 신규 모델 출시, 제품 업데이트 및 공지 이메일을 발송합니다.",
+      "actions": {
+        "emailSettings": "이메일 설정",
+        "openResendDashboard": "Resend 대시보드 열기",
+        "refresh": "새로고침",
+        "newBroadcast": "새 브로드캐스트"
+      },
+      "status": {
+        "fromLabel": "브로드캐스트 발신",
+        "replyToLabel": "회신 주소",
+        "notConfigured": "미설정",
+        "dedicatedDomainBadge": "전용 브로드캐스트 도메인 사용 중",
+        "subdomainTipBadge": "서브도메인 격리 권장",
+        "subdomainTipHint": "트랜잭션 이메일과 동일한 발신자를 사용 중입니다. 이메일 설정에서 전용 서브도메인(예: news{'@'}news.yourdomain.com)을 지정하면 도달률을 보호할 수 있습니다."
+      },
+      "alerts": {
+        "notConfiguredTitle": "Resend API 키가 설정되지 않았습니다",
+        "notConfiguredDesc": "연락처를 동기화하거나 브로드캐스트를 발송하기 전에 이메일 설정에서 Resend API 키와 인증된 발신 도메인을 구성하세요.",
+        "goToSettings": "이메일 설정으로 이동",
+        "fullAccessTitle": "Resend Full Access API 키 필요",
+        "fullAccessDesc": "Resend 브로드캐스트, 세그먼트 및 연락처 API에는 Full Access 권한의 API 키가 필요합니다(발송 전용 키 불가). Resend에서 Full Access 키를 발급해 이메일 설정에 업데이트하세요.",
+        "openResendApiKeys": "Resend API Keys 열기"
+      },
+      "tabs": {
+        "broadcasts": "브로드캐스트",
+        "segmentsSync": "세그먼트 및 고객 동기화"
+      },
+      "table": {
+        "name": "캠페인",
+        "subject": "제목",
+        "segment": "세그먼트",
+        "status": "상태",
+        "time": "예약 / 발송 시간",
+        "actions": "작업",
+        "untitled": "제목 없는 브로드캐스트",
+        "sentAt": "발송됨",
+        "scheduledAt": "예약됨",
+        "createdAt": "생성됨",
+        "emptyTitle": "이메일 브로드캐스트가 없습니다",
+        "emptyDesc": "고객 세그먼트를 동기화한 뒤 첫 번째 브로드캐스트 캠페인을 만들어 보세요.",
+        "viewDetail": "상세",
+        "sendNow": "지금 발송",
+        "schedule": "예약 발송",
+        "delete": "삭제"
+      },
+      "broadcastStatuses": {
+        "draft": "임시저장",
+        "queued": "대기 중",
+        "sending": "발송 중",
+        "sent": "발송 완료",
+        "scheduled": "예약됨",
+        "cancelled": "취소됨"
+      },
+      "composer": {
+        "title": "새 이메일 브로드캐스트",
+        "starterTemplates": "빠른 시작 템플릿",
+        "templates": {
+          "model_launch": "신규 모델 출시",
+          "product_update": "제품 업데이트",
+          "promo_offer": "특별 혜택 / 충전 프로모션"
+        },
+        "nameLabel": "캠페인 이름",
+        "namePlaceholder": "예: Q2 신규 모델 출시 안내",
+        "segmentLabel": "대상 세그먼트",
+        "segmentPlaceholder": "Resend 세그먼트 선택",
+        "noSegmentsHint": "아직 세그먼트가 없습니다.",
+        "manageSegmentsLink": "세그먼트 생성 또는 동기화",
+        "subjectLabel": "이메일 제목",
+        "subjectPlaceholder": "이메일 제목을 입력하세요",
+        "previewTextLabel": "미리보기 텍스트",
+        "previewTextPlaceholder": "받은편지함에 표시되는 짧은 요약 (선택 사항)",
+        "senderOverridesToggle": "발신자 재정의 (선택 사항)",
+        "fromEmailLabel": "발신 이메일 재정의",
+        "fromNameLabel": "발신자 이름 재정의",
+        "replyToLabel": "회신 주소 재정의",
+        "htmlContentLabel": "HTML 본문",
+        "htmlPlaceholder": "반응형 HTML 이메일 본문을 붙여넣거나 작성하세요...",
+        "viewSplit": "분할",
+        "viewHtml": "HTML",
+        "viewPreview": "미리보기",
+        "mergeTagsLabel": "태그 삽입",
+        "mergeTagFirstNameTitle": "기본값이 포함된 수신자 이름 삽입",
+        "mergeTagUnsubscribeTitle": "Resend 원클릭 수신 거부 링크 URL 삽입",
+        "previewHeading": "샌드박스 실시간 미리보기",
+        "complianceNote": "모든 브로드캐스트에는 List-Unsubscribe 헤더와 원클릭 수신 거부 바닥글이 자동으로 보장됩니다.",
+        "testPreviewLabel": "테스트 미리보기 발송",
+        "testPreviewPlaceholder": "admin{'@'}yourdomain.com",
+        "sendTestPreview": "테스트 발송",
+        "sendingTest": "테스트 발송 중...",
+        "scheduleAtLabel": "예약 발송 시간",
+        "saveDraft": "임시저장",
+        "scheduleSend": "예약 발송",
+        "sendNow": "지금 발송",
+        "saving": "저장 중...",
+        "sending": "발송 중...",
+        "validationRequired": "대상 세그먼트를 선택하고 제목과 HTML 본문을 모두 입력하세요.",
+        "validationTestEmail": "테스트 미리보기를 받을 유효한 이메일 주소를 입력하세요.",
+        "validationScheduleTime": "예약할 유효한 날짜와 시간을 선택하세요."
+      },
+      "detail": {
+        "title": "브로드캐스트 상세",
+        "from": "발신자",
+        "replyTo": "회신 주소",
+        "segment": "세그먼트",
+        "status": "상태",
+        "subject": "제목",
+        "previewText": "미리보기 텍스트",
+        "createdAt": "생성 시각",
+        "scheduledAt": "예약 시각",
+        "sentAt": "발송 시각",
+        "htmlPreview": "샌드박스 HTML 미리보기"
+      },
+      "confirmSend": {
+        "title": "브로드캐스트 즉시 발송 확인",
+        "message": "선택한 세그먼트의 모든 구독 중인 연락처에게 이 브로드캐스트를 즉시 발송 대기열에 등록합니다.",
+        "segmentLabel": "대상 세그먼트",
+        "subjectLabel": "제목",
+        "confirmButton": "확인 후 지금 발송"
+      },
+      "scheduleDialog": {
+        "title": "임시저장 브로드캐스트 예약",
+        "message": "Resend가 이 임시저장 브로드캐스트를 발송할 날짜와 시간을 선택하세요.",
+        "datetimeLabel": "발송 시각",
+        "confirmButton": "브로드캐스트 예약"
+      },
+      "confirmDeleteBroadcast": {
+        "title": "브로드캐스트 삭제",
+        "message": "브로드캐스트 \"{name}\"을(를) 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다."
+      },
+      "segments": {
+        "title": "Resend 세그먼트",
+        "description": "Resend 계정에 저장된 대상 고객 세그먼트를 관리합니다.",
+        "createPlaceholder": "새 세그먼트 이름 (예: 활성 개발자)",
+        "createButton": "세그먼트 생성",
+        "emptyTitle": "세그먼트가 없습니다",
+        "emptyDesc": "여기에서 새 세그먼트를 만들거나 오른쪽 고객 동기화 시 바로 생성할 수 있습니다.",
+        "copyId": "ID 복사",
+        "copiedId": "복사됨",
+        "createdAt": "생성됨",
+        "delete": "세그먼트 삭제",
+        "confirmDeleteTitle": "세그먼트 삭제",
+        "confirmDeleteMessage": "Resend에서 세그먼트 \"{name}\"을(를) 삭제할까요? 연락처는 유지되지만 이 세그먼트와의 연결이 해제됩니다."
+      },
+      "sync": {
+        "title": "Sub2API 고객을 세그먼트로 동기화",
+        "description": "Sub2API 활성 사용자를 조건별로 필터링해 브로드캐스트용 Resend 세그먼트로 동기화합니다.",
+        "targetSegmentLabel": "대상 세그먼트",
+        "modeExisting": "기존 세그먼트",
+        "modeCreateNew": "새 세그먼트 생성",
+        "newSegmentNamePlaceholder": "예: 유료 고객",
+        "audienceFilterLabel": "대상 필터",
+        "filters": {
+          "all_active": "모든 활성 사용자",
+          "positive_balance": "유료 / 잔액 보유 사용자",
+          "group": "특정 그룹 사용자",
+          "recent_active": "최근 활성 사용자"
+        },
+        "groupLabel": "대상 그룹",
+        "groupPlaceholder": "그룹 선택",
+        "daysLabel": "최근 활동 기간",
+        "daysUnit": "일",
+        "limitLabel": "최대 동기화 수",
+        "limitHint": "실행당 안전 한도 (1 ~ 5,000명).",
+        "previewButton": "일치 사용자 미리보기",
+        "previewing": "미리보기 중...",
+        "syncButton": "Resend 세그먼트로 동기화",
+        "syncing": "동기화 중...",
+        "unsubscribeNote": "Resend에서 이미 수신 거부된 연락처 상태는 엄격하게 유지되며 절대로 다시 구독 처리되지 않습니다.",
+        "previewMatchedCount": "일치하는 사용자 {count}명",
+        "previewSampleLabel": "샘플 일치 이메일:",
+        "freeTierWarning": "Resend 무료 플랜 한도({limit}명)를 초과합니다",
+        "resultTitle": "동기화 요약 — {segment}",
+        "metrics": {
+          "totalMatched": "총 일치",
+          "created": "신규 생성",
+          "linkedExisting": "기존 연결",
+          "preservedUnsubscribed": "수신 거부 유지",
+          "skippedInvalid": "유효하지 않음 건너뜀",
+          "failed": "실패"
+        },
+        "errorsTitle": "일부 동기화 오류 (민감 정보 마스킹됨):",
+        "validationTarget": "기존 세그먼트를 선택하거나 새 세그먼트 이름을 입력하세요.",
+        "validationGroup": "그룹 필터를 사용하려면 그룹을 선택하세요."
+      },
+      "toasts": {
+        "loadFailed": "Resend 브로드캐스트 API 호출에 실패했습니다",
+        "broadcastCreatedDraft": "브로드캐스트가 임시저장되었습니다",
+        "broadcastSent": "브로드캐스트가 발송 대기열에 등록되었습니다",
+        "broadcastScheduled": "브로드캐스트가 예약되었습니다",
+        "broadcastDeleted": "브로드캐스트가 삭제되었습니다",
+        "testSent": "{email}(으)로 테스트 미리보기를 발송했습니다 (ID: {id})",
+        "segmentCreated": "세그먼트 \"{name}\"이(가) 생성되었습니다",
+        "segmentDeleted": "세그먼트가 삭제되었습니다",
+        "syncCompleted": "고객 동기화가 완료되었습니다 (신규 {created}, 연결 {linked})"
+      }
     }
   }
 }

@@ -11,6 +11,7 @@ import proxiesAPI from './proxies'
 import redeemAPI from './redeem'
 import promoAPI from './promo'
 import announcementsAPI from './announcements'
+import emailBroadcastsAPI from './emailBroadcasts'
 import settingsAPI from './settings'
 import systemAPI from './system'
 import subscriptionsAPI from './subscriptions'
@@ -49,6 +50,7 @@ export const adminAPI = {
   redeem: redeemAPI,
   promo: promoAPI,
   announcements: announcementsAPI,
+  emailBroadcasts: emailBroadcastsAPI,
   settings: settingsAPI,
   system: systemAPI,
   subscriptions: subscriptionsAPI,
@@ -85,6 +87,7 @@ export {
   redeemAPI,
   promoAPI,
   announcementsAPI,
+  emailBroadcastsAPI,
   settingsAPI,
   systemAPI,
   subscriptionsAPI,
@@ -121,6 +124,24 @@ export type { ErrorPassthroughRule, CreateRuleRequest, UpdateRuleRequest } from 
 export type { BackupAgentHealth, DataManagementConfig } from './dataManagement'
 export type { TLSFingerprintProfile, CreateProfileRequest, UpdateProfileRequest } from './tlsFingerprintProfile'
 export type { ContentModerationConfig, ContentModerationLog, ModerationMode } from './riskControl'
+export type {
+  EmailBroadcast,
+  EmailBroadcastAudienceFilter,
+  EmailBroadcastConfig,
+  EmailBroadcastListResponse,
+  EmailBroadcastSegment,
+  EmailBroadcastSegmentListResponse,
+  EmailBroadcastStatus,
+  CreateEmailBroadcastRequest,
+  SendEmailBroadcastRequest,
+  SendEmailBroadcastResponse,
+  SendBroadcastTestRequest,
+  SendBroadcastTestResponse,
+  SyncContactsPreviewRequest,
+  SyncContactsPreviewResponse,
+  SyncContactsRequest,
+  SyncContactsResponse,
+} from './emailBroadcasts'
 export type {
   PluginInstallation,
   PluginCompatibility,
