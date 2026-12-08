@@ -399,8 +399,8 @@ import {
 } from '@/components/blog/blogHelpers'
 import '@/components/blog/blogEditorial.css'
 import { blogAPI, BLOG_PUBLIC_PAGE_SIZE, blogCoverUrl, type BlogPublication, type BlogSummary } from '@/api/blog'
-import { getPreferredLocale, loadLocaleMessages, setLocale } from '@/i18n'
-import { availableLocales, isLocaleCode, localizedPublicPath, type LocaleCode } from '@/i18n/localeConfig'
+import { loadLocaleMessages, setLocale } from '@/i18n'
+import { availableLocales, DEFAULT_LOCALE, isLocaleCode, localizedPublicPath, type LocaleCode } from '@/i18n/localeConfig'
 import { indexablePublicQuery, writePageHead } from '@/utils/publicSeo'
 import { sanitizeUrl } from '@/utils/url'
 import { useAppStore } from '@/stores/app'
@@ -416,20 +416,8 @@ const publicCache = useOptionalPublicCacheStore()
 const slug = computed(() => (typeof route.params.slug === 'string' ? route.params.slug : ''))
 const requestedLanguage = computed(() => isLocaleCode(route.query.lang) ? route.query.lang : undefined)
 
-function resolvePreferredTranslation(result: BlogPublication, currentSlug: string, requested?: LocaleCode) {
-  const preferred = requested ?? getPreferredLocale()
-  const isOriginal = !result.original_slug || result.slug === result.original_slug
-  const translation = isOriginal
-    ? result.translations?.find(entry => entry.locale === preferred && entry.slug !== currentSlug)
-    : undefined
-  return { preferred, isOriginal, translation }
-}
-
 const initialCachedArticle = slug.value ? (publicCache?.peekBlogArticle(slug.value) ?? undefined) : undefined
-const initialArticle =
-  initialCachedArticle && !resolvePreferredTranslation(initialCachedArticle, slug.value, requestedLanguage.value).translation
-    ? initialCachedArticle
-    : undefined
+const initialArticle = initialCachedArticle
 const initialRelated =
   publicCache?.peekBlogPosts(1, BLOG_PUBLIC_PAGE_SIZE, locale.value)?.items ??
   publicCache?.peekBlogPosts(1, 4, locale.value)?.items ??
@@ -463,7 +451,7 @@ const articleLanguages = computed(() => {
   if (current.original_locale && current.original_slug) slugs.set(current.original_locale, current.original_slug)
   return availableLocales.flatMap(language => {
     const slug = slugs.get(language.code)
-    return slug ? [{ code: language.code, tag: language.tag, slug, path: `/blog/${encodeURIComponent(slug)}?lang=${language.code}` }] : []
+    return slug ? [{ code: language.code, tag: language.tag, slug, path: localizedPublicPath(`/blog/${encodeURIComponent(slug)}`, language.code) }] : []
   })
 })
 
@@ -544,7 +532,7 @@ watch(
     }
 
     const cachedArticle = !force ? (publicCache?.peekBlogArticle(currentSlug) ?? null) : null
-    if (cachedArticle && !resolvePreferredTranslation(cachedArticle, currentSlug, requested).translation) {
+    if (cachedArticle) {
       article.value = cachedArticle
       loading.value = false
     } else {
@@ -566,18 +554,10 @@ watch(
         : await blogAPI.publication(currentSlug, controller.signal)
       if (controller.signal.aborted) return
 
-      const { preferred, isOriginal, translation } = resolvePreferredTranslation(result, currentSlug, requested)
-      if (translation) {
-        const failure = await router.replace({
-          name: 'BlogArticle',
-          params: { slug: translation.slug },
-          query: { ...route.query, lang: preferred },
-          hash: route.hash,
-        })
-        if (!failure || controller.signal.aborted) return
-      }
-
-      const language = requested ?? (isOriginal ? preferred : result.locale ?? preferred)
+      // Never auto-redirect an article URL based on browser or localStorage locale.
+      // Render the article at this URL using explicit ?lang= or the article's own locale.
+      const articleLocale = isLocaleCode(result.locale) ? result.locale : undefined
+      const language: LocaleCode = requested ?? articleLocale ?? DEFAULT_LOCALE
       if (language !== locale.value) {
         try {
           await loadLocaleMessages(language)

@@ -236,3 +236,110 @@ func TestEmbeddedPublicSEOSSRBodyModelsAndLLMsTxt(t *testing.T) {
 	require.Contains(t, wLLMs.Body.String(), "# Brand")
 	require.Contains(t, wLLMs.Body.String(), "https://gateway.example/models/claude-sonnet-4-5")
 }
+
+func TestEmbeddedRootRedirect301ToHomeAndURLDeterministicLanguage(t *testing.T) {
+	frontend, err := NewFrontendServer(&mockSettingsProvider{settings: map[string]string{"site_name": "OpenMo"}})
+	require.NoError(t, err)
+
+	backendMode := false
+	docs := &richDocsFixture{
+		docsIndexFixture: &docsIndexFixture{
+			articles: map[string]struct {
+				title, desc string
+				updatedAt   time.Time
+			}{
+				"api": {
+					title:     "API 接入",
+					desc:      "配置 https://your-sub2api.example/v1",
+					updatedAt: time.Date(2026, 12, 5, 0, 0, 0, 0, time.UTC),
+				},
+			},
+		},
+		markdown: map[string]string{
+			"api": "```bash\ncurl https://your-sub2api.example/v1/models -H \"Authorization: Bearer YOUR_API_KEY\"\n```",
+		},
+	}
+	seo := NewPublicSEO(func(context.Context) (PublicSEOSettings, error) {
+		return PublicSEOSettings{
+			SiteName:     "OpenMo",
+			FrontendURL:  "https://openmo.ai",
+			APIBaseURL:   "https://api.openmo.ai",
+			BackendMode:  backendMode,
+			MarketPublic: true,
+		}, nil
+	}, "", docs, nil)
+
+	r := gin.New()
+	r.Use(frontend.Middleware(seo.PageMetadata))
+	r.GET("/health", func(c *gin.Context) { c.String(http.StatusOK, "ok") })
+	r.GET("/setup/status", func(c *gin.Context) { c.String(http.StatusOK, "ready") })
+
+	// 1. GET / -> 301 /home
+	wGet := httptest.NewRecorder()
+	r.ServeHTTP(wGet, httptest.NewRequest(http.MethodGet, "/", nil))
+	require.Equal(t, http.StatusMovedPermanently, wGet.Code)
+	require.Equal(t, "/home", wGet.Header().Get("Location"))
+
+	// 2. HEAD / -> 301 /home with empty body
+	wHead := httptest.NewRecorder()
+	r.ServeHTTP(wHead, httptest.NewRequest(http.MethodHead, "/", nil))
+	require.Equal(t, http.StatusMovedPermanently, wHead.Code)
+	require.Equal(t, "/home", wHead.Header().Get("Location"))
+	require.Empty(t, wHead.Body.String())
+
+	// 3. GET /?lang=zh preserves query string safely
+	wLang := httptest.NewRecorder()
+	r.ServeHTTP(wLang, httptest.NewRequest(http.MethodGet, "/?lang=zh", nil))
+	require.Equal(t, http.StatusMovedPermanently, wLang.Code)
+	require.Equal(t, "/home?lang=zh", wLang.Header().Get("Location"))
+
+	// 4. Open redirect prevention: Location always stays on relative /home
+	wOpen := httptest.NewRecorder()
+	r.ServeHTTP(wOpen, httptest.NewRequest(http.MethodGet, "/?next=https://evil.example", nil))
+	require.Equal(t, http.StatusMovedPermanently, wOpen.Code)
+	require.Equal(t, "/home?next=https%3A%2F%2Fevil.example", wOpen.Header().Get("Location"))
+
+	// 5. POST / is not 301 redirected
+	wPost := httptest.NewRecorder()
+	r.ServeHTTP(wPost, httptest.NewRequest(http.MethodPost, "/", nil))
+	require.NotEqual(t, http.StatusMovedPermanently, wPost.Code)
+
+	// 6. Health/setup routes are unaffected
+	wHealth := httptest.NewRecorder()
+	r.ServeHTTP(wHealth, httptest.NewRequest(http.MethodGet, "/health", nil))
+	require.Equal(t, http.StatusOK, wHealth.Code)
+
+	wSetup := httptest.NewRecorder()
+	r.ServeHTTP(wSetup, httptest.NewRequest(http.MethodGet, "/setup/status", nil))
+	require.Equal(t, http.StatusOK, wSetup.Code)
+
+	// 7. GET /home with Accept-Language: zh-CN deterministically renders en
+	reqHome := httptest.NewRequest(http.MethodGet, "/home", nil)
+	reqHome.Header.Set("Accept-Language", "zh-CN,zh;q=0.9")
+	wHome := httptest.NewRecorder()
+	r.ServeHTTP(wHome, reqHome)
+	require.Equal(t, http.StatusOK, wHome.Code)
+	require.Contains(t, wHome.Body.String(), `<html lang="en">`)
+	require.Contains(t, wHome.Body.String(), `property="og:locale" content="en_US"`)
+
+	// 8. GET /docs/api renders zh-Hans, ZERO hreflang alternates, and replaces your-sub2api.example
+	wDoc := httptest.NewRecorder()
+	r.ServeHTTP(wDoc, httptest.NewRequest(http.MethodGet, "/docs/api", nil))
+	require.Equal(t, http.StatusOK, wDoc.Code)
+	docHTML := wDoc.Body.String()
+	require.Contains(t, docHTML, `<html lang="zh-Hans">`)
+	require.Contains(t, docHTML, `property="og:locale" content="zh_CN"`)
+	require.Contains(t, docHTML, `<link rel="canonical" href="https://openmo.ai/docs/api" data-public-seo>`)
+	require.NotContains(t, docHTML, `hreflang=`)
+	require.NotContains(t, docHTML, `your-sub2api.example`)
+	require.Contains(t, docHTML, `https://api.openmo.ai/v1/models`)
+	require.Contains(t, docHTML, `YOUR_API_KEY`)
+
+	// 9. BackendMode disables / -> 301 redirect
+	backendMode = true
+	seo.Invalidate()
+	wBackend := httptest.NewRecorder()
+	r.ServeHTTP(wBackend, httptest.NewRequest(http.MethodGet, "/", nil))
+	require.Equal(t, http.StatusOK, wBackend.Code)
+	require.Equal(t, "noindex", wBackend.Header().Get("X-Robots-Tag"))
+}

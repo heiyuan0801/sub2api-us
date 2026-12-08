@@ -153,6 +153,29 @@ func (s *SettingService) GetFrontendURL(ctx context.Context) string {
 	return s.cfg.Server.FrontendURL
 }
 
+// GetDocsSiteBaseURL returns the configured base URL for public documentation examples,
+// preferring api_base_url and falling back to frontend_url (DB then server config).
+func (s *SettingService) GetDocsSiteBaseURL(ctx context.Context) string {
+	if s == nil {
+		return ""
+	}
+	var apiBaseURL string
+	if s.settingRepo != nil {
+		if val, err := s.settingRepo.GetValue(ctx, SettingKeyAPIBaseURL); err == nil {
+			apiBaseURL = val
+		}
+	}
+	var frontendURL string
+	if s.settingRepo != nil || (s.cfg != nil && s.cfg.Server.FrontendURL != "") {
+		if s.settingRepo != nil {
+			frontendURL = s.GetFrontendURL(ctx)
+		} else {
+			frontendURL = s.cfg.Server.FrontendURL
+		}
+	}
+	return ResolveDocBaseURL(apiBaseURL, frontendURL)
+}
+
 // GetPublicSettings 获取公开设置（无需登录）
 func (s *SettingService) GetPublicSettings(ctx context.Context) (*PublicSettings, error) {
 	keys := []string{

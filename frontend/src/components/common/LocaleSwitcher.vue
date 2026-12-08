@@ -57,7 +57,7 @@ import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Icon from '@/components/icons/Icon.vue'
 import { setLocale, availableLocales } from '@/i18n'
-import { isLocaleCode, localeHasPublicUrl, localizedPublicPath, type LocaleCode } from '@/i18n/localeConfig'
+import { isLocaleCode, isPublicSeoPath, localizedPublicPath, type LocaleCode } from '@/i18n/localeConfig'
 
 const props = withDefaults(defineProps<{ compact?: boolean; localePaths?: Partial<Record<LocaleCode, string>> }>(), { compact: false })
 
@@ -85,7 +85,10 @@ async function selectLocale(code: string) {
   if (switching.value) return
   const currentPath = window.location.pathname + window.location.search + window.location.hash
   const articlePath = isLocaleCode(code) ? props.localePaths?.[code] : undefined
-  const target = articlePath ?? (localeHasPublicUrl(window.location.pathname) ? localizedPublicPath(currentPath, code) : currentPath)
+  const target = articlePath
+    ?? (isPublicSeoPath(window.location.pathname, window.location.search)
+      ? localizedPublicPath(currentPath, code)
+      : currentPath)
   if (code === currentLocaleCode.value && target === currentPath) {
     isOpen.value = false
     return

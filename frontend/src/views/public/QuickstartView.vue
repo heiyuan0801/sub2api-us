@@ -563,7 +563,7 @@
         </ol>
       </div>
 
-      <!-- Compact Related Resources Footer Bar -->
+      <!-- Setup Guides & Related Resources Footer Bar -->
       <section class="mt-10 border-t border-[var(--app-border-subtle)] pt-8">
         <div class="flex flex-wrap items-baseline justify-between gap-2">
           <h2 class="text-base font-semibold text-[var(--app-text-primary)]">
@@ -573,7 +573,46 @@
             {{ t('publicPortal.quickstart.resourcesSubtitle') }}
           </p>
         </div>
-        <div class="mt-4 grid gap-3 sm:grid-cols-3">
+
+        <div data-testid="quickstart-guides-crosslinks" class="mt-4 grid gap-3 sm:grid-cols-3">
+          <RouterLink
+            to="/blog/reduce-claude-code-api-cost-guide"
+            data-testid="quickstart-link-claude-code-guide"
+            class="qs-resource-link"
+          >
+            <span class="flex min-w-0 items-center gap-2.5 text-sm font-medium">
+              <FileText class="size-4 shrink-0 text-[rgb(var(--primary-6))]" aria-hidden="true" />
+              <span class="break-words">{{ t('publicPortal.quickstart.guides.claudeCodeCost') }}</span>
+            </span>
+            <ArrowUpRight class="size-4 shrink-0 text-[var(--app-text-muted)]" aria-hidden="true" />
+          </RouterLink>
+
+          <RouterLink
+            to="/blog/cursor-cline-codex-cli-unified-api-setup"
+            data-testid="quickstart-link-coding-tools-guide"
+            class="qs-resource-link"
+          >
+            <span class="flex min-w-0 items-center gap-2.5 text-sm font-medium">
+              <Terminal class="size-4 shrink-0 text-[rgb(var(--primary-6))]" aria-hidden="true" />
+              <span class="break-words">{{ t('publicPortal.quickstart.guides.unifiedCodingSetup') }}</span>
+            </span>
+            <ArrowUpRight class="size-4 shrink-0 text-[var(--app-text-muted)]" aria-hidden="true" />
+          </RouterLink>
+
+          <RouterLink
+            :to="localizedPublicPath('/docs', locale)"
+            data-testid="quickstart-link-docs-index"
+            class="qs-resource-link"
+          >
+            <span class="flex min-w-0 items-center gap-2.5 text-sm font-medium">
+              <BookOpen class="size-4 shrink-0 text-[rgb(var(--primary-6))]" aria-hidden="true" />
+              <span class="break-words">{{ t('publicPortal.quickstart.guides.docsDirectory') }}</span>
+            </span>
+            <ArrowUpRight class="size-4 shrink-0 text-[var(--app-text-muted)]" aria-hidden="true" />
+          </RouterLink>
+        </div>
+
+        <div class="mt-3 grid gap-3 sm:grid-cols-3">
           <RouterLink :to="localizedPublicPath('/status', locale)" class="qs-resource-link">
             <span class="flex items-center gap-2.5 text-sm font-medium">
               <Activity class="size-4 text-[rgb(var(--primary-6))]" aria-hidden="true" />

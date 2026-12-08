@@ -112,6 +112,15 @@ func (s *FrontendServer) Middleware(providers ...PageMetadataProvider) gin.Handl
 					break
 				}
 			}
+			if meta != nil && strings.HasPrefix(meta.RedirectURL, "/") && !strings.HasPrefix(meta.RedirectURL, "//") {
+				status := meta.Status
+				if status == 0 {
+					status = http.StatusMovedPermanently
+				}
+				c.Redirect(status, meta.RedirectURL)
+				c.Abort()
+				return
+			}
 			s.serveIndexHTML(c, meta)
 			return
 		}

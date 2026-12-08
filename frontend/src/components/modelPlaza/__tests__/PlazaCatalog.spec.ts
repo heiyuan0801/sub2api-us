@@ -344,4 +344,23 @@ describe('PlazaCatalog provider navigation', () => {
     const cardLinks = wrapper.findAll('[data-testid="card-model-link"]').map(node => node.attributes('href'))
     expect(cardLinks).toEqual(['/models/claude-sonnet-4-6', '/models/openai%2Fgpt-5.4'])
   })
+
+  it('reserves stable filter, totals, toolbar, and min-h-[560px] section.market-results skeletons while loading to prevent CLS', () => {
+    const wrapper = mount(PlazaCatalog, {
+      props: { loading: true, response: null },
+      global: { stubs: { RouterLink: true, PlazaModelPricingTable: true, PlazaGroupSection: true, PlatformIcon: true, Icon: true } },
+    })
+
+    expect(wrapper.find('[data-testid="market-filters-skeleton"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="provider-nav-skeleton"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="catalog-totals-skeleton"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="catalog-toolbar-skeleton"]').exists()).toBe(true)
+
+    const resultsSection = wrapper.get('section.market-results')
+    expect(resultsSection.classes()).toContain('min-h-[560px]')
+
+    const skeletonShell = resultsSection.get('[data-testid="market-results-skeleton"]')
+    expect(skeletonShell.classes()).toContain('min-h-[560px]')
+    expect(skeletonShell.findAll('.catalog-card-skeleton')).toHaveLength(6)
+  })
 })

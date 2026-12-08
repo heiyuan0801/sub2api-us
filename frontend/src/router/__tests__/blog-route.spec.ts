@@ -138,16 +138,19 @@ describe('blog routes and guards', () => {
     expect(blockedArticle.next).toHaveBeenCalledWith('/login')
   })
 
-  it('uses the browser locale for an unqualified blog list and honors a language in the URL', async () => {
+  it('renders unqualified /blog deterministically in English regardless of browser locale and honors ?lang=', async () => {
     const blogIndex = routerHarness.routes.find((r) => r.name === 'BlogIndex')!
     const previousLocale = getLocale()
-    const browserLanguages = vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['fr-CA', 'en'])
+    const browserLanguages = vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['zh-CN', 'fr-CA', 'en'])
     const preferenceKey = 'sub2api_locale'
     const previousPreference = localStorage.getItem(preferenceKey)
-    localStorage.removeItem(preferenceKey)
+    localStorage.setItem(preferenceKey, 'zh')
     try {
       await setLocale('ja', { persist: false })
       await runGuard(blogIndex, '/blog').navigation
+      expect(getLocale()).toBe('en')
+
+      await runGuard(blogIndex, '/blog', { lang: 'fr' }).navigation
       expect(getLocale()).toBe('fr')
 
       await runGuard(blogIndex, '/blog', { lang: 'en' }).navigation
@@ -155,6 +158,7 @@ describe('blog routes and guards', () => {
     } finally {
       browserLanguages.mockRestore()
       if (previousPreference !== null) localStorage.setItem(preferenceKey, previousPreference)
+      else localStorage.removeItem(preferenceKey)
       await setLocale(previousLocale, { persist: false })
     }
   })

@@ -191,7 +191,7 @@ func TestPublicSEOPageMetadata(t *testing.T) {
 		status                       int
 		alternateCount               int
 	}{
-		{"/", "Unified AI API Gateway for Claude, GPT & Gemini · Example", "/home", "en", false, 0, allAlternates},
+		{"/home", "Unified AI API Gateway for Claude, GPT & Gemini · Example", "/home", "en", false, 0, allAlternates},
 		{"/home?lang=zh-TW", "統一 AI API 閘道 — Claude、GPT、Gemini 介面 · Example", "/home?lang=zh-TW", "zh-Hant", false, 0, allAlternates},
 		{"/model-plaza?lang=en", "AI Model Pricing & API Comparison · Example", "/model-plaza", "en", false, 0, allAlternates},
 		{"/model-market?lang=ja", "AIモデル料金比較・API価格 · Example", "/model-plaza?lang=ja", "ja", false, 0, allAlternates},
@@ -327,7 +327,7 @@ func TestPublicSEOKnownSPARoutesReturn200(t *testing.T) {
 	}, "", nil, nil)
 
 	spaRoutes := []string{
-		"/", "/setup", "/signin", "/signup", "/models", "/model-market", "/home",
+		"/setup", "/signin", "/signup", "/models", "/model-market", "/home",
 		"/docs", "/blog", "/quickstart", "/status", "/support", "/terms", "/privacy",
 		"/refund-policy", "/login", "/register", "/email-verify",
 		"/auth/callback", "/auth/oauth/callback", "/auth/linuxdo/callback",
@@ -411,7 +411,8 @@ func TestPublicSEODiscovery(t *testing.T) {
 			require.Contains(t, w.Body.String(), "<loc>https://gateway.example/docs</loc>")
 			require.Contains(t, w.Body.String(), "<loc>https://gateway.example/docs/getting-started</loc>")
 			require.Contains(t, w.Body.String(), "<lastmod>2026-12-05T14:30:00Z</lastmod>")
-			require.Contains(t, w.Body.String(), `<xhtml:link hreflang="ja" href="https://gateway.example/docs/getting-started?lang=ja" rel="alternate"></xhtml:link>`)
+			// Docs only have a single published body: sitemap MUST NOT emit fake multi-language hreflang alternates.
+			require.NotContains(t, w.Body.String(), `/docs/getting-started?lang=`)
 		}
 		return w.Body.String()
 	}
@@ -1097,4 +1098,257 @@ func TestNewPlazaGroupsCatalogIndex(t *testing.T) {
 	require.InDelta(t, 0.0000075, *catalog[0].OutputPrice, 1e-12)
 	require.InDelta(t, 0.00000015, *catalog[0].CacheReadPrice, 1e-12)
 	require.Equal(t, 50, seoModelSavingsPercent(catalog[0]))
+}
+
+func TestPublicSEOURLDeterministicLanguage(t *testing.T) {
+	pubTime := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
+	docs := &richDocsFixture{
+		docsIndexFixture: &docsIndexFixture{
+			articles: map[string]struct {
+				title, desc string
+				updatedAt   time.Time
+			}{
+				"en-guide": {title: "API Quickstart", desc: "Connect your SDK", updatedAt: pubTime},
+				"zh-guide": {title: "API 接入指南", desc: "配置请求地址与密钥", updatedAt: pubTime},
+			},
+		},
+		markdown: map[string]string{
+			"en-guide": "## Overview\n\nUse the unified OpenAI compatible endpoint.",
+			"zh-guide": "## 请求地址\n\n使用统一网关地址发送请求。",
+		},
+	}
+	blog := &blogIndexFixture{
+		published:   true,
+		locale:      "en",
+		publishedAt: pubTime,
+		updatedAt:   pubTime,
+	}
+	catalog := &modelCatalogFixture{
+		models: []PublicModelCatalogEntry{{
+			Name:            "deepseek-v4-pro",
+			Platform:        "deepseek",
+			BillingMode:     string(service.BillingModeToken),
+			BaseInputPrice:  floatPtr(0.000002),
+			InputPrice:      floatPtr(0.000001),
+			BaseOutputPrice: floatPtr(0.000004),
+			OutputPrice:     floatPtr(0.000002),
+		}},
+	}
+	seo := NewPublicSEO(func(context.Context) (PublicSEOSettings, error) {
+		return PublicSEOSettings{
+			SiteName:     "OpenMo",
+			FrontendURL:  "https://openmo.ai",
+			MarketPublic: true,
+		}, nil
+	}, "", docs, blog).WithModels(catalog)
+
+	// No ?lang= must ALWAYS resolve to English regardless of Accept-Language header.
+	enPaths := []string{
+		"/home", "/model-plaza", "/models/deepseek-v4-pro", "/quickstart",
+		"/docs", "/blog", "/blog/first-api-call", "/docs/en-guide",
+		"/status", "/support", "/terms", "/privacy", "/refund-policy", "/legal/tokushoho",
+	}
+	for _, p := range enPaths {
+		req := httptest.NewRequest(http.MethodGet, p, nil)
+		req.Header.Set("Accept-Language", "zh-CN,zh;q=0.9,ja;q=0.8")
+		meta, ok := seo.PageMetadata(req)
+		require.True(t, ok, p)
+		require.False(t, meta.NoIndex, p)
+		require.Equal(t, "en", meta.Language, "path=%s must ignore Accept-Language", p)
+		require.Equal(t, "en_US", meta.OpenGraph.Locale, "path=%s", p)
+	}
+
+	// Explicit ?lang=zh switches language even when Accept-Language is en-US.
+	zhReq := httptest.NewRequest(http.MethodGet, "/home?lang=zh", nil)
+	zhReq.Header.Set("Accept-Language", "en-US,en;q=0.9")
+	zhMeta, _ := seo.PageMetadata(zhReq)
+	require.Equal(t, "zh-Hans", zhMeta.Language)
+	require.Equal(t, "zh_CN", zhMeta.OpenGraph.Locale)
+	require.Equal(t, "https://openmo.ai/home?lang=zh", zhMeta.Canonical)
+
+	// Blog post with real zh locale serves zh-Hans even under Accept-Language: en-US.
+	blog.locale = "zh"
+	zhBlogReq := httptest.NewRequest(http.MethodGet, "/blog/first-api-call", nil)
+	zhBlogReq.Header.Set("Accept-Language", "en-US,en;q=0.9")
+	zhBlogMeta, _ := seo.PageMetadata(zhBlogReq)
+	require.Equal(t, "zh-Hans", zhBlogMeta.Language)
+	require.Equal(t, "zh_CN", zhBlogMeta.OpenGraph.Locale)
+
+	// Chinese doc detects zh-Hans real content language even under Accept-Language: en-US,
+	// with self-referencing canonical and ZERO fake hreflang alternates.
+	zhDocReq := httptest.NewRequest(http.MethodGet, "/docs/zh-guide", nil)
+	zhDocReq.Header.Set("Accept-Language", "en-US,en;q=0.9")
+	zhDocMeta, _ := seo.PageMetadata(zhDocReq)
+	require.False(t, zhDocMeta.NoIndex)
+	require.Equal(t, "zh-Hans", zhDocMeta.Language)
+	require.Equal(t, "zh_CN", zhDocMeta.OpenGraph.Locale)
+	require.Equal(t, "https://openmo.ai/docs/zh-guide", zhDocMeta.Canonical)
+	require.Empty(t, zhDocMeta.Alternates)
+	require.Contains(t, string(zhDocMeta.Structured), `"inLanguage":"zh-Hans"`)
+	require.Contains(t, zhDocMeta.BodyHTML, "更新于")
+	require.Contains(t, zhDocMeta.BodyHTML, "全部文档")
+
+	// English doc detects en real content language, self-referencing canonical, ZERO alternates.
+	enDocMeta, _ := seo.PageMetadata(httptest.NewRequest(http.MethodGet, "/docs/en-guide", nil))
+	require.Equal(t, "en", enDocMeta.Language)
+	require.Equal(t, "en_US", enDocMeta.OpenGraph.Locale)
+	require.Equal(t, "https://openmo.ai/docs/en-guide", enDocMeta.Canonical)
+	require.Empty(t, enDocMeta.Alternates)
+	require.Contains(t, string(enDocMeta.Structured), `"inLanguage":"en"`)
+	require.Contains(t, enDocMeta.BodyHTML, "Updated")
+	require.Contains(t, enDocMeta.BodyHTML, "All Documentation")
+}
+
+func TestPublicSEODocPlaceholderDomainReplacement(t *testing.T) {
+	pubTime := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
+	docs := &richDocsFixture{
+		docsIndexFixture: &docsIndexFixture{
+			articles: map[string]struct {
+				title, desc string
+				updatedAt   time.Time
+			}{
+				"api": {
+					title:     "API 接入",
+					desc:      "调用 https://your-sub2api.example/v1 接口",
+					updatedAt: pubTime,
+				},
+			},
+		},
+		markdown: map[string]string{
+			"api": "```bash\ncurl https://your-sub2api.example/v1/models \\\n  -H \"Authorization: Bearer YOUR_API_KEY\"\n```\n\nHTTP fallback: http://your-sub2api.example/v1/chat/completions\nHost: `your-sub2api.example`\n",
+		},
+	}
+
+	// 1. Prefer api_base_url over frontend_url
+	settings := PublicSEOSettings{
+		SiteName:    "OpenMo",
+		FrontendURL: "https://openmo.ai",
+		APIBaseURL:  "https://api.openmo.ai/",
+	}
+	seo := NewPublicSEO(func(context.Context) (PublicSEOSettings, error) {
+		return settings, nil
+	}, "", docs, nil)
+
+	docMeta, _ := seo.PageMetadata(httptest.NewRequest(http.MethodGet, "/docs/api", nil))
+	require.NotContains(t, docMeta.Description, "your-sub2api.example")
+	require.Contains(t, docMeta.Description, "https://api.openmo.ai/v1")
+	require.NotContains(t, docMeta.BodyHTML, "your-sub2api.example")
+	require.Contains(t, docMeta.BodyHTML, "https://api.openmo.ai/v1/models")
+	require.Contains(t, docMeta.BodyHTML, "https://api.openmo.ai/v1/chat/completions")
+	require.Contains(t, docMeta.BodyHTML, "<code>api.openmo.ai</code>")
+	require.Contains(t, docMeta.BodyHTML, "YOUR_API_KEY")
+
+	wFull := httptest.NewRecorder()
+	seo.LLMsFullTxt(wFull, httptest.NewRequest(http.MethodGet, "/llms-full.txt", nil))
+	require.Equal(t, http.StatusOK, wFull.Code)
+	require.NotContains(t, wFull.Body.String(), "your-sub2api.example")
+	require.Contains(t, wFull.Body.String(), "https://api.openmo.ai/v1/models")
+	require.Contains(t, wFull.Body.String(), "YOUR_API_KEY")
+
+	// 2. Fallback to frontend_url when api_base_url is empty
+	settings.APIBaseURL = ""
+	seo.Invalidate()
+	docFallback, _ := seo.PageMetadata(httptest.NewRequest(http.MethodGet, "/docs/api", nil))
+	require.NotContains(t, docFallback.BodyHTML, "your-sub2api.example")
+	require.Contains(t, docFallback.BodyHTML, "https://openmo.ai/v1/models")
+	require.Contains(t, docFallback.BodyHTML, "YOUR_API_KEY")
+
+	// 3. Keep original only if both api_base_url and frontend_url are empty
+	settings.FrontendURL = ""
+	seo.Invalidate()
+	docEmpty, _ := seo.PageMetadata(httptest.NewRequest(http.MethodGet, "/docs/api", nil))
+	require.Contains(t, docEmpty.BodyHTML, "https://your-sub2api.example/v1/models")
+	require.Contains(t, docEmpty.BodyHTML, "YOUR_API_KEY")
+}
+
+func TestPublicSEOModelDetailLocalizationAndCatalogScope(t *testing.T) {
+	catalog := &modelCatalogFixture{
+		models: []PublicModelCatalogEntry{{
+			Name:            "deepseek-v4-pro",
+			Platform:        "deepseek",
+			BillingMode:     string(service.BillingModeToken),
+			BaseInputPrice:  floatPtr(0.000002),
+			InputPrice:      floatPtr(0.000001),
+			BaseOutputPrice: floatPtr(0.000008),
+			OutputPrice:     floatPtr(0.000004),
+			CacheReadPrice:  floatPtr(0.0000002),
+			Offers: []PublicModelOffer{{
+				GroupName:      "Public DeepSeek",
+				RateMultiplier: 0.5,
+				BillingMode:    string(service.BillingModeToken),
+				InputPrice:     floatPtr(0.000001),
+				OutputPrice:    floatPtr(0.000004),
+				CacheReadPrice: floatPtr(0.0000002),
+			}},
+		}},
+	}
+	seo := NewPublicSEO(func(context.Context) (PublicSEOSettings, error) {
+		return PublicSEOSettings{
+			SiteName:     "OpenMo",
+			FrontendURL:  "https://openmo.ai",
+			APIBaseURL:   "https://api.openmo.ai",
+			MarketPublic: true,
+		}, nil
+	}, "", nil, nil).WithModels(catalog)
+
+	// Verify all 9 supported locales produce genuine localized title, description, H1, labels, cURL base URL, and updated note.
+	localeExpectations := map[string]struct {
+		langTag       string
+		titleSub      string
+		h1Sub         string
+		summarySub    string
+		billingSub    string
+		groupAvailSub string
+		updatedSub    string
+	}{
+		"en":    {"en", "API Pricing — Save 50% vs Official", "deepseek-v4-pro API Pricing &amp; Gateway", "Pricing Summary", "Billing Unit", "Group Availability", "Pricing reflects live public group rates"},
+		"zh":    {"zh-Hans", "API 价格 — 较官方立省 50%", "deepseek-v4-pro API 价格与统一网关接入", "价格概览", "计费方式", "可用分组", "以上价格基于当前公开分组实时倍率计算"},
+		"zh-TW": {"zh-Hant", "API 價格 — 較官方現省 50%", "deepseek-v4-pro API 價格與統一閘道串接", "價格概覽", "計費方式", "可用群組", "以上價格依目前公開群組即時倍率計算"},
+		"ja":    {"ja", "API 料金 — 公式比 50% 割引", "deepseek-v4-pro API 料金と統合ゲートウェイ", "料金概要", "課金単位", "利用可能グループ", "記載の料金は公開グループのリアルタイム倍率"},
+		"ko":    {"ko", "API 요금 — 공식 대비 50% 절약", "deepseek-v4-pro API 요금 및 통합 게이트웨이", "요금 요약", "과금 단위", "이용 가능 그룹", "요금은 공개 그룹의 실시간 배율"},
+		"de":    {"de", "API-Preise — 50% günstiger als offiziell", "deepseek-v4-pro API-Preise &amp; Gateway", "Preisübersicht", "Abrechnungseinheit", "Gruppenverfügbarkeit", "Die Preise entsprechen den aktuellen öffentlichen Gruppentarifen"},
+		"fr":    {"fr", "Tarifs API deepseek-v4-pro — Économisez 50% vs officiel", "Tarifs API et Passerelle deepseek-v4-pro", "Résumé des tarifs", "Unité de facturation", "Disponibilité des groupes", "Les tarifs reflètent les groupes publics en direct"},
+		"es":    {"es", "Precios de API de deepseek-v4-pro — Ahorra 50% frente a oficial", "Precios de API y Pasarela para deepseek-v4-pro", "Resumen de precios", "Unidad de facturación", "Disponibilidad por grupo", "Los precios reflejan tarifas públicas en vivo"},
+		"pt-BR": {"pt-BR", "Preços da API deepseek-v4-pro — Economize 50% vs oficial", "Preços da API e Gateway deepseek-v4-pro", "Resumo de preços", "Unidade de cobrança", "Disponibilidade por grupo", "Os preços refletem as taxas públicas em tempo real"},
+	}
+
+	for code, want := range localeExpectations {
+		t.Run("model_detail_"+code, func(t *testing.T) {
+			reqPath := "/models/deepseek-v4-pro"
+			if code != "en" {
+				reqPath += "?lang=" + code
+			}
+			meta, ok := seo.PageMetadata(httptest.NewRequest(http.MethodGet, reqPath, nil))
+			require.True(t, ok)
+			require.False(t, meta.NoIndex)
+			require.Equal(t, want.langTag, meta.Language)
+			require.Contains(t, meta.Title, want.titleSub)
+			require.Contains(t, meta.BodyHTML, "<h1>"+want.h1Sub+"</h1>")
+			require.Contains(t, meta.BodyHTML, want.summarySub)
+			require.Contains(t, meta.BodyHTML, want.billingSub)
+			require.Contains(t, meta.BodyHTML, want.groupAvailSub)
+			require.Contains(t, meta.BodyHTML, want.updatedSub)
+			require.Contains(t, meta.BodyHTML, "curl https://api.openmo.ai/v1/chat/completions")
+			require.Contains(t, meta.BodyHTML, "ANTHROPIC_BASE_URL=https://api.openmo.ai")
+		})
+	}
+
+	// Verify catalog scope note truthfully notes missing flagship models (Claude, GPT, Gemini)
+	// in SSR /home, SSR /model-plaza, /llms.txt, and /llms-full.txt.
+	homeMeta, _ := seo.PageMetadata(httptest.NewRequest(http.MethodGet, "/home", nil))
+	require.Contains(t, homeMeta.BodyHTML, "Claude, GPT, Gemini")
+	require.Contains(t, homeMeta.BodyHTML, "signing in")
+
+	plazaMeta, _ := seo.PageMetadata(httptest.NewRequest(http.MethodGet, "/model-plaza", nil))
+	require.Contains(t, plazaMeta.BodyHTML, "Claude, GPT, Gemini")
+	require.Contains(t, plazaMeta.BodyHTML, "signing in")
+
+	wFull := httptest.NewRecorder()
+	seo.LLMsFullTxt(wFull, httptest.NewRequest(http.MethodGet, "/llms-full.txt", nil))
+	require.Contains(t, wFull.Body.String(), "Claude, GPT, Gemini")
+	require.Contains(t, wFull.Body.String(), "signing in")
+
+	wShort := httptest.NewRecorder()
+	seo.LLMsTxt(wShort, httptest.NewRequest(http.MethodGet, "/llms.txt", nil))
+	require.Contains(t, wShort.Body.String(), "Claude, GPT, Gemini")
 }

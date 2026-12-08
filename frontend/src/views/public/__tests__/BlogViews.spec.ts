@@ -296,50 +296,39 @@ describe('Public blog views', () => {
     wrapper.unmount()
   })
 
-  it('opens the preferred translation from the original URL and preserves the query and hash', async () => {
-    testLocale.value = 'ja'
-    mocks.preferredLocale.mockReturnValue('ja')
+  it('never auto-redirects an English blog article URL to -zh on a Chinese browser and exposes explicit translation paths', async () => {
+    testLocale.value = 'zh'
+    mocks.preferredLocale.mockReturnValue('zh')
     routeState.name = 'BlogArticle'
-    routeState.path = '/blog/first-request'
-    routeState.fullPath = '/blog/first-request?ref=feed#api'
-    routeState.query = { ref: 'feed' }
-    routeState.hash = '#api'
-    routeState.params = { slug: 'first-request' }
-    const original = {
+    routeState.path = '/blog/reduce-claude-code-api-cost-guide'
+    routeState.fullPath = '/blog/reduce-claude-code-api-cost-guide'
+    routeState.query = {}
+    routeState.hash = ''
+    routeState.params = { slug: 'reduce-claude-code-api-cost-guide' }
+    mocks.publication.mockResolvedValueOnce({
       id: 25,
-      slug: 'first-request',
-      title: '发出请求',
-      locale: 'zh',
-      original_slug: 'first-request',
-      original_locale: 'zh',
-      translations: [{ locale: 'ja', slug: '最初のリクエスト-ja' }],
-      markdown: '## API\n\n发送请求。',
-    }
-    mocks.publication.mockResolvedValueOnce(original).mockResolvedValueOnce({
-      ...original,
-      slug: '最初のリクエスト-ja',
-      title: '最初のリクエスト',
-      locale: 'ja',
-    })
-    mocks.routerReplace.mockImplementationOnce(({ params, query }) => {
-      routeState.params = params
-      routeState.query = query
-      routeState.fullPath = '/blog/' + encodeURIComponent(params.slug) + '?ref=feed&lang=ja#api'
+      slug: 'reduce-claude-code-api-cost-guide',
+      title: 'How to Reduce Claude Code API Costs',
+      locale: 'en',
+      original_slug: 'reduce-claude-code-api-cost-guide',
+      original_locale: 'en',
+      translations: [{ locale: 'zh', slug: 'reduce-claude-code-api-cost-guide-zh' }],
+      markdown: '## Overview\n\nSave on Claude Code tokens.',
     })
     mocks.publicPosts.mockResolvedValueOnce({ items: [] })
     const wrapper = mount(BlogArticleView, {
       global: { stubs: { PublicSiteHeader: true, PublicSiteFooter: true } },
     })
     await flushPromises()
-    expect(mocks.routerReplace).toHaveBeenCalledTimes(1)
-    expect(mocks.routerReplace).toHaveBeenCalledWith({
-      name: 'BlogArticle',
-      params: { slug: '最初のリクエスト-ja' },
-      query: { ref: 'feed', lang: 'ja' },
-      hash: '#api',
+
+    expect(mocks.routerReplace).not.toHaveBeenCalled()
+    expect(testLocale.value).toBe('en')
+    expect(wrapper.get('[data-testid="blog-article-body"]').text()).toContain('How to Reduce Claude Code API Costs')
+    expect(wrapper.get('[data-testid="blog-article-body"]').attributes('lang')).toBe('en')
+    expect(wrapper.getComponent({ name: 'PublicSiteHeader' }).props('localePaths')).toEqual({
+      en: '/blog/reduce-claude-code-api-cost-guide',
+      zh: '/blog/reduce-claude-code-api-cost-guide-zh?lang=zh',
     })
-    expect(wrapper.get('[data-testid="blog-article-body"]').text()).toContain('最初のリクエスト')
-    expect(wrapper.get('[data-testid="blog-article-body"]').attributes('lang')).toBe('ja')
     wrapper.unmount()
   })
 

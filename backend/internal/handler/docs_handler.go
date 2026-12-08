@@ -15,10 +15,24 @@ import (
 )
 
 type DocsHandler struct {
-	service *service.DocsService
+	service     *service.DocsService
+	siteBaseURL func(context.Context) string
 }
 
-func NewDocsHandler(docs *service.DocsService) *DocsHandler { return &DocsHandler{service: docs} }
+func NewDocsHandler(docs *service.DocsService, settings *service.SettingService) *DocsHandler {
+	h := &DocsHandler{service: docs}
+	if settings != nil {
+		h.siteBaseURL = settings.GetDocsSiteBaseURL
+	}
+	return h
+}
+
+func (h *DocsHandler) resolveSiteBaseURL(ctx context.Context) string {
+	if h == nil || h.siteBaseURL == nil {
+		return ""
+	}
+	return h.siteBaseURL(ctx)
+}
 
 func docsReply(c *gin.Context, data any, err error) {
 	if !response.ErrorFrom(c, err) {
@@ -29,18 +43,27 @@ func docsReply(c *gin.Context, data any, err error) {
 func (h *DocsHandler) Navigation(c *gin.Context) {
 	_, signedIn := middleware.GetAuthSubjectFromContext(c)
 	data, err := h.service.Navigation(c.Request.Context(), signedIn)
+	if err == nil {
+		data = service.ApplyDocPlaceholderDomainToNavigation(data, h.resolveSiteBaseURL(c.Request.Context()))
+	}
 	docsReply(c, data, err)
 }
 
 func (h *DocsHandler) Search(c *gin.Context) {
 	_, signedIn := middleware.GetAuthSubjectFromContext(c)
 	data, err := h.service.Search(c.Request.Context(), c.Query("q"), signedIn)
+	if err == nil {
+		data = service.ApplyDocPlaceholderDomainToSearchResults(data, h.resolveSiteBaseURL(c.Request.Context()))
+	}
 	docsReply(c, data, err)
 }
 
 func (h *DocsHandler) Publication(c *gin.Context) {
 	_, signedIn := middleware.GetAuthSubjectFromContext(c)
 	data, err := h.service.Publication(c.Request.Context(), c.Param("slug"), signedIn)
+	if err == nil {
+		data = service.ApplyDocPlaceholderDomainToPublication(data, h.resolveSiteBaseURL(c.Request.Context()))
+	}
 	docsReply(c, data, err)
 }
 
@@ -208,7 +231,8 @@ func (h *DocsHandler) PublicMetadata(ctx context.Context, slug string) (title, d
 	if err != nil {
 		return "", "", false, err
 	}
-	return title, description, true, nil
+	baseURL := h.resolveSiteBaseURL(ctx)
+	return service.ReplaceDocPlaceholderDomain(title, baseURL), service.ReplaceDocPlaceholderDomain(description, baseURL), true, nil
 }
 
 // PublicSlugs lists anonymously accessible published documentation slugs and timestamps.
@@ -225,10 +249,14 @@ func (h *DocsHandler) PublicPublication(ctx context.Context, slug string) (*serv
 	if err != nil {
 		return nil, err
 	}
-	return pub, nil
+	return service.ApplyDocPlaceholderDomainToPublication(pub, h.resolveSiteBaseURL(ctx)), nil
 }
 
 // PublicNavigation returns anonymously accessible documentation categories and article summaries.
 func (h *DocsHandler) PublicNavigation(ctx context.Context) (*service.DocNavigation, error) {
-	return h.service.Navigation(ctx, false)
+	nav, err := h.service.Navigation(ctx, false)
+	if err != nil {
+		return nil, err
+	}
+	return service.ApplyDocPlaceholderDomainToNavigation(nav, h.resolveSiteBaseURL(ctx)), nil
 }

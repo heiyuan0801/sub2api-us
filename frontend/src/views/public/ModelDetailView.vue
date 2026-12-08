@@ -1,12 +1,12 @@
 <template>
-  <div class="model-detail-page min-h-screen flex flex-col">
+  <div class="model-detail-page min-h-screen flex flex-col overflow-x-hidden">
     <PublicSiteHeader />
 
-    <main class="model-detail-main flex-1">
-      <div class="model-detail-shell">
+    <main class="model-detail-main flex-1 min-w-0 w-full">
+      <div class="model-detail-shell min-w-0 w-full">
         <!-- Breadcrumb -->
         <nav
-          class="model-breadcrumb"
+          class="model-breadcrumb min-w-0"
           data-testid="model-detail-breadcrumb"
           :aria-label="t('publicSite.modelPage.breadcrumbLabel')"
         >
@@ -87,12 +87,12 @@
         <!-- Matched Model Detail Content -->
         <template v-else>
           <!-- Hero Header + Conversion CTAs -->
-          <header class="model-hero-card">
-            <div class="model-hero-top">
+          <header class="model-hero-card min-w-0 max-w-full">
+            <div class="model-hero-top min-w-0">
               <div class="model-hero-brand">
                 <PlatformIcon :platform="matchedModel.platform as GroupPlatform" size="lg" aria-hidden="true" />
               </div>
-              <div class="model-hero-copy">
+              <div class="model-hero-copy min-w-0">
                 <div class="model-hero-badges">
                   <span class="badge-provider" data-testid="model-detail-provider">
                     {{ providerName }}
@@ -110,21 +110,21 @@
                   </span>
                 </div>
 
-                <div class="model-title-row">
-                  <h1 data-testid="model-detail-heading">
+                <div class="model-title-row min-w-0">
+                  <h1 data-testid="model-detail-heading" class="min-w-0 break-words">
                     {{ t('publicSite.modelPage.heading', { model: matchedModel.name }) }}
                   </h1>
                   <button
                     type="button"
-                    class="copy-chip"
+                    class="copy-chip max-w-full min-w-0"
                     :class="{ 'is-copied': copiedKey === 'model' }"
                     :aria-label="copiedKey === 'model' ? t('common.copied') : t('publicSite.models.copyNameLabel', { model: matchedModel.name })"
                     :title="t('publicSite.models.copyName')"
                     @click="copyValue(matchedModel.name, 'model')"
                   >
-                    <Check v-if="copiedKey === 'model'" :size="15" aria-hidden="true" />
-                    <Copy v-else :size="15" aria-hidden="true" />
-                    <span>{{ matchedModel.name }}</span>
+                    <Check v-if="copiedKey === 'model'" :size="15" class="shrink-0" aria-hidden="true" />
+                    <Copy v-else :size="15" class="shrink-0" aria-hidden="true" />
+                    <span class="min-w-0 break-all">{{ matchedModel.name }}</span>
                   </button>
                 </div>
 
@@ -191,7 +191,7 @@
           </header>
 
           <!-- Pricing & Group Offers -->
-          <section class="model-section-card" aria-labelledby="model-pricing-heading">
+          <section class="model-section-card min-w-0 max-w-full" aria-labelledby="model-pricing-heading">
             <h2 id="model-pricing-heading" class="section-title">
               {{ t('publicSite.modelPage.pricingSectionTitle') }}
             </h2>
@@ -203,12 +203,12 @@
             />
 
             <!-- All Group Offers Table (when multiple groups carry this model) -->
-            <div v-if="matchedOffers.length > 1" class="offers-comparison" data-testid="model-detail-offers">
+            <div v-if="matchedOffers.length > 1" class="offers-comparison min-w-0 max-w-full" data-testid="model-detail-offers">
               <div class="offers-header">
                 <h3>{{ t('publicSite.modelPage.offersTableTitle') }}</h3>
-                <p>{{ t('publicSite.modelPage.offersTableHint', { model: matchedModel.name }) }}</p>
+                <p class="break-words">{{ t('publicSite.modelPage.offersTableHint', { model: matchedModel.name }) }}</p>
               </div>
-              <div class="offers-table-scroll">
+              <div class="offers-table-scroll w-full max-w-full overflow-x-auto">
                 <table class="offers-table">
                   <thead>
                     <tr>
@@ -227,7 +227,7 @@
                       <th scope="row">
                         <button
                           type="button"
-                          class="offer-group-select"
+                          class="offer-group-select break-words"
                           :class="{ 'is-selected': selectedGroupId === offer.group.id }"
                           @click="selectedGroupId = offer.group.id"
                         >
@@ -258,7 +258,7 @@
           </section>
 
           <!-- Live Performance & Availability -->
-          <section class="model-section-card" aria-labelledby="model-performance-heading">
+          <section class="model-section-card min-w-0 max-w-full" aria-labelledby="model-performance-heading">
             <h2 id="model-performance-heading" class="section-title">
               {{ t('publicSite.modelPage.performanceSectionTitle') }}
             </h2>
@@ -270,9 +270,9 @@
           </section>
 
           <!-- Quick API Setup -->
-          <section class="model-section-card" aria-labelledby="model-api-heading">
-            <div class="section-header-row">
-              <div>
+          <section class="model-section-card min-w-0 max-w-full" aria-labelledby="model-api-heading">
+            <div class="section-header-row min-w-0">
+              <div class="min-w-0">
                 <h2 id="model-api-heading" class="section-title">
                   {{ t('publicSite.modelPage.apiSectionTitle') }}
                 </h2>
@@ -284,11 +284,11 @@
               </RouterLink>
             </div>
 
-            <dl class="api-fields">
-              <div class="api-field">
+            <dl class="api-fields min-w-0">
+              <div class="api-field min-w-0">
                 <dt>{{ t('publicSite.modelDetail.modelId') }}</dt>
-                <dd>
-                  <code>{{ matchedModel.name }}</code>
+                <dd class="min-w-0">
+                  <code class="min-w-0 break-all">{{ matchedModel.name }}</code>
                   <button
                     type="button"
                     class="icon-copy-btn"
@@ -300,10 +300,10 @@
                   </button>
                 </dd>
               </div>
-              <div class="api-field">
+              <div class="api-field min-w-0">
                 <dt>{{ t('publicSite.modelDetail.apiBase') }}</dt>
-                <dd>
-                  <code>{{ gatewayV1Url }}</code>
+                <dd class="min-w-0">
+                  <code class="min-w-0 break-all">{{ gatewayV1Url }}</code>
                   <button
                     type="button"
                     class="icon-copy-btn"
@@ -317,8 +317,8 @@
               </div>
             </dl>
 
-            <div class="api-snippet-box">
-              <div class="api-snippet-bar">
+            <div class="api-snippet-box w-full max-w-full min-w-0">
+              <div class="api-snippet-bar flex-wrap">
                 <span class="api-snippet-label">
                   <Terminal :size="14" aria-hidden="true" />
                   {{ t('publicSite.modelPage.curlExampleLabel') }}
@@ -333,19 +333,21 @@
                   <span>{{ copiedKey === 'curl' ? t('common.copied') : t('publicSite.modelPage.copyCurl') }}</span>
                 </button>
               </div>
-              <pre class="api-snippet-code"><code>{{ curlSnippet }}</code></pre>
+              <div class="w-full max-w-full overflow-x-auto" data-testid="model-detail-curl-scroll">
+                <pre class="api-snippet-code"><code>{{ curlSnippet }}</code></pre>
+              </div>
             </div>
           </section>
 
           <!-- Related Models Internal Link Mesh -->
           <section
             v-if="relatedModels.length"
-            class="model-section-card"
+            class="model-section-card min-w-0 max-w-full"
             data-testid="model-detail-related"
             aria-labelledby="related-models-heading"
           >
-            <div class="section-header-row">
-              <div>
+            <div class="section-header-row min-w-0">
+              <div class="min-w-0">
                 <h2 id="related-models-heading" class="section-title">
                   {{ t('publicSite.modelPage.relatedTitle') }}
                 </h2>
@@ -889,10 +891,12 @@ onBeforeUnmount(() => {
   --detail-danger-soft: #392126;
 }
 .model-detail-shell {
+  width: 100%;
   max-width: 1180px;
   margin: 0 auto;
   padding: clamp(20px, 3.5vw, 40px) 20px 64px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 20px;
 }
 .model-breadcrumb ol {
@@ -928,6 +932,8 @@ onBeforeUnmount(() => {
 .model-hero-card,
 .model-section-card,
 .model-state-card {
+  min-width: 0;
+  max-width: 100%;
   border: 1px solid var(--detail-border);
   border-radius: 20px;
   background: var(--detail-card);
@@ -1050,6 +1056,8 @@ onBeforeUnmount(() => {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  max-width: 100%;
+  min-width: 0;
   padding: 5px 10px;
   border: 1px solid var(--detail-border);
   border-radius: 999px;
@@ -1057,6 +1065,7 @@ onBeforeUnmount(() => {
   color: var(--detail-muted);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 12px;
+  text-align: left;
   transition: border-color 150ms, color 150ms;
 }
 .copy-chip:hover {
@@ -1212,7 +1221,10 @@ onBeforeUnmount(() => {
   font-size: 13px;
 }
 .offers-table-scroll {
+  width: 100%;
+  max-width: 100%;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   border: 1px solid var(--detail-border);
   border-radius: 14px;
 }
@@ -1309,6 +1321,9 @@ onBeforeUnmount(() => {
 }
 
 .api-snippet-box {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   margin-top: 14px;
   border: 1px solid #253147;
   border-radius: 14px;
@@ -1350,7 +1365,9 @@ onBeforeUnmount(() => {
 .api-snippet-code {
   margin: 0;
   padding: 14px 16px;
+  max-width: 100%;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 12.5px;
   line-height: 1.6;
@@ -1429,6 +1446,15 @@ onBeforeUnmount(() => {
   }
 }
 @media (max-width: 680px) {
+  .model-detail-shell {
+    padding: 18px 14px 48px;
+  }
+  .model-hero-card,
+  .model-section-card,
+  .model-state-card {
+    padding: 18px 16px;
+    border-radius: 16px;
+  }
   .model-hero-top {
     flex-direction: column;
     gap: 12px;

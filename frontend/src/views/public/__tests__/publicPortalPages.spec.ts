@@ -321,6 +321,12 @@ describe('Public portal views & in-site status pill', () => {
     // Copy snippet button works
     await guides.get('[data-testid="quickstart-tool-copy-sdk-openai-node"]').trigger('click')
     expect(mocks.copyToClipboard).toHaveBeenCalledWith(expect.stringContaining('sk-live-preview-123'))
+
+    // Internal cross-links to setup blog guides and /docs directory
+    const crosslinks = wrapper.get('[data-testid="quickstart-guides-crosslinks"]')
+    expect(crosslinks.get('[data-testid="quickstart-link-claude-code-guide"]').attributes('href')).toBe('/blog/reduce-claude-code-api-cost-guide')
+    expect(crosslinks.get('[data-testid="quickstart-link-coding-tools-guide"]').attributes('href')).toBe('/blog/cursor-cline-codex-cli-unified-api-setup')
+    expect(crosslinks.get('[data-testid="quickstart-link-docs-index"]').attributes('href')).toBe('/docs')
     wrapper.unmount()
   })
 

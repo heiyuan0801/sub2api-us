@@ -237,4 +237,25 @@ describe('public page SEO', () => {
       },
     })
   })
+
+  it('emits og:locale and TechArticle inLanguage without fake hreflang alternates for /docs/:slug', () => {
+    writePageHead({
+      title: '快速开始 · Gateway',
+      description: '五分钟接入统一网关',
+      siteName: 'Gateway',
+      path: '/docs/quickstart',
+      type: 'TechArticle',
+      locale: 'zh',
+    })
+
+    expect(canonical()).toBe('https://gateway.example/portal/docs/quickstart')
+    expect(property('og:locale')).toBe('zh_CN')
+    expect(document.querySelectorAll('link[hreflang]')).toHaveLength(0)
+    const graph = JSON.parse(document.getElementById('public-seo-jsonld')!.textContent!)['@graph'] as Record<string, unknown>[]
+    expect(graph[1]).toMatchObject({
+      '@type': 'TechArticle',
+      url: 'https://gateway.example/portal/docs/quickstart',
+      inLanguage: 'zh-Hans',
+    })
+  })
 })

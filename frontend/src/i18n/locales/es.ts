@@ -397,7 +397,7 @@ export default {
     empty: 'No hay grupos para mostrar',
     loadFailed: 'No se pudo cargar la plaza de modelos',
     noSearchResult: 'No hay modelos coincidentes',
-    anonymousHint: 'Inicia sesión para ver tus grupos exclusivos y tarifas personales',
+    anonymousHint: 'Mostrando modelos públicos. Modelos insignia adicionales, grupos exclusivos y tarifas personales pueden estar disponibles tras iniciar sesión.',
     filters: {
       platformLabel: 'Plataforma',
       groupLabel: 'Grupo',

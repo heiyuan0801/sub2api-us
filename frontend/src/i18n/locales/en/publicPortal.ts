@@ -89,6 +89,11 @@ export default {
     },
     resourcesTitle: 'Related resources',
     resourcesSubtitle: 'Check live gateway readiness, review operator-configured terms, or reach support with a Request ID.',
+    guides: {
+      claudeCodeCost: 'Reduce Claude Code API Cost Guide',
+      unifiedCodingSetup: 'Cursor, Cline & Codex CLI Setup Guide',
+      docsDirectory: 'Full Documentation Directory',
+    },
   },
   status: {
     documentTitle: 'Service Status',

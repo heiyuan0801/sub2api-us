@@ -99,13 +99,16 @@ func renderSEOHomeBody(ctx seoBodyContext) string {
 	}
 	b.WriteString(`</ul></section>`)
 
-	if ctx.settings.MarketPublic && len(ctx.models) > 0 {
-		limit := len(ctx.models)
-		if limit > 20 {
-			limit = 20
-		}
+	if ctx.settings.MarketPublic {
 		b.WriteString(`<section><h2>Featured AI Model API Pricing</h2>`)
-		writeModelsPricingTable(&b, ctx.models[:limit])
+		if len(ctx.models) > 0 {
+			limit := len(ctx.models)
+			if limit > 20 {
+				limit = 20
+			}
+			writeModelsPricingTable(&b, ctx.models[:limit])
+		}
+		writeTag(&b, "p", seoCatalogScopeNote(ctx.models, ctx.language.code))
 		b.WriteString(`</section>`)
 	}
 
@@ -133,6 +136,11 @@ func renderSEOModelPlazaBody(ctx seoBodyContext) string {
 	if len(ctx.models) > 0 {
 		b.WriteString(`<section><h2>Public AI Models &amp; Pricing</h2>`)
 		writeModelsPricingTable(&b, ctx.models)
+		writeTag(&b, "p", seoCatalogScopeNote(ctx.models, ctx.language.code))
+		b.WriteString(`</section>`)
+	} else {
+		b.WriteString(`<section>`)
+		writeTag(&b, "p", seoCatalogScopeNote(ctx.models, ctx.language.code))
 		b.WriteString(`</section>`)
 	}
 	writeSEOPublicNav(&b, ctx.settings.MarketPublic, ctx.settings.SiteName)
@@ -142,61 +150,79 @@ func renderSEOModelPlazaBody(ctx seoBodyContext) string {
 
 func renderSEOModelDetailBody(ctx seoBodyContext) string {
 	m := *ctx.model
+	c := seoModelLocaleCopy(ctx.language.code)
 	provider := seoProviderDisplayName(m.Platform)
 	savePct := seoModelSavingsPercent(m)
-	origin := ctx.settings.FrontendURL
+	origin := seoDocBaseURL(ctx.settings)
+	if origin == "" {
+		origin = ctx.settings.FrontendURL
+	}
 	if origin == "" {
 		origin = "https://api.example.com"
 	}
 
 	var b strings.Builder
 	b.WriteString(`<main data-ssr-seo="true">`)
-	writeTag(&b, "h1", m.Name+" API Pricing & Gateway")
+	writeTag(&b, "h1", fmt.Sprintf(c.h1Fmt, m.Name))
 	if ctx.desc != "" {
 		writeTag(&b, "p", ctx.desc)
 	}
 
-	b.WriteString(`<section><h2>Pricing Summary</h2><dl>`)
-	writeDL(&b, "Model ID", m.Name)
-	writeDL(&b, "Provider", provider)
+	b.WriteString(`<section>`)
+	writeTag(&b, "h2", c.pricingSummaryHeading)
+	b.WriteString(`<dl>`)
+	writeDL(&b, c.modelIDLabel, m.Name)
+	writeDL(&b, c.providerLabel, provider)
+	writeDL(&b, c.billingUnitLabel, seoLocalizedBillingUnit(m.BillingMode, c))
 	if inStr := seoFormatUSDPer1M(m.InputPrice); inStr != "" {
-		val := "$" + inStr + " / 1M tokens"
+		val := "$" + inStr + " / " + c.per1MTokens
 		if baseIn := seoFormatUSDPer1M(m.BaseInputPrice); baseIn != "" && baseIn != inStr {
-			val += " (Official: $" + baseIn + " / 1M tokens)"
+			val += " (" + c.officialLabel + ": $" + baseIn + " / " + c.per1MTokens + ")"
 		}
-		writeDL(&b, "Input Price", val)
+		writeDL(&b, c.inputPriceLabel, val)
 	}
 	if outStr := seoFormatUSDPer1M(m.OutputPrice); outStr != "" {
-		val := "$" + outStr + " / 1M tokens"
+		val := "$" + outStr + " / " + c.per1MTokens
 		if baseOut := seoFormatUSDPer1M(m.BaseOutputPrice); baseOut != "" && baseOut != outStr {
-			val += " (Official: $" + baseOut + " / 1M tokens)"
+			val += " (" + c.officialLabel + ": $" + baseOut + " / " + c.per1MTokens + ")"
 		}
-		writeDL(&b, "Output Price", val)
+		writeDL(&b, c.outputPriceLabel, val)
 	}
 	if cacheStr := seoFormatUSDPer1M(m.CacheReadPrice); cacheStr != "" {
-		writeDL(&b, "Cache Read Price", "$"+cacheStr+" / 1M tokens")
+		writeDL(&b, c.cacheReadPriceLabel, "$"+cacheStr+" / "+c.per1MTokens)
 	}
 	if reqStr := seoFormatUSDUnit(m.PerRequestPrice); reqStr != "" {
-		specName, unitText := seoUnitLabel(m.BillingMode)
+		specName, unitText := seoLocalizedUnitLabel(m.BillingMode, c)
 		writeDL(&b, specName, "$"+reqStr+" / "+unitText)
 	}
 	if savePct > 0 {
-		writeDL(&b, "Savings", fmt.Sprintf("Save %d%% vs Official", savePct))
+		writeDL(&b, c.savingsLabel, fmt.Sprintf(c.saveVsOfficialFmt, savePct))
+	}
+	if len(m.Offers) > 0 {
+		writeDL(&b, c.groupAvailabilityLabel, fmt.Sprintf(c.groupCountFmt, len(m.Offers)))
 	}
 	b.WriteString(`</dl></section>`)
 
 	if len(m.Offers) > 0 {
-		b.WriteString(`<section><h2>Available Group Offers</h2><table><thead><tr><th>Group</th><th>Rate</th><th>Input / 1M</th><th>Output / 1M</th><th>Cache Read / 1M</th></tr></thead><tbody>`)
+		b.WriteString(`<section>`)
+		writeTag(&b, "h2", c.groupOffersHeading)
+		b.WriteString(`<table><thead><tr>`)
+		writeTag(&b, "th", c.thGroup)
+		writeTag(&b, "th", c.thRate)
+		writeTag(&b, "th", c.thInput1M)
+		writeTag(&b, "th", c.thOutput1M)
+		writeTag(&b, "th", c.thCacheRead1M)
+		b.WriteString(`</tr></thead><tbody>`)
 		for _, offer := range m.Offers {
 			b.WriteString(`<tr>`)
 			groupLabel := offer.GroupName
 			if groupLabel == "" {
-				groupLabel = "Standard"
+				groupLabel = c.standardGroupName
 			}
 			writeTag(&b, "td", groupLabel)
 			writeTag(&b, "td", fmt.Sprintf("%.2gx", offer.RateMultiplier))
 			if reqStr := seoFormatUSDUnit(offer.PerRequestPrice); reqStr != "" && offer.InputPrice == nil && offer.OutputPrice == nil {
-				_, unitText := seoUnitLabel(offer.BillingMode)
+				_, unitText := seoLocalizedUnitLabel(offer.BillingMode, c)
 				writeTag(&b, "td", "$"+reqStr+"/"+unitText)
 				writeTag(&b, "td", "—")
 				writeTag(&b, "td", "—")
@@ -210,19 +236,25 @@ func renderSEOModelDetailBody(ctx seoBodyContext) string {
 		b.WriteString(`</tbody></table></section>`)
 	}
 
-	b.WriteString(`<section><h2>Quick Usage (cURL &amp; Claude Code)</h2>`)
+	b.WriteString(`<section>`)
+	writeTag(&b, "h2", c.quickUsageHeading)
 	snippet := fmt.Sprintf("curl %s/v1/chat/completions \\\n  -H \"Authorization: Bearer $API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"model\":\"%s\",\"messages\":[{\"role\":\"user\",\"content\":\"Hello\"}]}'", origin, m.Name)
 	b.WriteString(`<pre><code>`)
 	b.WriteString(html.EscapeString(snippet))
 	b.WriteString(`</code></pre>`)
-	writeTag(&b, "p", "For Claude Code, set ANTHROPIC_BASE_URL="+origin+" and ANTHROPIC_API_KEY=$API_KEY.")
+	writeTag(&b, "p", fmt.Sprintf(c.claudeCodeHintFmt, origin))
+	writeTag(&b, "p", c.updatedNote)
 	b.WriteString(`</section>`)
 
-	b.WriteString(`<nav aria-label="Model navigation"><ul>`)
-	writeNavLink(&b, seoMarketPath, "All AI Models & Pricing")
-	writeNavLink(&b, seoQuickstartPath, "Quickstart Guide")
-	writeNavLink(&b, "/register", "Get API Key")
-	writeNavLink(&b, seoHomePath, ctx.settings.SiteName+" Home")
+	fmt.Fprintf(&b, `<nav aria-label="%s"><ul>`, html.EscapeString(c.navAriaLabel))
+	langSuffix := ""
+	if ctx.language.code != "" && ctx.language.code != "en" {
+		langSuffix = "?lang=" + url.QueryEscape(ctx.language.code)
+	}
+	writeNavLink(&b, seoMarketPath+langSuffix, c.navAllModels)
+	writeNavLink(&b, seoQuickstartPath+langSuffix, c.navQuickstart)
+	writeNavLink(&b, "/register", c.navGetAPIKey)
+	writeNavLink(&b, seoHomePath+langSuffix, fmt.Sprintf(c.navHomeFmt, ctx.settings.SiteName))
 	b.WriteString(`</ul></nav></main>`)
 	return b.String()
 }
@@ -256,27 +288,43 @@ func renderSEOBlogDetailBody(ctx seoBodyContext) string {
 }
 
 func renderSEODocDetailBody(ctx seoBodyContext) string {
+	docBase := seoDocBaseURL(ctx.settings)
+	isZH := ctx.language.code == "zh"
+
 	var b strings.Builder
 	b.WriteString(`<main data-ssr-seo="true"><article>`)
 	title := ctx.title
 	if ctx.docPost != nil && strings.TrimSpace(ctx.docPost.Title) != "" {
 		title = ctx.docPost.Title
 	}
+	title = service.ReplaceDocPlaceholderDomain(title, docBase)
 	writeTag(&b, "h1", title)
 	if ctx.docPost != nil && !ctx.docPost.PublishedAt.IsZero() {
 		ts := ctx.docPost.PublishedAt.UTC().Format(time.RFC3339)
 		dateLabel := ctx.docPost.PublishedAt.UTC().Format("2006-01-02")
-		fmt.Fprintf(&b, `<p>Updated <time datetime="%s">%s</time></p>`, html.EscapeString(ts), html.EscapeString(dateLabel))
+		updatedPrefix := "Updated"
+		if isZH {
+			updatedPrefix = "更新于"
+		}
+		fmt.Fprintf(&b, `<p>%s <time datetime="%s">%s</time></p>`, updatedPrefix, html.EscapeString(ts), html.EscapeString(dateLabel))
 	}
 	if ctx.docPost != nil && strings.TrimSpace(ctx.docPost.Markdown) != "" {
-		b.WriteString(renderSafeMarkdownHTML(ctx.docPost.Markdown))
+		md := service.ReplaceDocPlaceholderDomain(ctx.docPost.Markdown, docBase)
+		b.WriteString(renderSafeMarkdownHTML(md))
 	} else if ctx.desc != "" {
-		writeTag(&b, "p", ctx.desc)
+		writeTag(&b, "p", service.ReplaceDocPlaceholderDomain(ctx.desc, docBase))
 	}
-	b.WriteString(`</article><nav aria-label="Documentation navigation"><ul>`)
-	writeNavLink(&b, seoDocsPath, "All Documentation")
-	writeNavLink(&b, seoQuickstartPath, "Quickstart Guide")
-	writeNavLink(&b, seoHomePath, ctx.settings.SiteName+" Home")
+	if isZH {
+		b.WriteString(`</article><nav aria-label="文档导航"><ul>`)
+		writeNavLink(&b, seoDocsPath, "全部文档")
+		writeNavLink(&b, seoQuickstartPath+"?lang=zh", "快速开始指南")
+		writeNavLink(&b, seoHomePath+"?lang=zh", ctx.settings.SiteName+" 首页")
+	} else {
+		b.WriteString(`</article><nav aria-label="Documentation navigation"><ul>`)
+		writeNavLink(&b, seoDocsPath, "All Documentation")
+		writeNavLink(&b, seoQuickstartPath, "Quickstart Guide")
+		writeNavLink(&b, seoHomePath, ctx.settings.SiteName+" Home")
+	}
 	b.WriteString(`</ul></nav></main>`)
 	return b.String()
 }
@@ -371,20 +419,21 @@ func renderSEODocsIndexBody(ctx seoBodyContext) string {
 		writeTag(&b, "p", ctx.desc)
 	}
 	if len(ctx.docList) > 0 {
+		docBase := seoDocBaseURL(ctx.settings)
 		b.WriteString(`<section><h2>Documentation Guides</h2><ul>`)
 		for _, item := range ctx.docList {
 			b.WriteString(`<li><a href="`)
 			b.WriteString(html.EscapeString(seoDocsPath + "/" + url.PathEscape(item.Slug)))
 			b.WriteString(`">`)
-			label := strings.TrimSpace(item.Title)
+			label := strings.TrimSpace(service.ReplaceDocPlaceholderDomain(item.Title, docBase))
 			if label == "" {
 				label = item.Slug
 			}
 			b.WriteString(html.EscapeString(label))
 			b.WriteString(`</a>`)
-			if item.Description != "" {
+			if desc := service.ReplaceDocPlaceholderDomain(item.Description, docBase); desc != "" {
 				b.WriteString(` — `)
-				b.WriteString(html.EscapeString(item.Description))
+				b.WriteString(html.EscapeString(desc))
 			}
 			b.WriteString(`</li>`)
 		}

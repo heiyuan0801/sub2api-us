@@ -1,8 +1,17 @@
 import { createI18n } from 'vue-i18n'
-import { availableLocales, DEFAULT_LOCALE, isLocaleCode, localeHasPublicUrl, matchBrowserLocale, type LocaleCode } from './localeConfig'
+import {
+  availableLocales,
+  DEFAULT_LOCALE,
+  hasEmbeddedParam,
+  isLocaleCode,
+  localeHasPublicUrl,
+  matchBrowserLocale,
+  resolvePublicSeoLocale,
+  type LocaleCode,
+} from './localeConfig'
 import { deepMergeMessages } from './locales/mergeMessages'
 
-export { availableLocales } from './localeConfig'
+export { availableLocales, isPublicSeoPath, resolvePublicSeoLocale } from './localeConfig'
 
 type LocaleMessages = Record<string, any>
 const LOCALE_KEY = 'sub2api_locale'
@@ -28,18 +37,6 @@ const consoleLocaleLoaders: Partial<Record<LocaleCode, () => Promise<{ default: 
   zh: () => import('./locales/zh/console')
 }
 
-function hasEmbeddedParam(searchOrFullPath: string): boolean {
-  if (!searchOrFullPath) return false
-  const hashIndex = searchOrFullPath.indexOf('#')
-  const withoutHash = hashIndex >= 0 ? searchOrFullPath.slice(0, hashIndex) : searchOrFullPath
-  const qIndex = withoutHash.indexOf('?')
-  const query = qIndex >= 0
-    ? withoutHash.slice(qIndex + 1)
-    : (withoutHash.startsWith('?') ? withoutHash.slice(1) : withoutHash)
-  if (!query || !query.includes('=')) return false
-  return new URLSearchParams(query).get('embedded') === '1'
-}
-
 /**
  * Returns true only for standalone public routes that render strictly from the
  * lightweight public locale bundle (without console/admin shell strings).
@@ -53,10 +50,16 @@ export function isPublicLocalePath(pathname: string, searchOrFullPath = ''): boo
   return localeHasPublicUrl(normalized)
 }
 
+export function resolveRouteLocale(
+  pathname: string,
+  searchOrFullPath = '',
+  explicitLang?: unknown
+): LocaleCode {
+  return resolvePublicSeoLocale(pathname, searchOrFullPath, explicitLang) ?? getPreferredLocale()
+}
+
 function getDefaultLocale(): LocaleCode {
-  const requested = new URLSearchParams(window.location.search).get('lang')
-  if (localeHasPublicUrl(window.location.pathname) && isLocaleCode(requested)) return requested
-  return getPreferredLocale()
+  return resolveRouteLocale(window.location.pathname, window.location.search)
 }
 
 export function getPreferredLocale(): LocaleCode {

@@ -56,3 +56,27 @@ func TestDocsServicePublicSlugs(t *testing.T) {
 	_, err = svcErr.PublicSlugs(context.Background())
 	require.ErrorIs(t, err, boom)
 }
+
+func TestReplaceDocPlaceholderDomain(t *testing.T) {
+	raw := "curl https://your-sub2api.example/v1/models \\\n" +
+		"  -H \"Authorization: Bearer YOUR_API_KEY\"\n" +
+		"http://your-sub2api.example/v1/chat/completions\n" +
+		"Host: your-sub2api.example\n"
+
+	// Replaces https, http, and bare placeholder while preserving YOUR_API_KEY
+	got := ReplaceDocPlaceholderDomain(raw, "https://api.openmo.ai/")
+	require.NotContains(t, got, "your-sub2api.example")
+	require.Contains(t, got, "curl https://api.openmo.ai/v1/models")
+	require.Contains(t, got, "https://api.openmo.ai/v1/chat/completions")
+	require.Contains(t, got, "Host: api.openmo.ai")
+	require.Contains(t, got, "YOUR_API_KEY")
+
+	// Preserves original when baseURL is empty or invalid
+	require.Equal(t, raw, ReplaceDocPlaceholderDomain(raw, ""))
+	require.Equal(t, raw, ReplaceDocPlaceholderDomain(raw, "javascript:alert(1)"))
+
+	// Priority: api_base_url -> frontend_url -> ""
+	require.Equal(t, "https://api.openmo.ai", ResolveDocBaseURL("https://api.openmo.ai/", "https://openmo.ai/"))
+	require.Equal(t, "https://openmo.ai", ResolveDocBaseURL("", "https://openmo.ai/"))
+	require.Equal(t, "", ResolveDocBaseURL("", ""))
+}

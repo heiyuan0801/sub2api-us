@@ -12,7 +12,7 @@ export default {
     empty: '暂无可展示的分组',
     loadFailed: '加载模型广场失败',
     noSearchResult: '没有匹配的模型',
-    anonymousHint: '登录后可查看你的专属分组与专属倍率',
+    anonymousHint: '当前仅展示公开可见模型；登录后可能开放更多旗舰模型、专属分组与个人费率。',
     filters: {
       platformLabel: '平台',
       groupLabel: '分组',

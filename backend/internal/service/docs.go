@@ -2,9 +2,11 @@ package service
 
 import (
 	"context"
+	"net/url"
 	"regexp"
 	"strings"
 	"time"
+	"unicode"
 	"unicode/utf8"
 
 	infraerrors "github.com/Wei-Shaw/sub2api/internal/pkg/errors"
@@ -266,4 +268,96 @@ func (s *DocsService) SortCategories(ctx context.Context, ids []int64) error {
 
 func (s *DocsService) SortArticles(ctx context.Context, category int64, ids []int64) error {
 	return s.repo.SortArticles(ctx, category, ids)
+}
+
+const DocPlaceholderDomain = "your-sub2api.example"
+
+// NormalizeDocBaseURL validates and normalizes an http/https site base URL
+// (trimming whitespace and trailing slashes). Invalid values return "".
+func NormalizeDocBaseURL(raw string) string {
+	value := strings.TrimSpace(raw)
+	if value == "" || strings.ContainsRune(value, '\\') || strings.IndexFunc(value, unicode.IsControl) >= 0 {
+		return ""
+	}
+	u, err := url.Parse(value)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" ||
+		u.User != nil || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" {
+		return ""
+	}
+	return strings.TrimRight(u.String(), "/")
+}
+
+// ResolveDocBaseURL picks api_base_url first, then frontend_url, returning "" if both are empty/invalid.
+func ResolveDocBaseURL(apiBaseURL, frontendURL string) string {
+	if u := NormalizeDocBaseURL(apiBaseURL); u != "" {
+		return u
+	}
+	return NormalizeDocBaseURL(frontendURL)
+}
+
+// ReplaceDocPlaceholderDomain dynamically replaces https://your-sub2api.example,
+// http://your-sub2api.example, and bare your-sub2api.example with the configured
+// site base URL while preserving API key placeholders (e.g. YOUR_API_KEY).
+// When rawBaseURL is empty or invalid, content is returned unchanged.
+func ReplaceDocPlaceholderDomain(content, rawBaseURL string) string {
+	if !strings.Contains(content, DocPlaceholderDomain) {
+		return content
+	}
+	fullBase := NormalizeDocBaseURL(rawBaseURL)
+	if fullBase == "" {
+		return content
+	}
+	bareBase := strings.TrimPrefix(strings.TrimPrefix(fullBase, "https://"), "http://")
+	replacer := strings.NewReplacer(
+		"https://"+DocPlaceholderDomain, fullBase,
+		"http://"+DocPlaceholderDomain, fullBase,
+		DocPlaceholderDomain, bareBase,
+	)
+	return replacer.Replace(content)
+}
+
+// ApplyDocPlaceholderDomainToPublication replaces placeholder domains in public doc fields.
+func ApplyDocPlaceholderDomainToPublication(pub *DocPublication, baseURL string) *DocPublication {
+	if pub == nil || baseURL == "" {
+		return pub
+	}
+	clone := *pub
+	clone.Title = ReplaceDocPlaceholderDomain(clone.Title, baseURL)
+	clone.Description = ReplaceDocPlaceholderDomain(clone.Description, baseURL)
+	clone.Markdown = ReplaceDocPlaceholderDomain(clone.Markdown, baseURL)
+	clone.SEOTitle = ReplaceDocPlaceholderDomain(clone.SEOTitle, baseURL)
+	clone.SEODescription = ReplaceDocPlaceholderDomain(clone.SEODescription, baseURL)
+	return &clone
+}
+
+// ApplyDocPlaceholderDomainToNavigation replaces placeholder domains in public navigation summaries.
+func ApplyDocPlaceholderDomainToNavigation(nav *DocNavigation, baseURL string) *DocNavigation {
+	if nav == nil || baseURL == "" {
+		return nav
+	}
+	articles := make([]DocSummary, len(nav.Articles))
+	for i, a := range nav.Articles {
+		a.Title = ReplaceDocPlaceholderDomain(a.Title, baseURL)
+		a.Description = ReplaceDocPlaceholderDomain(a.Description, baseURL)
+		articles[i] = a
+	}
+	return &DocNavigation{
+		Categories: nav.Categories,
+		Articles:   articles,
+	}
+}
+
+// ApplyDocPlaceholderDomainToSearchResults replaces placeholder domains in public search results.
+func ApplyDocPlaceholderDomainToSearchResults(results []DocSearchResult, baseURL string) []DocSearchResult {
+	if len(results) == 0 || baseURL == "" {
+		return results
+	}
+	out := make([]DocSearchResult, len(results))
+	for i, r := range results {
+		r.Title = ReplaceDocPlaceholderDomain(r.Title, baseURL)
+		r.Description = ReplaceDocPlaceholderDomain(r.Description, baseURL)
+		r.Snippet = ReplaceDocPlaceholderDomain(r.Snippet, baseURL)
+		out[i] = r
+	}
+	return out
 }

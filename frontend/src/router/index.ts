@@ -12,7 +12,7 @@ import { useRoutePrefetch } from '@/composables/useRoutePrefetch'
 import { getSetupStatus } from '@/api/setup'
 import { resolveCompletedSetupRedirectPath } from './setupRedirect'
 import { ensureFullLocaleLoaded, getLocale, getPreferredLocale, isPublicLocalePath, setLocale } from '@/i18n'
-import { isLocaleCode, localeHasPublicUrl } from '@/i18n/localeConfig'
+import { resolvePublicSeoLocale } from '@/i18n/localeConfig'
 
 /**
  * Route definitions with lazy loading
@@ -307,7 +307,7 @@ const routes: RouteRecordRaw[] = [
   // ==================== User Routes ====================
   {
     path: '/',
-    redirect: '/home'
+    redirect: (to) => ({ path: '/home', query: to.query, hash: to.hash })
   },
   {
     path: '/dashboard',
@@ -1089,17 +1089,16 @@ router.beforeEach(async (to, _from, next) => {
     authInitialized = true
   }
 
-  const requestedLocale = to.query.lang
-  const pageLocale = localeHasPublicUrl(to.path) && isLocaleCode(requestedLocale)
-    ? requestedLocale
-    : to.name === 'BlogIndex' ? getPreferredLocale() : undefined
-
   // Check if route requires authentication
   const requiresAuth = to.meta.requiresAuth !== false // Default to true
   const requiresAdmin = to.meta.requiresAdmin === true
   const needsFullLocale = requiresAuth || !isPublicLocalePath(to.path, to.fullPath)
 
-  if (pageLocale && pageLocale !== getLocale()) {
+  // Public SEO routes are strictly URL-driven (?lang=<code> or deterministic 'en');
+  // console/auth/embedded routes continue honoring localStorage / navigator.language.
+  const pageLocale = resolvePublicSeoLocale(to.path, to.fullPath, to.query.lang) ?? getPreferredLocale()
+
+  if (pageLocale !== getLocale()) {
     await setLocale(pageLocale, { persist: false, full: needsFullLocale })
   }
   if (needsFullLocale) {

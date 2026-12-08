@@ -260,7 +260,7 @@ export function writePageHead({
             ...(image ? { image } : {}),
           }
         : {}),
-      ...(language && (!isArticle || type === 'BlogPosting') ? { inLanguage: language.tag } : {}),
+      ...(language ? { inLanguage: language.tag } : {}),
       isPartOf: { '@id': `${origin}/#website` },
     }
 

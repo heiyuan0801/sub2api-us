@@ -11,7 +11,13 @@
             <Icon name="document" size="sm" />{{ t('publicSite.nav.apiDocs') }}<Icon name="chevronRight" size="xs" />
           </RouterLink>
         </div>
-        <div v-if="!loading && !error && groups.length" class="catalog-discovery" data-testid="market-filters">
+        <div v-if="loading && !error" class="catalog-discovery catalog-discovery-skeleton" data-testid="market-filters-skeleton" aria-hidden="true">
+          <div class="catalog-search catalog-skeleton-box" />
+          <div class="catalog-facets">
+            <div v-for="idx in 3" :key="idx" class="catalog-facet-skeleton catalog-skeleton-box" />
+          </div>
+        </div>
+        <div v-else-if="!loading && !error && groups.length" class="catalog-discovery" data-testid="market-filters">
           <AInput
             ref="searchInput"
             v-model="searchQuery"
@@ -30,7 +36,10 @@
           </div>
           <Button v-if="filtersActive" variant="ghost" size="sm" type="button" class="clear-filters" @click="resetFilters">{{ t('publicSite.models.clearFilters') }}</Button>
         </div>
-        <nav v-if="!loading && !error && platforms.length" class="provider-navigation" :aria-label="t('publicSite.models.provider')">
+        <div v-if="loading && !error" class="provider-navigation provider-navigation-skeleton" data-testid="provider-nav-skeleton" aria-hidden="true">
+          <span v-for="idx in 4" :key="idx" class="provider-chip-skeleton catalog-skeleton-box" />
+        </div>
+        <nav v-else-if="!loading && !error && platforms.length" class="provider-navigation" :aria-label="t('publicSite.models.provider')">
           <button type="button" :aria-pressed="selectedPlatform === 'all'" @click="selectedPlatform = 'all'">{{ t('publicSite.models.allProviders') }}</button>
           <button v-for="platform in platforms" :key="platform" type="button" :aria-pressed="selectedPlatform === platform" @click="selectedPlatform = platform">
             <PlatformIcon :platform="platform as GroupPlatform" size="sm" />{{ platformLabel(platform) }}
@@ -38,7 +47,13 @@
         </nav>
       </header>
 
-      <dl v-if="!loading && !error && groups.length" class="catalog-totals">
+      <div v-if="loading && !error" class="catalog-totals catalog-totals-skeleton" data-testid="catalog-totals-skeleton" aria-hidden="true">
+        <div v-for="idx in 3" :key="idx" class="catalog-stat catalog-stat-skeleton">
+          <div class="catalog-skeleton-box h-3.5 w-20 rounded" />
+          <div class="catalog-skeleton-box h-7 w-12 rounded" />
+        </div>
+      </div>
+      <dl v-else-if="!loading && !error && groups.length" class="catalog-totals">
         <div v-for="stat in catalogStats" :key="stat.label" class="catalog-stat">
           <dt>{{ t(stat.label) }}</dt>
           <dd>{{ n(stat.value) }}</dd>
@@ -52,8 +67,17 @@
         <div v-show="descriptionOpen" id="market-description" class="description-markdown" v-html="descriptionHtml"></div>
       </div>
 
-      <section class="market-results" :aria-labelledby="loading || error ? undefined : 'catalog-results-title'">
-        <div v-if="!loading && !error" class="catalog-toolbar">
+      <section class="market-results min-h-[560px]" :aria-labelledby="loading || error ? undefined : 'catalog-results-title'">
+        <div v-if="loading && !error" class="catalog-toolbar catalog-toolbar-skeleton" data-testid="catalog-toolbar-skeleton" aria-hidden="true">
+          <div class="catalog-skeleton-box h-6 w-36 rounded" />
+          <div class="summary-actions">
+            <div class="catalog-skeleton-box toolbar-sort-skeleton rounded-full" />
+            <div class="catalog-skeleton-box toolbar-icon-skeleton rounded-full" />
+            <div class="catalog-skeleton-box toolbar-btn-skeleton rounded-full" />
+            <div class="catalog-skeleton-box toolbar-switch-skeleton rounded-full" />
+          </div>
+        </div>
+        <div v-else-if="!loading && !error" class="catalog-toolbar">
           <h2 id="catalog-results-title" ref="resultsTitle" tabindex="-1" class="model-count" aria-live="polite">
             {{ viewMode === 'cards' ? t('publicSite.models.modelCount', { count: n(uniqueModelCount) }) : t('publicSite.market.offerCount', { count: n(entries.length) }) }}
           </h2>
@@ -73,7 +97,42 @@
           </div>
         </div>
 
-        <div v-if="loading" class="catalog-state" role="status" aria-live="polite"><span class="catalog-spinner"></span><span class="sr-only">{{ t('common.loading') }}</span></div>
+        <div
+          v-if="loading"
+          class="catalog-loading-shell min-h-[560px]"
+          data-testid="market-results-skeleton"
+          role="status"
+          aria-live="polite"
+          aria-busy="true"
+        >
+          <span class="sr-only">{{ t('common.loading') }}</span>
+          <div class="catalog-grid">
+            <div v-for="idx in 6" :key="idx" class="catalog-card catalog-card-skeleton" aria-hidden="true">
+              <div class="market-card-heading">
+                <span class="catalog-skeleton-box card-brand-skeleton" />
+                <div class="min-w-0 flex-1 space-y-2">
+                  <div class="catalog-skeleton-box h-5 w-3/4 rounded" />
+                  <div class="catalog-skeleton-box h-3.5 w-1/2 rounded" />
+                </div>
+              </div>
+              <div class="card-badges">
+                <span class="catalog-skeleton-box card-badge-skeleton" />
+                <span class="catalog-skeleton-box card-badge-skeleton card-badge-skeleton-wide" />
+              </div>
+              <div class="catalog-skeleton-box card-desc-skeleton rounded-lg" />
+              <div class="market-metrics">
+                <div v-for="m in 4" :key="m" class="space-y-2">
+                  <div class="catalog-skeleton-box h-2.5 w-12 rounded" />
+                  <div class="catalog-skeleton-box h-6 w-20 rounded" />
+                </div>
+              </div>
+              <div class="card-footer">
+                <div class="catalog-skeleton-box h-4 w-24 rounded" />
+                <div class="catalog-skeleton-box h-9 w-24 rounded-full" />
+              </div>
+            </div>
+          </div>
+        </div>
         <div v-else-if="error" class="catalog-state catalog-error" role="alert">
           <Icon name="exclamationCircle" size="lg" />
           <p>{{ t('modelPlaza.loadFailed') }}</p>
@@ -214,7 +273,6 @@
             <button type="button" class="catalog-page-button" :aria-label="t('pagination.next')" :title="t('pagination.next')" :disabled="page === pageCount" @click="changePage(page + 1)"><Icon name="chevronRight" size="sm" /></button>
           </div>
           <p v-if="entries.length" class="catalog-price-note">{{ t(viewMode === 'cards' ? 'publicSite.market.priceNote' : 'publicSite.market.comparisonPriceNote') }}</p>
-          <p v-if="!isAuthenticated" class="catalog-price-note">{{ t('modelPlaza.anonymousHint') }}</p>
         </template>
       </section>
     </div>
@@ -238,7 +296,6 @@ import PlatformIcon from '@/components/common/PlatformIcon.vue'
 import Icon from '@/components/icons/Icon.vue'
 import { useClipboard } from '@/composables/useClipboard'
 import { prefetchPath } from '@/composables/useRoutePrefetch'
-import { useAuthStore } from '@/stores/auth'
 import { platformLabel } from '@/utils/platformColors'
 import { BILLING_MODE_IMAGE, BILLING_MODE_TOKEN, BILLING_MODE_VIDEO } from '@/constants/channel'
 import { localizedPublicPath } from '@/i18n/localeConfig'
@@ -253,9 +310,7 @@ const emit = defineEmits<{ retry: [] }>()
 interface CatalogEntry { key: string; group: ModelPlazaGroup; model: PlazaModel; prices: ReturnType<typeof catalogPrices> }
 const { t, n, locale } = useI18n()
 const route = useRoute()
-const authStore = useAuthStore()
 const { copyToClipboard } = useClipboard()
-const isAuthenticated = computed(() => authStore.isAuthenticated)
 const selectedPlatform = ref('all')
 const selectedMode = ref('all')
 const sortOrder = ref('default')
@@ -505,7 +560,7 @@ onUnmounted(() => window.removeEventListener('keydown', onShortcut))
 .clear-filters { flex:none; white-space:nowrap; }
 .catalog-search kbd { flex:none; border:1px solid var(--line); border-radius:6px; padding:3px 6px; font-size:11px; color:var(--muted); }
 .catalog-totals { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin:0 0 18px; }
-.catalog-stat { display:flex; flex-direction:column-reverse; gap:4px; min-width:0; padding:12px 16px; border:1px solid var(--line); border-radius:12px; background:var(--surface); }
+.catalog-stat { display:flex; flex-direction:column-reverse; justify-content:space-between; gap:4px; min-width:0; min-height:80px; padding:12px 16px; border:1px solid var(--line); border-radius:12px; background:var(--surface); }
 .catalog-stat dt { color:var(--muted); font-size:13px; line-height:1.4; }
 .catalog-stat dd { margin:0; font-size:clamp(23px,2.5vw,30px); font-weight:650; line-height:1.1; letter-spacing:-.025em; font-variant-numeric:tabular-nums; }
 .catalog-description { margin-bottom:22px; }
@@ -513,7 +568,21 @@ onUnmounted(() => window.removeEventListener('keydown', onShortcut))
 .catalog-description .market-guide:hover { color:var(--accent); background:var(--accent-soft); }
 .description-markdown { margin-top:12px; padding:16px 20px; border:1px solid var(--line); border-radius:16px; background:var(--surface); font-size:14px; line-height:1.65; overflow-wrap:anywhere; overflow:auto; }
 .description-markdown :deep(a) { color:var(--accent); text-decoration:underline; }
-.market-results { min-width:0; scroll-margin-top:88px; }
+.market-results { min-width:0; min-height:560px; scroll-margin-top:88px; }
+.catalog-skeleton-box { background:var(--soft); animation:catalog-shimmer 1.4s ease-in-out infinite; }
+.catalog-facet-skeleton { min-height:40px; border-radius:8px; }
+.provider-chip-skeleton { flex:none; width:96px; min-height:36px; border-radius:24px; }
+.toolbar-sort-skeleton { width:175px; height:40px; }
+.toolbar-icon-skeleton { width:40px; height:40px; }
+.toolbar-btn-skeleton { width:68px; height:40px; }
+.toolbar-switch-skeleton { width:88px; height:40px; }
+.catalog-loading-shell { min-height:560px; }
+.catalog-card-skeleton { pointer-events:none; }
+.card-brand-skeleton { flex:none; width:48px; height:48px; border-radius:16px; }
+.card-badge-skeleton { display:inline-block; width:64px; height:22px; border-radius:20px; }
+.card-badge-skeleton-wide { width:84px; }
+.card-desc-skeleton { width:100%; min-height:38px; margin-bottom:20px; }
+@keyframes catalog-shimmer { 0%, 100% { opacity:.55; } 50% { opacity:1; } }
 .model-count { margin:0; border-radius:4px; font-size:17px; font-weight:600; font-variant-numeric:tabular-nums; scroll-margin-top:88px; }
 .provider-navigation { display:flex; align-items:center; flex-wrap:wrap; gap:8px; padding:4px; margin:12px -4px 0; }
 .provider-navigation button { display:inline-flex; flex:none; align-items:center; justify-content:center; gap:7px; min-height:36px; padding:7px 13px; border:1px solid var(--line); border-radius:24px; background:var(--surface); font-size:13px; font-weight:500; transition:color 180ms,background-color 180ms,border-color 180ms; }
@@ -632,15 +701,20 @@ onUnmounted(() => window.removeEventListener('keydown', onShortcut))
   .catalog-intro p { margin-top:10px; }
   .catalog-discovery { margin-top:16px; gap:8px; padding:9px; }
   .catalog-facets { flex-basis:100%; }
-  .catalog-search, .catalog-facets :deep(.s2a-select) { min-height:44px; }
+  .catalog-search, .catalog-facets :deep(.s2a-select), .catalog-facet-skeleton { min-height:44px; }
   .catalog-search kbd { display:none; }
   .market-guide { min-height:44px; }
   .provider-navigation { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:thin; scrollbar-color:var(--line) transparent; }
+  .provider-chip-skeleton { min-height:44px; }
   .catalog-totals { gap:7px; margin-bottom:18px; }
-  .catalog-stat { padding:13px 10px; border-radius:14px; }
+  .catalog-stat { min-height:78px; padding:13px 10px; border-radius:14px; }
   .catalog-stat dt { font-size:11px; overflow-wrap:anywhere; }
   .catalog-stat dd { font-size:25px; }
   .catalog-toolbar { align-items:flex-start; flex-direction:column; }
+  .toolbar-sort-skeleton { width:130px; height:44px; }
+  .toolbar-icon-skeleton { width:44px; height:44px; }
+  .toolbar-btn-skeleton { height:44px; }
+  .toolbar-switch-skeleton { height:44px; }
   .catalog-grid { grid-template-columns:minmax(0,1fr); }
   .market-sort-arco { width:130px; }
   .rate-toggle { padding-inline:10px; }
@@ -657,6 +731,6 @@ onUnmounted(() => window.removeEventListener('keydown', onShortcut))
 @media (prefers-reduced-motion:reduce) {
   .catalog-card, .catalog-view-switch::before, .catalog-view-switch button, .provider-navigation button, .card-footer button { transition:none; }
   .catalog-card:hover { transform:none; }
-  .catalog-spinner { animation:none; }
+  .catalog-spinner, .catalog-skeleton-box { animation:none; }
 }
 </style>

@@ -89,6 +89,11 @@ export default {
     },
     resourcesTitle: '更多实用入口',
     resourcesSubtitle: '查看实时服务就绪状态、查阅站点配置的客户条款，或携带请求 ID 联系支持。',
+    guides: {
+      claudeCodeCost: 'Claude Code 降低 API 成本指南',
+      unifiedCodingSetup: 'Cursor / Cline / Codex CLI 统一接入教程',
+      docsDirectory: '完整文档目录',
+    },
   },
   status: {
     documentTitle: '服务状态',

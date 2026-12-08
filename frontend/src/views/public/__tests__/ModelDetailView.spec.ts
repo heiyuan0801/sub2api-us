@@ -339,4 +339,31 @@ describe('ModelDetailView', () => {
 
     wrapper.unmount()
   })
+
+  it('enforces mobile overflow guards (overflow-x-hidden, min-w-0, overflow-x-auto, break-all/words) and shows live gateway cURL', async () => {
+    const wrapper = mountView()
+    await flushPromises()
+
+    expect(wrapper.get('.model-detail-page').classes()).toContain('overflow-x-hidden')
+    expect(wrapper.get('.model-detail-main').classes()).toContain('min-w-0')
+    expect(wrapper.get('.model-detail-shell').classes()).toContain('min-w-0')
+    expect(wrapper.get('.model-hero-card').classes()).toContain('min-w-0')
+    expect(wrapper.get('[data-testid="model-detail-heading"]').classes()).toContain('break-words')
+
+    const offersScroll = wrapper.get('.offers-table-scroll')
+    expect(offersScroll.classes()).toEqual(expect.arrayContaining(['w-full', 'max-w-full', 'overflow-x-auto']))
+
+    const curlScroll = wrapper.get('[data-testid="model-detail-curl-scroll"]')
+    expect(curlScroll.classes()).toEqual(expect.arrayContaining(['w-full', 'max-w-full', 'overflow-x-auto']))
+    expect(curlScroll.text()).toContain('https://api.example.invalid/v1/messages')
+    expect(curlScroll.text()).toContain('claude-sonnet-4-6')
+
+    const apiCodes = wrapper.findAll('.api-field code')
+    expect(apiCodes.length).toBeGreaterThanOrEqual(2)
+    for (const code of apiCodes) {
+      expect(code.classes()).toContain('break-all')
+    }
+
+    wrapper.unmount()
+  })
 })

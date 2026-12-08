@@ -102,6 +102,7 @@ func SetupRouter(
 					SiteName:          settings.SiteName,
 					SiteLogo:          settings.SiteLogo,
 					FrontendURL:       settingService.GetFrontendURL(ctx),
+					APIBaseURL:        settings.APIBaseURL,
 					BackendMode:       settings.BackendModeEnabled,
 					MarketPublic:      settings.ModelPlazaEnabled && !settings.ModelPlazaRequireAuth,
 					CustomHome:        strings.TrimSpace(settings.HomeContent) != "",

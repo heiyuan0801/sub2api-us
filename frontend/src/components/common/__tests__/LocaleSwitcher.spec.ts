@@ -59,6 +59,28 @@ describe('LocaleSwitcher', () => {
     expect(reload).not.toHaveBeenCalled()
   })
 
+  it('navigates to translated blog slug when localePaths is provided', async () => {
+    vi.stubGlobal('location', {
+      pathname: '/blog/reduce-claude-code-api-cost-guide-zh',
+      search: '?lang=zh',
+      hash: '',
+      reload,
+      assign,
+    })
+    const wrapper = mount(LocaleSwitcher, {
+      props: {
+        localePaths: {
+          en: '/blog/reduce-claude-code-api-cost-guide',
+          zh: '/blog/reduce-claude-code-api-cost-guide-zh?lang=zh',
+        },
+      },
+      global: { stubs: { Icon: true, transition: false } },
+    })
+    await choose(wrapper, 'English')
+    expect(assign).toHaveBeenCalledWith('/blog/reduce-claude-code-api-cost-guide')
+    expect(reload).not.toHaveBeenCalled()
+  })
+
   it('does nothing when the current language is chosen again', async () => {
     const wrapper = mountSwitcher()
 

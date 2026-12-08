@@ -397,7 +397,7 @@ export default {
     "empty": "表示できるグループがありません",
     "loadFailed": "モデル広場を読み込めませんでした",
     "noSearchResult": "一致するモデルがありません",
-    "anonymousHint": "ログインすると、専用グループと個別料金を確認できます",
+    "anonymousHint": "公開中のモデルのみ表示しています。ログインすると追加のフラッグシップモデル・専用グループ・個別料金が利用可能になる場合があります。",
     "filters": {
       "platformLabel": "プラットフォーム",
       "groupLabel": "グループ",

@@ -144,11 +144,25 @@ describe('router lazy i18n locale guard', () => {
     expect(i18nMocks.ensureFullLocaleLoaded).not.toHaveBeenCalled()
   })
 
-  it('passes full: false when switching public route locale via ?lang=', async () => {
-    await runGuard('Home', '/home', '/home?lang=en', { lang: 'en' })
+  it('passes full: false when switching public route locale via ?lang= and defaults unqualified public SEO routes to en', async () => {
+    i18nMocks.currentLocale = 'zh'
+    await runGuard('Home', '/home')
+    expect(i18nMocks.setLocale).toHaveBeenLastCalledWith('en', { persist: false, full: false })
 
-    expect(i18nMocks.setLocale).toHaveBeenCalledWith('en', { persist: false, full: false })
+    await runGuard('Quickstart', '/quickstart')
+    expect(i18nMocks.setLocale).toHaveBeenLastCalledWith('en', { persist: false, full: false })
+
+    await runGuard('Home', '/home', '/home?lang=ja', { lang: 'ja' })
+    expect(i18nMocks.setLocale).toHaveBeenLastCalledWith('ja', { persist: false, full: false })
     expect(i18nMocks.ensureFullLocaleLoaded).not.toHaveBeenCalled()
+  })
+
+  it('keeps console, auth, and embedded routes honoring preferred locale', async () => {
+    i18nMocks.currentLocale = 'en'
+    // Mock preferred locale differs from current ('en'): verify guard does not force 'en' on console routes
+    await runGuard('Login', '/login')
+    await runGuard('ModelPlaza', '/model-plaza', '/model-plaza?embedded=1', { embedded: '1' })
+    expect(i18nMocks.ensureFullLocaleLoaded).toHaveBeenCalledTimes(2)
   })
 
   it('calls ensureFullLocaleLoaded before rendering console, auth, admin, and embedded routes', async () => {

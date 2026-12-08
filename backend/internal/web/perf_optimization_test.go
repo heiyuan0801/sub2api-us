@@ -283,11 +283,20 @@ func TestEmbeddedHTML_CompressionBfcacheAndRouteModulePreload(t *testing.T) {
 		})
 	})
 
+	t.Run("root_redirects_301_to_home", func(t *testing.T) {
+		w := httptest.NewRecorder()
+		req := httptest.NewRequest(http.MethodGet, "/?lang=zh", nil)
+		req.Header.Set("Accept-Encoding", "br, gzip")
+		router.ServeHTTP(w, req)
+
+		require.Equal(t, http.StatusMovedPermanently, w.Code)
+		assert.Equal(t, "/home?lang=zh", w.Header().Get("Location"))
+	})
+
 	routeCases := []struct {
 		path           string
 		expectedPrefix string
 	}{
-		{"/", "HomeView-"},
 		{"/home", "HomeView-"},
 		{"/model-plaza", "ModelPlazaView-"},
 		{"/models/claude-sonnet-4-5", "ModelDetailView-"},

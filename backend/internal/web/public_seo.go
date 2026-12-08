@@ -158,6 +158,7 @@ type PublicSEOSettings struct {
 	SiteName          string
 	SiteLogo          string
 	FrontendURL       string
+	APIBaseURL        string
 	BackendMode       bool
 	MarketPublic      bool
 	CustomHome        bool
@@ -324,6 +325,7 @@ func (s *PublicSEO) snapshot(ctx context.Context) (PublicSEOSettings, bool) {
 	if settings.FrontendURL == "" {
 		settings.FrontendURL = s.fallbackURL
 	}
+	settings.APIBaseURL = seoSiteURL(settings.APIBaseURL)
 	if settings.SiteName = strings.TrimSpace(settings.SiteName); settings.SiteName == "" {
 		settings.SiteName = "Sub2API"
 	}
@@ -338,6 +340,15 @@ func (s *PublicSEO) PageMetadata(request *http.Request) (PageMetadata, bool) {
 	if !loaded || settings.BackendMode {
 		return meta, true
 	}
+	// Unify preferred homepage: GET/HEAD / redirects 301 -> /home (preserving query string safely).
+	if request.URL.Path == "/" && (request.Method == http.MethodGet || request.Method == http.MethodHead) {
+		return PageMetadata{
+			Status:      http.StatusMovedPermanently,
+			RedirectURL: seoRootRedirectURL(request.URL.RawQuery),
+			SiteURL:     settings.FrontendURL,
+		}, true
+	}
+	// Language on public SEO routes is strictly URL-deterministic (never varies by Accept-Language).
 	language, validQuery := seoRequestLanguage(request.URL.RawQuery)
 	meta.Language = language.tag
 	path := strings.TrimSuffix(request.URL.Path, "/")
@@ -433,7 +444,7 @@ func (s *PublicSEO) PageMetadata(request *http.Request) (PageMetadata, bool) {
 				public = true
 				path = seoModelPath(found.Name)
 				translated = true
-				title, description = seoModelPageCopy(*found)
+				title, description = seoModelPageCopy(*found, language)
 			}
 			if !public {
 				meta.Status = http.StatusNotFound
@@ -482,6 +493,7 @@ func (s *PublicSEO) PageMetadata(request *http.Request) (PageMetadata, bool) {
 						return meta, true
 					}
 					if docPost != nil {
+						docPost = service.ApplyDocPlaceholderDomainToPublication(docPost, seoDocBaseURL(settings))
 						public = true
 						title = strings.TrimSpace(docPost.SEOTitle)
 						if title == "" {
@@ -497,6 +509,11 @@ func (s *PublicSEO) PageMetadata(request *http.Request) (PageMetadata, bool) {
 					if err != nil {
 						meta.Status = http.StatusServiceUnavailable
 						return meta, true
+					}
+					if public {
+						docBase := seoDocBaseURL(settings)
+						title = service.ReplaceDocPlaceholderDomain(title, docBase)
+						description = service.ReplaceDocPlaceholderDomain(description, docBase)
 					}
 				}
 			}
@@ -523,8 +540,18 @@ func (s *PublicSEO) PageMetadata(request *http.Request) (PageMetadata, bool) {
 	}
 	if blogPost != nil {
 		if lang, ok := seoLanguageForCode(blogPost.Locale); ok {
+			language = lang
 			meta.Language, meta.OpenGraph.Locale = lang.tag, lang.openGraph
 		}
+	}
+	if docsDetail {
+		docBody := meta.Description
+		if docPost != nil && strings.TrimSpace(docPost.Markdown) != "" {
+			docBody = docPost.Markdown
+		}
+		docLang := detectDocContentLanguage(rawPageTitle, docBody)
+		language = docLang
+		meta.Language, meta.OpenGraph.Locale = docLang.tag, docLang.openGraph
 	}
 	resolvedImage := ""
 	if !seoIsUnsupportedSocialImage(socialImage) {
@@ -638,6 +665,45 @@ func seoLanguageForCode(code string) (seoLanguage, bool) {
 		}
 	}
 	return seoLanguages[0], false
+}
+
+// detectDocContentLanguage inspects a doc's actual title and body text to determine
+// its true content language: Chinese (zh-Hans) when Han/CJK runes are present, else English (en).
+func detectDocContentLanguage(title, body string) seoLanguage {
+	for _, text := range []string{title, body} {
+		for _, r := range text {
+			if unicode.Is(unicode.Han, r) {
+				if zh, ok := seoLanguageForCode("zh"); ok {
+					return zh
+				}
+				break
+			}
+		}
+	}
+	return seoLanguages[0]
+}
+
+// seoDocBaseURL resolves the site base URL for documentation examples and cURL snippets,
+// preferring api_base_url over frontend_url.
+func seoDocBaseURL(settings PublicSEOSettings) string {
+	return service.ResolveDocBaseURL(settings.APIBaseURL, settings.FrontendURL)
+}
+
+// seoRootRedirectURL builds a safe relative redirect from "/" to "/home",
+// preserving valid query parameters without ever allowing open redirects or header injection.
+func seoRootRedirectURL(rawQuery string) string {
+	if rawQuery == "" {
+		return seoHomePath
+	}
+	parsed, err := url.ParseQuery(rawQuery)
+	if err != nil || len(parsed) == 0 {
+		return seoHomePath
+	}
+	encoded := parsed.Encode()
+	if encoded == "" {
+		return seoHomePath
+	}
+	return seoHomePath + "?" + encoded
 }
 
 func seoBlogAlternates(base string, post *service.BlogPublication) []seoAlternate {
@@ -794,7 +860,7 @@ func seoJSONLD(settings PublicSEOSettings, language seoLanguage, path string, me
 			page["image"] = meta.OpenGraph.Image
 		}
 	}
-	if meta.Language != "" && (meta.OpenGraph.Type != "article" || pageType == "BlogPosting" && meta.OpenGraph.Locale != "") {
+	if meta.Language != "" && (meta.OpenGraph.Type != "article" || meta.OpenGraph.Locale != "") {
 		page["inLanguage"] = meta.Language
 	}
 
@@ -935,8 +1001,7 @@ func (s *PublicSEO) Sitemap(w http.ResponseWriter, request *http.Request) {
 			for _, doc := range docs {
 				docPath := seoDocsPath + "/" + url.PathEscape(doc.Slug)
 				entry := seoSitemapEntry{
-					URL:        settings.FrontendURL + docPath,
-					Alternates: seoAlternates(settings.FrontendURL, docPath),
+					URL: settings.FrontendURL + docPath,
 				}
 				if !doc.UpdatedAt.IsZero() {
 					entry.LastMod = doc.UpdatedAt.UTC().Format(time.RFC3339)

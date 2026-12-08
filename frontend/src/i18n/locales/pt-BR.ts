@@ -397,7 +397,7 @@ export default {
     empty: 'Nenhum grupo para exibir',
     loadFailed: 'Falha ao carregar a praça de modelos',
     noSearchResult: 'Nenhum modelo encontrado',
-    anonymousHint: 'Entre para ver seus grupos exclusivos e taxas pessoais',
+    anonymousHint: 'Exibindo modelos públicos. Modelos principais adicionais, grupos exclusivos e tarifas pessoais podem ficar disponíveis após entrar.',
     filters: {
       platformLabel: 'Plataforma',
       groupLabel: 'Grupo',

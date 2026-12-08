@@ -127,13 +127,13 @@ const billingLabel = computed(() => {
 </script>
 
 <style scoped>
-.model-overview { color: var(--detail-ink); }
+.model-overview { min-width: 0; max-width: 100%; color: var(--detail-ink); }
 .overview-heading { margin-bottom: 25px; }
 .overview-heading h3 { margin: 0; font-size: 1.5rem; line-height: 1.25; font-weight: 650; letter-spacing: -.045em; }
 .overview-heading p { margin-top: 8px; color: var(--detail-muted); font-size: .82rem; line-height: 1.7; }
-.group-picker { display: grid; gap: 6px; margin-bottom: 22px; }
+.group-picker { display: grid; gap: 6px; min-width: 0; margin-bottom: 22px; }
 .section-label { color: var(--detail-muted); font-size: .78rem; font-weight: 550; }
-.group-field { display: grid; justify-items: start; gap: 8px; width: min(100%, 26rem); }
+.group-field { display: grid; justify-items: start; gap: 8px; min-width: 0; width: min(100%, 26rem); max-width: 100%; }
 .group-field :deep(.arco-select-view-single) { min-height: 40px; }
 .price-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
 .price-heading h4, .group-information h4 { font-size: .83rem; font-weight: 600; }
@@ -165,7 +165,7 @@ const billingLabel = computed(() => {
 .pricing-panel-inner { min-height: 0; overflow: hidden; }
 .pricing-expand-enter-active, .pricing-expand-leave-active { transition: grid-template-rows 320ms cubic-bezier(.22, 1, .36, 1), opacity 220ms ease; }
 .pricing-expand-enter-from, .pricing-expand-leave-to { grid-template-rows: 0fr; opacity: 0; }
-.full-pricing-content { padding: 0 15px 15px; }
+.full-pricing-content { max-width: 100%; overflow-x: auto; padding: 0 15px 15px; }
 .full-pricing-content :deep(section) { border-radius: 13px; border-color: var(--detail-border); background: var(--detail-card); box-shadow: none; }
 .full-pricing-content :deep(.plaza-pricing-table) { --plaza-accent: var(--detail-ink) !important; --pz-bg: transparent; --pz-bg-hover: var(--detail-subtle); }
 .empty-overview { padding: 36px 22px; border-radius: 22px; background: var(--detail-accent-soft); color: var(--detail-muted); font-size: .86rem; }

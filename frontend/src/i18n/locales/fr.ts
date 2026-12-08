@@ -397,7 +397,7 @@ export default {
     empty: 'Aucun groupe à afficher',
     loadFailed: 'Échec du chargement de la place des modèles',
     noSearchResult: 'Aucun modèle correspondant',
-    anonymousHint: 'Connectez-vous pour voir vos groupes exclusifs et tarifs personnels',
+    anonymousHint: 'Affichage des modèles publics uniquement. D’autres modèles phares, groupes exclusifs et tarifs personnels peuvent être disponibles après connexion.',
     filters: {
       platformLabel: 'Plateforme',
       groupLabel: 'Groupe',

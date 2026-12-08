@@ -84,9 +84,9 @@
           <div class="h-4 w-28 animate-pulse rounded bg-muted"></div><div class="h-11 w-4/5 animate-pulse rounded bg-muted"></div>
           <div class="h-4 w-3/5 animate-pulse rounded bg-muted"></div>
         </section>
-        <section v-else-if="problem || !article" class="rounded-xl border border-border p-6 sm:p-8">
+        <section v-else-if="problem" class="rounded-xl border border-border p-6 sm:p-8">
           <BookOpen class="mb-4 size-6 text-muted-foreground" />
-          <h1 class="text-xl font-semibold">{{ t(problem || 'docs.empty') }}</h1>
+          <h1 class="text-xl font-semibold">{{ t(problem) }}</h1>
           <div class="mt-5 flex flex-wrap gap-2">
             <Button v-if="problem === 'docs.loadFailed'" variant="outline" @click="reload">{{ t('docs.retry') }}</Button>
             <Button as-child variant="outline"><RouterLink :to="localizedPublicPath('/quickstart', locale)">{{ t('publicPortal.nav.quickstart') }}</RouterLink></Button>
@@ -94,10 +94,91 @@
             <Button v-if="slug" as-child variant="outline"><RouterLink to="/docs">{{ t('docs.back') }}</RouterLink></Button>
           </div>
         </section>
-        <article v-else>
-          <div class="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-            <BookOpen class="size-3.5" aria-hidden="true" />
-            <span>{{ categoryName }}</span>
+        <section v-else-if="isIndex" data-testid="docs-directory" class="space-y-10">
+          <header class="border-b border-border pb-7">
+            <div class="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+              <BookOpen class="size-3.5" aria-hidden="true" />
+              <span>{{ app.siteName }}</span>
+            </div>
+            <h1 class="mt-3 text-[2rem] font-semibold leading-tight tracking-tight sm:text-[2.5rem]">
+              {{ t('seo.docs.title') }}
+            </h1>
+            <p class="mt-3 text-base leading-7 text-muted-foreground">
+              {{ t('seo.docs.description') }}
+            </p>
+            <div class="mt-5 flex flex-wrap gap-2">
+              <Button as-child variant="outline" size="sm">
+                <RouterLink :to="localizedPublicPath('/quickstart', locale)">
+                  {{ t('publicPortal.nav.quickstart') }}
+                  <ArrowRight class="size-3.5" aria-hidden="true" />
+                </RouterLink>
+              </Button>
+              <Button as-child variant="ghost" size="sm">
+                <RouterLink :to="localizedPublicPath('/blog', locale)">
+                  {{ t('blog.title') }}
+                </RouterLink>
+              </Button>
+            </div>
+          </header>
+
+          <div v-if="!navigation.articles.length" class="rounded-xl border border-border p-6 sm:p-8">
+            <BookOpen class="mb-4 size-6 text-muted-foreground" />
+            <p class="text-base font-medium">{{ t('docs.empty') }}</p>
+            <div class="mt-5 flex flex-wrap gap-2">
+              <Button as-child variant="outline"><RouterLink :to="localizedPublicPath('/quickstart', locale)">{{ t('publicPortal.nav.quickstart') }}</RouterLink></Button>
+              <Button v-if="!auth.isAuthenticated" as-child><RouterLink :to="loginPath">{{ t('home.login') }}</RouterLink></Button>
+            </div>
+          </div>
+
+          <div v-else class="space-y-9">
+            <section v-for="group in directoryGroups" :key="group.key" class="space-y-3.5">
+              <h2 v-if="group.name" class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                {{ group.name }}
+              </h2>
+              <div class="grid gap-3.5 sm:grid-cols-2">
+                <RouterLink
+                  v-for="doc in group.articles"
+                  :key="doc.id"
+                  :to="'/docs/' + doc.slug"
+                  data-testid="docs-directory-link"
+                  class="docs-directory-card group"
+                  @pointerenter="prefetchPath('/docs/' + doc.slug)"
+                  @focus="prefetchPath('/docs/' + doc.slug)"
+                >
+                  <div class="flex items-start justify-between gap-2">
+                    <h3 class="min-w-0 break-words text-[15px] font-semibold leading-snug text-foreground group-hover:text-primary">
+                      {{ doc.title || doc.slug }}
+                    </h3>
+                    <span class="flex shrink-0 items-center gap-1 text-muted-foreground">
+                      <LockKeyhole v-if="doc.visibility === 'authenticated'" class="size-3.5" aria-hidden="true" />
+                      <ArrowRight class="size-4 transition-transform group-hover:translate-x-0.5 group-hover:text-primary" aria-hidden="true" />
+                    </span>
+                  </div>
+                  <p v-if="doc.description" class="mt-2 line-clamp-2 break-words text-sm leading-6 text-muted-foreground">
+                    {{ doc.description }}
+                  </p>
+                </RouterLink>
+              </div>
+            </section>
+          </div>
+        </section>
+        <section v-else-if="!article" class="rounded-xl border border-border p-6 sm:p-8">
+          <BookOpen class="mb-4 size-6 text-muted-foreground" />
+          <h1 class="text-xl font-semibold">{{ t('docs.empty') }}</h1>
+          <div class="mt-5 flex flex-wrap gap-2">
+            <Button as-child variant="outline"><RouterLink :to="localizedPublicPath('/quickstart', locale)">{{ t('publicPortal.nav.quickstart') }}</RouterLink></Button>
+            <Button v-if="!auth.isAuthenticated" as-child><RouterLink :to="loginPath">{{ t('home.login') }}</RouterLink></Button>
+            <Button v-if="slug" as-child variant="outline"><RouterLink to="/docs">{{ t('docs.back') }}</RouterLink></Button>
+          </div>
+        </section>
+        <article v-else data-testid="docs-article-view" :lang="articleHtmlLang">
+          <div class="flex flex-wrap items-center gap-2 text-xs font-medium text-muted-foreground">
+            <RouterLink to="/docs" class="inline-flex items-center gap-1.5 transition-colors hover:text-foreground">
+              <BookOpen class="size-3.5" aria-hidden="true" />
+              <span>{{ t('docs.title') }}</span>
+            </RouterLink>
+            <span v-if="categoryName" aria-hidden="true">/</span>
+            <span v-if="categoryName">{{ categoryName }}</span>
             <span v-if="article.visibility === 'authenticated'" class="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5"><LockKeyhole class="size-3" />{{ t('docs.authenticated') }}</span>
           </div>
           <h1 class="mt-4 text-[2rem] font-semibold leading-tight tracking-tight sm:text-[2.65rem]">{{ article.title }}</h1>
@@ -184,7 +265,7 @@ import { prefetchPath } from '@/composables/useRoutePrefetch'
 import { Button } from '@/components/ui/button'
 import LocaleSwitcher from '@/components/common/LocaleSwitcher.vue'
 import { indexablePublicQuery, writePageHead } from '@/utils/publicSeo'
-import { localizedPublicPath } from '@/i18n/localeConfig'
+import { availableLocales, DEFAULT_LOCALE, localizedPublicPath, type LocaleCode } from '@/i18n/localeConfig'
 import { docsAPI, type DocNavigation, type DocPublication } from '@/api/docs'
 import { sanitizeUrl } from '@/utils/url'
 import DocsMarkdown from '@/components/docs/DocsMarkdown.vue'
@@ -199,14 +280,15 @@ const publicCache = useOptionalPublicCacheStore()
 const route = useRoute()
 const router = useRouter()
 const slug = computed(() => typeof route.params.slug === 'string' ? route.params.slug : '')
-const initialNav = publicCache?.peekDocsNavigation(locale.value) ?? { categories: [], articles: [] }
-const initialTargetSlug = slug.value || initialNav.articles[0]?.slug || ''
-const initialArticle = initialTargetSlug ? (publicCache?.peekDocsArticle(initialTargetSlug, locale.value) ?? undefined) : undefined
+const isIndex = computed(() => !slug.value)
+const initialCachedNav = publicCache?.peekDocsNavigation(locale.value) ?? null
+const initialNav = initialCachedNav ?? { categories: [], articles: [] }
+const initialArticle = slug.value ? (publicCache?.peekDocsArticle(slug.value, locale.value) ?? undefined) : undefined
 const navigation = ref<DocNavigation>(initialNav)
 const article = ref<DocPublication | undefined>(initialArticle)
 const headings = ref<DocHeading[]>([])
 const activeHeading = ref('')
-const loading = ref(!initialArticle)
+const loading = ref(slug.value ? !initialArticle : !initialCachedNav)
 const problem = ref('')
 const refresh = ref(0)
 const navigationOpen = ref(false)
@@ -219,11 +301,40 @@ const logo = computed(() => sanitizeUrl(app.siteLogo, { allowRelative: true, all
 const loginPath = computed(() => ({ path: '/login', query: { redirect: route.fullPath } }))
 const consolePath = computed(() => auth.isAdmin ? '/admin/dashboard' : '/dashboard')
 const categoryName = computed(() => navigation.value.categories.find(item => item.id === article.value?.category_id)?.name)
+const directoryGroups = computed(() => {
+  const categoryIds = new Set(navigation.value.categories.map(category => category.id))
+  const grouped = navigation.value.categories
+    .map(category => ({
+      key: `cat-${category.id}`,
+      name: category.name,
+      articles: navigation.value.articles.filter(item => item.category_id === category.id),
+    }))
+    .filter(group => group.articles.length > 0)
+  const uncategorized = navigation.value.articles.filter(item => !categoryIds.has(item.category_id))
+  if (uncategorized.length > 0) {
+    grouped.push({ key: 'uncategorized', name: '', articles: uncategorized })
+  }
+  return grouped
+})
 const index = computed(() => navigation.value.articles.findIndex(item => item.id === article.value?.id))
 const previous = computed(() => index.value > 0 ? navigation.value.articles[index.value - 1] : undefined)
 const next = computed(() => index.value >= 0 ? navigation.value.articles[index.value + 1] : undefined)
 const articleRoute = (slug: string) => ({ name: 'DocsArticle', params: { slug } })
 const reload = () => { refresh.value++ }
+
+function localeHtmlTag(code: string): string {
+  return availableLocales.find(item => item.code === code)?.tag ?? code
+}
+
+function detectDocContentLocale(item: DocPublication | undefined): LocaleCode {
+  if (!item) return DEFAULT_LOCALE
+  const sample = `${item.seo_title || item.title || ''}\n${item.markdown || item.description || ''}`
+  return /\p{Script=Han}/u.test(sample) ? 'zh' : 'en'
+}
+
+const articleHtmlLang = computed(() =>
+  article.value ? localeHtmlTag(detectDocContentLocale(article.value)) : undefined
+)
 
 watch([slug, () => auth.isAuthenticated, () => auth.user?.id, refresh], async ([currentSlug, isAuthed, userId, refreshCount], previous, cleanup) => {
   const controller = new AbortController()
@@ -243,12 +354,15 @@ watch([slug, () => auth.isAuthenticated, () => auth.user?.id, refresh], async ([
     navigation.value = cachedNav
   }
 
-  const resolvedSlug = currentSlug || cachedNav?.articles[0]?.slug || navigation.value.articles[0]?.slug || ''
-  const cachedArticle = !force && !viewerChanged && resolvedSlug
-    ? (publicCache?.peekDocsArticle(resolvedSlug, activeLocale) ?? null)
+  const cachedArticle = !force && !viewerChanged && currentSlug
+    ? (publicCache?.peekDocsArticle(currentSlug, activeLocale) ?? null)
     : null
 
-  if (cachedArticle) {
+  if (!currentSlug) {
+    article.value = undefined
+    headings.value = []
+    loading.value = !cachedNav
+  } else if (cachedArticle) {
     article.value = cachedArticle
     headings.value = []
     loading.value = false
@@ -275,10 +389,7 @@ watch([slug, () => auth.isAuthenticated, () => auth.user?.id, refresh], async ([
           signal: controller.signal,
           force,
           onUpdate: (freshArticle) => {
-            if (
-              !controller.signal.aborted &&
-              (slug.value === target || (!slug.value && navigation.value.articles[0]?.slug === target))
-            ) {
+            if (!controller.signal.aborted && slug.value === target) {
               article.value = freshArticle
             }
           },
@@ -305,11 +416,7 @@ watch([slug, () => auth.isAuthenticated, () => auth.user?.id, refresh], async ([
       const nav = await fetchNav()
       if (controller.signal.aborted) return
       navigation.value = nav
-      const target = nav.articles[0]?.slug
-      if (target) {
-        const result = await fetchArticle(target)
-        if (!controller.signal.aborted) article.value = result
-      }
+      article.value = undefined
     }
   } catch (error) {
     if (controller.signal.aborted) return
@@ -341,7 +448,11 @@ watch([() => route.hash, headings, loading], async ([hash]) => {
 }, { flush: 'post' })
 
 function headingElement(id: string) {
-  return document.querySelector<HTMLElement>(`#docs-content .docs-markdown [id="${CSS.escape('doc-' + id)}"]`)
+  const escaped =
+    typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
+      ? CSS.escape(`doc-${id}`)
+      : `doc-${id}`.replace(/"/g, '\\"')
+  return document.querySelector<HTMLElement>(`#docs-content .docs-markdown [id="${escaped}"]`)
 }
 function scrollToHeading(id: string) {
   headingElement(id)?.scrollIntoView()
@@ -369,9 +480,15 @@ function toggleTheme() {
 }
 
 watch([article, loading, locale, () => app.siteName, () => app.siteLogo, () => app.backendModeEnabled, () => route.fullPath], ([item, busy]) => {
-  if (route.name !== 'DocsArticle' || busy) return
+  if (route.name !== 'DocsArticle') {
+    document.documentElement.lang = localeHtmlTag(locale.value)
+    return
+  }
+  if (busy) return
   const isPublic = item?.visibility === 'public' && !app.backendModeEnabled && indexablePublicQuery(route.query)
   const siteName = app.siteName.trim() || 'Sub2API'
+  const docLocale = isPublic ? detectDocContentLocale(item) : undefined
+  document.documentElement.lang = localeHtmlTag(docLocale ?? locale.value)
   writePageHead({
     title: `${(isPublic && item.seo_title) || item?.title || t('docs.title')} · ${siteName}`,
     description: isPublic ? item.seo_description || item.description : undefined,
@@ -379,6 +496,7 @@ watch([article, loading, locale, () => app.siteName, () => app.siteLogo, () => a
     siteLogo: app.siteLogo,
     path: `/docs/${slug.value}`,
     type: 'TechArticle',
+    ...(docLocale ? { locale: docLocale } : {}),
     noIndex: !isPublic,
   })
 }, { immediate: true, flush: 'post' })
@@ -400,6 +518,7 @@ onMounted(() => {
 onUnmounted(() => {
   window.removeEventListener('keydown', onKey)
   window.removeEventListener('scroll', trackHeading)
+  document.documentElement.lang = localeHtmlTag(locale.value)
 })
 </script>
 
@@ -420,4 +539,6 @@ onUnmounted(() => {
 .docs-neighbor:hover { background: hsl(var(--muted)); }
 .docs-neighbor span { display: flex; align-items: center; gap: .35rem; font-size: .75rem; color: hsl(var(--muted-foreground)); }
 .docs-neighbor strong { font-size: .9rem; font-weight: 600; overflow-wrap: anywhere; }
+.docs-directory-card { display: flex; min-width: 0; flex-direction: column; justify-content: space-between; border: 1px solid hsl(var(--border)); border-radius: .85rem; padding: 1.05rem 1.15rem; background: hsl(var(--background)); transition: border-color .15s, background-color .15s; }
+.docs-directory-card:hover { border-color: hsl(var(--primary)); background: hsl(var(--muted) / .45); }
 </style>

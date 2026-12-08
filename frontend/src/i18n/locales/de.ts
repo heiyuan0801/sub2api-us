@@ -397,7 +397,7 @@ export default {
     empty: 'Keine Gruppen vorhanden',
     loadFailed: 'Modell-Plaza konnte nicht geladen werden',
     noSearchResult: 'Keine passenden Modelle',
-    anonymousHint: 'Melden Sie sich an, um exklusive Gruppen und persönliche Preise zu sehen',
+    anonymousHint: 'Es werden öffentlich sichtbare Modelle angezeigt. Weitere Flaggschiff-Modelle, exklusive Gruppen und persönliche Preise sind nach der Anmeldung verfügbar.',
     filters: {
       platformLabel: 'Plattform',
       groupLabel: 'Gruppe',

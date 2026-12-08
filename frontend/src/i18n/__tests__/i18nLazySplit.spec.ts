@@ -135,4 +135,40 @@ describe('i18n lazy loading behavior', () => {
     expect(i18n.global.te('dashboard.welcomeMessage', 'en')).toBe(true)
     expect(i18n.global.te('admin.settings.title', 'en')).toBe(true)
   })
+
+  it('deterministically defaults public SEO routes to en regardless of Chinese browser/storage, while keeping console routes preference-driven', async () => {
+    localStorage.setItem('sub2api_locale', 'zh')
+    const languagesSpy = vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['zh-CN', 'zh'])
+    try {
+      window.history.replaceState({}, '', '/home')
+      const { i18n, resolveRouteLocale } = await import('../index')
+
+      expect(i18n.global.locale.value).toBe('en')
+      expect(resolveRouteLocale('/home', '')).toBe('en')
+      expect(resolveRouteLocale('/model-plaza', '')).toBe('en')
+      expect(resolveRouteLocale('/models/claude-sonnet-4-6', '')).toBe('en')
+      expect(resolveRouteLocale('/quickstart', '')).toBe('en')
+      expect(resolveRouteLocale('/docs', '')).toBe('en')
+      expect(resolveRouteLocale('/docs/getting-started', '')).toBe('en')
+      expect(resolveRouteLocale('/blog', '')).toBe('en')
+      expect(resolveRouteLocale('/blog/reduce-claude-code-api-cost-guide', '')).toBe('en')
+      expect(resolveRouteLocale('/status', '')).toBe('en')
+      expect(resolveRouteLocale('/support', '')).toBe('en')
+      expect(resolveRouteLocale('/terms', '')).toBe('en')
+      expect(resolveRouteLocale('/privacy', '')).toBe('en')
+      expect(resolveRouteLocale('/refund-policy', '')).toBe('en')
+      expect(resolveRouteLocale('/legal/tokushoho', '')).toBe('en')
+
+      expect(resolveRouteLocale('/home', '?lang=zh')).toBe('zh')
+      expect(resolveRouteLocale('/models/claude-sonnet-4-6', '?lang=ja')).toBe('ja')
+
+      expect(resolveRouteLocale('/login', '')).toBe('zh')
+      expect(resolveRouteLocale('/register', '')).toBe('zh')
+      expect(resolveRouteLocale('/dashboard', '')).toBe('zh')
+      expect(resolveRouteLocale('/admin/settings', '')).toBe('zh')
+      expect(resolveRouteLocale('/model-plaza', '?embedded=1')).toBe('zh')
+    } finally {
+      languagesSpy.mockRestore()
+    }
+  })
 })

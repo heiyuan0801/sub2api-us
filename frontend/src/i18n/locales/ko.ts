@@ -397,7 +397,7 @@ export default {
     "empty": "표시할 그룹이 없습니다",
     "loadFailed": "모델 광장을 불러오지 못했습니다",
     "noSearchResult": "일치하는 모델이 없습니다",
-    "anonymousHint": "로그인하면 전용 그룹과 개인별 요금을 확인할 수 있습니다",
+    "anonymousHint": "공개 모델만 표시 중입니다. 로그인하면 추가 플래그십 모델, 전용 그룹 및 개인별 요금을 이용할 수 있습니다.",
     "filters": {
       "platformLabel": "플랫폼",
       "groupLabel": "그룹",

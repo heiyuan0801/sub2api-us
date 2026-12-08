@@ -114,7 +114,7 @@ func initializeApplication(buildInfo handler.BuildInfo) (*Application, error) {
 	imageStorageFactory := repository.ProvideImageStorageFactory()
 	imageStorageSettingService := service.ProvideImageStorageSettingService(settingRepository, secretEncryptor, backupService, imageStorageFactory, configConfig)
 	docsService := service.NewDocsService(docsRepository, imageStorageSettingService, secretEncryptor)
-	docsHandler := handler.NewDocsHandler(docsService)
+	docsHandler := handler.NewDocsHandler(docsService, settingService)
 	blogRepository := repository.NewBlogRepository(db)
 	blogHandler := handler.NewBlogHandler(blogRepository)
 	supportTicketRepository := repository.NewSupportTicketRepository(db)

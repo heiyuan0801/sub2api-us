@@ -397,7 +397,7 @@ export default {
     "empty": "暫無可展示的群組",
     "loadFailed": "載入模型廣場失敗",
     "noSearchResult": "沒有符合條件的的模型",
-    "anonymousHint": "登入後可查看你的專屬群組與專屬倍率",
+    "anonymousHint": "目前僅顯示公開可見模型；登入後可能開放更多旗艦模型、專屬群組與個人費率。",
     "filters": {
       "platformLabel": "平台",
       "groupLabel": "群組",

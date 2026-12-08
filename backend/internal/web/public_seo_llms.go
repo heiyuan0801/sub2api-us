@@ -8,6 +8,8 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"github.com/Wei-Shaw/sub2api/internal/service"
 )
 
 const (
@@ -88,24 +90,26 @@ func (s *PublicSEO) LLMsTxt(w http.ResponseWriter, request *http.Request) {
 				b.WriteString(line)
 				b.WriteByte('\n')
 			}
-			b.WriteString("\n")
+			fmt.Fprintf(&b, "\n> %s\n\n", seoCatalogScopeNote(catalog, "en"))
 		}
 	}
 
 	if s.docs != nil {
+		docBase := seoDocBaseURL(settings)
 		ctx, cancel := context.WithTimeout(request.Context(), 2*time.Second)
 		docs := s.loadPublicDocSummaries(ctx)
 		cancel()
 		if len(docs) > 0 {
 			b.WriteString("## Documentation\n\n")
 			for _, doc := range docs {
-				label := strings.TrimSpace(doc.Title)
+				label := strings.TrimSpace(service.ReplaceDocPlaceholderDomain(doc.Title, docBase))
 				if label == "" {
 					label = doc.Slug
 				}
 				docLink := link(seoDocsPath + "/" + url.PathEscape(doc.Slug))
-				if doc.Description != "" {
-					fmt.Fprintf(&b, "- [%s](%s): %s\n", label, docLink, doc.Description)
+				desc := service.ReplaceDocPlaceholderDomain(doc.Description, docBase)
+				if desc != "" {
+					fmt.Fprintf(&b, "- [%s](%s): %s\n", label, docLink, desc)
 				} else {
 					fmt.Fprintf(&b, "- [%s](%s)\n", label, docLink)
 				}
@@ -156,7 +160,11 @@ func (s *PublicSEO) LLMsFullTxt(w http.ResponseWriter, request *http.Request) {
 	}
 
 	base := settings.FrontendURL
-	origin := base
+	docBase := seoDocBaseURL(settings)
+	origin := docBase
+	if origin == "" {
+		origin = base
+	}
 	if origin == "" {
 		origin = "https://api.example.com"
 	}
@@ -211,7 +219,7 @@ func (s *PublicSEO) LLMsFullTxt(w http.ResponseWriter, request *http.Request) {
 					modelURL,
 				)
 			}
-			b.WriteString("\n")
+			fmt.Fprintf(&b, "\n> %s\n\n", seoCatalogScopeNote(catalog, "en"))
 		}
 	}
 
@@ -240,6 +248,9 @@ func (s *PublicSEO) LLMsFullTxt(w http.ResponseWriter, request *http.Request) {
 						markdown = strings.TrimSpace(pub.Markdown)
 					}
 				}
+				title = service.ReplaceDocPlaceholderDomain(title, docBase)
+				desc = service.ReplaceDocPlaceholderDomain(desc, docBase)
+				markdown = service.ReplaceDocPlaceholderDomain(markdown, docBase)
 				if title == "" {
 					title = doc.Slug
 				}
@@ -347,6 +358,7 @@ func writeLLMsFullQuickstart(b *strings.Builder, origin string) {
 	b.WriteString("## Quickstart & AI Coding Tool Setup\n\n")
 	fmt.Fprintf(b, "OpenAI-compatible Base URL: `%s`\n", apiV1)
 	fmt.Fprintf(b, "Anthropic-compatible Base URL: `%s`\n\n", origin)
+	b.WriteString("> Note: Replace the example model IDs below with a model available in the public catalog or your assigned member groups after signing in.\n\n")
 
 	b.WriteString("### Claude Code\n\n```bash\n")
 	fmt.Fprintf(b, "export ANTHROPIC_BASE_URL=\"%s\"\n", origin)
