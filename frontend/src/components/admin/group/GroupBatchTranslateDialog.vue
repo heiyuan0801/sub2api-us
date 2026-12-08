@@ -4,8 +4,8 @@
     :title="t('admin.groups.batchTranslate.title')"
     width="normal"
     :z-index="zIndex"
-    :close-on-escape="!running"
-    :show-close-button="!running"
+    :close-on-escape="true"
+    :show-close-button="true"
     @close="handleClose"
   >
     <div class="space-y-4">
@@ -85,6 +85,35 @@
       <AAlert v-if="errorMessage" type="error" data-testid="batch-translate-error" :show-icon="true">
         {{ errorMessage }}
       </AAlert>
+
+      <div
+        v-if="running && progress"
+        data-testid="batch-translate-progress"
+        class="space-y-2 rounded-xl border border-primary/20 bg-primary/5 p-3"
+      >
+        <div class="flex items-center justify-between gap-2 text-xs">
+          <span class="min-w-0 truncate font-medium text-foreground">
+            {{
+              progress.currentGroupName
+                ? t('admin.groups.batchTranslate.progressCurrent', {
+                    current: progress.current,
+                    total: progress.total,
+                    name: progress.currentGroupName
+                  })
+                : t('admin.groups.batchTranslate.running')
+            }}
+          </span>
+          <span class="shrink-0 font-mono text-[11px] font-semibold tabular-nums text-primary">
+            {{ progress.current }} / {{ progress.total }}
+          </span>
+        </div>
+        <div class="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+          <div
+            class="h-full rounded-full bg-primary transition-all duration-200"
+            :style="{ width: `${progressPercent}%` }"
+          />
+        </div>
+      </div>
 
       <div
         v-if="result"
@@ -168,11 +197,11 @@
         <div class="flex items-center gap-2">
           <button
             type="button"
+            data-testid="batch-translate-cancel"
             class="btn btn-secondary"
-            :disabled="running"
             @click="handleClose"
           >
-            {{ result ? t('common.close') : t('common.cancel') }}
+            {{ running ? t('common.cancel') : result ? t('common.close') : t('common.cancel') }}
           </button>
           <button
             type="button"
@@ -201,7 +230,7 @@
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AAlert from '@arco-design/web-vue/es/alert'
 import ATag from '@arco-design/web-vue/es/tag'
@@ -212,12 +241,13 @@ import Icon from '@/components/icons/Icon.vue'
 import { availableLocales } from '@/i18n/localeConfig'
 import { groupsAPI } from '@/api/admin/groups'
 import { useAppStore } from '@/stores/app'
-import type { TranslateGroupsBatchResponse } from '@/types'
+import type { AdminGroup, TranslateGroupsBatchError, TranslateGroupsBatchResponse } from '@/types'
 
 const props = withDefaults(
   defineProps<{
     show: boolean
     zIndex?: number
+    groups?: AdminGroup[]
   }>(),
   { zIndex: 60 }
 )
@@ -231,11 +261,23 @@ const emit = defineEmits<{
 const { t } = useI18n()
 const appStore = useAppStore()
 
+interface BatchTranslateProgress {
+  current: number
+  total: number
+  currentGroupName: string
+}
+
 const selectedLocales = ref<string[]>(availableLocales.map((l) => l.code))
 const overwrite = ref(false)
 const running = ref(false)
 const errorMessage = ref('')
+const progress = ref<BatchTranslateProgress | null>(null)
 const result = ref<TranslateGroupsBatchResponse | null>(null)
+
+const progressPercent = computed(() => {
+  if (!progress.value || progress.value.total <= 0) return 0
+  return Math.min(100, Math.round((progress.value.current / progress.value.total) * 100))
+})
 
 let abortController: AbortController | null = null
 
@@ -253,9 +295,40 @@ function openSettings() {
 }
 
 function handleClose() {
-  if (running.value) return
+  const wasRunning = running.value
   abortController?.abort()
+  if (wasRunning && result.value && result.value.translated > 0) {
+    emit('completed', result.value)
+  }
   emit('close')
+}
+
+function groupNeedsTranslation(
+  group: AdminGroup,
+  targetLocales: string[],
+  shouldOverwrite: boolean
+): boolean {
+  const name = (group.name ?? '').trim()
+  if (!name) return false
+  if (shouldOverwrite) return targetLocales.length > 0
+
+  const desc = (group.description ?? '').trim()
+  const existingByLower = new Map<string, { name?: string; description?: string }>()
+  if (group.i18n) {
+    for (const [rawLoc, entry] of Object.entries(group.i18n)) {
+      existingByLower.set(rawLoc.trim().toLowerCase(), entry ?? {})
+    }
+  }
+
+  for (const loc of targetLocales) {
+    const entry = existingByLower.get(loc.trim().toLowerCase())
+    const needsName = !(entry?.name ?? '').trim()
+    const needsDesc = desc !== '' && !(entry?.description ?? '').trim()
+    if (needsName || needsDesc) {
+      return true
+    }
+  }
+  return false
 }
 
 async function runBatchTranslate() {
@@ -267,6 +340,7 @@ async function runBatchTranslate() {
 
   running.value = true
   errorMessage.value = ''
+  progress.value = null
   result.value = null
 
   const orderedLocales = availableLocales
@@ -274,32 +348,94 @@ async function runBatchTranslate() {
     .filter((code) => selectedLocales.value.includes(code))
 
   try {
-    const response = await groupsAPI.translateGroupsBatch(
-      {
-        locales: orderedLocales,
-        overwrite: overwrite.value
-      },
-      { signal: controller.signal }
-    )
+    const targetGroups =
+      props.groups !== undefined
+        ? [...props.groups]
+        : await groupsAPI.getAll(undefined, { signal: controller.signal })
     if (controller.signal.aborted) return
 
-    result.value = response
-    if (response.translated > 0) {
-      emit('completed', response)
+    const errors: TranslateGroupsBatchError[] = []
+    let translated = 0
+    let skipped = 0
+    let failed = 0
+    const total = targetGroups.length
+
+    const publishSnapshot = () => {
+      result.value = errors.length
+        ? { total, translated, skipped, failed, errors: [...errors] }
+        : { total, translated, skipped, failed }
     }
-    if (response.failed > 0) {
+
+    progress.value = { current: 0, total, currentGroupName: '' }
+    publishSnapshot()
+
+    for (let i = 0; i < targetGroups.length; i++) {
+      if (controller.signal.aborted) return
+      const group = targetGroups[i]
+      progress.value = {
+        current: i + 1,
+        total,
+        currentGroupName: group.name
+      }
+
+      if (!groupNeedsTranslation(group, orderedLocales, overwrite.value)) {
+        skipped++
+        publishSnapshot()
+        continue
+      }
+
+      try {
+        const single = await groupsAPI.translateGroupsBatch(
+          {
+            group_ids: [group.id],
+            locales: orderedLocales,
+            overwrite: overwrite.value
+          },
+          { signal: controller.signal }
+        )
+        if (controller.signal.aborted) return
+
+        translated += single.translated ?? 0
+        skipped += single.skipped ?? 0
+        failed += single.failed ?? 0
+        if (single.errors?.length) {
+          errors.push(...single.errors)
+        }
+      } catch (error: any) {
+        if (controller.signal.aborted || error?.code === 'ERR_CANCELED') return
+        failed++
+        errors.push({
+          group_id: group.id,
+          group_name: group.name,
+          error: error?.message || t('admin.groups.batchTranslate.failed')
+        })
+      }
+      publishSnapshot()
+    }
+
+    if (controller.signal.aborted) return
+
+    const finalResponse: TranslateGroupsBatchResponse = errors.length
+      ? { total, translated, skipped, failed, errors: [...errors] }
+      : { total, translated, skipped, failed }
+    result.value = finalResponse
+
+    if (finalResponse.translated > 0) {
+      emit('completed', finalResponse)
+    }
+    if (finalResponse.failed > 0) {
       appStore.showError(
         t('admin.groups.batchTranslate.completedWithErrors', {
-          translated: response.translated,
-          skipped: response.skipped,
-          failed: response.failed
+          translated: finalResponse.translated,
+          skipped: finalResponse.skipped,
+          failed: finalResponse.failed
         })
       )
     } else {
       appStore.showSuccess(
         t('admin.groups.batchTranslate.completedSuccess', {
-          translated: response.translated,
-          skipped: response.skipped
+          translated: finalResponse.translated,
+          skipped: finalResponse.skipped
         })
       )
     }
@@ -307,6 +443,10 @@ async function runBatchTranslate() {
     if (controller.signal.aborted || error?.code === 'ERR_CANCELED') return
     errorMessage.value = error?.message || t('admin.groups.batchTranslate.failed')
   } finally {
+    if (abortController === controller) {
+      abortController = null
+    }
+    progress.value = null
     running.value = false
   }
 }
@@ -318,6 +458,7 @@ watch(
       selectedLocales.value = availableLocales.map((l) => l.code)
       overwrite.value = false
       errorMessage.value = ''
+      progress.value = null
       result.value = null
     } else {
       abortController?.abort()

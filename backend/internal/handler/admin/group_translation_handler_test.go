@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/Wei-Shaw/sub2api/internal/config"
 	"github.com/Wei-Shaw/sub2api/internal/service"
@@ -215,4 +216,61 @@ func TestTranslateMissingGroupsAuthMergeAndPartialFailure(t *testing.T) {
 	require.Equal(t, 1, overwriteResp.Data.Total)
 	require.Equal(t, 1, overwriteResp.Data.Translated)
 	require.Equal(t, "en:Turbo", adminSvc.updated[2]["en"].Name)
+}
+
+func TestGroupTranslationHandlersTimeoutReturns504AndBoundedBatch(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	origTimeout := syncTranslationHTTPTimeout
+	syncTranslationHTTPTimeout = 30 * time.Millisecond
+	t.Cleanup(func() { syncTranslationHTTPTimeout = origTimeout })
+
+	adminSvc := &stubBatchGroupAdminService{
+		groups: []service.Group{
+			{ID: 1, Name: "Standard", Description: "Pro pool"},
+		},
+	}
+
+	transSvc := service.NewGroupTranslationService(&stubGroupTransSettingsRepo{}, nil, &config.Config{})
+	transSvc.SetHTTPClient(&http.Client{
+		Transport: roundTripperFunc(func(req *http.Request) (*http.Response, error) {
+			<-req.Context().Done()
+			return nil, req.Context().Err()
+		}),
+	})
+
+	h := ProvideGroupHandler(adminSvc, nil, nil, &config.Config{}, transSvc)
+	r := gin.New()
+	r.POST("/api/v1/admin/groups/translate", func(c *gin.Context) {
+		c.Set("auth_method", service.AuditAuthMethodJWT)
+		h.TranslateGroupText(c)
+	})
+	r.POST("/api/v1/admin/groups/translate-batch", func(c *gin.Context) {
+		c.Set("auth_method", service.AuditAuthMethodJWT)
+		h.TranslateMissingGroups(c)
+	})
+
+	// 1. Single group translation returns clean HTTP 504 JSON
+	wSingle := httptest.NewRecorder()
+	reqSingle := httptest.NewRequest(http.MethodPost, "/api/v1/admin/groups/translate", strings.NewReader(`{"name":"Standard","description":"Pro pool","locales":["en","ja"]}`))
+	reqSingle.Header.Set("Content-Type", "application/json")
+	r.ServeHTTP(wSingle, reqSingle)
+	require.Equal(t, http.StatusGatewayTimeout, wSingle.Code)
+	require.Contains(t, wSingle.Body.String(), `"reason":"TRANSLATION_UPSTREAM_TIMEOUT"`)
+	require.Contains(t, wSingle.Body.String(), "timed out")
+
+	// 2. Batch endpoint bounds timeout cleanly and records user-friendly timeout error per group
+	wBatch := httptest.NewRecorder()
+	reqBatch := httptest.NewRequest(http.MethodPost, "/api/v1/admin/groups/translate-batch", strings.NewReader(`{"locales":["en","ja"],"overwrite":false}`))
+	reqBatch.Header.Set("Content-Type", "application/json")
+	r.ServeHTTP(wBatch, reqBatch)
+	require.Equal(t, http.StatusOK, wBatch.Code)
+	var batchResp struct {
+		Data groupBatchTranslateResponse `json:"data"`
+	}
+	require.NoError(t, json.Unmarshal(wBatch.Body.Bytes(), &batchResp))
+	require.Equal(t, 1, batchResp.Data.Total)
+	require.Equal(t, 1, batchResp.Data.Failed)
+	require.Len(t, batchResp.Data.Errors, 1)
+	require.Contains(t, batchResp.Data.Errors[0].Error, "timed out")
 }

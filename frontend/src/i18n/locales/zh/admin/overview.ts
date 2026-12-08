@@ -1073,6 +1073,7 @@ export default {
         overwriteHint: '默认关闭，仅补全缺失语言以保留已有译文；开启后会重新翻译并覆盖所选语言。',
         start: '开始批量翻译',
         running: '批量翻译中...',
+        progressCurrent: '正在翻译「{name}」({current}/{total})...',
         summaryTitle: '批量翻译结果',
         summaryTotal: '共处理 {total} 个分组',
         statTranslated: '已翻译',

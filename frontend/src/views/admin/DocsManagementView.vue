@@ -38,12 +38,27 @@
           <div class="flex items-center justify-between gap-2 border-b border-border/80 px-4 py-3">
             <h3 class="text-sm font-semibold tracking-tight text-foreground">{{ t('docs.categories') }}</h3>
             <div class="flex items-center gap-1">
+              <span
+                v-if="translatingCategories && categoryTranslateProgress"
+                data-testid="docs-categories-translate-progress"
+                class="mr-1 text-[11px] font-medium tabular-nums text-muted-foreground"
+              >
+                {{ categoryTranslateProgress.current }}/{{ categoryTranslateProgress.total }}
+              </span>
               <Button
                 variant="outline"
                 size="icon-sm"
                 data-testid="docs-categories-auto-translate-btn"
-                :aria-label="t('docs.categoryTranslateAll')"
-                :title="t('docs.categoryTranslateAll')"
+                :aria-label="
+                  translatingCategories && categoryTranslateProgress
+                    ? t('docs.categoryTranslateProgress', categoryTranslateProgress)
+                    : t('docs.categoryTranslateAll')
+                "
+                :title="
+                  translatingCategories && categoryTranslateProgress
+                    ? t('docs.categoryTranslateProgress', categoryTranslateProgress)
+                    : t('docs.categoryTranslateAll')
+                "
                 :disabled="busy || translatingCategories || !categories.length"
                 @click="translateAllCategories"
               >
@@ -287,7 +302,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ArrowUpRight, ChevronDown, ChevronUp, EyeOff, GripVertical, Loader2, LockKeyhole, Pencil, Plus, Settings2, Sparkles, Trash2 } from '@lucide/vue'
 import { VueDraggable } from 'vue-draggable-plus'
@@ -313,7 +328,9 @@ const selectedCategory = computed(() => categories.value[categoryIndex.value])
 const loading = ref(true)
 const busy = ref(false)
 const translatingCategories = ref(false)
+const categoryTranslateProgress = ref<{ current: number; total: number } | null>(null)
 const translatingSingleCategory = ref(false)
+let categoryTranslateAbortController: AbortController | null = null
 const translationSettingsOpen = ref(false)
 const error = ref('')
 const dialogError = ref('')
@@ -417,37 +434,95 @@ async function autoTranslateSingleCategory() {
   }
 }
 
+function isCategoryFullyTranslated(category: DocCategory): boolean {
+  const map = category.name_i18n
+  if (!map) return false
+  const byLower = new Map<string, string>()
+  for (const [key, value] of Object.entries(map)) {
+    byLower.set(key.trim().toLowerCase(), value)
+  }
+  return availableLocales.every((loc) => Boolean((map[loc.code] ?? byLower.get(loc.code.toLowerCase()) ?? '').trim()))
+}
+
 async function translateAllCategories() {
   if (busy.value || translatingCategories.value || !categories.value.length) return
+  categoryTranslateAbortController?.abort()
+  const controller = new AbortController()
+  categoryTranslateAbortController = controller
+
   translatingCategories.value = true
   error.value = ''
+
+  const snapshot = [...categories.value]
+  const total = snapshot.length
+  let translated = 0
+  let skipped = 0
+  let failed = 0
+  let lastError = ''
+
+  categoryTranslateProgress.value = { current: 0, total }
+
   try {
-    const res = await docsAPI.translateCategories({ overwrite: false })
-    if (Array.isArray(res.categories) && res.categories.length > 0) {
-      categories.value = res.categories
-    } else {
-      await load()
+    for (let i = 0; i < snapshot.length; i++) {
+      if (controller.signal.aborted) return
+      const cat = snapshot[i]
+      categoryTranslateProgress.value = { current: i + 1, total }
+
+      if (isCategoryFullyTranslated(cat)) {
+        skipped++
+        continue
+      }
+
+      try {
+        const res = await docsAPI.translateCategories(
+          { category_id: cat.id, overwrite: false },
+          controller.signal,
+        )
+        if (controller.signal.aborted) return
+        translated += res.translated ?? 0
+        skipped += res.skipped ?? 0
+        failed += res.failed ?? 0
+        const updated = res.categories?.find((item) => item.id === cat.id)
+        if (updated) {
+          const idx = categories.value.findIndex((item) => item.id === cat.id)
+          if (idx >= 0) {
+            categories.value[idx] = updated
+          }
+        }
+      } catch (err: any) {
+        if (controller.signal.aborted || err?.code === 'ERR_CANCELED') return
+        failed++
+        lastError = err?.message || t('docs.categoryTranslateFailed')
+      }
     }
-    if (res.failed > 0) {
+
+    if (controller.signal.aborted) return
+
+    if (failed > 0) {
+      if (translated === 0 && skipped === 0 && lastError) {
+        error.value = lastError
+      }
       app.showError(
         t('docs.categoryTranslateAllWithErrors', {
-          translated: res.translated,
-          skipped: res.skipped,
-          failed: res.failed,
+          translated,
+          skipped,
+          failed,
         }),
       )
     } else {
       app.showSuccess(
         t('docs.categoryTranslateAllSuccess', {
-          translated: res.translated,
-          skipped: res.skipped,
+          translated,
+          skipped,
         }),
       )
     }
-  } catch (err: any) {
-    error.value = err?.message || t('docs.categoryTranslateFailed')
   } finally {
+    if (categoryTranslateAbortController === controller) {
+      categoryTranslateAbortController = null
+    }
     translatingCategories.value = false
+    categoryTranslateProgress.value = null
   }
 }
 
@@ -537,4 +612,7 @@ function moveArticle(index: number, delta: number) {
   if (move(currentArticles.value, index, delta)) void reorderArticles()
 }
 onMounted(load)
+onBeforeUnmount(() => {
+  categoryTranslateAbortController?.abort()
+})
 </script>

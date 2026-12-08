@@ -26,6 +26,7 @@ export default {
   categoryI18nHint: 'Leave empty to fall back to the default category name.',
   categoryAutoTranslate: 'Auto-translate',
   categoryTranslating: 'Translating...',
+  categoryTranslateProgress: 'Translating categories ({current}/{total})...',
   categoryTranslateSuccess: 'Category translations populated. Save to apply.',
   categoryTranslateFailed: 'Failed to translate categories. Check translation settings and try again.',
   categoryTranslateAllSuccess: 'Categories translated: {translated} updated, {skipped} skipped.',

@@ -1,16 +1,32 @@
 package admin
 
 import (
+	"context"
 	"errors"
 	"io"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/Wei-Shaw/sub2api/internal/domain"
+	infraerrors "github.com/Wei-Shaw/sub2api/internal/pkg/errors"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/response"
 	"github.com/Wei-Shaw/sub2api/internal/service"
 	"github.com/gin-gonic/gin"
 )
+
+var syncTranslationHTTPTimeout = 45 * time.Second
+
+func formatTranslationBatchError(err error) string {
+	var appErr *infraerrors.ApplicationError
+	if errors.As(err, &appErr) && strings.TrimSpace(appErr.Message) != "" {
+		return appErr.Message
+	}
+	if errors.Is(err, context.DeadlineExceeded) {
+		return "the translation provider timed out; retry or switch to an OpenAI-compatible model in Translation Settings"
+	}
+	return err.Error()
+}
 
 func (h *GroupHandler) allowGroupTranslation(c *gin.Context) bool {
 	if c.GetString("auth_method") != service.AuditAuthMethodJWT {
@@ -60,7 +76,9 @@ func (h *GroupHandler) TranslateGroupText(c *gin.Context) {
 		response.BadRequest(c, "Invalid group translation input")
 		return
 	}
-	translations, err := h.translationService.Translate(c.Request.Context(), input)
+	ctx, cancel := context.WithTimeout(c.Request.Context(), syncTranslationHTTPTimeout)
+	defer cancel()
+	translations, err := h.translationService.Translate(ctx, input)
 	if !response.ErrorFrom(c, err) {
 		response.Success(c, gin.H{"i18n": translations})
 	}
@@ -120,7 +138,8 @@ func (h *GroupHandler) TranslateMissingGroups(c *gin.Context) {
 		targetLocales = canonical
 	}
 
-	ctx := c.Request.Context()
+	ctx, cancel := context.WithTimeout(c.Request.Context(), syncTranslationHTTPTimeout)
+	defer cancel()
 	groups, err := h.adminService.GetAllGroups(ctx)
 	if err != nil {
 		response.ErrorFrom(c, err)
@@ -151,7 +170,7 @@ func (h *GroupHandler) TranslateMissingGroups(c *gin.Context) {
 			result.Errors = append(result.Errors, groupBatchTranslateError{
 				GroupID:   group.ID,
 				GroupName: group.Name,
-				Error:     ctx.Err().Error(),
+				Error:     formatTranslationBatchError(ctx.Err()),
 			})
 			continue
 		}
@@ -197,7 +216,7 @@ func (h *GroupHandler) TranslateMissingGroups(c *gin.Context) {
 			result.Errors = append(result.Errors, groupBatchTranslateError{
 				GroupID:   group.ID,
 				GroupName: group.Name,
-				Error:     err.Error(),
+				Error:     formatTranslationBatchError(err),
 			})
 			continue
 		}

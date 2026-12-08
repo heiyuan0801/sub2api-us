@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/Wei-Shaw/sub2api/internal/pkg/response"
 	"github.com/Wei-Shaw/sub2api/internal/server/middleware"
@@ -176,6 +177,8 @@ func (h *DocsHandler) SaveCategory(c *gin.Context) {
 	}
 }
 
+var syncTranslationHTTPTimeout = 45 * time.Second
+
 func (h *DocsHandler) TranslateCategories(c *gin.Context) {
 	var input service.DocCategoryTranslateInput
 	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 32<<10)
@@ -183,14 +186,16 @@ func (h *DocsHandler) TranslateCategories(c *gin.Context) {
 		response.ErrorFrom(c, service.ErrDocInvalid)
 		return
 	}
+	ctx, cancel := context.WithTimeout(c.Request.Context(), syncTranslationHTTPTimeout)
+	defer cancel()
 	if strings.TrimSpace(input.Name) != "" {
-		nameI18n, err := h.service.TranslateCategoryName(c.Request.Context(), input.Name, input.Locales)
+		nameI18n, err := h.service.TranslateCategoryName(ctx, input.Name, input.Locales)
 		if !response.ErrorFrom(c, err) {
 			response.Success(c, gin.H{"name_i18n": nameI18n})
 		}
 		return
 	}
-	result, err := h.service.TranslateCategoriesBatch(c.Request.Context(), input.CategoryID, input.Locales, input.Overwrite)
+	result, err := h.service.TranslateCategoriesBatch(ctx, input.CategoryID, input.Locales, input.Overwrite)
 	docsReply(c, result, err)
 }
 

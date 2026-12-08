@@ -1038,6 +1038,7 @@ export default {
         overwriteHint: 'Off by default so existing translations are preserved and only missing entries are filled.',
         start: 'Start batch translation',
         running: 'Translating...',
+        progressCurrent: 'Translating {name} ({current}/{total})...',
         summaryTitle: 'Batch translation summary',
         summaryTotal: '{total} group(s) processed',
         statTranslated: 'Translated',

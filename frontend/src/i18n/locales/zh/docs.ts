@@ -26,6 +26,7 @@ export default {
   categoryI18nHint: '留空时将默认显示上方分类名称。',
   categoryAutoTranslate: '自动翻译',
   categoryTranslating: '翻译中...',
+  categoryTranslateProgress: '正在翻译分类 ({current}/{total})...',
   categoryTranslateSuccess: '已回填分类多语言名称，请保存以生效。',
   categoryTranslateFailed: '分类翻译失败，请检查翻译引擎设置后重试。',
   categoryTranslateAllSuccess: '分类翻译完成：已更新 {translated} 个，跳过 {skipped} 个。',

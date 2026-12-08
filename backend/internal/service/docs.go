@@ -6,6 +6,7 @@ import (
 	"net/url"
 	"regexp"
 	"strings"
+	"sync"
 	"time"
 	"unicode"
 	"unicode/utf8"
@@ -360,12 +361,23 @@ func (s *DocsService) TranslateCategoriesBatch(ctx context.Context, categoryID i
 		targets = matched
 	}
 
-	result := &DocCategoryBatchTranslateResult{
-		Total:      len(targets),
-		Categories: make([]DocCategory, 0, len(targets)),
+	type categoryOutcome struct {
+		category DocCategory
+		status   uint8
 	}
+	const (
+		outcomeSkipped    uint8 = 0
+		outcomeTranslated uint8 = 1
+		outcomeFailed     uint8 = 2
+	)
+	outcomes := make([]categoryOutcome, len(targets))
+	var saveMu sync.Mutex
 
-	for _, cat := range targets {
+	processCategory := func(cat DocCategory) categoryOutcome {
+		if ctx.Err() != nil {
+			return categoryOutcome{category: cat, status: outcomeFailed}
+		}
+
 		existing := make(map[string]string, len(cat.NameI18n))
 		for k, v := range cat.NameI18n {
 			if strings.TrimSpace(v) != "" {
@@ -380,16 +392,12 @@ func (s *DocsService) TranslateCategoriesBatch(ctx context.Context, categoryID i
 			}
 		}
 		if len(missing) == 0 {
-			result.Skipped++
-			result.Categories = append(result.Categories, cat)
-			continue
+			return categoryOutcome{category: cat, status: outcomeSkipped}
 		}
 
 		translated, err := s.translator.TranslateCategoryName(ctx, cat.Name, missing)
 		if err != nil {
-			result.Failed++
-			result.Categories = append(result.Categories, cat)
-			continue
+			return categoryOutcome{category: cat, status: outcomeFailed}
 		}
 
 		merged := make(map[string]string, len(existing)+len(translated))
@@ -403,14 +411,58 @@ func (s *DocsService) TranslateCategoriesBatch(ctx context.Context, categoryID i
 			}
 		}
 
+		saveMu.Lock()
 		saved, err := s.repo.SaveCategory(ctx, cat.ID, cat.Name, merged)
+		saveMu.Unlock()
 		if err != nil {
-			result.Failed++
-			result.Categories = append(result.Categories, cat)
-			continue
+			return categoryOutcome{category: cat, status: outcomeFailed}
 		}
-		result.Translated++
-		result.Categories = append(result.Categories, *saved)
+		return categoryOutcome{category: *saved, status: outcomeTranslated}
+	}
+
+	if len(targets) <= 1 {
+		for i, cat := range targets {
+			outcomes[i] = processCategory(cat)
+		}
+	} else {
+		const maxCategoryTranslateWorkers = 3
+		workers := maxCategoryTranslateWorkers
+		if len(targets) < workers {
+			workers = len(targets)
+		}
+		jobs := make(chan int, len(targets))
+		for i := range targets {
+			jobs <- i
+		}
+		close(jobs)
+
+		var wg sync.WaitGroup
+		wg.Add(workers)
+		for range workers {
+			go func() {
+				defer wg.Done()
+				for idx := range jobs {
+					outcomes[idx] = processCategory(targets[idx])
+				}
+			}()
+		}
+		wg.Wait()
+	}
+
+	result := &DocCategoryBatchTranslateResult{
+		Total:      len(targets),
+		Categories: make([]DocCategory, 0, len(targets)),
+	}
+	for _, out := range outcomes {
+		result.Categories = append(result.Categories, out.category)
+		switch out.status {
+		case outcomeTranslated:
+			result.Translated++
+		case outcomeSkipped:
+			result.Skipped++
+		case outcomeFailed:
+			result.Failed++
+		}
 	}
 
 	return result, nil

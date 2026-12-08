@@ -6,9 +6,13 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/Wei-Shaw/sub2api/internal/config"
+	infraerrors "github.com/Wei-Shaw/sub2api/internal/pkg/errors"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 )
@@ -284,3 +288,216 @@ func TestDocsTranslationWorkerRunsJobEndToEnd(t *testing.T) {
 	require.Contains(t, repo.finished.Markdown, "Hello world")
 	require.Equal(t, 1, repo.renewed)
 }
+
+func TestExtractTranslationJSON(t *testing.T) {
+	require.Equal(t, `{"en":"Docs"}`, extractTranslationJSON(`{"en":"Docs"}`))
+	require.Equal(t, `{"en":"Docs"}`, extractTranslationJSON("<think>\nlet me reason {x}\n</think>\n{\"en\":\"Docs\"}"))
+	require.Equal(t, `{"en":"Docs","ja":"ドキュメント"}`, extractTranslationJSON("<THINK>hmm</THINK>\n```json\n{\"en\":\"Docs\",\"ja\":\"ドキュメント\"}\n```"))
+	require.Equal(t, `{"en":"API {v1}","ja":"API"}`, extractTranslationJSON("Sure, here is the JSON:\n{\"en\":\"API {v1}\",\"ja\":\"API\"}\nHope this helps!"))
+	require.Equal(t, `{"en":"Docs"}`, extractTranslationJSON("Note {ignored}: {\"en\":\"Docs\"}"))
+	require.Equal(t, "", extractTranslationJSON("<think>only thought</think>   "))
+}
+
+type docsTransRoundTripFunc func(*http.Request) (*http.Response, error)
+
+func (f docsTransRoundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+func TestTranslationTimeoutAndBilibiliMaxTokensAndThinkExtraction(t *testing.T) {
+	// 1. Verify Bilibili max_tokens sizing & <think>/fenced JSON resilience
+	var lastMaxTokens int
+	svc := NewGroupTranslationService(&stubTranslationSettingRepo{}, nil, &config.Config{})
+	svc.SetHTTPClient(&http.Client{
+		Transport: docsTransRoundTripFunc(func(req *http.Request) (*http.Response, error) {
+			var body struct {
+				MaxTokens int `json:"max_tokens"`
+			}
+			require.NoError(t, json.NewDecoder(req.Body).Decode(&body))
+			lastMaxTokens = body.MaxTokens
+
+			var content string
+			if body.MaxTokens == 1024 {
+				content = "<think>translating category</think>\n```json\n{\"en\":\"Quickstart\",\"ja\":\"クイックスタート\"}\n```"
+			} else {
+				content = "Here is the translation:\n<think>reasoning</think>\n{\"en\":{\"name\":\"Pro\",\"description\":\"Fast\"},\"ja\":{\"name\":\"プロ\",\"description\":\"高速\"}}\nThanks!"
+			}
+			resp, err := json.Marshal(map[string]any{
+				"choices": []map[string]any{
+					{"finish_reason": "stop", "message": map[string]string{"content": content}},
+				},
+			})
+			require.NoError(t, err)
+			return &http.Response{
+				StatusCode: http.StatusOK,
+				Header:     http.Header{"Content-Type": []string{"application/json"}},
+				Body:       ioNopCloser(resp),
+			}, nil
+		}),
+	})
+
+	catRes, err := svc.TranslateCategoryName(context.Background(), "快速开始", []string{"en", "ja"})
+	require.NoError(t, err)
+	require.Equal(t, 1024, lastMaxTokens)
+	require.Equal(t, map[string]string{"en": "Quickstart", "ja": "クイックスタート"}, catRes)
+
+	grpRes, err := svc.Translate(context.Background(), GroupTranslationInput{
+		Name:        "专业版",
+		Description: "快速",
+		Locales:     []string{"en", "ja"},
+	})
+	require.NoError(t, err)
+	require.Equal(t, 4096, lastMaxTokens)
+	require.Equal(t, "Pro", grpRes["en"].Name)
+	require.Equal(t, "高速", grpRes["ja"].Description)
+
+	// 2. Verify context.DeadlineExceeded maps to HTTP 504 TRANSLATION_UPSTREAM_TIMEOUT
+	timeoutSvc := NewGroupTranslationService(&stubTranslationSettingRepo{}, nil, &config.Config{})
+	timeoutSvc.SetHTTPClient(&http.Client{
+		Transport: docsTransRoundTripFunc(func(req *http.Request) (*http.Response, error) {
+			<-req.Context().Done()
+			return nil, req.Context().Err()
+		}),
+	})
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
+	defer cancel()
+	_, err = timeoutSvc.TranslateCategoryName(ctx, "快速开始", []string{"en"})
+	require.Error(t, err)
+	statusCode, status := infraerrors.ToHTTP(err)
+	require.Equal(t, http.StatusGatewayTimeout, statusCode)
+	require.Equal(t, "TRANSLATION_UPSTREAM_TIMEOUT", status.Reason)
+	require.Contains(t, status.Message, "timed out")
+
+	ctx2, cancel2 := context.WithTimeout(context.Background(), 20*time.Millisecond)
+	defer cancel2()
+	_, err = timeoutSvc.Translate(ctx2, GroupTranslationInput{Name: "Pro", Locales: []string{"en"}})
+	require.Error(t, err)
+	statusCode2, status2 := infraerrors.ToHTTP(err)
+	require.Equal(t, http.StatusGatewayTimeout, statusCode2)
+	require.Equal(t, "TRANSLATION_UPSTREAM_TIMEOUT", status2.Reason)
+}
+
+type stubBatchDocsRepo struct {
+	DocsRepository
+	categories []DocCategory
+	mu         sync.Mutex
+	saved      map[int64]DocCategory
+}
+
+func (r *stubBatchDocsRepo) AdminNavigation(context.Context) (*DocAdminNavigation, error) {
+	return &DocAdminNavigation{Categories: r.categories}, nil
+}
+
+func (r *stubBatchDocsRepo) SaveCategory(_ context.Context, id int64, name string, nameI18n map[string]string) (*DocCategory, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.saved == nil {
+		r.saved = make(map[int64]DocCategory)
+	}
+	cat := DocCategory{ID: id, Name: name, NameI18n: nameI18n}
+	r.saved[id] = cat
+	return &cat, nil
+}
+
+func TestTranslateCategoriesBatchBoundedConcurrencyAndOrder(t *testing.T) {
+	repo := &stubBatchDocsRepo{
+		categories: []DocCategory{
+			{ID: 1, Name: "Cat One"},
+			{ID: 2, Name: "Cat Two", NameI18n: map[string]string{"en": "Cat Two", "ja": "カテゴリ2"}},
+			{ID: 3, Name: "Cat Three"},
+			{ID: 4, Name: "Cat Four"},
+			{ID: 5, Name: "Cat Five"},
+		},
+	}
+
+	var active int32
+	var maxActive int32
+	translator := NewGroupTranslationService(&stubTranslationSettingRepo{}, nil, &config.Config{})
+	translator.SetHTTPClient(&http.Client{
+		Transport: docsTransRoundTripFunc(func(req *http.Request) (*http.Response, error) {
+			cur := atomic.AddInt32(&active, 1)
+			for {
+				prev := atomic.LoadInt32(&maxActive)
+				if cur <= prev || atomic.CompareAndSwapInt32(&maxActive, prev, cur) {
+					break
+				}
+			}
+			defer atomic.AddInt32(&active, -1)
+
+			var payload struct {
+				Messages []struct {
+					Content string `json:"content"`
+				} `json:"messages"`
+			}
+			require.NoError(t, json.NewDecoder(req.Body).Decode(&payload))
+			_, jsonPart, _ := strings.Cut(payload.Messages[0].Content, "\n\n")
+			var in struct {
+				Name    string   `json:"name"`
+				Locales []string `json:"locales"`
+			}
+			require.NoError(t, json.Unmarshal([]byte(jsonPart), &in))
+
+			// Deliberately stagger response latencies so earlier items finish AFTER later items
+			switch in.Name {
+			case "Cat One":
+				time.Sleep(60 * time.Millisecond)
+			case "Cat Three":
+				time.Sleep(40 * time.Millisecond)
+			default:
+				time.Sleep(15 * time.Millisecond)
+			}
+
+			out := make(map[string]string, len(in.Locales))
+			for _, loc := range in.Locales {
+				out[loc] = loc + ":" + in.Name
+			}
+			encoded, _ := json.Marshal(out)
+			resp, _ := json.Marshal(map[string]any{
+				"choices": []map[string]any{
+					{"finish_reason": "stop", "message": map[string]string{"content": string(encoded)}},
+				},
+			})
+			return &http.Response{
+				StatusCode: http.StatusOK,
+				Header:     http.Header{"Content-Type": []string{"application/json"}},
+				Body:       ioNopCloser(resp),
+			}, nil
+		}),
+	})
+
+	docsSvc := ProvideDocsService(repo, nil, nil, translator)
+	res, err := docsSvc.TranslateCategoriesBatch(context.Background(), 0, []string{"en", "ja"}, false)
+	require.NoError(t, err)
+	require.Equal(t, 5, res.Total)
+	require.Equal(t, 4, res.Translated)
+	require.Equal(t, 1, res.Skipped)
+	require.Equal(t, 0, res.Failed)
+	require.Len(t, res.Categories, 5)
+	// Exact original order preserved despite staggered completion
+	for i, expectedID := range []int64{1, 2, 3, 4, 5} {
+		require.Equal(t, expectedID, res.Categories[i].ID)
+	}
+	require.Equal(t, "ja:Cat One", res.Categories[0].NameI18n["ja"])
+	require.Equal(t, "カテゴリ2", res.Categories[1].NameI18n["ja"])
+	require.Equal(t, "ja:Cat Five", res.Categories[4].NameI18n["ja"])
+	// Bounded concurrency: >1 concurrent worker used, never exceeding 3
+	require.GreaterOrEqual(t, atomic.LoadInt32(&maxActive), int32(2))
+	require.LessOrEqual(t, atomic.LoadInt32(&maxActive), int32(3))
+
+	// Pre-canceled context records failures cleanly without hanging
+	canceledCtx, cancel := context.WithCancel(context.Background())
+	cancel()
+	resCanceled, err := docsSvc.TranslateCategoriesBatch(canceledCtx, 0, []string{"en", "ja"}, false)
+	require.NoError(t, err)
+	require.Equal(t, 5, resCanceled.Total)
+	require.Equal(t, 5, resCanceled.Failed)
+	require.Equal(t, 0, resCanceled.Translated)
+}
+
+func ioNopCloser(b []byte) *bytesReadCloser {
+	return &bytesReadCloser{Reader: strings.NewReader(string(b))}
+}
+
+type bytesReadCloser struct {
+	*strings.Reader
+}
+
+func (*bytesReadCloser) Close() error { return nil }

@@ -49,7 +49,19 @@ describe('docsAPI', () => {
     expect(post).toHaveBeenLastCalledWith(
       '/admin/docs/categories/translate',
       { name: 'Guides' },
-      expect.objectContaining({ timeout: 120000 }),
+      expect.objectContaining({ timeout: 55000 }),
+    )
+
+    const controller = new AbortController()
+    post.mockResolvedValueOnce({
+      data: { total: 1, translated: 1, skipped: 0, failed: 0, categories: [{ id: 3, name: 'Guides', name_i18n: { ja: 'ガイド' } }] },
+    })
+    const perCategory = await docsAPI.translateCategories({ category_id: 3, overwrite: false }, controller.signal)
+    expect(perCategory.translated).toBe(1)
+    expect(post).toHaveBeenLastCalledWith(
+      '/admin/docs/categories/translate',
+      { category_id: 3, overwrite: false },
+      { signal: controller.signal, timeout: 55000 },
     )
 
     get.mockResolvedValueOnce({

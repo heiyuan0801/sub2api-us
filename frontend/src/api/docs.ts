@@ -144,7 +144,7 @@ async function translateCategories(
   const { data } = await apiClient.post<TranslateDocCategorySingleResponse | TranslateDocCategoriesBatchResponse>(
     `${adminBase}/categories/translate`,
     payload,
-    { signal, timeout: 120000 },
+    { signal, timeout: 55000 },
   )
   return data
 }

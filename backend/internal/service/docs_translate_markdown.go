@@ -109,7 +109,7 @@ func translateDocBatch(ctx context.Context, source, target string, in docTransla
 		return docTranslatedBatch{}, err
 	}
 	var out docTranslatedBatch
-	if err := json.Unmarshal([]byte(raw), &out); err != nil || out.Segments == nil || len(out.Segments) != len(in.Segments) {
+	if err := json.Unmarshal([]byte(extractTranslationJSON(raw)), &out); err != nil || out.Segments == nil || len(out.Segments) != len(in.Segments) {
 		return out, errTranslationOutput
 	}
 	for i, segment := range out.Segments {

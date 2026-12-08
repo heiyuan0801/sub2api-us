@@ -65,9 +65,13 @@ export async function list(
  * @param platform - Optional platform filter
  * @returns List of all active groups
  */
-export async function getAll(platform?: GroupPlatform): Promise<AdminGroup[]> {
+export async function getAll(
+  platform?: GroupPlatform,
+  options?: { signal?: AbortSignal }
+): Promise<AdminGroup[]> {
   const { data } = await apiClient.get<AdminGroup[]>('/admin/groups/all', {
-    params: platform ? { platform } : undefined
+    params: platform ? { platform } : undefined,
+    signal: options?.signal
   })
   return data
 }
@@ -513,7 +517,7 @@ export async function translateGroupI18n(
   const { data } = await apiClient.post<TranslateGroupI18nResponse>(
     '/admin/groups/translate',
     payload,
-    { signal: options?.signal, timeout: 90000 }
+    { signal: options?.signal, timeout: 55000 }
   )
   return data
 }
@@ -528,7 +532,7 @@ export async function translateGroupsBatch(
   const { data } = await apiClient.post<TranslateGroupsBatchResponse>(
     '/admin/groups/translate-batch',
     payload,
-    { signal: options?.signal, timeout: 180000 }
+    { signal: options?.signal, timeout: 55000 }
   )
   return data
 }

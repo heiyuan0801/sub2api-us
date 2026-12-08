@@ -352,3 +352,52 @@ func TestDocsHandlerMultilingualPublicAndAdminContracts(t *testing.T) {
 	require.Equal(t, []string{"en", "ja"}, repo.enqueuedLocales)
 	require.Contains(t, wPostTrans.Body.String(), `"translations":[{`)
 }
+
+func TestDocsHandlerTranslateCategoriesTimeoutReturns504AndBoundedBatch(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	origTimeout := syncTranslationHTTPTimeout
+	syncTranslationHTTPTimeout = 30 * time.Millisecond
+	t.Cleanup(func() { syncTranslationHTTPTimeout = origTimeout })
+
+	repo := &stubMultilingualDocsRepo{
+		categories: []service.DocCategory{
+			{ID: 1, Name: "快速开始"},
+		},
+	}
+	translator := service.NewGroupTranslationService(stubDocsSettingsRepo{}, nil, &config.Config{})
+	translator.SetHTTPClient(&http.Client{
+		Transport: docsRoundTripFunc(func(req *http.Request) (*http.Response, error) {
+			<-req.Context().Done()
+			return nil, req.Context().Err()
+		}),
+	})
+
+	svc := service.ProvideDocsService(repo, nil, nil, translator)
+	h := NewDocsHandler(svc, nil)
+
+	r := gin.New()
+	r.POST("/api/v1/admin/docs/categories/translate", h.TranslateCategories)
+
+	// 1. Single category name translation returns HTTP 504 JSON with TRANSLATION_UPSTREAM_TIMEOUT
+	wSingle := httptest.NewRecorder()
+	reqSingle := httptest.NewRequest(http.MethodPost, "/api/v1/admin/docs/categories/translate", strings.NewReader(`{"name":"快速开始","locales":["en","ja"]}`))
+	reqSingle.Header.Set("Content-Type", "application/json")
+	r.ServeHTTP(wSingle, reqSingle)
+	require.Equal(t, http.StatusGatewayTimeout, wSingle.Code)
+	require.Contains(t, wSingle.Body.String(), `"reason":"TRANSLATION_UPSTREAM_TIMEOUT"`)
+	require.Contains(t, wSingle.Body.String(), "timed out")
+
+	// 2. Batch category translation returns cleanly within handler timeout instead of hanging
+	wBatch := httptest.NewRecorder()
+	reqBatch := httptest.NewRequest(http.MethodPost, "/api/v1/admin/docs/categories/translate", strings.NewReader(`{"locales":["en","ja"],"overwrite":false}`))
+	reqBatch.Header.Set("Content-Type", "application/json")
+	r.ServeHTTP(wBatch, reqBatch)
+	require.Equal(t, http.StatusOK, wBatch.Code)
+	var batchResp struct {
+		Data service.DocCategoryBatchTranslateResult `json:"data"`
+	}
+	require.NoError(t, json.Unmarshal(wBatch.Body.Bytes(), &batchResp))
+	require.Equal(t, 1, batchResp.Data.Total)
+	require.Equal(t, 1, batchResp.Data.Failed)
+}
