@@ -442,7 +442,8 @@ export default {
       "perUnitRequest": "/ リクエスト",
       "perUnitImage": "/ 枚",
       "perRequest": "リクエストごと",
-      "perImage": "画像ごと"
+      "perImage": "画像ごと",
+      "copyModelId": "モデルID {model} をコピー"
     },
     "nav": {
       "login": "ログイン",
@@ -711,7 +712,7 @@ export default {
     },
     "market": {
       "title": "AIモデル料金比較・API価格",
-      "description": "Claude・GPT・Geminiなど主要AIモデルの入力・出力・キャッシュ単価を比較。公式APIとの料金差や割引率を一覧で確認できます。"
+      "description": "公開 AI モデルの入力・出力・キャッシュトークン単価を比較できます。ログインするとアカウントのグループで利用可能なモデルとレートを確認できます。"
     },
     "docs": {
       "title": "APIドキュメント",
@@ -1423,6 +1424,11 @@ export default {
     }
   },
   "admin": {
+    "channels": {
+      "form": {
+        "defaultPrices": "デフォルト料金（該当区間がない場合に適用）"
+      }
+    },
     "settings": {
       "emailProvider": {
         "label": "メールプロバイダー",
@@ -1665,6 +1671,22 @@ export default {
         "segmentDeleted": "セグメントを削除しました",
         "syncCompleted": "顧客同期が完了しました（新規 {created}、既存紐付け {linked}）"
       }
+    }
+  },
+  "keys": {
+    "title": "APIキー"
+  },
+  "planOps": {
+    "tags": {
+      "recommended": "おすすめ",
+      "popular": "人気",
+      "new": "新着"
+    }
+  },
+  "availableChannels": {
+    "pricing": {
+      "videoPrice": "動画料金",
+      "unitPerSecond": "/ 秒"
     }
   }
 }

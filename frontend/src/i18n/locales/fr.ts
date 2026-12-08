@@ -442,7 +442,8 @@ export default {
       perUnitRequest: '/ requête',
       perUnitImage: '/ image',
       perRequest: 'Par requête',
-      perImage: 'Par image'
+      perImage: 'Par image',
+      copyModelId: 'Copier l’ID du modèle {model}'
     },
     nav: {
       login: 'Se connecter',
@@ -723,7 +724,7 @@ export default {
     },
     market: {
       title: 'Tarifs des Modèles IA et Comparatif API',
-      description: 'Comparez en temps réel les tarifs par token, cache et requête pour Claude, GPT, Gemini et plus encore, avec économies transparentes face aux API officielles.'
+      description: 'Comparez les tarifs des jetons d’entrée, de sortie et de cache des modèles d’IA publics. Connectez-vous pour voir les modèles et tarifs disponibles pour votre compte.'
     },
     docs: {
       title: 'Documentation de l’API',
@@ -1435,6 +1436,11 @@ export default {
     }
   },
   admin: {
+    channels: {
+      form: {
+        defaultPrices: 'Tarifs par défaut (appliqués si aucun palier ne correspond)'
+      }
+    },
     settings: {
       emailProvider: {
         label: "Fournisseur d'e-mails",
@@ -1677,6 +1683,22 @@ export default {
         segmentDeleted: 'Segment supprimé',
         syncCompleted: 'Synchronisation terminée ({created} créés, {linked} liés)',
       },
+    }
+  },
+  keys: {
+    title: 'Clés API'
+  },
+  planOps: {
+    tags: {
+      recommended: 'Recommandé',
+      popular: 'Populaire',
+      new: 'Nouveau'
+    }
+  },
+  availableChannels: {
+    pricing: {
+      videoPrice: 'Tarif vidéo',
+      unitPerSecond: '/ seconde'
     }
   }
 }

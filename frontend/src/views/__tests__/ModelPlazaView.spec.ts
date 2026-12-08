@@ -80,6 +80,10 @@ describe('ModelPlazaView', () => {
       },
     })
 
+    // Hero heading and subtitle are rendered immediately matching the SSR shell for zero CLS
+    expect(wrapper.get('h1').text()).toBe('publicSite.market.heading')
+    expect(wrapper.get('.catalog-intro p').text()).toBe('seo.market.description')
+
     // While pending: skeleton filters, totals, toolbar, and min-h-[560px] section.market-results are rendered
     expect(wrapper.find('[data-testid="market-filters-skeleton"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="provider-nav-skeleton"]').exists()).toBe(true)

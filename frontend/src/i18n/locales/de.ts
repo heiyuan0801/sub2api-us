@@ -442,7 +442,8 @@ export default {
       perUnitRequest: '/ Anfrage',
       perUnitImage: '/ Bild',
       perRequest: 'Pro Anfrage',
-      perImage: 'Pro Bild'
+      perImage: 'Pro Bild',
+      copyModelId: 'Modell-ID {model} kopieren'
     },
     nav: {
       login: 'Anmelden',
@@ -723,7 +724,7 @@ export default {
     },
     market: {
       title: 'KI-Modellpreise & API-Preisvergleich',
-      description: 'Vergleichen Sie aktuelle Token-, Cache- und Anfragepreise für Claude, GPT, Gemini und mehr mit transparenter Ersparnis gegenüber offiziellen APIs.'
+      description: 'Vergleichen Sie Eingabe-, Ausgabe- und Cache-Token-Preise öffentlicher KI-Modelle. Melden Sie sich an, um die für Ihr Konto verfügbaren Modelle und Tarife zu sehen.'
     },
     docs: {
       title: 'API-Dokumentation',
@@ -1435,6 +1436,11 @@ export default {
     }
   },
   admin: {
+    channels: {
+      form: {
+        defaultPrices: 'Standardpreise (Fallback, wenn kein Intervall zutrifft)'
+      }
+    },
     settings: {
       emailProvider: {
         label: 'E-Mail-Anbieter',
@@ -1677,6 +1683,22 @@ export default {
         segmentDeleted: 'Segment gelöscht',
         syncCompleted: 'Kundensynchronisierung abgeschlossen ({created} erstellt, {linked} verknüpft)',
       },
+    }
+  },
+  keys: {
+    title: 'API-Schlüssel'
+  },
+  planOps: {
+    tags: {
+      recommended: 'Empfohlen',
+      popular: 'Beliebt',
+      new: 'Neu'
+    }
+  },
+  availableChannels: {
+    pricing: {
+      videoPrice: 'Videopreis',
+      unitPerSecond: '/ Sekunde'
     }
   }
 }

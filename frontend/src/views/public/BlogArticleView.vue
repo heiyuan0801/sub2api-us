@@ -286,6 +286,35 @@
           </div>
         </article>
 
+        <!-- Alternate Language Editions (real clickable <a href> links outside <article>) -->
+        <nav
+          v-if="alternateLanguages.length > 0"
+          data-testid="blog-alternate-languages"
+          :aria-label="t('blog.translation.title')"
+          class="blog-editorial-container mt-12"
+        >
+          <div class="flex flex-wrap items-center gap-3 border-t border-[var(--blog-line)] pt-5">
+            <span class="font-mono text-[11.5px] uppercase tracking-[0.08em] text-[var(--blog-muted)]">
+              {{ t('blog.translation.title') }}
+            </span>
+            <div class="flex flex-wrap items-center gap-2">
+              <RouterLink
+                v-for="lang in alternateLanguages"
+                :key="lang.code"
+                :to="lang.path"
+                :hreflang="lang.tag"
+                :lang="lang.tag"
+                data-testid="blog-alternate-link"
+                class="inline-flex min-h-[32px] items-center rounded-full border border-[var(--blog-line-strong)] bg-[var(--blog-bg)] px-3 py-1 text-[13px] font-medium text-[var(--blog-fg)] transition-colors hover:bg-[var(--blog-surface)]"
+                @pointerenter="prefetchPath(lang.path)"
+                @focus="prefetchPath(lang.path)"
+              >
+                {{ lang.name }}
+              </RouterLink>
+            </div>
+          </div>
+        </nav>
+
         <!-- Keep Reading (Latest Related Posts + Valid Editorial Navigation Cards) -->
         <section
           data-testid="blog-keep-reading"
@@ -457,6 +486,15 @@ const articleLanguages = computed(() => {
 
 const languagePaths = computed<Partial<Record<LocaleCode, string>>>(() =>
   Object.fromEntries(articleLanguages.value.map(language => [language.code, language.path])),
+)
+
+const alternateLanguages = computed(() =>
+  articleLanguages.value
+    .filter(language => language.slug !== article.value?.slug)
+    .map(language => ({
+      ...language,
+      name: availableLocales.find(item => item.code === language.code)?.name ?? language.code,
+    })),
 )
 
 const formattedDate = computed(() => formatBlogDate(article.value?.published_at, locale.value, 'long'))

@@ -36,14 +36,18 @@ type PublicSettingsProvider interface {
 
 // FrontendServer serves the embedded frontend with settings injection
 type FrontendServer struct {
-	distFS        fs.FS
-	fileServer    http.Handler
-	baseHTML      []byte
-	cache         *HTMLCache
-	staticCache   *compressedAssetCache
-	routePreloads map[string]string
-	settings      PublicSettingsProvider
-	overrideDir   string // local file override directory
+	distFS             fs.FS
+	fileServer         http.Handler
+	baseHTML           []byte
+	cache              *HTMLCache
+	staticCache        *compressedAssetCache
+	routePreloads            map[string]string
+	routeExtraModulePreloads map[string][]string
+	routeStylePreloads       map[string]string
+	routeExtraStylePreloads  map[string][]string
+	localePreloads           map[string]string
+	settings           PublicSettingsProvider
+	overrideDir        string // local file override directory
 }
 
 // NewFrontendServer creates a new frontend server with settings injection
@@ -69,14 +73,18 @@ func NewFrontendServer(settingsProvider PublicSettingsProvider) (*FrontendServer
 	cache.SetBaseHTML(baseHTML)
 
 	return &FrontendServer{
-		distFS:        distFS,
-		fileServer:    http.FileServer(http.FS(distFS)),
-		baseHTML:      baseHTML,
-		cache:         cache,
-		staticCache:   newCompressedAssetCache(),
-		routePreloads: scanRouteModulePreloads(distFS),
-		settings:      settingsProvider,
-		overrideDir:   filepath.Join("data", "public"),
+		distFS:             distFS,
+		fileServer:         http.FileServer(http.FS(distFS)),
+		baseHTML:           baseHTML,
+		cache:              cache,
+		staticCache:        newCompressedAssetCache(),
+		routePreloads:            scanRouteModulePreloads(distFS),
+		routeExtraModulePreloads: scanRouteExtraModulePreloads(distFS),
+		routeStylePreloads:       scanRouteStylePreloads(distFS),
+		routeExtraStylePreloads:  scanRouteExtraStylePreloads(distFS),
+		localePreloads:           scanLocaleModulePreloads(distFS),
+		settings:           settingsProvider,
+		overrideDir:        filepath.Join("data", "public"),
 	}, nil
 }
 
@@ -188,6 +196,20 @@ func (s *FrontendServer) serveIndexHTML(c *gin.Context, metadata ...*PageMetadat
 		if status == http.StatusOK && c.Request != nil && c.Request.URL != nil {
 			if preloadHref := matchRouteModulePreload(s.routePreloads, c.Request.URL.Path); preloadHref != "" {
 				content = injectModulePreload(content, preloadHref)
+			}
+			for _, extraJS := range matchRouteExtraPreloads(s.routeExtraModulePreloads, c.Request.URL.Path) {
+				content = injectModulePreload(content, extraJS)
+			}
+			if styleHref := matchRouteStylePreload(s.routeStylePreloads, c.Request.URL.Path); styleHref != "" {
+				content = injectStylePreload(content, styleHref)
+			}
+			for _, extraCSS := range matchRouteExtraPreloads(s.routeExtraStylePreloads, c.Request.URL.Path) {
+				content = injectStylePreload(content, extraCSS)
+			}
+			if meta != nil && !meta.NoIndex {
+				for _, localeHref := range matchLocaleModulePreloadsForLanguage(s.localePreloads, c.Request.URL.RawQuery, meta.Language) {
+					content = injectModulePreloadCrossorigin(content, localeHref)
+				}
 			}
 		}
 		c.Data(status, "text/html; charset=utf-8", content)

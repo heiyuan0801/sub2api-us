@@ -33,17 +33,45 @@
           </ol>
         </nav>
 
-        <!-- Loading State -->
-        <section
+        <!-- Loading State (reserves hero + pricing card heights for zero CLS) -->
+        <div
           v-if="loading"
           data-testid="model-detail-loading"
-          class="model-state-card"
+          class="model-loading-shell"
           role="status"
           aria-live="polite"
         >
-          <span class="model-spinner" aria-hidden="true" />
           <span class="sr-only">{{ t('common.loading') }}</span>
-        </section>
+          <div class="model-hero-card" aria-hidden="true">
+            <div class="model-hero-top">
+              <div class="model-hero-brand model-skeleton-pulse" />
+              <div class="model-hero-copy space-y-3">
+                <div class="flex flex-wrap gap-2">
+                  <span class="model-skeleton-bar h-6 w-24 rounded-full" />
+                  <span class="model-skeleton-bar h-6 w-28 rounded-full" />
+                  <span class="model-skeleton-bar h-6 w-32 rounded-full" />
+                </div>
+                <div class="model-skeleton-bar h-9 w-3/4 rounded-lg" />
+                <div class="model-skeleton-bar h-4 w-full max-w-xl rounded" />
+                <div class="model-skeleton-bar h-4 w-4/5 max-w-lg rounded" />
+              </div>
+            </div>
+            <div class="model-hero-ctas">
+              <span class="model-skeleton-bar h-[42px] w-40 rounded-[10px]" />
+              <span class="model-skeleton-bar h-[42px] w-32 rounded-[10px]" />
+              <span class="model-skeleton-bar h-[42px] w-36 rounded-[10px]" />
+            </div>
+          </div>
+          <div class="model-section-card model-pricing-skeleton" aria-hidden="true">
+            <div class="model-skeleton-bar mb-5 h-6 w-48 rounded" />
+            <div class="model-skeleton-grid">
+              <div v-for="tile in 6" :key="`model-price-skel-${tile}`" class="model-skeleton-tile">
+                <div class="model-skeleton-bar h-3.5 w-20 rounded" />
+                <div class="model-skeleton-bar mt-2.5 h-5 w-28 rounded" />
+              </div>
+            </div>
+          </div>
+        </div>
 
         <!-- Load Error State -->
         <section
@@ -968,6 +996,35 @@ onBeforeUnmount(() => {
   gap: 10px;
   margin-top: 8px;
 }
+.model-loading-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+.model-pricing-skeleton {
+  min-height: 320px;
+}
+.model-skeleton-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.model-skeleton-tile {
+  padding: 14px 16px;
+  border: 1px solid var(--detail-border);
+  border-radius: 14px;
+  background: var(--detail-subtle);
+}
+.model-skeleton-bar,
+.model-skeleton-pulse {
+  display: block;
+  background: var(--detail-subtle);
+  animation: model-skeleton-fade 1.5s ease-in-out infinite;
+}
+@keyframes model-skeleton-fade {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
 .model-spinner {
   width: 30px;
   height: 30px;
@@ -1463,9 +1520,14 @@ onBeforeUnmount(() => {
   .related-grid {
     grid-template-columns: minmax(0, 1fr);
   }
+  .model-skeleton-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .model-spinner,
+  .model-skeleton-bar,
+  .model-skeleton-pulse,
   .related-card,
   .cta-btn {
     animation: none;

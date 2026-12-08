@@ -10,12 +10,32 @@ type seoFAQItem struct {
 	answer   string
 }
 
+type seoMarketShellCopy struct {
+	heading  string
+	subtitle string
+	apiDocs  string
+}
+
+type seoSSRCopy struct {
+	capabilitiesHeading string
+	featuredHeading     string
+	faqHeading          string
+	publicModelsHeading string
+	colModel            string
+	colProvider         string
+	colOfficialPrice    string
+	colDiscountedPrice  string
+	colSavings          string
+}
+
 type seoLanguage struct {
 	code         string
 	tag          string
 	openGraph    string
 	home         seoText
 	market       seoText
+	marketShell  seoMarketShellCopy
+	ssr          seoSSRCopy
 	docs         seoText
 	blog         seoText
 	quickstart   seoText
@@ -34,7 +54,19 @@ var seoLanguages = []seoLanguage{
 	{
 		code: "en", tag: "en", openGraph: "en_US",
 		home:         seoText{"Unified AI API Gateway for Claude, GPT & Gemini", "Access Claude, GPT, and Gemini via one OpenAI & Anthropic compatible API. Works with Claude Code, Cursor & Codex CLI at discounted pricing with Zero Data Retention."},
-		market:       seoText{"AI Model Pricing & API Comparison", "Compare live token, cache, and request pricing for Claude, GPT, Gemini, and more. Transparent per-million-token rates and savings versus official APIs."},
+		market:       seoText{"AI Model Pricing & API Comparison", "Compare input, output, and cache token prices for public AI models. Sign in to see which models and rates are available to your account."},
+		marketShell:  seoMarketShellCopy{"Model Market", "Compare models and pricing across available groups.", "API docs"},
+		ssr: seoSSRCopy{
+			capabilitiesHeading: "Key Capabilities",
+			featuredHeading:     "Featured AI Model API Pricing",
+			faqHeading:          "Frequently Asked Questions",
+			publicModelsHeading: "Public AI Models & Pricing",
+			colModel:            "Model",
+			colProvider:         "Provider",
+			colOfficialPrice:    "Official Price",
+			colDiscountedPrice:  "Discounted Price",
+			colSavings:          "Savings",
+		},
 		docs:         seoText{"API Documentation", "Connect to the unified AI API, configure OpenAI, Anthropic, and Gemini SDKs, integrate coding agents, and manage scoped API keys."},
 		blog:         seoText{"Blog", "Product updates, AI engineering notes, benchmarks, and integration guides from our team."},
 		quickstart:   seoText{"Quickstart Guide — Claude Code, Cursor & Codex CLI", "Go from API key creation to your first streaming request in minutes. Drop-in setup guides for Claude Code, Cursor, Codex CLI, OpenAI, and Anthropic SDKs."},
@@ -54,7 +86,19 @@ var seoLanguages = []seoLanguage{
 	{
 		code: "zh", tag: "zh-Hans", openGraph: "zh_CN",
 		home:         seoText{"统一 AI API 网关 — Claude、GPT、Gemini 接口", "通过统一 OpenAI 与 Anthropic 兼容 API 调用 Claude、GPT、Gemini 等主流模型，支持 Claude Code、Cursor 与 Codex CLI，低于官方定价且坚持零数据留存。"},
-		market:       seoText{"AI 模型价格与 API 定价对比", "实时对比 Claude、GPT、Gemini 等 AI 模型的输入、输出与缓存价格，透明展示相对官方 API 的折扣与节省比例。"},
+		market:       seoText{"AI 模型价格与 API 定价对比", "对比公开 AI 模型的输入、输出和缓存 Token 价格。登录后可查看账户所属分组的可用模型和费率。"},
+		marketShell:  seoMarketShellCopy{"模型市场", "按分组对比模型与计费，找到适合业务的选择。", "API 文档"},
+		ssr: seoSSRCopy{
+			capabilitiesHeading: "核心能力",
+			featuredHeading:     "热门 AI 模型 API 定价",
+			faqHeading:          "常见问题",
+			publicModelsHeading: "公开 AI 模型与定价",
+			colModel:            "模型",
+			colProvider:         "厂商",
+			colOfficialPrice:    "官方参考价",
+			colDiscountedPrice:  "折后价",
+			colSavings:          "节省比例",
+		},
 		docs:         seoText{"API 文档", "了解如何接入统一 AI API、配置 OpenAI/Anthropic/Gemini SDK、连接编程助手并管理 API 密钥。"},
 		blog:         seoText{"博客", "查看产品更新、AI 工程实践、性能评测与开发者接入指南。"},
 		quickstart:   seoText{"快速开始指南 — Claude Code、Cursor 与 Codex CLI", "几分钟内完成创建 API 密钥到发送首个流式请求，提供 Claude Code、Cursor、Codex CLI 及主流 SDK 接入教程。"},
@@ -74,7 +118,19 @@ var seoLanguages = []seoLanguage{
 	{
 		code: "zh-TW", tag: "zh-Hant", openGraph: "zh_TW",
 		home:         seoText{"統一 AI API 閘道 — Claude、GPT、Gemini 介面", "透過統一 OpenAI 與 Anthropic 相容 API 存取 Claude、GPT 與 Gemini 模型，支援 Claude Code、Cursor 與 Codex CLI，提供低於官方的優惠定價與零資料留存。"},
-		market:       seoText{"AI 模型定價與 API 價格比較", "即時比較 Claude、GPT、Gemini 等 AI 模型的輸入、輸出與快取費用，透明呈現相較官方 API 的折扣與節省幅度。"},
+		market:       seoText{"AI 模型定價與 API 價格比較", "對比公開 AI 模型的輸入、輸出與快取 Token 價格。登入後可查看帳戶所屬群組的可用模型與費率。"},
+		marketShell:  seoMarketShellCopy{"模型市場", "按群組對比模型與計費，找到適合業務的選擇。", "API 文件"},
+		ssr: seoSSRCopy{
+			capabilitiesHeading: "核心能力",
+			featuredHeading:     "熱門 AI 模型 API 定價",
+			faqHeading:          "常見問題",
+			publicModelsHeading: "公開 AI 模型與定價",
+			colModel:            "模型",
+			colProvider:         "供應商",
+			colOfficialPrice:    "官方定價",
+			colDiscountedPrice:  "折後價",
+			colSavings:          "節省比例",
+		},
 		docs:         seoText{"API 文件", "了解如何串接統一 AI API、設定 OpenAI、Anthropic 與 Gemini SDK、整合開發代理並管理 API 金鑰。"},
 		blog:         seoText{"部落格", "瀏覽產品更新、AI 工程實踐、效能評測與開發者串接指南。"},
 		quickstart:   seoText{"快速開始指南 — Claude Code、Cursor 與 Codex CLI", "數分鐘內完成建立 API 金鑰到送出首個串流請求，提供 Claude Code、Cursor、Codex CLI 與各語言 SDK 範例。"},
@@ -94,7 +150,19 @@ var seoLanguages = []seoLanguage{
 	{
 		code: "ja", tag: "ja", openGraph: "ja_JP",
 		home:         seoText{"Claude・GPT・Gemini対応 統合AI APIゲートウェイ", "Claude・GPT・Geminiを1つのOpenAI/Anthropic互換APIで統合利用。Claude Code・Cursor・Codex CLI対応、公式よりお得な料金とゼロデータ保持（ZDR）を実現。"},
-		market:       seoText{"AIモデル料金比較・API価格", "Claude・GPT・Geminiなど主要AIモデルの入力・出力・キャッシュ単価を比較。公式APIとの料金差や割引率を一覧で確認できます。"},
+		market:       seoText{"AIモデル料金比較・API価格", "公開 AI モデルの入力・出力・キャッシュトークン単価を比較できます。ログインするとアカウントのグループで利用可能なモデルとレートを確認できます。"},
+		marketShell:  seoMarketShellCopy{"モデルマーケット", "利用可能なグループのモデルと料金を比較できます。", "APIドキュメント"},
+		ssr: seoSSRCopy{
+			capabilitiesHeading: "主な機能",
+			featuredHeading:     "主要 AI モデル API 料金",
+			faqHeading:          "よくある質問",
+			publicModelsHeading: "公開 AI モデルと料金",
+			colModel:            "モデル",
+			colProvider:         "プロバイダー",
+			colOfficialPrice:    "公式価格",
+			colDiscountedPrice:  "割引価格",
+			colSavings:          "割引率",
+		},
 		docs:         seoText{"APIドキュメント", "統合AI APIの接続手順、OpenAI/Anthropic/Gemini SDK設定、コーディングエージェント連携、APIキー管理方法を解説。"},
 		blog:         seoText{"ブログ", "製品アップデート、AIエンジニアリング記事、ベンチマーク、導入ガイドをお届けします。"},
 		quickstart:   seoText{"クイックスタート — Claude Code・Cursor・Codex CLI対応", "APIキー発行から最初のストリーミング呼び出しまで数分で完了。Claude Code・Cursor・Codex CLIや主要SDKの設定手順を掲載。"},
@@ -114,7 +182,19 @@ var seoLanguages = []seoLanguage{
 	{
 		code: "ko", tag: "ko", openGraph: "ko_KR",
 		home:         seoText{"Claude·GPT·Gemini 통합 AI API 게이트웨이", "하나의 OpenAI 및 Anthropic 호환 API로 Claude, GPT, Gemini 모델을 이용하세요. Claude Code, Cursor, Codex CLI 지원, 공식 대비 할인 요금과 제로 데이터 보존을 제공합니다."},
-		market:       seoText{"AI 모델 요금 비교 및 API 가격", "Claude, GPT, Gemini 등 주요 AI 모델의 입력·출력·캐시 토큰 요금을 비교하고 공식 API 대비 절감 효과를 투명하게 확인하세요."},
+		market:       seoText{"AI 모델 요금 비교 및 API 가격", "공개 AI 모델의 입력·출력·캐시 토큰 요금을 비교하세요. 로그인하면 계정에 배정된 그룹의 사용 가능한 모델과 요율을 확인할 수 있습니다."},
+		marketShell:  seoMarketShellCopy{"모델 마켓", "사용 가능한 그룹의 모델과 요금을 비교하세요.", "API 문서"},
+		ssr: seoSSRCopy{
+			capabilitiesHeading: "핵심 기능",
+			featuredHeading:     "주요 AI 모델 API 요금",
+			faqHeading:          "자주 묻는 질문",
+			publicModelsHeading: "공개 AI 모델 및 요금",
+			colModel:            "모델",
+			colProvider:         "제공자",
+			colOfficialPrice:    "공식 요금",
+			colDiscountedPrice:  "할인 요금",
+			colSavings:          "절감률",
+		},
 		docs:         seoText{"API 문서", "통합 AI API 연동 방법, OpenAI·Anthropic·Gemini SDK 설정, 코딩 에이전트 구성 및 API 키 관리 가이드를 확인하세요."},
 		blog:         seoText{"블로그", "제품 업데이트, AI 엔지니어링 노트, 성능 분석 및 실전 연동 가이드를 확인하세요."},
 		quickstart:   seoText{"빠른 시작 가이드 — Claude Code·Cursor·Codex CLI", "API 키 생성부터 첫 스트리밍 요청까지 몇 분 만에 시작하세요. Claude Code, Cursor, Codex CLI 및 주요 SDK 설정 예제를 제공합니다."},
@@ -134,7 +214,19 @@ var seoLanguages = []seoLanguage{
 	{
 		code: "es", tag: "es", openGraph: "es_ES",
 		home:         seoText{"Pasarela API Unificada para Claude, GPT y Gemini", "Accede a Claude, GPT y Gemini mediante una API compatible con OpenAI y Anthropic. Funciona con Claude Code, Cursor y Codex CLI con tarifas con descuento y Cero Retención de Datos."},
-		market:       seoText{"Precios de Modelos de IA y Comparativa de API", "Compara precios en vivo de tokens, caché y solicitudes para Claude, GPT, Gemini y más, con ahorro transparente frente a las API oficiales."},
+		market:       seoText{"Precios de Modelos de IA y Comparativa de API", "Compara los precios de tokens de entrada, salida y caché de los modelos de IA públicos. Inicia sesión para ver los modelos y tarifas disponibles para tu cuenta."},
+		marketShell:  seoMarketShellCopy{"Mercado de modelos", "Compara modelos y precios entre los grupos disponibles.", "Documentación API"},
+		ssr: seoSSRCopy{
+			capabilitiesHeading: "Capacidades principales",
+			featuredHeading:     "Precios destacados de API de modelos de IA",
+			faqHeading:          "Preguntas frecuentes",
+			publicModelsHeading: "Modelos de IA públicos y precios",
+			colModel:            "Modelo",
+			colProvider:         "Proveedor",
+			colOfficialPrice:    "Precio oficial",
+			colDiscountedPrice:  "Precio con descuento",
+			colSavings:          "Ahorro",
+		},
 		docs:         seoText{"Documentación de la API", "Conéctate a la API unificada de IA, configura los SDK de OpenAI, Anthropic y Gemini, integra agentes de código y gestiona claves API."},
 		blog:         seoText{"Blog", "Novedades del producto, notas de ingeniería de IA, comparativas y guías prácticas de integración."},
 		quickstart:   seoText{"Guía de Inicio Rápido — Claude Code, Cursor y Codex CLI", "Pasa de crear tu clave API a tu primera solicitud en streaming en minutos. Guías directas para Claude Code, Cursor, Codex CLI y SDKs."},
@@ -154,7 +246,19 @@ var seoLanguages = []seoLanguage{
 	{
 		code: "fr", tag: "fr", openGraph: "fr_FR",
 		home:         seoText{"Passerelle API IA Unifiée pour Claude, GPT et Gemini", "Accédez à Claude, GPT et Gemini via une API compatible OpenAI et Anthropic. Compatible Claude Code, Cursor et Codex CLI, tarifs réduits et Zéro Rétention de Données."},
-		market:       seoText{"Tarifs des Modèles IA et Comparatif API", "Comparez en temps réel les tarifs par token, cache et requête pour Claude, GPT, Gemini et plus encore, avec économies transparentes face aux API officielles."},
+		market:       seoText{"Tarifs des Modèles IA et Comparatif API", "Comparez les tarifs des jetons d’entrée, de sortie et de cache des modèles d’IA publics. Connectez-vous pour voir les modèles et tarifs disponibles pour votre compte."},
+		marketShell:  seoMarketShellCopy{"Catalogue des modèles", "Comparez les modèles et les tarifs selon les groupes disponibles.", "Documentation API"},
+		ssr: seoSSRCopy{
+			capabilitiesHeading: "Fonctionnalités clés",
+			featuredHeading:     "Tarifs API des principaux modèles IA",
+			faqHeading:          "Questions fréquentes",
+			publicModelsHeading: "Modèles d’IA publics et tarifs",
+			colModel:            "Modèle",
+			colProvider:         "Fournisseur",
+			colOfficialPrice:    "Tarif officiel",
+			colDiscountedPrice:  "Tarif remisé",
+			colSavings:          "Économie",
+		},
 		docs:         seoText{"Documentation de l’API", "Connectez-vous à l’API IA unifiée, configurez les SDK OpenAI, Anthropic et Gemini, intégrez des agents de code et gérez vos clés API."},
 		blog:         seoText{"Blog", "Actualités produit, notes d’ingénierie IA, benchmarks et guides d’intégration de notre équipe."},
 		quickstart:   seoText{"Guide de Démarrage Rapide — Claude Code, Cursor & Codex CLI", "Créez votre clé API et envoyez votre première requête en streaming en quelques minutes. Configuration directe pour Claude Code, Cursor, Codex CLI et SDK."},
@@ -174,7 +278,19 @@ var seoLanguages = []seoLanguage{
 	{
 		code: "de", tag: "de", openGraph: "de_DE",
 		home:         seoText{"Einheitliches KI-API-Gateway für Claude, GPT & Gemini", "Nutzen Sie Claude, GPT und Gemini über eine OpenAI- und Anthropic-kompatible API. Läuft mit Claude Code, Cursor & Codex CLI zu vergünstigten Preisen und Zero Data Retention."},
-		market:       seoText{"KI-Modellpreise & API-Preisvergleich", "Vergleichen Sie aktuelle Token-, Cache- und Anfragepreise für Claude, GPT, Gemini und mehr mit transparenter Ersparnis gegenüber offiziellen APIs."},
+		market:       seoText{"KI-Modellpreise & API-Preisvergleich", "Vergleichen Sie Eingabe-, Ausgabe- und Cache-Token-Preise öffentlicher KI-Modelle. Melden Sie sich an, um die für Ihr Konto verfügbaren Modelle und Tarife zu sehen."},
+		marketShell:  seoMarketShellCopy{"Modellmarkt", "Vergleichen Sie Modelle und Preise über verfügbare Gruppen hinweg.", "API-Dokumentation"},
+		ssr: seoSSRCopy{
+			capabilitiesHeading: "Kernfunktionen",
+			featuredHeading:     "KI-Modell-API-Preise im Überblick",
+			faqHeading:          "Häufige Fragen",
+			publicModelsHeading: "Öffentliche KI-Modelle & Preise",
+			colModel:            "Modell",
+			colProvider:         "Anbieter",
+			colOfficialPrice:    "Offizieller Preis",
+			colDiscountedPrice:  "Vergünstigter Preis",
+			colSavings:          "Ersparnis",
+		},
 		docs:         seoText{"API-Dokumentation", "Verbinden Sie sich mit dem einheitlichen KI-API-Gateway, konfigurieren Sie OpenAI-, Anthropic- und Gemini-SDKs sowie Coding-Agenten und API-Schlüssel."},
 		blog:         seoText{"Blog", "Produkt-Updates, KI-Engineering-Notizen, Benchmarks und Integrationsleitfäden von unserem Team."},
 		quickstart:   seoText{"Schnellstart-Anleitung — Claude Code, Cursor & Codex CLI", "Vom API-Schlüssel bis zur ersten Streaming-Anfrage in wenigen Minuten. Direkte Einrichtung für Claude Code, Cursor, Codex CLI und SDKs."},
@@ -194,7 +310,19 @@ var seoLanguages = []seoLanguage{
 	{
 		code: "pt-BR", tag: "pt-BR", openGraph: "pt_BR",
 		home:         seoText{"Gateway de API de IA Unificado para Claude, GPT e Gemini", "Acesse Claude, GPT e Gemini por uma API compatível com OpenAI e Anthropic. Funciona com Claude Code, Cursor e Codex CLI com preços com desconto e Zero Retenção de Dados."},
-		market:       seoText{"Preços de Modelos de IA e Comparativo de API", "Compare preços em tempo real de tokens, cache e requisições para Claude, GPT, Gemini e mais, com economia transparente em relação às APIs oficiais."},
+		market:       seoText{"Preços de Modelos de IA e Comparativo de API", "Compare os preços de tokens de entrada, saída e cache dos modelos de IA públicos. Faça login para ver os modelos e tarifas disponíveis para sua conta."},
+		marketShell:  seoMarketShellCopy{"Catálogo de modelos", "Compare modelos e preços entre os grupos disponíveis.", "Documentação API"},
+		ssr: seoSSRCopy{
+			capabilitiesHeading: "Principais recursos",
+			featuredHeading:     "Preços em destaque da API de modelos de IA",
+			faqHeading:          "Perguntas frequentes",
+			publicModelsHeading: "Modelos de IA públicos e preços",
+			colModel:            "Modelo",
+			colProvider:         "Provedor",
+			colOfficialPrice:    "Preço oficial",
+			colDiscountedPrice:  "Preço com desconto",
+			colSavings:          "Economia",
+		},
 		docs:         seoText{"Documentação da API", "Conecte-se à API unificada de IA, configure os SDKs OpenAI, Anthropic e Gemini, integre agentes de código e gerencie chaves de API."},
 		blog:         seoText{"Blog", "Novidades do produto, notas de engenharia de IA, comparativos e guias de integração da nossa equipe."},
 		quickstart:   seoText{"Guia de Início Rápido — Claude Code, Cursor e Codex CLI", "Vá da criação da chave de API à primeira requisição em streaming em minutos. Guias prontos para Claude Code, Cursor, Codex CLI e SDKs."},

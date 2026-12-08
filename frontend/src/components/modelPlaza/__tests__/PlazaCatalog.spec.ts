@@ -45,6 +45,9 @@ describe('PlazaCatalog provider navigation', () => {
     try {
       await wrapper.get('input[type="search"]').setValue('Group 2')
       await wrapper.get('.offer-detail').trigger('click')
+      await vi.waitFor(() => {
+        expect(wrapper.find('.model-detail').exists()).toBe(true)
+      })
       const dialog = wrapper.get('.model-detail')
       expect(dialog.findAll('[role="tab"]').map(tab => tab.text())).toEqual([
         'publicSite.modelDetail.overview',
@@ -271,6 +274,9 @@ describe('PlazaCatalog provider navigation', () => {
     Object.defineProperty(HTMLDialogElement.prototype, 'showModal', { configurable: true, value: vi.fn() })
     try {
       await wrapper.get('.offer-detail').trigger('click')
+      await vi.waitFor(() => {
+        expect(wrapper.find('[data-testid="model-capabilities"]').exists()).toBe(true)
+      })
       const strip = wrapper.get('[data-testid="model-capabilities"]')
       expect(strip.text()).toContain('Model Capabilities')
       expect(strip.find('[data-testid="model-capability-streaming"]').exists()).toBe(true)
@@ -362,5 +368,31 @@ describe('PlazaCatalog provider navigation', () => {
     const skeletonShell = resultsSection.get('[data-testid="market-results-skeleton"]')
     expect(skeletonShell.classes()).toContain('min-h-[560px]')
     expect(skeletonShell.findAll('.catalog-card-skeleton')).toHaveLength(6)
+  })
+
+  it('lazily parses and sanitizes Markdown pricing notes only when expanded', async () => {
+    const wrapper = mount(PlazaCatalog, {
+      props: {
+        loading: false,
+        response: {
+          description: '**Discounted** rates<script>alert(1)</script>',
+          groups: [group(1, 'openai', 'gpt-test')],
+        },
+      },
+      global: { stubs: { RouterLink: true, PlazaModelPricingTable: true, PlazaGroupSection: true, PlatformIcon: true, Icon: true } },
+    })
+
+    const toggle = wrapper.get('.catalog-description button')
+    expect(toggle.attributes('aria-expanded')).toBe('false')
+    expect(wrapper.get('#market-description').html()).not.toContain('<strong>Discounted</strong>')
+
+    await toggle.trigger('click')
+    expect(toggle.attributes('aria-expanded')).toBe('true')
+    await vi.waitFor(() => {
+      expect(wrapper.get('#market-description').html()).toContain('<strong>Discounted</strong>')
+    })
+    const rendered = wrapper.get('#market-description').html()
+    expect(rendered).toContain('<strong>Discounted</strong>')
+    expect(rendered).not.toContain('<script')
   })
 })

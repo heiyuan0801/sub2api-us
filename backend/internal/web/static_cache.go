@@ -12,6 +12,19 @@ import (
 // immutable caching without relying on a reverse proxy to classify paths.
 const staticAssetsCacheControl = "public, max-age=31536000, immutable"
 
+// Non-fingerprinted static media bundled under blog-assets/ or og-default.png
+// still needs explicit Cache-Control so the browser reuses the preloaded SSR
+// image on SPA hydration instead of downloading it a second time.
+const publicMediaCacheControl = "public, max-age=86400"
+
+func isCacheablePublicStaticMediaPath(cleanPath string) bool {
+	cleanPath = strings.TrimPrefix(cleanPath, "/")
+	if cleanPath == "og-default.png" {
+		return true
+	}
+	return strings.HasPrefix(cleanPath, "blog-assets/") && len(cleanPath) > len("blog-assets/")
+}
+
 // isFingerprintedEmbeddedAssetPath reports whether a cleaned URL path refers to
 // a Vite asset whose filename contains the default eight-character build hash.
 func isFingerprintedEmbeddedAssetPath(cleanPath string) bool {
@@ -46,8 +59,14 @@ func isFingerprintedEmbeddedAssetPath(cleanPath string) bool {
 // applyStaticAssetCacheHeaders sets Cache-Control for long-cacheable static paths.
 // index.html / SPA routes must keep no-cache and are not handled here.
 func applyStaticAssetCacheHeaders(header http.Header, cleanPath string) {
-	if header == nil || !isFingerprintedEmbeddedAssetPath(cleanPath) {
+	if header == nil {
 		return
 	}
-	header.Set("Cache-Control", staticAssetsCacheControl)
+	if isFingerprintedEmbeddedAssetPath(cleanPath) {
+		header.Set("Cache-Control", staticAssetsCacheControl)
+		return
+	}
+	if isCacheablePublicStaticMediaPath(cleanPath) {
+		header.Set("Cache-Control", publicMediaCacheControl)
+	}
 }

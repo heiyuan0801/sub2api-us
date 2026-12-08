@@ -11,7 +11,7 @@
             <img :src="siteLogo || '/logo.svg'" alt="" class="h-6 w-6 rounded-md object-contain" />
             <span>{{ siteName }}</span>
           </RouterLink>
-          <p class="max-w-[30ch] text-[13px] leading-relaxed text-zinc-500 dark:text-zinc-400">
+          <p class="max-w-[30ch] text-[13px] leading-relaxed text-zinc-600 dark:text-zinc-400">
             {{ siteSubtitle }}
           </p>
           <a
@@ -128,14 +128,14 @@
           >
             {{ t('publicPortal.privacy.discordSupport') }}
           </a>
-          <p v-if="contactInfo" class="whitespace-pre-line text-xs leading-relaxed text-zinc-500 dark:text-zinc-500">
+          <p v-if="contactInfo" class="whitespace-pre-line text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
             {{ contactInfo }}
           </p>
         </div>
       </div>
 
       <!-- Bottom Bar -->
-      <div class="mt-12 flex flex-col justify-between gap-2 border-t border-zinc-200/80 pt-6 text-xs text-zinc-500 sm:flex-row sm:items-center dark:border-white/10 dark:text-zinc-500">
+      <div class="mt-12 flex flex-col justify-between gap-2 border-t border-zinc-200/80 pt-6 text-xs text-zinc-600 sm:flex-row sm:items-center dark:border-white/10 dark:text-zinc-400">
         <p>{{ t('publicSite.footer.copyright', { year: currentYear, siteName }) }}</p>
         <p>{{ t('publicSite.footer.notice') }}</p>
       </div>

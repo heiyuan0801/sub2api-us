@@ -7,7 +7,7 @@
   >
     <div class="mx-auto grid max-w-[1280px] grid-cols-1 gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:gap-16 lg:px-8">
       <div class="lg:col-span-4">
-        <p class="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-zinc-500 dark:text-zinc-400">
+        <p class="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-zinc-600 dark:text-zinc-400">
           {{ copy.faqEyebrow }}
         </p>
         <h2
@@ -77,7 +77,7 @@
     <div class="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
       <div class="cta-banner relative overflow-hidden rounded-2xl border border-zinc-200/90 bg-zinc-50 px-6 py-14 text-center sm:px-12 sm:py-16 dark:border-white/10 dark:bg-[#111114]">
         <div class="relative z-10 mx-auto max-w-2xl">
-          <p class="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-emerald-600 dark:text-emerald-400">
+          <p class="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-400">
             {{ copy.startEyebrow }}
           </p>
           <h2

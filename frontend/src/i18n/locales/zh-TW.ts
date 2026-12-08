@@ -442,7 +442,8 @@ export default {
       "perUnitRequest": "/ 次",
       "perUnitImage": "/ 張",
       "perRequest": "按次計費",
-      "perImage": "按圖片計費"
+      "perImage": "按圖片計費",
+      "copyModelId": "複製模型 ID {model}"
     },
     "nav": {
       "login": "登入",
@@ -711,7 +712,7 @@ export default {
     },
     "market": {
       "title": "AI 模型定價與 API 價格比較",
-      "description": "即時比較 Claude、GPT、Gemini 等 AI 模型的輸入、輸出與快取費用，透明呈現相較官方 API 的折扣與節省幅度。"
+      "description": "對比公開 AI 模型的輸入、輸出與快取 Token 價格。登入後可查看帳戶所屬群組的可用模型與費率。"
     },
     "docs": {
       "title": "API 文件",
@@ -1423,6 +1424,11 @@ export default {
     }
   },
   "admin": {
+    "channels": {
+      "form": {
+        "defaultPrices": "預設價格（未命中區間時使用）"
+      }
+    },
     "settings": {
       "emailProvider": {
         "label": "郵件服務商",
@@ -1665,6 +1671,22 @@ export default {
         "segmentDeleted": "分群已刪除",
         "syncCompleted": "客戶同步完成（新建 {created}，關聯 {linked}）"
       }
+    }
+  },
+  "keys": {
+    "title": "API 金鑰"
+  },
+  "planOps": {
+    "tags": {
+      "recommended": "推薦",
+      "popular": "熱門",
+      "new": "新品"
+    }
+  },
+  "availableChannels": {
+    "pricing": {
+      "videoPrice": "影片單價",
+      "unitPerSecond": "/ 秒"
     }
   }
 }

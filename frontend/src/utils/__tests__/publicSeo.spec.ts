@@ -1,5 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { indexablePublicQuery, publicRouteSeo, writePageHead } from '@/utils/publicSeo'
+import enPublic from '@/i18n/locales/en/public'
+import zhPublic from '@/i18n/locales/zh/public'
+import zhTW from '@/i18n/locales/zh-TW'
+import ja from '@/i18n/locales/ja'
+import ko from '@/i18n/locales/ko'
+import es from '@/i18n/locales/es'
+import fr from '@/i18n/locales/fr'
+import de from '@/i18n/locales/de'
+import ptBR from '@/i18n/locales/pt-BR'
 
 vi.mock('@/i18n', () => ({ i18n: { global: { t: (key: string) => key } } }))
 
@@ -257,5 +266,56 @@ describe('public page SEO', () => {
       url: 'https://gateway.example/portal/docs/quickstart',
       inLanguage: 'zh-Hans',
     })
+  })
+
+  it('maintains 100% SSR/CSR parity for /model-plaza meta, social card, and JSON-LD descriptions across all 9 locales', () => {
+    const expectedDescriptions: Record<string, string> = {
+      en: 'Compare input, output, and cache token prices for public AI models. Sign in to see which models and rates are available to your account.',
+      zh: '对比公开 AI 模型的输入、输出和缓存 Token 价格。登录后可查看账户所属分组的可用模型和费率。',
+      'zh-TW': '對比公開 AI 模型的輸入、輸出與快取 Token 價格。登入後可查看帳戶所屬群組的可用模型與費率。',
+      ja: '公開 AI モデルの入力・出力・キャッシュトークン単価を比較できます。ログインするとアカウントのグループで利用可能なモデルとレートを確認できます。',
+      ko: '공개 AI 모델의 입력·출력·캐시 토큰 요금을 비교하세요. 로그인하면 계정에 배정된 그룹의 사용 가능한 모델과 요율을 확인할 수 있습니다.',
+      es: 'Compara los precios de tokens de entrada, salida y caché de los modelos de IA públicos. Inicia sesión para ver los modelos y tarifas disponibles para tu cuenta.',
+      fr: 'Comparez les tarifs des jetons d’entrée, de sortie et de cache des modèles d’IA publics. Connectez-vous pour voir les modèles et tarifs disponibles pour votre compte.',
+      de: 'Vergleichen Sie Eingabe-, Ausgabe- und Cache-Token-Preise öffentlicher KI-Modelle. Melden Sie sich an, um die für Ihr Konto verfügbaren Modelle und Tarife zu sehen.',
+      'pt-BR': 'Compare os preços de tokens de entrada, saída e cache dos modelos de IA públicos. Faça login para ver os modelos e tarifas disponíveis para sua conta.',
+    }
+
+    const localeBundles = {
+      en: enPublic,
+      zh: zhPublic,
+      'zh-TW': zhTW,
+      ja,
+      ko,
+      es,
+      fr,
+      de,
+      'pt-BR': ptBR,
+    } as const
+
+    for (const [code, bundle] of Object.entries(localeBundles)) {
+      const expected = expectedDescriptions[code]
+      expect(bundle.seo.market.description, `locale ${code}`).toBe(expected)
+
+      writePageHead({
+        title: `${bundle.seo.market.title} · Gateway`,
+        description: bundle.seo.market.description,
+        siteName: 'Gateway',
+        path: '/model-plaza',
+        type: 'CollectionPage',
+        locale: code as keyof typeof localeBundles,
+        urlLocale: code as keyof typeof localeBundles,
+        translated: true,
+      })
+
+      expect(metadata('description')).toBe(expected)
+      expect(property('og:description')).toBe(expected)
+      expect(metadata('twitter:description')).toBe(expected)
+      const graph = JSON.parse(document.getElementById('public-seo-jsonld')!.textContent!)['@graph'] as Record<string, unknown>[]
+      expect(graph[1]).toMatchObject({
+        '@type': 'CollectionPage',
+        description: expected,
+      })
+    }
   })
 })

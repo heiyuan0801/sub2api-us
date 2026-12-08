@@ -548,6 +548,8 @@ func (r *richBlogFixture) PublicSummaries(_ context.Context, _ int) ([]service.B
 		title = "First API call"
 	}
 	return []service.BlogSummary{{
+		CoverImage:  r.cover,
+		Locale:      r.locale,
 		BlogFields:  service.BlogFields{Slug: "first-api-call", Title: title, Description: "Send your first request."},
 		PublishedAt: r.publishedAt,
 	}}, nil
@@ -625,7 +627,7 @@ func TestPublicSEOModelDetailPagesAndSitemap(t *testing.T) {
 	require.Contains(t, structured, `"price":"1.50"`)
 	require.Contains(t, structured, `"availability":"https://schema.org/InStock"`)
 	require.Contains(t, structured, `"unitText":"1M tokens"`)
-	require.Contains(t, meta.BodyHTML, `<main data-ssr-seo="true">`)
+	require.Contains(t, meta.BodyHTML, `<main data-ssr-seo="true" data-ssr-shell="model-detail">`)
 	require.Contains(t, meta.BodyHTML, `<h1>claude-sonnet-4-5 API Pricing &amp; Gateway</h1>`)
 	require.Contains(t, meta.BodyHTML, `Save 50% vs Official`)
 	require.Contains(t, meta.BodyHTML, `Standard Anthropic`)
@@ -757,10 +759,10 @@ func TestPublicSEOSSRBodyAndXSSSafety(t *testing.T) {
 	assertNoXSS := func(t *testing.T, body string) {
 		t.Helper()
 		require.NotContains(t, body, "<script")
-		require.NotContains(t, body, "<img")
 		require.NotContains(t, body, "<iframe")
 		require.NotContains(t, body, "<svg")
 		require.NotContains(t, body, "javascript:")
+		require.NotContains(t, body, `<img src=x`)
 
 		doc, err := xhtml.Parse(strings.NewReader(body))
 		require.NoError(t, err)
@@ -774,6 +776,9 @@ func TestPublicSEOSSRBodyAndXSSSafety(t *testing.T) {
 					require.False(t, strings.HasPrefix(key, "on"), "unexpected event handler attribute %q", attr.Key)
 					val := strings.ToLower(strings.TrimSpace(attr.Val))
 					require.False(t, strings.HasPrefix(val, "javascript:"), "unexpected javascript: URL in %q", attr.Key)
+					if tag == "img" && key == "src" {
+						require.Equal(t, seoBlogCoverPath(attr.Val), attr.Val, "only sanitized blog cover images may appear in SSR body")
+					}
 				}
 			}
 			for c := n.FirstChild; c != nil; c = c.NextSibling {
@@ -801,38 +806,55 @@ func TestPublicSEOSSRBodyAndXSSSafety(t *testing.T) {
 	}
 	assertNoXSS(t, qs.BodyHTML)
 
-	// Model detail escapes malicious group name
+	// Model detail escapes malicious group name and uses model-detail shell
 	modelPage, _ := seo.PageMetadata(httptest.NewRequest(http.MethodGet, "/models/claude-sonnet-4-5", nil))
+	require.Contains(t, modelPage.BodyHTML, `data-ssr-shell="model-detail"`)
 	require.Contains(t, modelPage.BodyHTML, `&lt;img src=x onerror=alert(1)&gt;`)
 	assertNoXSS(t, modelPage.BodyHTML)
 
-	// Docs detail renders safe goldmark HTML and strips raw HTML & javascript: links
+	// Docs detail renders safe goldmark HTML in docs-detail shell and strips raw HTML & javascript: links
 	docPage, _ := seo.PageMetadata(httptest.NewRequest(http.MethodGet, "/docs/safe-guide", nil))
+	require.Contains(t, docPage.BodyHTML, `data-ssr-shell="docs-detail"`)
 	require.Contains(t, docPage.BodyHTML, `<article>`)
 	require.Contains(t, docPage.BodyHTML, `<h2>Overview</h2>`)
 	require.Contains(t, docPage.BodyHTML, `<strong>bold</strong>`)
 	require.Contains(t, docPage.BodyHTML, `href="/docs"`)
 	assertNoXSS(t, docPage.BodyHTML)
 
-	// Blog detail renders safe goldmark HTML and strips raw HTML & javascript: links
+	// Blog detail renders safe goldmark HTML in blog-post shell with eager cover image & strips raw HTML
 	blogPage, _ := seo.PageMetadata(httptest.NewRequest(http.MethodGet, "/blog/first-api-call", nil))
+	require.Contains(t, blogPage.BodyHTML, `data-ssr-shell="blog-post"`)
+	require.Contains(t, blogPage.BodyHTML, `data-ssr-preload-image="/blog-assets/default-cover.webp"`)
+	require.Contains(t, blogPage.BodyHTML, `fetchpriority="high"`)
 	require.Contains(t, blogPage.BodyHTML, `<article>`)
 	require.Contains(t, blogPage.BodyHTML, `<h3>Highlights</h3>`)
 	require.Contains(t, blogPage.BodyHTML, `2026-12-01`)
 	require.Contains(t, blogPage.BodyHTML, `href="/blog"`)
 	assertNoXSS(t, blogPage.BodyHTML)
 
-	// Blog index & Docs index list crawlable links with escaped titles
+	// Blog index & Docs index list crawlable links with escaped titles in visible shells
 	blogIdx, _ := seo.PageMetadata(httptest.NewRequest(http.MethodGet, "/blog", nil))
+	require.Contains(t, blogIdx.BodyHTML, `data-ssr-shell="blog"`)
+	require.Contains(t, blogIdx.BodyHTML, `data-ssr-preload-image="/blog-assets/default-cover.webp"`)
 	require.Contains(t, blogIdx.BodyHTML, `href="/blog/first-api-call"`)
 	assertNoXSS(t, blogIdx.BodyHTML)
 
 	docsIdx, _ := seo.PageMetadata(httptest.NewRequest(http.MethodGet, "/docs", nil))
+	require.Contains(t, docsIdx.BodyHTML, `data-ssr-shell="docs"`)
 	require.Contains(t, docsIdx.BodyHTML, `href="/docs/safe-guide"`)
 	assertNoXSS(t, docsIdx.BodyHTML)
 
-	// Model Plaza & Portal pages
-	for _, p := range []string{"/model-plaza", "/status", "/support", "/terms", "/privacy", "/refund-policy", "/legal/tokushoho"} {
+	// Model Plaza uses immediately visible app shell + semantic pricing table
+	plazaMeta, _ := seo.PageMetadata(httptest.NewRequest(http.MethodGet, "/model-plaza", nil))
+	require.False(t, plazaMeta.NoIndex)
+	require.Contains(t, plazaMeta.BodyHTML, `<main data-ssr-seo="true" data-ssr-shell="model-plaza">`)
+	require.Contains(t, plazaMeta.BodyHTML, `<h1>Model Market</h1>`)
+	require.Contains(t, plazaMeta.BodyHTML, `<p>Compare input, output, and cache token prices for public AI models. Sign in to see which models and rates are available to your account.</p>`)
+	require.Contains(t, plazaMeta.BodyHTML, `href="/models/claude-sonnet-4-5"`)
+	assertNoXSS(t, plazaMeta.BodyHTML)
+
+	// Portal pages keep default SSR semantic wrapper
+	for _, p := range []string{"/status", "/support", "/terms", "/privacy", "/refund-policy", "/legal/tokushoho"} {
 		meta, _ := seo.PageMetadata(httptest.NewRequest(http.MethodGet, p, nil))
 		require.False(t, meta.NoIndex, p)
 		require.Contains(t, meta.BodyHTML, `<main data-ssr-seo="true">`, p)
@@ -1351,4 +1373,97 @@ func TestPublicSEOModelDetailLocalizationAndCatalogScope(t *testing.T) {
 	wShort := httptest.NewRecorder()
 	seo.LLMsTxt(wShort, httptest.NewRequest(http.MethodGet, "/llms.txt", nil))
 	require.Contains(t, wShort.Body.String(), "Claude, GPT, Gemini")
+}
+
+func TestModelPlazaSEODescriptionAndSSRShellLocalization(t *testing.T) {
+	seo := NewPublicSEO(func(context.Context) (PublicSEOSettings, error) {
+		return PublicSEOSettings{
+			SiteName:     "OpenMo",
+			FrontendURL:  "https://openmo.ai",
+			MarketPublic: true,
+		}, nil
+	}, "", nil, nil)
+
+	cases := []struct {
+		code     string
+		desc     string
+		heading  string
+		subtitle string
+	}{
+		{
+			code:     "en",
+			desc:     "Compare input, output, and cache token prices for public AI models. Sign in to see which models and rates are available to your account.",
+			heading:  "Model Market",
+			subtitle: "Compare models and pricing across available groups.",
+		},
+		{
+			code:     "zh",
+			desc:     "对比公开 AI 模型的输入、输出和缓存 Token 价格。登录后可查看账户所属分组的可用模型和费率。",
+			heading:  "模型市场",
+			subtitle: "按分组对比模型与计费，找到适合业务的选择。",
+		},
+		{
+			code:     "zh-TW",
+			desc:     "對比公開 AI 模型的輸入、輸出與快取 Token 價格。登入後可查看帳戶所屬群組的可用模型與費率。",
+			heading:  "模型市場",
+			subtitle: "按群組對比模型與計費，找到適合業務的選擇。",
+		},
+		{
+			code:     "ja",
+			desc:     "公開 AI モデルの入力・出力・キャッシュトークン単価を比較できます。ログインするとアカウントのグループで利用可能なモデルとレートを確認できます。",
+			heading:  "モデルマーケット",
+			subtitle: "利用可能なグループのモデルと料金を比較できます。",
+		},
+		{
+			code:     "ko",
+			desc:     "공개 AI 모델의 입력·출력·캐시 토큰 요금을 비교하세요. 로그인하면 계정에 배정된 그룹의 사용 가능한 모델과 요율을 확인할 수 있습니다.",
+			heading:  "모델 마켓",
+			subtitle: "사용 가능한 그룹의 모델과 요금을 비교하세요.",
+		},
+		{
+			code:     "es",
+			desc:     "Compara los precios de tokens de entrada, salida y caché de los modelos de IA públicos. Inicia sesión para ver los modelos y tarifas disponibles para tu cuenta.",
+			heading:  "Mercado de modelos",
+			subtitle: "Compara modelos y precios entre los grupos disponibles.",
+		},
+		{
+			code:     "fr",
+			desc:     "Comparez les tarifs des jetons d’entrée, de sortie et de cache des modèles d’IA publics. Connectez-vous pour voir les modèles et tarifs disponibles pour votre compte.",
+			heading:  "Catalogue des modèles",
+			subtitle: "Comparez les modèles et les tarifs selon les groupes disponibles.",
+		},
+		{
+			code:     "de",
+			desc:     "Vergleichen Sie Eingabe-, Ausgabe- und Cache-Token-Preise öffentlicher KI-Modelle. Melden Sie sich an, um die für Ihr Konto verfügbaren Modelle und Tarife zu sehen.",
+			heading:  "Modellmarkt",
+			subtitle: "Vergleichen Sie Modelle und Preise über verfügbare Gruppen hinweg.",
+		},
+		{
+			code:     "pt-BR",
+			desc:     "Compare os preços de tokens de entrada, saída e cache dos modelos de IA públicos. Faça login para ver os modelos e tarifas disponíveis para sua conta.",
+			heading:  "Catálogo de modelos",
+			subtitle: "Compare modelos e preços entre os grupos disponíveis.",
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.code, func(t *testing.T) {
+			reqPath := "/model-plaza"
+			if tc.code != "en" {
+				reqPath += "?lang=" + tc.code
+			}
+			meta, ok := seo.PageMetadata(httptest.NewRequest(http.MethodGet, reqPath, nil))
+			require.True(t, ok)
+			require.False(t, meta.NoIndex)
+			require.Equal(t, tc.desc, meta.Description)
+			require.Contains(t, string(meta.Structured), tc.desc)
+			require.Contains(t, meta.BodyHTML, `<main data-ssr-seo="true" data-ssr-shell="model-plaza">`)
+			require.Contains(t, meta.BodyHTML, `<h1>`+tc.heading+`</h1>`)
+			require.Contains(t, meta.BodyHTML, `<p>`+tc.desc+`</p>`)
+			require.Contains(t, meta.BodyHTML, `catalog-discovery-skeleton`)
+			require.Contains(t, meta.BodyHTML, `provider-navigation-skeleton`)
+			require.Contains(t, meta.BodyHTML, `catalog-totals-skeleton`)
+			require.Contains(t, meta.BodyHTML, `catalog-card-skeleton`)
+		})
+	}
 }

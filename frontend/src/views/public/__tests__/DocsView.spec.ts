@@ -129,6 +129,22 @@ describe('DocsView directory index vs article detail', () => {
     mocks.navigation.mockResolvedValue(sampleNavigation())
   })
 
+  it('keeps /docs heading and intro visible while navigation loads to avoid CLS', async () => {
+    let resolveNav!: (nav: DocNavigation) => void
+    mocks.navigation.mockReturnValueOnce(new Promise<DocNavigation>((resolve) => {
+      resolveNav = resolve
+    }))
+
+    const wrapper = mountDocs()
+    expect(wrapper.find('h1').text()).toBe('seo.docs.title')
+    expect(wrapper.text()).toContain('seo.docs.description')
+
+    resolveNav(sampleNavigation())
+    await flushPromises()
+    expect(wrapper.find('[data-testid="docs-directory"]').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
   it('renders Documentation Directory Index on /docs with clickable /docs/:slug links without auto-opening the first article', async () => {
     const wrapper = mountDocs()
     await flushPromises()

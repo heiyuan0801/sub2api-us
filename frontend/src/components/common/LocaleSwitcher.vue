@@ -9,6 +9,7 @@
       :title="currentLocale?.name"
       :aria-label="t('publicSite.nav.switchLanguage', { language: currentLocale?.name || currentLocaleCode })"
       :aria-expanded="isOpen"
+      aria-haspopup="menu"
     >
       <Icon v-if="compact" name="globe" size="sm" />
       <template v-else>
@@ -26,34 +27,40 @@
 
     <transition name="dropdown">
       <div
-        v-if="isOpen"
+        v-show="isOpen"
+        role="menu"
+        :aria-label="t('publicSite.nav.switchLanguage', { language: currentLocale?.name || currentLocaleCode })"
         class="absolute right-0 z-50 mt-1 w-44 max-w-[calc(100vw-2rem)] overflow-hidden rounded-lg border border-border bg-popover p-1 shadow-lg"
       >
-        <button
-          v-for="locale in availableLocales"
-          :key="locale.code"
-          type="button"
-          :lang="locale.tag"
-          :aria-pressed="locale.code === currentLocaleCode"
-          :disabled="switching"
-          @click="selectLocale(locale.code)"
-          class="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-sm text-popover-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+        <a
+          v-for="option in availableLocales"
+          :key="option.code"
+          role="menuitem"
+          :href="getLocaleHref(option.code)"
+          :hreflang="localeTag(option)"
+          :lang="localeTag(option)"
+          :aria-current="option.code === currentLocaleCode ? 'true' : undefined"
+          :aria-disabled="switching ? 'true' : undefined"
+          @click="onLocaleClick($event, option.code)"
+          class="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-sm text-popover-foreground no-underline transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary"
           :class="{
             'bg-primary/10 font-medium text-primary':
-              locale.code === currentLocaleCode
+              option.code === currentLocaleCode,
+            'pointer-events-none opacity-60': switching
           }"
         >
-          <span class="text-base">{{ locale.flag }}</span>
-          <span>{{ locale.name }}</span>
-          <Icon v-if="locale.code === currentLocaleCode" name="check" size="sm" class="ml-auto text-primary" />
-        </button>
+          <span class="text-base" aria-hidden="true">{{ option.flag }}</span>
+          <span>{{ option.name }}</span>
+          <Icon v-if="option.code === currentLocaleCode" name="check" size="sm" class="ml-auto text-primary" />
+        </a>
       </div>
     </transition>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, inject, onMounted, onBeforeUnmount } from 'vue'
+import { routeLocationKey } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import Icon from '@/components/icons/Icon.vue'
 import { setLocale, availableLocales } from '@/i18n'
@@ -62,16 +69,41 @@ import { isLocaleCode, isPublicSeoPath, localizedPublicPath, type LocaleCode } f
 const props = withDefaults(defineProps<{ compact?: boolean; localePaths?: Partial<Record<LocaleCode, string>> }>(), { compact: false })
 
 const { locale, t } = useI18n()
+const injectedRoute = inject(routeLocationKey, null)
 
 const isOpen = ref(false)
 const dropdownRef = ref<HTMLElement | null>(null)
 const switching = ref(false)
 const trigger = ref<HTMLButtonElement | null>(null)
+const locationTick = ref(0)
 
 const currentLocaleCode = computed(() => locale.value)
 const currentLocale = computed(() => availableLocales.find((l) => l.code === locale.value))
 
+function localeTag(option: { code: string; tag?: string }): string {
+  return option.tag || option.code
+}
+
+function currentLocationPath(): string {
+  // Touch reactive sources so hrefs stay fresh across SPA route transitions and dropdown opens.
+  void injectedRoute?.fullPath
+  void locationTick.value
+  if (typeof window === 'undefined') return '/'
+  return window.location.pathname + window.location.search + window.location.hash
+}
+
+function getLocaleHref(code: string): string {
+  const articlePath = isLocaleCode(code) ? props.localePaths?.[code] : undefined
+  if (articlePath) return articlePath
+  const currentPath = currentLocationPath()
+  if (typeof window !== 'undefined' && isPublicSeoPath(window.location.pathname, window.location.search)) {
+    return localizedPublicPath(currentPath, code)
+  }
+  return currentPath
+}
+
 function toggleDropdown() {
+  locationTick.value++
   isOpen.value = !isOpen.value
 }
 
@@ -81,14 +113,29 @@ function closeOnEscape() {
   trigger.value?.focus()
 }
 
+function isUnmodifiedLeftClick(event: MouseEvent): boolean {
+  return (
+    event.button === 0 &&
+    !event.metaKey &&
+    !event.ctrlKey &&
+    !event.shiftKey &&
+    !event.altKey
+  )
+}
+
+async function onLocaleClick(event: MouseEvent, code: string) {
+  if (!isUnmodifiedLeftClick(event)) {
+    isOpen.value = false
+    return
+  }
+  event.preventDefault()
+  await selectLocale(code)
+}
+
 async function selectLocale(code: string) {
   if (switching.value) return
-  const currentPath = window.location.pathname + window.location.search + window.location.hash
-  const articlePath = isLocaleCode(code) ? props.localePaths?.[code] : undefined
-  const target = articlePath
-    ?? (isPublicSeoPath(window.location.pathname, window.location.search)
-      ? localizedPublicPath(currentPath, code)
-      : currentPath)
+  const currentPath = currentLocationPath()
+  const target = getLocaleHref(code)
   if (code === currentLocaleCode.value && target === currentPath) {
     isOpen.value = false
     return

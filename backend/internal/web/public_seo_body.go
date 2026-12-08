@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"html"
 	"net/url"
+	"regexp"
 	"strings"
 	"time"
 
@@ -12,6 +13,91 @@ import (
 	"github.com/yuin/goldmark"
 	"github.com/yuin/goldmark/extension"
 )
+
+const seoDefaultBlogCoverPath = "/blog-assets/default-cover.webp"
+
+var seoBlogUploadedCoverPattern = regexp.MustCompile(`^/api/v1/blog/images/[\da-fA-F]{8}-[\da-fA-F]{4}-[\da-fA-F]{4}-[\da-fA-F]{4}-[\da-fA-F]{12}$`)
+
+func seoBlogCoverPath(cover string) string {
+	trimmed := strings.TrimSpace(cover)
+	if seoBlogUploadedCoverPattern.MatchString(trimmed) {
+		return trimmed
+	}
+	return seoDefaultBlogCoverPath
+}
+
+func seoLangSuffix(code string) string {
+	if code == "" || code == "en" {
+		return ""
+	}
+	return "?lang=" + url.QueryEscape(code)
+}
+
+func seoIsCJKLocale(code string) bool {
+	switch code {
+	case "zh", "zh-TW", "ja", "ko":
+		return true
+	default:
+		return false
+	}
+}
+
+func seoLocaleDisplayName(code string) string {
+	switch code {
+	case "en":
+		return "English"
+	case "zh":
+		return "简体中文"
+	case "zh-TW":
+		return "繁體中文"
+	case "ja":
+		return "日本語"
+	case "ko":
+		return "한국어"
+	case "es":
+		return "Español"
+	case "fr":
+		return "Français"
+	case "de":
+		return "Deutsch"
+	case "pt-BR":
+		return "Português (Brasil)"
+	default:
+		return code
+	}
+}
+
+func writeSSRSiteHeader(b *strings.Builder, siteName, langSuffix string) {
+	if siteName == "" {
+		siteName = "Sub2API"
+	}
+	b.WriteString(`<header class="ssr-site-header"><div class="ssr-site-header-inner">`)
+	b.WriteString(`<a class="ssr-site-brand" href="`)
+	b.WriteString(html.EscapeString(seoHomePath + langSuffix))
+	b.WriteString(`"><span class="ssr-site-brand-mark" aria-hidden="true"></span><span>`)
+	b.WriteString(html.EscapeString(siteName))
+	b.WriteString(`</span></a></div></header>`)
+}
+
+func writeSSRDocsHeader(b *strings.Builder, siteName, docsLabel, categoriesLabel, langSuffix string) {
+	if siteName == "" {
+		siteName = "Sub2API"
+	}
+	b.WriteString(`<header class="ssr-docs-header"><div class="ssr-docs-header-inner">`)
+	b.WriteString(`<a class="ssr-docs-brand" href="`)
+	b.WriteString(html.EscapeString(seoHomePath + langSuffix))
+	b.WriteString(`"><span class="ssr-docs-brand-mark" aria-hidden="true"></span><span class="ssr-docs-brand-name">`)
+	b.WriteString(html.EscapeString(siteName))
+	b.WriteString(`</span></a><span class="ssr-docs-sep" aria-hidden="true">/</span>`)
+	b.WriteString(`<a class="ssr-docs-section-link" href="`)
+	b.WriteString(html.EscapeString(seoDocsPath + langSuffix))
+	b.WriteString(`">`)
+	b.WriteString(html.EscapeString(docsLabel))
+	b.WriteString(`</a></div>`)
+	b.WriteString(`<div class="ssr-docs-subbar" aria-hidden="true"><span class="ssr-docs-subbar-pill">`)
+	b.WriteString(html.EscapeString(categoriesLabel))
+	b.WriteString(`</span></div></header>`)
+}
 
 // seoMarkdownRenderer renders Markdown in goldmark's default SAFE mode
 // (NO html.WithUnsafe(): raw HTML tags and unsafe URLs like javascript: are omitted/blocked).
@@ -76,6 +162,19 @@ func buildSEOSSRBody(ctx seoBodyContext) string {
 }
 
 func renderSEOHomeBody(ctx seoBodyContext) string {
+	ssr := ctx.language.ssr
+	capHeading := ssr.capabilitiesHeading
+	if capHeading == "" {
+		capHeading = "Key Capabilities"
+	}
+	featuredHeading := ssr.featuredHeading
+	if featuredHeading == "" {
+		featuredHeading = "Featured AI Model API Pricing"
+	}
+	faqHeading := ssr.faqHeading
+	if faqHeading == "" {
+		faqHeading = "Frequently Asked Questions"
+	}
 	var b strings.Builder
 	b.WriteString(`<main data-ssr-seo="true">`)
 	heading := ctx.title
@@ -87,7 +186,9 @@ func renderSEOHomeBody(ctx seoBodyContext) string {
 		writeTag(&b, "p", ctx.desc)
 	}
 
-	b.WriteString(`<section><h2>Key Capabilities</h2><ul>`)
+	b.WriteString(`<section>`)
+	writeTag(&b, "h2", capHeading)
+	b.WriteString(`<ul>`)
 	benefits := []string{
 		"Unified OpenAI, Anthropic, and Gemini compatible API gateway for Claude, GPT, and Gemini models",
 		"Drop-in support for Claude Code, Cursor, Codex CLI, Cline / Roo Code, OpenCode, and official SDKs",
@@ -100,20 +201,23 @@ func renderSEOHomeBody(ctx seoBodyContext) string {
 	b.WriteString(`</ul></section>`)
 
 	if ctx.settings.MarketPublic {
-		b.WriteString(`<section><h2>Featured AI Model API Pricing</h2>`)
+		b.WriteString(`<section>`)
+		writeTag(&b, "h2", featuredHeading)
 		if len(ctx.models) > 0 {
 			limit := len(ctx.models)
 			if limit > 20 {
 				limit = 20
 			}
-			writeModelsPricingTable(&b, ctx.models[:limit])
+			writeModelsPricingTable(&b, ctx.models[:limit], ssr)
 		}
 		writeTag(&b, "p", seoCatalogScopeNote(ctx.models, ctx.language.code))
 		b.WriteString(`</section>`)
 	}
 
 	if !ctx.settings.CustomHome && len(ctx.language.faq) > 0 {
-		b.WriteString(`<section><h2>Frequently Asked Questions</h2><dl>`)
+		b.WriteString(`<section>`)
+		writeTag(&b, "h2", faqHeading)
+		b.WriteString(`<dl>`)
 		for _, item := range ctx.language.faq {
 			writeTag(&b, "dt", item.question)
 			writeTag(&b, "dd", item.answer)
@@ -127,30 +231,179 @@ func renderSEOHomeBody(ctx seoBodyContext) string {
 }
 
 func renderSEOModelPlazaBody(ctx seoBodyContext) string {
+	shell := ctx.language.marketShell
+	heading := shell.heading
+	if heading == "" {
+		heading = "Model Market"
+	}
+	subtitle := strings.TrimSpace(ctx.desc)
+	if subtitle == "" {
+		subtitle = shell.subtitle
+	}
+	if subtitle == "" {
+		subtitle = "Compare models and pricing across available groups."
+	}
+	apiDocsLabel := shell.apiDocs
+	if apiDocsLabel == "" {
+		apiDocsLabel = "API docs"
+	}
+	siteName := ctx.settings.SiteName
+	if siteName == "" {
+		siteName = "Sub2API"
+	}
+	langSuffix := ""
+	if ctx.language.code != "" && ctx.language.code != "en" {
+		langSuffix = "?lang=" + url.QueryEscape(ctx.language.code)
+	}
+
 	var b strings.Builder
-	b.WriteString(`<main data-ssr-seo="true">`)
-	writeTag(&b, "h1", ctx.title)
-	if ctx.desc != "" {
-		writeTag(&b, "p", ctx.desc)
+	b.WriteString(`<main data-ssr-seo="true" data-ssr-shell="model-plaza">`)
+
+	// Top header bar matching PublicSiteHeader.vue height (56px + 1px bottom border)
+	b.WriteString(`<header class="ssr-plaza-header"><div class="ssr-plaza-header-inner">`)
+	b.WriteString(`<a class="ssr-plaza-brand" href="`)
+	b.WriteString(html.EscapeString(seoHomePath + langSuffix))
+	b.WriteString(`"><span class="ssr-plaza-brand-mark" aria-hidden="true"></span><span>`)
+	b.WriteString(html.EscapeString(siteName))
+	b.WriteString(`</span></a></div></header>`)
+
+	// Main catalog container matching ModelPlazaView.vue + PlazaCatalog.vue
+	b.WriteString(`<div class="model-catalog"><div class="catalog-page">`)
+	b.WriteString(`<header class="catalog-hero"><div class="catalog-intro"><div>`)
+	writeTag(&b, "h1", heading)
+	writeTag(&b, "p", subtitle)
+	b.WriteString(`</div><a class="market-guide" href="`)
+	b.WriteString(html.EscapeString(seoDocsPath + "/api" + langSuffix))
+	b.WriteString(`">`)
+	b.WriteString(html.EscapeString(apiDocsLabel))
+	b.WriteString(`</a></div>`)
+
+	// Filter bar skeleton matching PlazaCatalog.vue loading state
+	b.WriteString(`<div class="catalog-discovery catalog-discovery-skeleton" aria-hidden="true">`)
+	b.WriteString(`<div class="catalog-search catalog-skeleton-box"></div>`)
+	b.WriteString(`<div class="catalog-facets">`)
+	b.WriteString(`<div class="catalog-facet-skeleton catalog-skeleton-box"></div>`)
+	b.WriteString(`<div class="catalog-facet-skeleton catalog-skeleton-box"></div>`)
+	b.WriteString(`<div class="catalog-facet-skeleton catalog-skeleton-box"></div>`)
+	b.WriteString(`</div></div>`)
+
+	// Provider chips skeleton
+	b.WriteString(`<div class="provider-navigation provider-navigation-skeleton" aria-hidden="true">`)
+	for i := 0; i < 4; i++ {
+		b.WriteString(`<span class="provider-chip-skeleton catalog-skeleton-box"></span>`)
 	}
+	b.WriteString(`</div></header>`)
+
+	// 3 Stat tiles skeleton
+	b.WriteString(`<div class="catalog-totals catalog-totals-skeleton" aria-hidden="true">`)
+	for i := 0; i < 3; i++ {
+		b.WriteString(`<div class="catalog-stat catalog-stat-skeleton"><div class="catalog-skeleton-box ssr-stat-label"></div><div class="catalog-skeleton-box ssr-stat-value"></div></div>`)
+	}
+	b.WriteString(`</div>`)
+
+	// Results section skeleton (min-height: 560px)
+	b.WriteString(`<section class="market-results" aria-hidden="true">`)
+	b.WriteString(`<div class="catalog-toolbar catalog-toolbar-skeleton">`)
+	b.WriteString(`<div class="catalog-skeleton-box ssr-toolbar-title"></div>`)
+	b.WriteString(`<div class="summary-actions">`)
+	b.WriteString(`<div class="catalog-skeleton-box toolbar-sort-skeleton"></div>`)
+	b.WriteString(`<div class="catalog-skeleton-box toolbar-icon-skeleton"></div>`)
+	b.WriteString(`<div class="catalog-skeleton-box toolbar-btn-skeleton"></div>`)
+	b.WriteString(`<div class="catalog-skeleton-box toolbar-switch-skeleton"></div>`)
+	b.WriteString(`</div></div>`)
+	b.WriteString(`<div class="catalog-loading-shell"><div class="catalog-grid">`)
+	for i := 0; i < 6; i++ {
+		b.WriteString(`<div class="catalog-card catalog-card-skeleton">`)
+		b.WriteString(`<div class="market-card-heading"><span class="catalog-skeleton-box card-brand-skeleton"></span><div class="ssr-card-title-group"><div class="catalog-skeleton-box ssr-card-title"></div><div class="catalog-skeleton-box ssr-card-sub"></div></div></div>`)
+		b.WriteString(`<div class="card-badges"><span class="catalog-skeleton-box card-badge-skeleton"></span><span class="catalog-skeleton-box card-badge-skeleton card-badge-skeleton-wide"></span></div>`)
+		b.WriteString(`<div class="catalog-skeleton-box card-desc-skeleton"></div>`)
+		b.WriteString(`<div class="market-metrics">`)
+		for m := 0; m < 4; m++ {
+			b.WriteString(`<div class="ssr-metric-cell"><div class="catalog-skeleton-box ssr-metric-k"></div><div class="catalog-skeleton-box ssr-metric-v"></div></div>`)
+		}
+		b.WriteString(`</div>`)
+		b.WriteString(`<div class="card-footer"><div class="catalog-skeleton-box ssr-footer-l"></div><div class="catalog-skeleton-box ssr-footer-r"></div></div>`)
+		b.WriteString(`</div>`)
+	}
+	b.WriteString(`</div></div></section>`)
+
+	// Semantic SSR model pricing table, scope note, and internal links below the skeleton
+	b.WriteString(`<section class="ssr-plaza-seo-content">`)
 	if len(ctx.models) > 0 {
-		b.WriteString(`<section><h2>Public AI Models &amp; Pricing</h2>`)
-		writeModelsPricingTable(&b, ctx.models)
-		writeTag(&b, "p", seoCatalogScopeNote(ctx.models, ctx.language.code))
-		b.WriteString(`</section>`)
-	} else {
-		b.WriteString(`<section>`)
-		writeTag(&b, "p", seoCatalogScopeNote(ctx.models, ctx.language.code))
-		b.WriteString(`</section>`)
+		publicModelsHeading := ctx.language.ssr.publicModelsHeading
+		if publicModelsHeading == "" {
+			publicModelsHeading = "Public AI Models & Pricing"
+		}
+		writeTag(&b, "h2", publicModelsHeading)
+		b.WriteString(`<div class="ssr-plaza-table-wrap">`)
+		writeModelsPricingTable(&b, ctx.models, ctx.language.ssr)
+		b.WriteString(`</div>`)
 	}
+	writeTag(&b, "p", seoCatalogScopeNote(ctx.models, ctx.language.code))
 	writeSEOPublicNav(&b, ctx.settings.MarketPublic, ctx.settings.SiteName)
-	b.WriteString(`</main>`)
+	b.WriteString(`</section>`)
+
+	b.WriteString(`</div></div></main>`)
 	return b.String()
+}
+
+type seoModelDetailShellLabels struct {
+	homeLabel         string
+	pricingBreadcrumb string
+	ctaPlayground     string
+	ctaGetKey         string
+	ctaQuickstart     string
+}
+
+func seoModelDetailShellCopy(code string) seoModelDetailShellLabels {
+	switch code {
+	case "zh":
+		return seoModelDetailShellLabels{
+			homeLabel:         "首页",
+			pricingBreadcrumb: "AI 模型价格",
+			ctaPlayground:     "在线体验",
+			ctaGetKey:         "获取 API 密钥",
+			ctaQuickstart:     "快速开始指南",
+		}
+	case "zh-TW":
+		return seoModelDetailShellLabels{
+			homeLabel:         "首頁",
+			pricingBreadcrumb: "AI 模型定價",
+			ctaPlayground:     "線上體驗",
+			ctaGetKey:         "取得 API 金鑰",
+			ctaQuickstart:     "快速開始指南",
+		}
+	case "ja":
+		return seoModelDetailShellLabels{
+			homeLabel:         "ホーム",
+			pricingBreadcrumb: "AIモデル料金",
+			ctaPlayground:     "Playgroundで試す",
+			ctaGetKey:         "APIキーを取得",
+			ctaQuickstart:     "クイックスタート",
+		}
+	case "ko":
+		return seoModelDetailShellLabels{
+			homeLabel:         "홈",
+			pricingBreadcrumb: "AI 모델 요금",
+			ctaPlayground:     "Playground에서 체험",
+			ctaGetKey:         "API 키 발급",
+			ctaQuickstart:     "빠른 시작 가이드",
+		}
+	default:
+		return seoModelDetailShellLabels{
+			homeLabel:         "Home",
+			pricingBreadcrumb: "AI Model Pricing",
+			ctaPlayground:     "Try in Playground",
+			ctaGetKey:         "Get API Key",
+			ctaQuickstart:     "Quickstart Guide",
+		}
+	}
 }
 
 func renderSEOModelDetailBody(ctx seoBodyContext) string {
 	m := *ctx.model
 	c := seoModelLocaleCopy(ctx.language.code)
+	labels := seoModelDetailShellCopy(ctx.language.code)
 	provider := seoProviderDisplayName(m.Platform)
 	savePct := seoModelSavingsPercent(m)
 	origin := seoDocBaseURL(ctx.settings)
@@ -160,53 +413,91 @@ func renderSEOModelDetailBody(ctx seoBodyContext) string {
 	if origin == "" {
 		origin = "https://api.example.com"
 	}
-
-	var b strings.Builder
-	b.WriteString(`<main data-ssr-seo="true">`)
-	writeTag(&b, "h1", fmt.Sprintf(c.h1Fmt, m.Name))
-	if ctx.desc != "" {
-		writeTag(&b, "p", ctx.desc)
+	langSuffix := seoLangSuffix(ctx.language.code)
+	siteName := ctx.settings.SiteName
+	if siteName == "" {
+		siteName = "Sub2API"
 	}
 
-	b.WriteString(`<section>`)
+	var b strings.Builder
+	b.WriteString(`<main data-ssr-seo="true" data-ssr-shell="model-detail">`)
+	writeSSRSiteHeader(&b, siteName, langSuffix)
+
+	b.WriteString(`<div class="ssr-model-shell">`)
+	// Breadcrumb matching ModelDetailView.vue
+	b.WriteString(`<nav class="ssr-model-breadcrumb" aria-label="Breadcrumb"><ol>`)
+	b.WriteString(`<li><a href="` + html.EscapeString(seoHomePath+langSuffix) + `">` + html.EscapeString(labels.homeLabel) + `</a></li>`)
+	b.WriteString(`<li class="ssr-crumb-sep" aria-hidden="true">/</li>`)
+	b.WriteString(`<li><a href="` + html.EscapeString(seoMarketPath+langSuffix) + `">` + html.EscapeString(labels.pricingBreadcrumb) + `</a></li>`)
+	b.WriteString(`<li class="ssr-crumb-sep" aria-hidden="true">/</li>`)
+	b.WriteString(`<li aria-current="page" class="ssr-crumb-current">` + html.EscapeString(m.Name) + `</li>`)
+	b.WriteString(`</ol></nav>`)
+
+	// Hero card matching ModelDetailView.vue
+	b.WriteString(`<header class="ssr-model-hero"><div class="ssr-model-hero-top">`)
+	b.WriteString(`<div class="ssr-model-brand" aria-hidden="true"></div>`)
+	b.WriteString(`<div class="ssr-model-hero-copy">`)
+	b.WriteString(`<div class="ssr-model-badges">`)
+	b.WriteString(`<span class="ssr-badge ssr-badge-provider">` + html.EscapeString(provider) + `</span>`)
+	b.WriteString(`<span class="ssr-badge ssr-badge-billing">` + html.EscapeString(seoLocalizedBillingUnit(m.BillingMode, c)) + `</span>`)
+	if savePct > 0 {
+		b.WriteString(`<span class="ssr-badge ssr-badge-savings">` + html.EscapeString(fmt.Sprintf(c.saveVsOfficialFmt, savePct)) + `</span>`)
+	}
+	b.WriteString(`</div>`)
+	b.WriteString(`<div class="ssr-model-title-row">`)
+	writeTag(&b, "h1", fmt.Sprintf(c.h1Fmt, m.Name))
+	b.WriteString(`<code class="ssr-model-id-chip">` + html.EscapeString(m.Name) + `</code>`)
+	b.WriteString(`</div>`)
+	if ctx.desc != "" {
+		b.WriteString(`<p class="ssr-model-subtitle">` + html.EscapeString(ctx.desc) + `</p>`)
+	}
+	b.WriteString(`</div></div>`)
+	b.WriteString(`<div class="ssr-model-ctas">`)
+	b.WriteString(`<a class="ssr-cta ssr-cta-primary" href="/playground">` + html.EscapeString(labels.ctaPlayground) + `</a>`)
+	b.WriteString(`<a class="ssr-cta ssr-cta-secondary" href="/keys">` + html.EscapeString(labels.ctaGetKey) + `</a>`)
+	b.WriteString(`<a class="ssr-cta ssr-cta-outline" href="` + html.EscapeString(seoQuickstartPath+langSuffix) + `">` + html.EscapeString(labels.ctaQuickstart) + `</a>`)
+	b.WriteString(`</div></header>`)
+
+	// Pricing summary cards section
+	b.WriteString(`<section class="ssr-model-card">`)
 	writeTag(&b, "h2", c.pricingSummaryHeading)
-	b.WriteString(`<dl>`)
-	writeDL(&b, c.modelIDLabel, m.Name)
-	writeDL(&b, c.providerLabel, provider)
-	writeDL(&b, c.billingUnitLabel, seoLocalizedBillingUnit(m.BillingMode, c))
+	b.WriteString(`<dl class="ssr-price-grid">`)
+	writeDLTile(&b, c.modelIDLabel, m.Name)
+	writeDLTile(&b, c.providerLabel, provider)
+	writeDLTile(&b, c.billingUnitLabel, seoLocalizedBillingUnit(m.BillingMode, c))
 	if inStr := seoFormatUSDPer1M(m.InputPrice); inStr != "" {
 		val := "$" + inStr + " / " + c.per1MTokens
 		if baseIn := seoFormatUSDPer1M(m.BaseInputPrice); baseIn != "" && baseIn != inStr {
 			val += " (" + c.officialLabel + ": $" + baseIn + " / " + c.per1MTokens + ")"
 		}
-		writeDL(&b, c.inputPriceLabel, val)
+		writeDLTile(&b, c.inputPriceLabel, val)
 	}
 	if outStr := seoFormatUSDPer1M(m.OutputPrice); outStr != "" {
 		val := "$" + outStr + " / " + c.per1MTokens
 		if baseOut := seoFormatUSDPer1M(m.BaseOutputPrice); baseOut != "" && baseOut != outStr {
 			val += " (" + c.officialLabel + ": $" + baseOut + " / " + c.per1MTokens + ")"
 		}
-		writeDL(&b, c.outputPriceLabel, val)
+		writeDLTile(&b, c.outputPriceLabel, val)
 	}
 	if cacheStr := seoFormatUSDPer1M(m.CacheReadPrice); cacheStr != "" {
-		writeDL(&b, c.cacheReadPriceLabel, "$"+cacheStr+" / "+c.per1MTokens)
+		writeDLTile(&b, c.cacheReadPriceLabel, "$"+cacheStr+" / "+c.per1MTokens)
 	}
 	if reqStr := seoFormatUSDUnit(m.PerRequestPrice); reqStr != "" {
 		specName, unitText := seoLocalizedUnitLabel(m.BillingMode, c)
-		writeDL(&b, specName, "$"+reqStr+" / "+unitText)
+		writeDLTile(&b, specName, "$"+reqStr+" / "+unitText)
 	}
 	if savePct > 0 {
-		writeDL(&b, c.savingsLabel, fmt.Sprintf(c.saveVsOfficialFmt, savePct))
+		writeDLTile(&b, c.savingsLabel, fmt.Sprintf(c.saveVsOfficialFmt, savePct))
 	}
 	if len(m.Offers) > 0 {
-		writeDL(&b, c.groupAvailabilityLabel, fmt.Sprintf(c.groupCountFmt, len(m.Offers)))
+		writeDLTile(&b, c.groupAvailabilityLabel, fmt.Sprintf(c.groupCountFmt, len(m.Offers)))
 	}
-	b.WriteString(`</dl></section>`)
+	b.WriteString(`</dl>`)
 
 	if len(m.Offers) > 0 {
-		b.WriteString(`<section>`)
+		b.WriteString(`<div class="ssr-offers-wrap">`)
 		writeTag(&b, "h2", c.groupOffersHeading)
-		b.WriteString(`<table><thead><tr>`)
+		b.WriteString(`<div class="ssr-table-scroll"><table><thead><tr>`)
 		writeTag(&b, "th", c.thGroup)
 		writeTag(&b, "th", c.thRate)
 		writeTag(&b, "th", c.thInput1M)
@@ -233,99 +524,391 @@ func renderSEOModelDetailBody(ctx seoBodyContext) string {
 			}
 			b.WriteString(`</tr>`)
 		}
-		b.WriteString(`</tbody></table></section>`)
+		b.WriteString(`</tbody></table></div></div>`)
 	}
+	b.WriteString(`</section>`)
 
-	b.WriteString(`<section>`)
+	b.WriteString(`<section class="ssr-model-card">`)
 	writeTag(&b, "h2", c.quickUsageHeading)
 	snippet := fmt.Sprintf("curl %s/v1/chat/completions \\\n  -H \"Authorization: Bearer $API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"model\":\"%s\",\"messages\":[{\"role\":\"user\",\"content\":\"Hello\"}]}'", origin, m.Name)
-	b.WriteString(`<pre><code>`)
+	b.WriteString(`<div class="ssr-code-scroll"><pre><code>`)
 	b.WriteString(html.EscapeString(snippet))
-	b.WriteString(`</code></pre>`)
+	b.WriteString(`</code></pre></div>`)
 	writeTag(&b, "p", fmt.Sprintf(c.claudeCodeHintFmt, origin))
 	writeTag(&b, "p", c.updatedNote)
 	b.WriteString(`</section>`)
 
-	fmt.Fprintf(&b, `<nav aria-label="%s"><ul>`, html.EscapeString(c.navAriaLabel))
-	langSuffix := ""
-	if ctx.language.code != "" && ctx.language.code != "en" {
-		langSuffix = "?lang=" + url.QueryEscape(ctx.language.code)
-	}
+	fmt.Fprintf(&b, `<nav class="ssr-shell-nav" aria-label="%s"><ul>`, html.EscapeString(c.navAriaLabel))
 	writeNavLink(&b, seoMarketPath+langSuffix, c.navAllModels)
 	writeNavLink(&b, seoQuickstartPath+langSuffix, c.navQuickstart)
 	writeNavLink(&b, "/register", c.navGetAPIKey)
-	writeNavLink(&b, seoHomePath+langSuffix, fmt.Sprintf(c.navHomeFmt, ctx.settings.SiteName))
-	b.WriteString(`</ul></nav></main>`)
+	writeNavLink(&b, seoHomePath+langSuffix, fmt.Sprintf(c.navHomeFmt, siteName))
+	b.WriteString(`</ul></nav></div></main>`)
 	return b.String()
+}
+
+type seoBlogShellLabels struct {
+	mastheadLabel    string
+	mastheadHeadline string
+	subscribeRss     string
+	coverStory       string
+	readStory        string
+	moreStories      string
+	backToList       string
+	publishedLabel   string
+	updatedLabel     string
+	otherLanguages   string
+	allPosts         string
+	docsLabel        string
+	quickstartLabel  string
+	homeFmt          string
+}
+
+func seoBlogShellCopy(code string) seoBlogShellLabels {
+	switch code {
+	case "zh":
+		return seoBlogShellLabels{
+			mastheadLabel:    "官方博客",
+			mastheadHeadline: "工程日志与发布",
+			subscribeRss:     "通过 RSS 订阅",
+			coverStory:       "封面文章",
+			readStory:        "阅读全文",
+			moreStories:      "更多文章",
+			backToList:       "返回博客列表",
+			publishedLabel:   "发布时间",
+			updatedLabel:     "更新于",
+			otherLanguages:   "其他语言版本",
+			allPosts:         "全部文章",
+			docsLabel:        "API 文档",
+			quickstartLabel:  "快速开始",
+			homeFmt:          "%s 首页",
+		}
+	case "zh-TW":
+		return seoBlogShellLabels{
+			mastheadLabel:    "官方部落格",
+			mastheadHeadline: "工程日誌與發佈",
+			subscribeRss:     "透過 RSS 訂閱",
+			coverStory:       "封面文章",
+			readStory:        "閱讀全文",
+			moreStories:      "更多文章",
+			backToList:       "返回部落格列表",
+			publishedLabel:   "發佈時間",
+			updatedLabel:     "更新於",
+			otherLanguages:   "其他語言版本",
+			allPosts:         "全部文章",
+			docsLabel:        "API 文件",
+			quickstartLabel:  "快速開始",
+			homeFmt:          "%s 首頁",
+		}
+	case "ja":
+		return seoBlogShellLabels{
+			mastheadLabel:    "公式ブログ",
+			mastheadHeadline: "ノートとリリース",
+			subscribeRss:     "RSSで購読",
+			coverStory:       "カバーストーリー",
+			readStory:        "記事を読む",
+			moreStories:      "その他の記事",
+			backToList:       "ブログ一覧へ戻る",
+			publishedLabel:   "公開日",
+			updatedLabel:     "更新日",
+			otherLanguages:   "他の言語",
+			allPosts:         "すべての記事",
+			docsLabel:        "APIドキュメント",
+			quickstartLabel:  "クイックスタート",
+			homeFmt:          "%s ホーム",
+		}
+	default:
+		return seoBlogShellLabels{
+			mastheadLabel:    "The blog",
+			mastheadHeadline: "Notes & releases.",
+			subscribeRss:     "Subscribe with RSS",
+			coverStory:       "Cover story",
+			readStory:        "Read the story",
+			moreStories:      "More stories",
+			backToList:       "Back to blog",
+			publishedLabel:   "Published",
+			updatedLabel:     "Updated",
+			otherLanguages:   "Other languages",
+			allPosts:         "All Blog Posts",
+			docsLabel:        "Documentation",
+			quickstartLabel:  "Quickstart Guide",
+			homeFmt:          "%s Home",
+		}
+	}
+}
+
+type seoBlogAlternateLink struct {
+	code  string
+	tag   string
+	href  string
+	label string
+}
+
+func collectSEOBlogAlternateLinks(post *service.BlogPublication) []seoBlogAlternateLink {
+	if post == nil {
+		return nil
+	}
+	seenSlugs := map[string]struct{}{
+		strings.TrimSpace(post.Slug): {},
+	}
+	var out []seoBlogAlternateLink
+	addLink := func(localeCode, slug string) {
+		slug = strings.TrimSpace(slug)
+		if slug == "" {
+			return
+		}
+		if _, exists := seenSlugs[slug]; exists {
+			return
+		}
+		seenSlugs[slug] = struct{}{}
+		tag := localeCode
+		if lang, ok := seoLanguageForCode(localeCode); ok {
+			tag = lang.tag
+		}
+		href := seoBlogPath + "/" + url.PathEscape(slug) + seoLangSuffix(localeCode)
+		out = append(out, seoBlogAlternateLink{
+			code:  localeCode,
+			tag:   tag,
+			href:  href,
+			label: seoLocaleDisplayName(localeCode),
+		})
+	}
+	if post.OriginalSlug != "" {
+		origLocale := strings.TrimSpace(post.OriginalLocale)
+		if origLocale == "" {
+			origLocale = "en"
+		}
+		addLink(origLocale, post.OriginalSlug)
+	}
+	for _, tr := range post.Translations {
+		addLink(strings.TrimSpace(tr.Locale), tr.Slug)
+	}
+	return out
 }
 
 func renderSEOBlogDetailBody(ctx seoBodyContext) string {
 	post := ctx.blogPost
-	var b strings.Builder
-	b.WriteString(`<main data-ssr-seo="true"><article>`)
-	writeTag(&b, "h1", post.Title)
-	if !post.PublishedAt.IsZero() {
-		ts := post.PublishedAt.UTC().Format(time.RFC3339)
-		dateLabel := post.PublishedAt.UTC().Format("2006-01-02")
-		fmt.Fprintf(&b, `<p><time datetime="%s">%s</time>`, html.EscapeString(ts), html.EscapeString(dateLabel))
-		if !post.UpdatedAt.IsZero() && post.UpdatedAt.After(post.PublishedAt) {
-			uTS := post.UpdatedAt.UTC().Format(time.RFC3339)
-			uLabel := post.UpdatedAt.UTC().Format("2006-01-02")
-			fmt.Fprintf(&b, ` · Updated <time datetime="%s">%s</time>`, html.EscapeString(uTS), html.EscapeString(uLabel))
-		}
-		b.WriteString(`</p>`)
+	labels := seoBlogShellCopy(ctx.language.code)
+	langSuffix := seoLangSuffix(ctx.language.code)
+	siteName := ctx.settings.SiteName
+	if siteName == "" {
+		siteName = "Sub2API"
 	}
+	coverURL := seoBlogCoverPath(post.CoverImage)
+	cjkClass := ""
+	if seoIsCJKLocale(ctx.language.code) {
+		cjkClass = " is-cjk"
+	}
+
+	var b strings.Builder
+	b.WriteString(`<main data-ssr-seo="true" data-ssr-shell="blog-post" data-ssr-preload-image="`)
+	b.WriteString(html.EscapeString(coverURL))
+	b.WriteString(`">`)
+	writeSSRSiteHeader(&b, siteName, langSuffix)
+
+	b.WriteString(`<article>`)
+	b.WriteString(`<header class="ssr-blog-container ssr-blog-article-header">`)
+	b.WriteString(`<div class="ssr-blog-backbar"><a href="`)
+	b.WriteString(html.EscapeString(seoBlogPath + langSuffix))
+	b.WriteString(`">`)
+	b.WriteString(html.EscapeString(labels.backToList))
+	b.WriteString(`</a><span class="ssr-blog-backbar-site">`)
+	b.WriteString(html.EscapeString(siteName))
+	b.WriteString(`</span></div>`)
+	b.WriteString(`<h1 class="ssr-blog-article-h1` + cjkClass + `">`)
+	b.WriteString(html.EscapeString(post.Title))
+	b.WriteString(`</h1>`)
+
+	if post.Description != "" || !post.PublishedAt.IsZero() {
+		b.WriteString(`<div class="ssr-blog-article-meta-grid">`)
+		if post.Description != "" {
+			b.WriteString(`<p class="ssr-blog-excerpt">`)
+			b.WriteString(html.EscapeString(post.Description))
+			b.WriteString(`</p>`)
+		}
+		if !post.PublishedAt.IsZero() {
+			ts := post.PublishedAt.UTC().Format(time.RFC3339)
+			dateLabel := post.PublishedAt.UTC().Format("2006-01-02")
+			b.WriteString(`<p class="ssr-blog-meta"><time datetime="`)
+			b.WriteString(html.EscapeString(ts))
+			b.WriteString(`">`)
+			b.WriteString(html.EscapeString(dateLabel))
+			b.WriteString(`</time>`)
+			if !post.UpdatedAt.IsZero() && post.UpdatedAt.After(post.PublishedAt) {
+				uTS := post.UpdatedAt.UTC().Format(time.RFC3339)
+				uLabel := post.UpdatedAt.UTC().Format("2006-01-02")
+				fmt.Fprintf(&b, ` · %s <time datetime="%s">%s</time>`, html.EscapeString(labels.updatedLabel), html.EscapeString(uTS), html.EscapeString(uLabel))
+			}
+			b.WriteString(`</p>`)
+		}
+		b.WriteString(`</div>`)
+	}
+	b.WriteString(`</header>`)
+
+	// Panoramic hero cover image matching BlogArticleView.vue 1:1 geometry
+	b.WriteString(`<div class="ssr-blog-panoramic-wrap"><div class="ssr-blog-panoramic">`)
+	fmt.Fprintf(&b, `<img src="%s" alt="%s" width="1440" height="560" loading="eager" decoding="sync" fetchpriority="high" class="ssr-cover-img">`,
+		html.EscapeString(coverURL), html.EscapeString(post.Title))
+	b.WriteString(`</div></div>`)
+
+	b.WriteString(`<div class="ssr-blog-reading-column"><div class="ssr-blog-prose">`)
 	if rendered := renderSafeMarkdownHTML(post.Markdown); rendered != "" {
 		b.WriteString(rendered)
 	} else if post.Description != "" {
 		writeTag(&b, "p", post.Description)
 	}
-	b.WriteString(`</article><nav aria-label="Blog navigation"><ul>`)
-	writeNavLink(&b, seoBlogPath, "All Blog Posts")
-	writeNavLink(&b, seoHomePath, ctx.settings.SiteName+" Home")
+	b.WriteString(`</div></div>`)
+	b.WriteString(`</article>`)
+
+	if alternates := collectSEOBlogAlternateLinks(post); len(alternates) > 0 {
+		fmt.Fprintf(&b, `<nav class="ssr-blog-container ssr-blog-alternates" aria-label="%s"><span>%s</span><ul>`,
+			html.EscapeString(labels.otherLanguages), html.EscapeString(labels.otherLanguages))
+		for _, alt := range alternates {
+			fmt.Fprintf(&b, `<li><a href="%s" hreflang="%s">%s</a></li>`,
+				html.EscapeString(alt.href), html.EscapeString(alt.tag), html.EscapeString(alt.label))
+		}
+		b.WriteString(`</ul></nav>`)
+	}
+
+	b.WriteString(`<nav class="ssr-blog-container ssr-shell-nav" aria-label="Blog navigation"><ul>`)
+	writeNavLink(&b, seoBlogPath+langSuffix, labels.allPosts)
+	writeNavLink(&b, seoDocsPath+langSuffix, labels.docsLabel)
+	writeNavLink(&b, seoQuickstartPath+langSuffix, labels.quickstartLabel)
+	writeNavLink(&b, seoHomePath+langSuffix, fmt.Sprintf(labels.homeFmt, siteName))
 	b.WriteString(`</ul></nav></main>`)
 	return b.String()
+}
+
+type seoDocsShellLabels struct {
+	docsLabel       string
+	categoriesLabel string
+	quickstartLabel string
+	blogLabel       string
+	guidesHeading   string
+	allDocsLabel    string
+	updatedPrefix   string
+	navAriaLabel    string
+	homeFmt         string
+}
+
+func seoDocsShellCopy(code string) seoDocsShellLabels {
+	switch code {
+	case "zh":
+		return seoDocsShellLabels{
+			docsLabel:       "文档",
+			categoriesLabel: "目录",
+			quickstartLabel: "快速开始",
+			blogLabel:       "博客",
+			guidesHeading:   "文档指南",
+			allDocsLabel:    "全部文档",
+			updatedPrefix:   "更新于",
+			navAriaLabel:    "文档导航",
+			homeFmt:         "%s 首页",
+		}
+	case "zh-TW":
+		return seoDocsShellLabels{
+			docsLabel:       "文件",
+			categoriesLabel: "目錄",
+			quickstartLabel: "快速開始",
+			blogLabel:       "部落格",
+			guidesHeading:   "文件指南",
+			allDocsLabel:    "全部文件",
+			updatedPrefix:   "更新於",
+			navAriaLabel:    "文件導覽",
+			homeFmt:         "%s 首頁",
+		}
+	case "ja":
+		return seoDocsShellLabels{
+			docsLabel:       "ドキュメント",
+			categoriesLabel: "カテゴリー",
+			quickstartLabel: "クイックスタート",
+			blogLabel:       "ブログ",
+			guidesHeading:   "ドキュメントガイド",
+			allDocsLabel:    "すべてのドキュメント",
+			updatedPrefix:   "更新日",
+			navAriaLabel:    "ドキュメントナビゲーション",
+			homeFmt:         "%s ホーム",
+		}
+	default:
+		return seoDocsShellLabels{
+			docsLabel:       "Docs",
+			categoriesLabel: "Categories",
+			quickstartLabel: "Quickstart Guide",
+			blogLabel:       "Blog",
+			guidesHeading:   "Documentation Guides",
+			allDocsLabel:    "All Documentation",
+			updatedPrefix:   "Updated",
+			navAriaLabel:    "Documentation navigation",
+			homeFmt:         "%s Home",
+		}
+	}
 }
 
 func renderSEODocDetailBody(ctx seoBodyContext) string {
 	docBase := seoDocBaseURL(ctx.settings)
 	isZH := ctx.language.code == "zh"
+	labels := seoDocsShellCopy(ctx.language.code)
+	langSuffix := seoLangSuffix(ctx.language.code)
+	siteName := ctx.settings.SiteName
+	if siteName == "" {
+		siteName = "Sub2API"
+	}
 
 	var b strings.Builder
-	b.WriteString(`<main data-ssr-seo="true"><article>`)
+	b.WriteString(`<main data-ssr-seo="true" data-ssr-shell="docs-detail">`)
+	writeSSRDocsHeader(&b, siteName, labels.docsLabel, labels.categoriesLabel, langSuffix)
+
+	b.WriteString(`<div class="ssr-docs-grid">`)
+	b.WriteString(`<aside class="ssr-docs-left" aria-hidden="true"><div class="ssr-docs-nav-skel"><span></span><span></span><span></span><span></span></div></aside>`)
+	b.WriteString(`<div class="ssr-docs-main"><article>`)
+	b.WriteString(`<div class="ssr-docs-crumb"><a href="` + html.EscapeString(seoDocsPath) + `">` + html.EscapeString(labels.docsLabel) + `</a></div>`)
+
 	title := ctx.title
 	if ctx.docPost != nil && strings.TrimSpace(ctx.docPost.Title) != "" {
 		title = ctx.docPost.Title
 	}
 	title = service.ReplaceDocPlaceholderDomain(title, docBase)
 	writeTag(&b, "h1", title)
+
+	leadDesc := ""
+	if ctx.docPost != nil && strings.TrimSpace(ctx.docPost.Description) != "" {
+		leadDesc = service.ReplaceDocPlaceholderDomain(ctx.docPost.Description, docBase)
+	} else if strings.TrimSpace(ctx.desc) != "" {
+		leadDesc = service.ReplaceDocPlaceholderDomain(ctx.desc, docBase)
+	}
+	if leadDesc != "" {
+		b.WriteString(`<p class="ssr-docs-lead">` + html.EscapeString(leadDesc) + `</p>`)
+	}
+
 	if ctx.docPost != nil && !ctx.docPost.PublishedAt.IsZero() {
 		ts := ctx.docPost.PublishedAt.UTC().Format(time.RFC3339)
 		dateLabel := ctx.docPost.PublishedAt.UTC().Format("2006-01-02")
-		updatedPrefix := "Updated"
-		if isZH {
-			updatedPrefix = "更新于"
-		}
-		fmt.Fprintf(&b, `<p>%s <time datetime="%s">%s</time></p>`, updatedPrefix, html.EscapeString(ts), html.EscapeString(dateLabel))
+		fmt.Fprintf(&b, `<p class="ssr-docs-meta">%s <time datetime="%s">%s</time></p>`, html.EscapeString(labels.updatedPrefix), html.EscapeString(ts), html.EscapeString(dateLabel))
 	}
+
+	b.WriteString(`<div class="ssr-docs-divider"></div><div class="docs-markdown">`)
 	if ctx.docPost != nil && strings.TrimSpace(ctx.docPost.Markdown) != "" {
 		md := service.ReplaceDocPlaceholderDomain(ctx.docPost.Markdown, docBase)
 		b.WriteString(renderSafeMarkdownHTML(md))
-	} else if ctx.desc != "" {
-		writeTag(&b, "p", service.ReplaceDocPlaceholderDomain(ctx.desc, docBase))
+	} else if leadDesc != "" {
+		writeTag(&b, "p", leadDesc)
 	}
+	b.WriteString(`</div></article>`)
+
 	if isZH {
-		b.WriteString(`</article><nav aria-label="文档导航"><ul>`)
+		b.WriteString(`<nav class="ssr-shell-nav" aria-label="文档导航"><ul>`)
 		writeNavLink(&b, seoDocsPath, "全部文档")
 		writeNavLink(&b, seoQuickstartPath+"?lang=zh", "快速开始指南")
-		writeNavLink(&b, seoHomePath+"?lang=zh", ctx.settings.SiteName+" 首页")
+		writeNavLink(&b, seoHomePath+"?lang=zh", siteName+" 首页")
 	} else {
-		b.WriteString(`</article><nav aria-label="Documentation navigation"><ul>`)
-		writeNavLink(&b, seoDocsPath, "All Documentation")
-		writeNavLink(&b, seoQuickstartPath, "Quickstart Guide")
-		writeNavLink(&b, seoHomePath, ctx.settings.SiteName+" Home")
+		fmt.Fprintf(&b, `<nav class="ssr-shell-nav" aria-label="%s"><ul>`, html.EscapeString(labels.navAriaLabel))
+		writeNavLink(&b, seoDocsPath, labels.allDocsLabel)
+		writeNavLink(&b, seoQuickstartPath+langSuffix, labels.quickstartLabel)
+		writeNavLink(&b, seoHomePath+langSuffix, fmt.Sprintf(labels.homeFmt, siteName))
 	}
-	b.WriteString(`</ul></nav></main>`)
+	b.WriteString(`</ul></nav></div>`)
+	b.WriteString(`<aside class="ssr-docs-right" aria-hidden="true"></aside>`)
+	b.WriteString(`</div></main>`)
 	return b.String()
 }
 
@@ -379,68 +962,192 @@ func renderSEOQuickstartBody(ctx seoBodyContext) string {
 	return b.String()
 }
 
-func renderSEOBlogIndexBody(ctx seoBodyContext) string {
-	var b strings.Builder
-	b.WriteString(`<main data-ssr-seo="true">`)
-	writeTag(&b, "h1", ctx.title)
-	if ctx.desc != "" {
-		writeTag(&b, "p", ctx.desc)
+func selectSSRBlogLeadIndex(items []service.BlogSummary, langCode string) int {
+	if len(items) == 0 {
+		return -1
 	}
-	if len(ctx.blogList) > 0 {
-		b.WriteString(`<section><h2>Published Articles</h2><ul>`)
-		for _, item := range ctx.blogList {
-			b.WriteString(`<li><a href="`)
-			b.WriteString(html.EscapeString(seoBlogPath + "/" + url.PathEscape(item.Slug)))
-			b.WriteString(`">`)
+	if langCode != "" {
+		for i, item := range items {
+			loc := strings.TrimSpace(item.Locale)
+			if loc == langCode || (langCode == "en" && loc == "") {
+				return i
+			}
+		}
+	}
+	return 0
+}
+
+func renderSEOBlogIndexBody(ctx seoBodyContext) string {
+	labels := seoBlogShellCopy(ctx.language.code)
+	langSuffix := seoLangSuffix(ctx.language.code)
+	siteName := ctx.settings.SiteName
+	if siteName == "" {
+		siteName = "Sub2API"
+	}
+	cjkClass := ""
+	if seoIsCJKLocale(ctx.language.code) {
+		cjkClass = " is-cjk"
+	}
+
+	leadIdx := selectSSRBlogLeadIndex(ctx.blogList, ctx.language.code)
+	var lead *service.BlogSummary
+	var rest []service.BlogSummary
+	leadCoverURL := ""
+	if leadIdx >= 0 {
+		lead = &ctx.blogList[leadIdx]
+		leadCoverURL = seoBlogCoverPath(lead.CoverImage)
+		rest = make([]service.BlogSummary, 0, len(ctx.blogList)-1)
+		for i, item := range ctx.blogList {
+			if i != leadIdx {
+				rest = append(rest, item)
+			}
+		}
+	}
+
+	var b strings.Builder
+	b.WriteString(`<main data-ssr-seo="true" data-ssr-shell="blog"`)
+	if leadCoverURL != "" {
+		b.WriteString(` data-ssr-preload-image="`)
+		b.WriteString(html.EscapeString(leadCoverURL))
+		b.WriteString(`"`)
+	}
+	b.WriteString(`>`)
+	writeSSRSiteHeader(&b, siteName, langSuffix)
+
+	// Editorial Masthead matching BlogIndexView.vue 1:1
+	b.WriteString(`<header class="ssr-blog-container ssr-blog-masthead">`)
+	b.WriteString(`<div class="ssr-blog-eyebrow"><span>` + html.EscapeString(siteName) + `</span><span>` + html.EscapeString(labels.mastheadLabel) + `</span>`)
+	if lead != nil && !lead.PublishedAt.IsZero() {
+		b.WriteString(`<span class="ssr-blog-eyebrow-date"><time datetime="` + html.EscapeString(lead.PublishedAt.UTC().Format(time.RFC3339)) + `">` + html.EscapeString(lead.PublishedAt.UTC().Format("2006-01-02")) + `</time></span>`)
+	}
+	b.WriteString(`</div>`)
+	b.WriteString(`<div class="ssr-blog-masthead-rule"><h1 class="ssr-blog-masthead-h1` + cjkClass + `">`)
+	b.WriteString(html.EscapeString(labels.mastheadHeadline))
+	b.WriteString(`</h1></div>`)
+	b.WriteString(`<div class="ssr-blog-masthead-sub">`)
+	if ctx.desc != "" {
+		b.WriteString(`<p>` + html.EscapeString(ctx.desc) + `</p>`)
+	}
+	b.WriteString(`<a class="ssr-blog-rss-link" href="/blog/rss.xml">` + html.EscapeString(labels.subscribeRss) + `</a>`)
+	b.WriteString(`</div></header>`)
+
+	if lead != nil {
+		leadTitle := strings.TrimSpace(lead.Title)
+		if leadTitle == "" {
+			leadTitle = lead.Slug
+		}
+		leadHref := seoBlogPath + "/" + url.PathEscape(lead.Slug)
+		b.WriteString(`<section class="ssr-blog-container ssr-blog-lead">`)
+		b.WriteString(`<a class="ssr-blog-lead-link" href="` + html.EscapeString(leadHref) + `">`)
+		b.WriteString(`<div class="ssr-blog-lead-cover">`)
+		fmt.Fprintf(&b, `<img src="%s" alt="%s" width="1200" height="750" loading="eager" decoding="sync" fetchpriority="high" class="ssr-cover-img">`,
+			html.EscapeString(leadCoverURL), html.EscapeString(leadTitle))
+		b.WriteString(`</div>`)
+		b.WriteString(`<div class="ssr-blog-lead-copy">`)
+		b.WriteString(`<span class="ssr-blog-kicker">` + html.EscapeString(labels.coverStory) + `</span>`)
+		writeTag(&b, "h2", leadTitle)
+		if lead.Description != "" {
+			b.WriteString(`<p class="ssr-blog-lead-desc">` + html.EscapeString(lead.Description) + `</p>`)
+		}
+		if !lead.PublishedAt.IsZero() {
+			b.WriteString(`<div class="ssr-blog-lead-date"><time datetime="` + html.EscapeString(lead.PublishedAt.UTC().Format(time.RFC3339)) + `">` + html.EscapeString(lead.PublishedAt.UTC().Format("2006-01-02")) + `</time></div>`)
+		}
+		b.WriteString(`<span class="ssr-blog-read-more">` + html.EscapeString(labels.readStory) + ` →</span>`)
+		b.WriteString(`</div></a></section>`)
+	}
+
+	if len(rest) > 0 {
+		b.WriteString(`<section class="ssr-blog-container ssr-blog-more">`)
+		b.WriteString(`<div class="ssr-blog-section-rule"><span>` + html.EscapeString(labels.moreStories) + `</span></div>`)
+		b.WriteString(`<ul class="ssr-blog-grid">`)
+		for _, item := range rest {
 			label := strings.TrimSpace(item.Title)
 			if label == "" {
 				label = item.Slug
 			}
-			b.WriteString(html.EscapeString(label))
-			b.WriteString(`</a>`)
-			if item.Description != "" {
-				b.WriteString(` — `)
-				b.WriteString(html.EscapeString(item.Description))
+			href := seoBlogPath + "/" + url.PathEscape(item.Slug)
+			b.WriteString(`<li class="ssr-blog-card"><a href="` + html.EscapeString(href) + `">`)
+			if !item.PublishedAt.IsZero() {
+				b.WriteString(`<time datetime="` + html.EscapeString(item.PublishedAt.UTC().Format(time.RFC3339)) + `">` + html.EscapeString(item.PublishedAt.UTC().Format("2006-01-02")) + `</time>`)
 			}
-			b.WriteString(`</li>`)
+			writeTag(&b, "h3", label)
+			if item.Description != "" {
+				writeTag(&b, "p", item.Description)
+			}
+			b.WriteString(`</a></li>`)
 		}
 		b.WriteString(`</ul></section>`)
 	}
-	writeSEOPublicNav(&b, ctx.settings.MarketPublic, ctx.settings.SiteName)
-	b.WriteString(`</main>`)
+
+	b.WriteString(`<div class="ssr-blog-container ssr-shell-footer-nav">`)
+	writeSEOPublicNav(&b, ctx.settings.MarketPublic, siteName)
+	b.WriteString(`</div></main>`)
 	return b.String()
 }
 
 func renderSEODocsIndexBody(ctx seoBodyContext) string {
-	var b strings.Builder
-	b.WriteString(`<main data-ssr-seo="true">`)
-	writeTag(&b, "h1", ctx.title)
-	if ctx.desc != "" {
-		writeTag(&b, "p", ctx.desc)
+	labels := seoDocsShellCopy(ctx.language.code)
+	langSuffix := seoLangSuffix(ctx.language.code)
+	siteName := ctx.settings.SiteName
+	if siteName == "" {
+		siteName = "Sub2API"
 	}
+	heading := strings.TrimSpace(ctx.title)
+	if heading == "" {
+		heading = ctx.language.docs.title
+	}
+	if heading == "" {
+		heading = "API Documentation"
+	}
+	desc := strings.TrimSpace(ctx.desc)
+	if desc == "" {
+		desc = ctx.language.docs.description
+	}
+
+	var b strings.Builder
+	b.WriteString(`<main data-ssr-seo="true" data-ssr-shell="docs">`)
+	writeSSRDocsHeader(&b, siteName, labels.docsLabel, labels.categoriesLabel, langSuffix)
+
+	b.WriteString(`<div class="ssr-docs-grid">`)
+	b.WriteString(`<aside class="ssr-docs-left" aria-hidden="true"><div class="ssr-docs-nav-skel"><span></span><span></span><span></span><span></span></div></aside>`)
+	b.WriteString(`<div class="ssr-docs-main"><section class="ssr-docs-directory">`)
+	b.WriteString(`<header class="ssr-docs-hero">`)
+	b.WriteString(`<div class="ssr-docs-eyebrow">` + html.EscapeString(siteName) + `</div>`)
+	writeTag(&b, "h1", heading)
+	if desc != "" {
+		b.WriteString(`<p class="ssr-docs-lead">` + html.EscapeString(desc) + `</p>`)
+	}
+	b.WriteString(`<div class="ssr-docs-actions">`)
+	b.WriteString(`<a class="ssr-docs-btn-outline" href="` + html.EscapeString(seoQuickstartPath+langSuffix) + `">` + html.EscapeString(labels.quickstartLabel) + `</a>`)
+	b.WriteString(`<a class="ssr-docs-btn-ghost" href="` + html.EscapeString(seoBlogPath+langSuffix) + `">` + html.EscapeString(labels.blogLabel) + `</a>`)
+	b.WriteString(`</div></header>`)
+
 	if len(ctx.docList) > 0 {
 		docBase := seoDocBaseURL(ctx.settings)
-		b.WriteString(`<section><h2>Documentation Guides</h2><ul>`)
+		b.WriteString(`<section class="ssr-docs-section">`)
+		writeTag(&b, "h2", labels.guidesHeading)
+		b.WriteString(`<div class="ssr-docs-cards">`)
 		for _, item := range ctx.docList {
-			b.WriteString(`<li><a href="`)
-			b.WriteString(html.EscapeString(seoDocsPath + "/" + url.PathEscape(item.Slug)))
-			b.WriteString(`">`)
 			label := strings.TrimSpace(service.ReplaceDocPlaceholderDomain(item.Title, docBase))
 			if label == "" {
 				label = item.Slug
 			}
-			b.WriteString(html.EscapeString(label))
-			b.WriteString(`</a>`)
-			if desc := service.ReplaceDocPlaceholderDomain(item.Description, docBase); desc != "" {
-				b.WriteString(` — `)
-				b.WriteString(html.EscapeString(desc))
+			b.WriteString(`<a class="ssr-docs-card" href="`)
+			b.WriteString(html.EscapeString(seoDocsPath + "/" + url.PathEscape(item.Slug)))
+			b.WriteString(`">`)
+			writeTag(&b, "h3", label)
+			if itemDesc := service.ReplaceDocPlaceholderDomain(item.Description, docBase); itemDesc != "" {
+				writeTag(&b, "p", itemDesc)
 			}
-			b.WriteString(`</li>`)
+			b.WriteString(`</a>`)
 		}
-		b.WriteString(`</ul></section>`)
+		b.WriteString(`</div></section>`)
 	}
-	writeSEOPublicNav(&b, ctx.settings.MarketPublic, ctx.settings.SiteName)
-	b.WriteString(`</main>`)
+	b.WriteString(`<div class="ssr-shell-footer-nav">`)
+	writeSEOPublicNav(&b, ctx.settings.MarketPublic, siteName)
+	b.WriteString(`</div></section></div>`)
+	b.WriteString(`<aside class="ssr-docs-right" aria-hidden="true"></aside>`)
+	b.WriteString(`</div></main>`)
 	return b.String()
 }
 
@@ -502,8 +1209,34 @@ func renderSEOPortalPageBody(ctx seoBodyContext) string {
 	return b.String()
 }
 
-func writeModelsPricingTable(b *strings.Builder, models []PublicModelCatalogEntry) {
-	b.WriteString(`<table><thead><tr><th>Model</th><th>Provider</th><th>Official Price</th><th>Discounted Price</th><th>Savings</th></tr></thead><tbody>`)
+func writeModelsPricingTable(b *strings.Builder, models []PublicModelCatalogEntry, ssr seoSSRCopy) {
+	colModel := ssr.colModel
+	if colModel == "" {
+		colModel = "Model"
+	}
+	colProvider := ssr.colProvider
+	if colProvider == "" {
+		colProvider = "Provider"
+	}
+	colOfficial := ssr.colOfficialPrice
+	if colOfficial == "" {
+		colOfficial = "Official Price"
+	}
+	colDiscounted := ssr.colDiscountedPrice
+	if colDiscounted == "" {
+		colDiscounted = "Discounted Price"
+	}
+	colSavings := ssr.colSavings
+	if colSavings == "" {
+		colSavings = "Savings"
+	}
+	b.WriteString(`<table><thead><tr>`)
+	writeTag(b, "th", colModel)
+	writeTag(b, "th", colProvider)
+	writeTag(b, "th", colOfficial)
+	writeTag(b, "th", colDiscounted)
+	writeTag(b, "th", colSavings)
+	b.WriteString(`</tr></thead><tbody>`)
 	for _, m := range models {
 		b.WriteString(`<tr><td><a href="`)
 		b.WriteString(html.EscapeString(seoModelPath(m.Name)))
@@ -584,6 +1317,13 @@ func writeTag(b *strings.Builder, tag, text string) {
 func writeDL(b *strings.Builder, term, value string) {
 	writeTag(b, "dt", term)
 	writeTag(b, "dd", value)
+}
+
+func writeDLTile(b *strings.Builder, term, value string) {
+	b.WriteString(`<div class="ssr-price-tile">`)
+	writeTag(b, "dt", term)
+	writeTag(b, "dd", value)
+	b.WriteString(`</div>`)
 }
 
 func writeNavLink(b *strings.Builder, href, label string) {

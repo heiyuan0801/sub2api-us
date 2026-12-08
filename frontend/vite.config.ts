@@ -104,6 +104,18 @@ export default defineConfig(({ mode }) => {
     emptyOutDir: true,
     rollupOptions: {
       output: {
+        chunkFileNames(chunkInfo) {
+          const id = chunkInfo.facadeModuleId?.replace(/\\/g, '/') ?? ''
+          const splitMatch = id.match(/\/src\/i18n\/locales\/(en|zh)\/public\.ts$/)
+          if (splitMatch) {
+            return `assets/locale-public-${splitMatch[1]}-[hash].js`
+          }
+          const singleMatch = id.match(/\/src\/i18n\/locales\/(zh-TW|ja|ko|es|fr|de|pt-BR)\.ts$/)
+          if (singleMatch) {
+            return `assets/locale-public-${singleMatch[1]}-[hash].js`
+          }
+          return 'assets/[name]-[hash].js'
+        },
         // Let Rollup place Vue and its dependent UI libraries together. Splitting
         // them into generic vendor buckets can create cross-chunk initialization
         // cycles (for example Arco Design Vue -> Vue -> shared vendor dependencies).

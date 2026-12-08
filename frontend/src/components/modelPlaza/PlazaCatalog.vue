@@ -5,7 +5,7 @@
         <div class="catalog-intro">
           <div>
             <h1>{{ t('publicSite.market.heading') }}</h1>
-            <p>{{ t('publicSite.market.featuredDescription') }}</p>
+            <p>{{ embedded ? t('publicSite.market.featuredDescription') : t('seo.market.description') }}</p>
           </div>
           <RouterLink :to="localizedPublicPath('/docs/api', locale)" class="market-guide">
             <Icon name="document" size="sm" />{{ t('publicSite.nav.apiDocs') }}<Icon name="chevronRight" size="xs" />
@@ -59,7 +59,7 @@
           <dd>{{ n(stat.value) }}</dd>
         </div>
       </dl>
-      <div v-if="descriptionHtml" class="catalog-description">
+      <div v-if="hasDescription" class="catalog-description">
         <Button variant="ghost" size="sm" class="market-guide" @click="descriptionOpen = !descriptionOpen" :aria-expanded="descriptionOpen" aria-controls="market-description">
           <Icon name="document" size="sm" />{{ t('publicSite.models.priceDescription') }}
           <Icon name="chevronDown" size="xs" />
@@ -282,7 +282,7 @@
 
 <script setup lang="ts">
 import { Button } from '@/components/ui/button'
-import { computed, onMounted, onUnmounted, ref, unref, watch } from 'vue'
+import { computed, defineAsyncComponent, onMounted, onUnmounted, ref, unref, watch } from 'vue'
 import { useMediaQuery } from '@vueuse/core'
 import AInput from '@arco-design/web-vue/es/input'
 import '@arco-design/web-vue/es/input/style/css.js'
@@ -290,8 +290,6 @@ import { useI18n } from 'vue-i18n'
 import GroupDisplayTags from '@/components/common/GroupDisplayTags.vue'
 import Select from '@/components/common/Select.vue'
 import { useRoute } from 'vue-router'
-import { marked } from 'marked'
-import DOMPurify from 'dompurify'
 import PlatformIcon from '@/components/common/PlatformIcon.vue'
 import Icon from '@/components/icons/Icon.vue'
 import { useClipboard } from '@/composables/useClipboard'
@@ -303,7 +301,8 @@ import type { ModelPlazaGroup, ModelPlazaResponse, PlazaModel } from '@/api/mode
 import type { GroupPlatform } from '@/types'
 import { catalogPrices, groupRate, groupsForPlazaModel, modelRate, unitPriceSuffixKey } from './catalogPricing'
 import PlazaPriceQuote from './PlazaPriceQuote.vue'
-import PlazaModelDetail from './PlazaModelDetail.vue'
+
+const PlazaModelDetail = defineAsyncComponent(() => import('./PlazaModelDetail.vue'))
 
 const props = defineProps<{ response: ModelPlazaResponse | null; loading: boolean; error?: boolean; embedded?: boolean }>()
 const emit = defineEmits<{ retry: [] }>()
@@ -368,9 +367,34 @@ const rateOptions = computed(() => [
 ])
 const filtersActive = computed(() => Boolean(searchQuery.value.trim()) || selectedMode.value !== 'all' ||
   selectedPlatform.value !== 'all' || selectedGroupId.value !== 'all' || selectedRate.value !== 'all')
-const descriptionHtml = computed(() => {
-  const description = props.response?.description?.trim()
-  return description ? DOMPurify.sanitize(marked.parse(description) as string) : ''
+const hasDescription = computed(() => Boolean(props.response?.description?.trim()))
+const descriptionHtml = ref('')
+let descriptionRenderSeq = 0
+
+async function renderDescription(markdown: string) {
+  const seq = ++descriptionRenderSeq
+  const trimmed = markdown.trim()
+  if (!trimmed) {
+    descriptionHtml.value = ''
+    return
+  }
+  const [{ marked }, { default: DOMPurify }] = await Promise.all([
+    import('marked'),
+    import('dompurify'),
+  ])
+  if (seq !== descriptionRenderSeq) return
+  descriptionHtml.value = DOMPurify.sanitize(marked.parse(trimmed) as string)
+}
+
+watch([() => props.response?.description ?? '', descriptionOpen], ([description, open]) => {
+  if (!description.trim()) {
+    descriptionRenderSeq++
+    descriptionHtml.value = ''
+    return
+  }
+  if (open) {
+    void renderDescription(description)
+  }
 })
 
 watch(groups, () => {
@@ -550,7 +574,7 @@ onUnmounted(() => window.removeEventListener('keydown', onShortcut))
 .catalog-intro { display:flex; justify-content:space-between; align-items:flex-end; gap:20px; }
 .catalog-hero h1 { margin:0; font-size:clamp(30px,3.6vw,48px); font-weight:650; letter-spacing:-.035em; line-height:1.1; }
 .model-catalog-embedded .catalog-hero h1 { font-size:clamp(24px,3vw,34px); }
-.catalog-intro p { max-width:58ch; margin:9px 0 0; color:var(--muted); font-size:14px; line-height:1.5; }
+.catalog-intro p { max-width:58ch; margin:9px 0 0; color:var(--muted); font-size:15px; line-height:1.55; }
 .market-guide { flex:none; display:inline-flex; align-items:center; gap:7px; min-height:40px; padding:8px 16px; border:1px solid var(--accent); border-radius:24px; color:var(--accent); font-size:13px; font-weight:500; white-space:nowrap; }
 .market-guide:hover { color:var(--on-accent); background:var(--accent); }
 .catalog-discovery { display:flex; align-items:center; gap:10px; margin-top:22px; padding:12px; border:1px solid var(--line); border-radius:14px; background:var(--surface); }

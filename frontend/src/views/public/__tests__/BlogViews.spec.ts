@@ -190,9 +190,14 @@ describe('Public blog views', () => {
     expect(leadLink.attributes('href')).toBe('/blog/launch-post')
     expect(leadLink.attributes('aria-label')).toBe('Launch Post')
 
-    // Valid cover_image renders directly, and falls back to default cover on img error
+    // Valid cover_image renders directly with eager high-priority dimensions, and falls back to default cover on img error
     const leadImg = coverStory.get('img')
     expect(leadImg.attributes('src')).toBe(VALID_COVER_1)
+    expect(leadImg.attributes('loading')).toBe('eager')
+    expect(leadImg.attributes('decoding')).toBe('sync')
+    expect(leadImg.attributes('fetchpriority')).toBe('high')
+    expect(leadImg.attributes('width')).toBe('1200')
+    expect(leadImg.attributes('height')).toBe('750')
     await leadImg.trigger('error')
     expect(leadImg.attributes('src')).toBe(DEFAULT_BLOG_COVER)
 
@@ -329,6 +334,12 @@ describe('Public blog views', () => {
       en: '/blog/reduce-claude-code-api-cost-guide',
       zh: '/blog/reduce-claude-code-api-cost-guide-zh?lang=zh',
     })
+    // Alternate-language edition is rendered as a real clickable <a href> link outside <article>
+    expect(wrapper.findAll('article a[hreflang]')).toHaveLength(0)
+    const altLinks = wrapper.findAll('[data-testid="blog-alternate-languages"] a[data-testid="blog-alternate-link"]')
+    expect(altLinks).toHaveLength(1)
+    expect(altLinks[0].attributes('href')).toBe('/blog/reduce-claude-code-api-cost-guide-zh?lang=zh')
+    expect(altLinks[0].attributes('hreflang')).toBe('zh-Hans')
     wrapper.unmount()
   })
 
@@ -423,9 +434,14 @@ describe('Public blog views', () => {
     expect(body.html()).not.toMatch(/<script|onerror|javascript:/i)
     expect(wrapper.find('[data-testid="blog-reading-time"]').exists()).toBe(true)
 
-    // Panoramic cover image + onerror fallback
+    // Panoramic cover image has eager high-priority attributes + explicit dimensions + onerror fallback
     const coverImg = wrapper.get('[data-testid="blog-article-cover"] img')
     expect(coverImg.attributes('src')).toBe(VALID_COVER_1)
+    expect(coverImg.attributes('loading')).toBe('eager')
+    expect(coverImg.attributes('decoding')).toBe('sync')
+    expect(coverImg.attributes('fetchpriority')).toBe('high')
+    expect(coverImg.attributes('width')).toBe('1440')
+    expect(coverImg.attributes('height')).toBe('560')
     await coverImg.trigger('error')
     expect(coverImg.attributes('src')).toBe(DEFAULT_BLOG_COVER)
 

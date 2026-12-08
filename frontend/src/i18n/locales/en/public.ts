@@ -16,7 +16,7 @@ export default {
     },
     market: {
       title: 'AI Model Pricing & API Comparison',
-      description: 'Compare live token, cache, and request pricing for Claude, GPT, Gemini, and more. Transparent per-million-token rates and savings versus official APIs.',
+      description: 'Compare input, output, and cache token prices for public AI models. Sign in to see which models and rates are available to your account.',
     },
     docs: {
       title: 'API Documentation',

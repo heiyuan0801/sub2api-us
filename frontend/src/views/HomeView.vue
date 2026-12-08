@@ -217,8 +217,8 @@
             </div>
 
             <!-- Compatibility Micro-Strip -->
-            <p class="mt-5 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-zinc-500 dark:text-zinc-500">
-              <span class="font-medium text-zinc-600 dark:text-zinc-400">{{ landing.worksWith }}</span>
+            <p class="mt-5 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-zinc-600 dark:text-zinc-400">
+              <span class="font-medium text-zinc-700 dark:text-zinc-300">{{ landing.worksWith }}</span>
               <span>Claude Code</span>
               <span aria-hidden="true">·</span>
               <span>Cursor</span>
@@ -258,6 +258,7 @@
         :groups="marketGroups"
         :show-model-plaza="showModelPlazaEntry"
         :show-monitor="showMonitor"
+        :pricing-loading="marketLoading"
       />
 
       <GatewaySavingsCalculator
@@ -355,6 +356,7 @@ const currentYear = computed(() => new Date().getFullYear())
 const featuredModel = ref('')
 const marketData = ref<ModelPlazaResponse | null>(null)
 const publicGroups = ref<ModelPlazaGroup[]>([])
+const marketLoading = ref(false)
 
 function applyMarketData(data: ModelPlazaResponse) {
   marketData.value = data
@@ -391,6 +393,7 @@ const canLoadPublicGroups = computed(() =>
   !hasHomeContent.value && !compactHomeEnabled.value &&
   (!appStore.backendModeEnabled || authStore.isAdmin)
 )
+marketLoading.value = Boolean(canLoadFeaturedModel.value && !publicCache?.peekModelPlaza(locale.value))
 const featuredModelRefreshInterval = 60_000
 let featuredModelMounted = false
 let featuredModelRequest: AbortController | null = null
@@ -412,6 +415,7 @@ function resetFeaturedModel() {
   clearFeaturedModelTimer()
   featuredModel.value = ''
   marketData.value = null
+  marketLoading.value = Boolean(canLoadFeaturedModel.value && !publicCache?.peekModelPlaza(locale.value))
   featuredModelGeneration++
   refreshFeaturedModelAfterRequest = false
   featuredModelRequest?.abort()
@@ -493,6 +497,7 @@ async function refreshFeaturedModel() {
       : await getModelPlaza({ signal: controller.signal })
     if (controller.signal.aborted || !featuredModelMounted || generation !== featuredModelGeneration || !canLoadFeaturedModel.value) return
     applyMarketData(data)
+    marketLoading.value = false
     if (marketGroups.value.length === 0) {
       void refreshPublicGroups()
     }
@@ -500,6 +505,7 @@ async function refreshFeaturedModel() {
     if (!controller.signal.aborted && featuredModelMounted && generation === featuredModelGeneration) {
       featuredModel.value = ''
       marketData.value = null
+      marketLoading.value = false
       void refreshPublicGroups()
     }
   } finally {
@@ -588,7 +594,12 @@ onMounted(() => {
   featuredModelMounted = true
   if (canLoadFeaturedModel.value) {
     const cached = publicCache?.peekModelPlaza(locale.value)
-    if (cached) applyMarketData(cached)
+    if (cached) {
+      applyMarketData(cached)
+      marketLoading.value = false
+    }
+  } else {
+    marketLoading.value = false
   }
   if (canLoadPublicGroups.value && marketGroups.value.length === 0) {
     const cachedGroups = publicCache?.peekPublicGroups(locale.value)

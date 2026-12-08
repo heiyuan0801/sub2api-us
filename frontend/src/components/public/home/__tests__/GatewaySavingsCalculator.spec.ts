@@ -314,10 +314,49 @@ describe('GatewaySavingsCalculator', () => {
       const copy = getWave2Copy(locale)
       expect(copy.calculator.title.length).toBeGreaterThan(5)
       expect(copy.calculator.groupLabel.length).toBeGreaterThan(2)
+      expect(copy.calculator.spendPresetsLabel.length).toBeGreaterThan(2)
+      expect(copy.calculator.priceSummaryTemplate).toContain('{baseIn}')
+      expect(copy.calculator.priceSummaryTemplate).toContain('{effOut}')
+      if (locale !== 'en') {
+        expect(copy.calculator.priceSummaryTemplate).not.toContain('Official ')
+        expect(copy.calculator.priceSummaryTemplate).not.toContain('per 1M tokens')
+      }
       expect(copy.calculator.liveRatesNote.length).toBeGreaterThan(5)
       expect(copy.calculator.premiumRateNoteTemplate).toContain('{rate}')
       expect(copy.playground.sendButton.length).toBeGreaterThan(1)
       expect(copy.usageSavings.title.length).toBeGreaterThan(2)
     }
+  })
+
+  it('exposes keyboard-accessible spend preset buttons without aria-hidden-focus violation', async () => {
+    const wrapper = mount(GatewaySavingsCalculator, {
+      props: {
+        groups: [],
+        startPath: '/register',
+        isAuthenticated: false,
+      },
+      global: {
+        stubs: { RouterLink: RouterLinkStub },
+      },
+    })
+
+    const ticks = wrapper.get('.savings-ticks')
+    expect(ticks.attributes('aria-hidden')).toBeUndefined()
+    expect(ticks.attributes('role')).toBe('group')
+    expect(ticks.attributes('aria-label')).toBe('Monthly spend presets')
+
+    const buttons = ticks.findAll('button.savings-tick-btn')
+    expect(buttons).toHaveLength(5)
+
+    // Default spend is $200 (second preset)
+    expect(buttons[0].attributes('aria-pressed')).toBe('false')
+    expect(buttons[1].attributes('aria-pressed')).toBe('true')
+
+    // Activating $1,000 updates aria-pressed and recalculated costs
+    await buttons[3].trigger('click')
+    expect(buttons[1].attributes('aria-pressed')).toBe('false')
+    expect(buttons[3].attributes('aria-pressed')).toBe('true')
+    expect(wrapper.get('[data-testid="calculator-official-cost"]').text()).toContain('$1,000')
+    expect(wrapper.get('[data-testid="calculator-your-cost"]').text()).toContain('$650')
   })
 })

@@ -89,7 +89,7 @@
                 class="savings-select"
               >
                 <option
-                  v-for="option in FALLBACK_OPTIONS"
+                  v-for="option in fallbackOptions"
                   :key="option.id"
                   :value="option.id"
                 >
@@ -136,13 +136,18 @@
                 class="savings-slider"
               />
 
-              <div class="savings-ticks" aria-hidden="true">
+              <div
+                class="savings-ticks"
+                role="group"
+                :aria-label="copy.spendPresetsLabel"
+              >
                 <button
                   v-for="tick in SPEND_PRESETS"
                   :key="tick"
                   type="button"
                   class="savings-tick-btn"
                   :class="{ 'is-active': clampedSpend === tick }"
+                  :aria-pressed="clampedSpend === tick"
                   @click="monthlySpend = tick"
                 >
                   ${{ tick.toLocaleString('en-US') }}
@@ -269,14 +274,29 @@ const MIN_SPEND = 20
 const MAX_SPEND = 2000
 const SPEND_PRESETS = [50, 200, 500, 1000, 2000]
 
-const FALLBACK_OPTIONS: CalculatorModelOption[] = [
+interface FallbackPresetSeed {
+  id: string
+  name: string
+  platform: string
+  label: string
+  rate: number
+  baseIn: string
+  baseOut: string
+  effIn: string
+  effOut: string
+}
+
+const FALLBACK_SEEDS: FallbackPresetSeed[] = [
   {
     id: 'fallback:claude-sonnet-4-6',
     name: 'claude-sonnet-4-6',
     platform: 'anthropic',
     label: 'Claude Sonnet 4.6 (Anthropic · 0.65x)',
     rate: 0.65,
-    priceSummary: 'Official $3.00 / $15.00 → $1.95 / $9.75 per 1M tokens',
+    baseIn: '$3.00',
+    baseOut: '$15.00',
+    effIn: '$1.95',
+    effOut: '$9.75',
   },
   {
     id: 'fallback:gpt-5',
@@ -284,7 +304,10 @@ const FALLBACK_OPTIONS: CalculatorModelOption[] = [
     platform: 'openai',
     label: 'GPT-5 (OpenAI · 0.7x)',
     rate: 0.7,
-    priceSummary: 'Official $1.25 / $10.00 → $0.88 / $7.00 per 1M tokens',
+    baseIn: '$1.25',
+    baseOut: '$10.00',
+    effIn: '$0.88',
+    effOut: '$7.00',
   },
   {
     id: 'fallback:gemini-2.5-pro',
@@ -292,7 +315,10 @@ const FALLBACK_OPTIONS: CalculatorModelOption[] = [
     platform: 'gemini',
     label: 'Gemini 2.5 Pro (Gemini · 0.6x)',
     rate: 0.6,
-    priceSummary: 'Official $1.25 / $10.00 → $0.75 / $6.00 per 1M tokens',
+    baseIn: '$1.25',
+    baseOut: '$10.00',
+    effIn: '$0.75',
+    effOut: '$6.00',
   },
   {
     id: 'fallback:deepseek-v3.2',
@@ -300,7 +326,10 @@ const FALLBACK_OPTIONS: CalculatorModelOption[] = [
     platform: 'deepseek',
     label: 'DeepSeek R1 / V3 (DeepSeek · 0.5x)',
     rate: 0.5,
-    priceSummary: 'Official $0.55 / $2.19 → $0.28 / $1.10 per 1M tokens',
+    baseIn: '$0.55',
+    baseOut: '$2.19',
+    effIn: '$0.28',
+    effOut: '$1.10',
   },
   {
     id: 'fallback:qwen3-coder',
@@ -308,7 +337,10 @@ const FALLBACK_OPTIONS: CalculatorModelOption[] = [
     platform: 'openai',
     label: 'Qwen3 Coder (Qwen · 0.55x)',
     rate: 0.55,
-    priceSummary: 'Official $1.00 / $5.00 → $0.55 / $2.75 per 1M tokens',
+    baseIn: '$1.00',
+    baseOut: '$5.00',
+    effIn: '$0.55',
+    effOut: '$2.75',
   },
   {
     id: 'fallback:kimi-k2',
@@ -316,7 +348,10 @@ const FALLBACK_OPTIONS: CalculatorModelOption[] = [
     platform: 'kimi',
     label: 'Kimi K2 (Moonshot · 0.55x)',
     rate: 0.55,
-    priceSummary: 'Official $0.60 / $2.50 → $0.33 / $1.38 per 1M tokens',
+    baseIn: '$0.60',
+    baseOut: '$2.50',
+    effIn: '$0.33',
+    effOut: '$1.38',
   },
   {
     id: 'fallback:glm-5',
@@ -324,7 +359,10 @@ const FALLBACK_OPTIONS: CalculatorModelOption[] = [
     platform: 'zhipu',
     label: 'GLM-5 (Zhipu · 0.55x)',
     rate: 0.55,
-    priceSummary: 'Official $0.80 / $3.20 → $0.44 / $1.76 per 1M tokens',
+    baseIn: '$0.80',
+    baseOut: '$3.20',
+    effIn: '$0.44',
+    effOut: '$1.76',
   },
   {
     id: 'fallback:minimax-m2',
@@ -332,7 +370,10 @@ const FALLBACK_OPTIONS: CalculatorModelOption[] = [
     platform: 'minimax',
     label: 'MiniMax M2 (MiniMax · 0.55x)',
     rate: 0.55,
-    priceSummary: 'Official $0.50 / $2.00 → $0.28 / $1.10 per 1M tokens',
+    baseIn: '$0.50',
+    baseOut: '$2.00',
+    effIn: '$0.28',
+    effOut: '$1.10',
   },
 ]
 
@@ -353,6 +394,25 @@ const modelSelectId = useId()
 const spendInputId = useId()
 
 const monthlySpend = ref(200)
+
+function formatPriceSummary(baseIn: string, baseOut: string, effIn: string, effOut: string): string {
+  return copy.value.priceSummaryTemplate
+    .replace('{baseIn}', baseIn)
+    .replace('{baseOut}', baseOut)
+    .replace('{effIn}', effIn)
+    .replace('{effOut}', effOut)
+}
+
+const fallbackOptions = computed<CalculatorModelOption[]>(() =>
+  FALLBACK_SEEDS.map(seed => ({
+    id: seed.id,
+    name: seed.name,
+    platform: seed.platform,
+    label: seed.label,
+    rate: seed.rate,
+    priceSummary: formatPriceSummary(seed.baseIn, seed.baseOut, seed.effIn, seed.effOut),
+  })),
+)
 
 function formatRate(rate: number): string {
   const rounded = Math.round(rate * 100) / 100
@@ -460,7 +520,7 @@ const selectedGroupModels = computed<CalculatorModelOption[]>(() => {
       platform: model.platform,
       label,
       rate,
-      priceSummary: `Official ${baseIn} / ${baseOut} → ${effIn} / ${effOut} per 1M tokens`,
+      priceSummary: formatPriceSummary(baseIn, baseOut, effIn, effOut),
     })
   }
 
@@ -480,9 +540,9 @@ const selectedModelOption = computed<CalculatorModelOption | null>(() => {
   return selectedGroupModels.value.find(option => option.id === selectedModelId.value) ?? selectedGroupModels.value[0] ?? null
 })
 
-const selectedFallbackId = ref(FALLBACK_OPTIONS[0].id)
+const selectedFallbackId = ref(FALLBACK_SEEDS[0].id)
 const selectedFallbackOption = computed<CalculatorModelOption>(() =>
-  FALLBACK_OPTIONS.find(option => option.id === selectedFallbackId.value) ?? FALLBACK_OPTIONS[0]
+  fallbackOptions.value.find(option => option.id === selectedFallbackId.value) ?? fallbackOptions.value[0]
 )
 
 const activeRate = computed<number>(() => {
@@ -666,7 +726,7 @@ html.dark .savings-select:focus {
 }
 .savings-group-desc {
   margin: 0;
-  color: #71717a;
+  color: #52525b;
   font-size: 12px;
   line-height: 1.5;
 }
@@ -675,7 +735,7 @@ html.dark .savings-group-desc {
 }
 .savings-model-prices {
   margin: 0;
-  color: #71717a;
+  color: #52525b;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 11.5px;
   font-variant-numeric: tabular-nums;
@@ -714,9 +774,12 @@ html.dark .savings-number-input {
   color: #fafafa;
 }
 .savings-unit {
-  color: #71717a;
+  color: #52525b;
   font-family: inherit;
   font-weight: 500;
+}
+html.dark .savings-unit {
+  color: #a1a1aa;
 }
 .savings-slider {
   width: 100%;
@@ -741,7 +804,12 @@ html.dark .savings-slider {
   font-size: 11.5px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
+  cursor: pointer;
   transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+.savings-tick-btn:focus-visible {
+  outline: 2px solid #09090b;
+  outline-offset: 2px;
 }
 .savings-tick-btn:hover,
 .savings-tick-btn.is-active {
@@ -754,6 +822,9 @@ html.dark .savings-tick-btn {
   background: #09090b;
   color: #a1a1aa;
 }
+html.dark .savings-tick-btn:focus-visible {
+  outline-color: #fafafa;
+}
 html.dark .savings-tick-btn:hover,
 html.dark .savings-tick-btn.is-active {
   border-color: #fafafa;
@@ -763,7 +834,7 @@ html.dark .savings-tick-btn.is-active {
 .savings-hint,
 .savings-source-note {
   margin: 0;
-  color: #71717a;
+  color: #52525b;
   font-size: 12px;
   line-height: 1.5;
 }
@@ -787,7 +858,7 @@ html.dark .savings-source-note.is-live {
 }
 html.dark .savings-hint,
 html.dark .savings-source-note {
-  color: #71717a;
+  color: #a1a1aa;
 }
 .savings-results {
   display: flex;
@@ -846,7 +917,7 @@ html.dark .savings-percent-badge {
   color: #34d399;
 }
 .savings-highlight-amount {
-  color: #059669;
+  color: #047857;
   font-size: clamp(32px, 4vw, 44px);
   font-weight: 700;
   letter-spacing: -0.04em;
@@ -864,10 +935,13 @@ html.dark .savings-highlight-amount.is-neutral {
 }
 .savings-highlight-amount span {
   margin-inline-start: 4px;
-  color: #71717a;
+  color: #52525b;
   font-size: 15px;
   font-weight: 500;
   letter-spacing: 0;
+}
+html.dark .savings-highlight-amount span {
+  color: #a1a1aa;
 }
 .savings-annual {
   display: flex;
@@ -927,7 +1001,7 @@ html.dark .compare-item-accent {
   border-color: rgb(52 211 153 / 30%);
 }
 .compare-item dt {
-  color: #71717a;
+  color: #52525b;
   font-size: 12px;
   font-weight: 500;
 }
@@ -946,23 +1020,29 @@ html.dark .compare-item dd {
   color: #fafafa;
 }
 .compare-item dd.is-struck {
-  color: #a1a1aa;
+  color: #52525b;
   text-decoration: line-through;
 }
 html.dark .compare-item dd.is-struck {
-  color: #71717a;
+  color: #a1a1aa;
 }
 .compare-item dd span {
   font-family: inherit;
   font-size: 11.5px;
   font-weight: 500;
-  color: #71717a;
+  color: #52525b;
+}
+html.dark .compare-item dd span {
+  color: #a1a1aa;
 }
 .savings-standard-note {
   margin: 0;
-  color: #71717a;
+  color: #52525b;
   font-size: 12px;
   line-height: 1.5;
+}
+html.dark .savings-standard-note {
+  color: #a1a1aa;
 }
 .savings-actions {
   display: flex;

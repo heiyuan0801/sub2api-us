@@ -6,6 +6,8 @@
     <img
       :src="resolvedSrc"
       :alt="alt"
+      :width="dimensions.width"
+      :height="dimensions.height"
       :loading="priority ? 'eager' : 'lazy'"
       :decoding="priority ? 'sync' : 'async'"
       :fetchpriority="priority ? 'high' : undefined"
@@ -46,6 +48,16 @@ watch(
 const resolvedSrc = computed(() =>
   fallbackActive.value ? DEFAULT_BLOG_COVER : blogCoverUrl(props.cover),
 )
+
+const dimensions = computed(() => {
+  if (props.variant === 'lead') {
+    return { width: 1200, height: 750 }
+  }
+  if (props.variant === 'panoramic') {
+    return { width: 1440, height: 560 }
+  }
+  return { width: 800, height: 600 }
+})
 
 const frameClasses = computed(() => {
   if (props.variant === 'lead') {

@@ -8,8 +8,9 @@ const { setLocale } = vi.hoisted(() => ({ setLocale: vi.fn() }))
 vi.mock('@/i18n', () => ({
   setLocale,
   availableLocales: [
-    { code: 'en', name: 'English', flag: '🇺🇸' },
-    { code: 'zh', name: '中文', flag: '🇨🇳' }
+    { code: 'en', tag: 'en', name: 'English', flag: '🇺🇸' },
+    { code: 'zh', tag: 'zh-Hans', name: '中文', flag: '🇨🇳' },
+    { code: 'ja', tag: 'ja', name: '日本語', flag: '🇯🇵' },
   ]
 }))
 
@@ -23,8 +24,8 @@ const mountSwitcher = () =>
 
 const choose = async (wrapper: ReturnType<typeof mountSwitcher>, name: string) => {
   await wrapper.get('button').trigger('click')
-  const option = wrapper.findAll('button').find((button) => button.text().includes(name))
-  await option!.trigger('click')
+  const option = wrapper.findAll('a[role="menuitem"]').find((link) => link.text().includes(name))
+  await option!.trigger('click', { button: 0 })
   await flushPromises()
 }
 
@@ -87,6 +88,78 @@ describe('LocaleSwitcher', () => {
     await choose(wrapper, '中文')
 
     expect(setLocale).not.toHaveBeenCalled()
+    expect(reload).not.toHaveBeenCalled()
+  })
+
+  it('renders real clickable <a href> links with hreflang and lang for every language on public routes', async () => {
+    vi.stubGlobal('location', { pathname: '/model-plaza', search: '?search=gpt&lang=zh', hash: '#results', reload, assign })
+    const wrapper = mountSwitcher()
+
+    const links = wrapper.findAll('a[role="menuitem"]')
+    expect(links).toHaveLength(3)
+    expect(links[0].attributes('href')).toBe('/model-plaza?search=gpt#results')
+    expect(links[0].attributes('hreflang')).toBe('en')
+    expect(links[0].attributes('lang')).toBe('en')
+
+    expect(links[1].attributes('href')).toBe('/model-plaza?search=gpt&lang=zh#results')
+    expect(links[1].attributes('hreflang')).toBe('zh-Hans')
+    expect(links[1].attributes('aria-current')).toBe('true')
+
+    expect(links[2].attributes('href')).toBe('/model-plaza?search=gpt&lang=ja#results')
+    expect(links[2].attributes('hreflang')).toBe('ja')
+    expect(links[2].attributes('lang')).toBe('ja')
+  })
+
+  it('links directly to translated blog slugs via <a href> when localePaths is provided', () => {
+    vi.stubGlobal('location', {
+      pathname: '/blog/reduce-claude-code-api-cost-guide-zh',
+      search: '?lang=zh',
+      hash: '',
+      reload,
+      assign,
+    })
+    const wrapper = mount(LocaleSwitcher, {
+      props: {
+        localePaths: {
+          en: '/blog/reduce-claude-code-api-cost-guide',
+          zh: '/blog/reduce-claude-code-api-cost-guide-zh?lang=zh',
+        },
+      },
+      global: { stubs: { Icon: true, transition: false } },
+    })
+
+    const enLink = wrapper.findAll('a[role="menuitem"]').find((link) => link.text().includes('English'))
+    expect(enLink?.attributes('href')).toBe('/blog/reduce-claude-code-api-cost-guide')
+  })
+
+  it('lets modified clicks (Cmd/Ctrl/Shift/Alt/middle-click) follow <a href> natively without preventDefault', async () => {
+    vi.stubGlobal('location', { pathname: '/home', search: '?lang=zh', hash: '', reload, assign })
+    const wrapper = mountSwitcher()
+    await wrapper.get('button').trigger('click')
+    const enLink = wrapper.findAll('a[role="menuitem"]').find((link) => link.text().includes('English'))!
+
+    // Observe event after component handler without triggering jsdom's unimplemented navigation warning.
+    const observedDefaultPrevented: boolean[] = []
+    wrapper.element.addEventListener('click', (e) => {
+      observedDefaultPrevented.push(e.defaultPrevented)
+      e.preventDefault()
+    })
+
+    for (const init of [
+      { button: 0, metaKey: true },
+      { button: 0, ctrlKey: true },
+      { button: 0, shiftKey: true },
+      { button: 0, altKey: true },
+      { button: 1 },
+    ]) {
+      const event = new MouseEvent('click', { bubbles: true, cancelable: true, ...init })
+      enLink.element.dispatchEvent(event)
+      await flushPromises()
+    }
+
+    expect(observedDefaultPrevented).toEqual([false, false, false, false, false])
+    expect(setLocale).not.toHaveBeenCalled()
+    expect(assign).not.toHaveBeenCalled()
     expect(reload).not.toHaveBeenCalled()
   })
 })

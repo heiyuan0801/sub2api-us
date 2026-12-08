@@ -442,7 +442,8 @@ export default {
       "perUnitRequest": "/ 요청",
       "perUnitImage": "/ 장",
       "perRequest": "요청당",
-      "perImage": "이미지당"
+      "perImage": "이미지당",
+      "copyModelId": "모델 ID {model} 복사"
     },
     "nav": {
       "login": "로그인",
@@ -711,7 +712,7 @@ export default {
     },
     "market": {
       "title": "AI 모델 요금 비교 및 API 가격",
-      "description": "Claude, GPT, Gemini 등 주요 AI 모델의 입력·출력·캐시 토큰 요금을 비교하고 공식 API 대비 절감 효과를 투명하게 확인하세요."
+      "description": "공개 AI 모델의 입력·출력·캐시 토큰 요금을 비교하세요. 로그인하면 계정에 배정된 그룹의 사용 가능한 모델과 요율을 확인할 수 있습니다."
     },
     "docs": {
       "title": "API 문서",
@@ -1423,6 +1424,11 @@ export default {
     }
   },
   "admin": {
+    "channels": {
+      "form": {
+        "defaultPrices": "기본 요금(일치하는 구간이 없을 때 적용)"
+      }
+    },
     "settings": {
       "emailProvider": {
         "label": "이메일 제공업체",
@@ -1665,6 +1671,22 @@ export default {
         "segmentDeleted": "세그먼트가 삭제되었습니다",
         "syncCompleted": "고객 동기화가 완료되었습니다 (신규 {created}, 연결 {linked})"
       }
+    }
+  },
+  "keys": {
+    "title": "API 키"
+  },
+  "planOps": {
+    "tags": {
+      "recommended": "추천",
+      "popular": "인기",
+      "new": "신규"
+    }
+  },
+  "availableChannels": {
+    "pricing": {
+      "videoPrice": "동영상 요금",
+      "unitPerSecond": "/ 초"
     }
   }
 }

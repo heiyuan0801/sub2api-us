@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Wei-Shaw/sub2api/internal/service"
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
 )
@@ -189,7 +190,8 @@ func TestEmbeddedPublicSEOSSRBodyModelsAndLLMsTxt(t *testing.T) {
 	require.False(t, apiHit)
 	require.Empty(t, wModel.Header().Get("X-Robots-Tag"))
 	require.Contains(t, wModel.Body.String(), `<title>claude-sonnet-4-5 API Pricing — Save 50% vs Official · Brand</title>`)
-	require.Contains(t, wModel.Body.String(), `<div id="app"><main data-ssr-seo="true"><h1>claude-sonnet-4-5 API Pricing &amp; Gateway</h1>`)
+	require.Contains(t, wModel.Body.String(), `<div id="app"><main data-ssr-seo="true" data-ssr-shell="model-detail">`)
+	require.Contains(t, wModel.Body.String(), `<h1>claude-sonnet-4-5 API Pricing &amp; Gateway</h1>`)
 	require.Contains(t, wModel.Body.String(), `"@type":"Product"`)
 	require.Contains(t, wModel.Body.String(), `"@type":"Offer"`)
 
@@ -342,4 +344,218 @@ func TestEmbeddedRootRedirect301ToHomeAndURLDeterministicLanguage(t *testing.T) 
 	r.ServeHTTP(wBackend, httptest.NewRequest(http.MethodGet, "/", nil))
 	require.Equal(t, http.StatusOK, wBackend.Code)
 	require.Equal(t, "noindex", wBackend.Header().Get("X-Robots-Tag"))
+}
+
+func TestEmbeddedModelPlazaVisibleShellDescriptionsAndPreloads(t *testing.T) {
+	frontend, err := NewFrontendServer(&mockSettingsProvider{settings: map[string]string{"site_name": "OpenMo"}})
+	require.NoError(t, err)
+
+	catalog := &modelCatalogFixture{
+		models: []PublicModelCatalogEntry{{
+			Name:            "claude-sonnet-4-5",
+			Platform:        "anthropic",
+			BillingMode:     "token",
+			BaseInputPrice:  floatPtr(0.000003),
+			InputPrice:      floatPtr(0.0000015),
+			BaseOutputPrice: floatPtr(0.000015),
+			OutputPrice:     floatPtr(0.0000075),
+		}},
+	}
+	seo := NewPublicSEO(func(context.Context) (PublicSEOSettings, error) {
+		return PublicSEOSettings{
+			SiteName:     "OpenMo",
+			FrontendURL:  "https://openmo.ai",
+			MarketPublic: true,
+		}, nil
+	}, "", nil, nil).WithModels(catalog)
+
+	r := gin.New()
+	r.Use(frontend.Middleware(seo.PageMetadata))
+
+	const wantEnDesc = "Compare input, output, and cache token prices for public AI models. Sign in to see which models and rates are available to your account."
+	const wantZhDesc = "对比公开 AI 模型的输入、输出和缓存 Token 价格。登录后可查看账户所属分组的可用模型和费率。"
+
+	// English /model-plaza
+	wEn := httptest.NewRecorder()
+	r.ServeHTTP(wEn, httptest.NewRequest(http.MethodGet, "/model-plaza", nil))
+	require.Equal(t, http.StatusOK, wEn.Code)
+	enHTML := wEn.Body.String()
+	require.Contains(t, enHTML, `<meta name="description" content="`+wantEnDesc+`" data-public-seo>`)
+	require.Contains(t, enHTML, `<meta property="og:description" content="`+wantEnDesc+`" data-public-seo>`)
+	require.Contains(t, enHTML, `<meta name="twitter:description" content="`+wantEnDesc+`" data-public-seo>`)
+	require.Contains(t, enHTML, `"description":"`+wantEnDesc+`"`)
+	// Immediately visible app shell (opacity:1, no 2s opacity:0 delay)
+	require.Contains(t, enHTML, `<div id="app"><main data-ssr-seo="true" data-ssr-shell="model-plaza">`)
+	require.Contains(t, enHTML, `main[data-ssr-seo="true"][data-ssr-shell="model-plaza"]{`)
+	require.Contains(t, enHTML, `opacity:1`)
+	require.NotContains(t, enHTML, `animation:ssr-seo-reveal`)
+	require.Contains(t, enHTML, `<h1>Model Market</h1>`)
+	require.Contains(t, enHTML, `<p>`+wantEnDesc+`</p>`)
+	require.Contains(t, enHTML, `href="/models/claude-sonnet-4-5"`)
+	// Route JS modulepreload + route CSS preload + active English public locale modulepreload
+	jsHref := matchRouteModulePreload(frontend.routePreloads, "/model-plaza")
+	cssHref := matchRouteStylePreload(frontend.routeStylePreloads, "/model-plaza")
+	enLocaleHref := frontend.localePreloads["en"]
+	require.NotEmpty(t, jsHref)
+	require.NotEmpty(t, cssHref)
+	require.NotEmpty(t, enLocaleHref)
+	require.Contains(t, enHTML, `<link rel="modulepreload" href="`+jsHref+`">`)
+	require.Contains(t, enHTML, `<link rel="preload" as="style" href="`+cssHref+`" crossorigin>`)
+	require.Contains(t, enHTML, `<link rel="modulepreload" href="`+enLocaleHref+`" crossorigin>`)
+
+	// Simplified Chinese /model-plaza?lang=zh
+	wZh := httptest.NewRecorder()
+	r.ServeHTTP(wZh, httptest.NewRequest(http.MethodGet, "/model-plaza?lang=zh", nil))
+	require.Equal(t, http.StatusOK, wZh.Code)
+	zhHTML := wZh.Body.String()
+	require.Contains(t, zhHTML, `<meta name="description" content="`+wantZhDesc+`" data-public-seo>`)
+	require.Contains(t, zhHTML, `<meta property="og:description" content="`+wantZhDesc+`" data-public-seo>`)
+	require.Contains(t, zhHTML, `<meta name="twitter:description" content="`+wantZhDesc+`" data-public-seo>`)
+	require.Contains(t, zhHTML, `"description":"`+wantZhDesc+`"`)
+	require.Contains(t, zhHTML, `<h1>模型市场</h1>`)
+	require.Contains(t, zhHTML, `<p>`+wantZhDesc+`</p>`)
+	zhLocaleHref := frontend.localePreloads["zh"]
+	require.NotEmpty(t, zhLocaleHref)
+	require.Contains(t, zhHTML, `<link rel="modulepreload" href="`+zhLocaleHref+`" crossorigin>`)
+	require.NotContains(t, zhHTML, `<link rel="modulepreload" href="`+enLocaleHref+`" crossorigin>`)
+
+	// Japanese /model-plaza?lang=ja preloads both ja and en fallback locale chunks
+	wJa := httptest.NewRecorder()
+	r.ServeHTTP(wJa, httptest.NewRequest(http.MethodGet, "/model-plaza?lang=ja", nil))
+	require.Equal(t, http.StatusOK, wJa.Code)
+	jaHTML := wJa.Body.String()
+	jaLocaleHref := frontend.localePreloads["ja"]
+	require.NotEmpty(t, jaLocaleHref)
+	require.Contains(t, jaHTML, `<link rel="modulepreload" href="`+jaLocaleHref+`" crossorigin>`)
+	require.Contains(t, jaHTML, `<link rel="modulepreload" href="`+enLocaleHref+`" crossorigin>`)
+
+	// Other routes (e.g. /home) retain opacity:0 anti-FOUC behavior untouched
+	wHome := httptest.NewRecorder()
+	r.ServeHTTP(wHome, httptest.NewRequest(http.MethodGet, "/home", nil))
+	require.Equal(t, http.StatusOK, wHome.Code)
+	homeHTML := wHome.Body.String()
+	require.Contains(t, homeHTML, `main[data-ssr-seo="true"]{opacity:0;animation:ssr-seo-reveal`)
+	require.NotContains(t, homeHTML, `data-ssr-shell="model-plaza"`)
+}
+
+func TestEmbeddedDocsBlogAndModelDetailVisibleShellsAndCoverPreloads(t *testing.T) {
+	frontend, err := NewFrontendServer(&mockSettingsProvider{settings: map[string]string{"site_name": "OpenMo"}})
+	require.NoError(t, err)
+
+	pubTime := time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)
+	docs := &richDocsFixture{
+		docsIndexFixture: &docsIndexFixture{
+			articles: map[string]struct {
+				title, desc string
+				updatedAt   time.Time
+			}{
+				"api": {
+					title:     "API 接入指南",
+					desc:      "五分钟完成统一 AI API 网关接入。",
+					updatedAt: pubTime,
+				},
+			},
+		},
+		markdown: map[string]string{
+			"api": "## 简介\n\n配置你的 Base URL 即可调用全部模型。",
+		},
+	}
+	coverPath := "/api/v1/blog/images/11111111-2222-3333-4444-555555555555"
+	blog := &richBlogFixture{
+		blogIndexFixture: &blogIndexFixture{
+			published:   true,
+			publishedAt: pubTime,
+			updatedAt:   pubTime.Add(24 * time.Hour),
+			cover:       coverPath,
+			locale:      "en",
+			translations: []service.BlogLanguageLink{
+				{Locale: "zh", Slug: "first-api-call-zh"},
+			},
+		},
+		title:    "First API Call Guide",
+		markdown: "## Overview\n\nMake your first call cleanly.",
+	}
+	catalog := &modelCatalogFixture{
+		models: []PublicModelCatalogEntry{{
+			Name:            "claude-sonnet-4-5",
+			Platform:        "anthropic",
+			BillingMode:     "token",
+			BaseInputPrice:  floatPtr(0.000003),
+			InputPrice:      floatPtr(0.0000015),
+			BaseOutputPrice: floatPtr(0.000015),
+			OutputPrice:     floatPtr(0.0000075),
+			CacheReadPrice:  floatPtr(0.00000015),
+		}},
+	}
+	seo := NewPublicSEO(func(context.Context) (PublicSEOSettings, error) {
+		return PublicSEOSettings{
+			SiteName:     "OpenMo",
+			FrontendURL:  "https://openmo.ai",
+			MarketPublic: true,
+		}, nil
+	}, "", docs, blog).WithModels(catalog)
+
+	r := gin.New()
+	r.Use(frontend.Middleware(seo.PageMetadata))
+
+	getHTML := func(target string) string {
+		t.Helper()
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, target, nil))
+		require.Equal(t, http.StatusOK, w.Code, target)
+		return w.Body.String()
+	}
+
+	// 1. /docs directory visible shell + route JS/CSS + locale preloads
+	docsIndexHTML := getHTML("/docs")
+	require.Contains(t, docsIndexHTML, `data-ssr-shell="docs"`)
+	require.Contains(t, docsIndexHTML, `main[data-ssr-seo="true"][data-ssr-shell^="docs"]{`)
+	require.NotContains(t, docsIndexHTML, `animation:ssr-seo-reveal`)
+	require.Contains(t, docsIndexHTML, `href="/docs/api"`)
+	require.Contains(t, docsIndexHTML, `<link rel="modulepreload" href="`+matchRouteModulePreload(frontend.routePreloads, "/docs")+`">`)
+	require.Contains(t, docsIndexHTML, `<link rel="preload" as="style" href="`+matchRouteStylePreload(frontend.routeStylePreloads, "/docs")+`" crossorigin>`)
+
+	// 2. /docs/:slug Chinese doc detail visible shell + zh locale modulepreload
+	docDetailHTML := getHTML("/docs/api")
+	require.Contains(t, docDetailHTML, `data-ssr-shell="docs-detail"`)
+	require.NotContains(t, docDetailHTML, `animation:ssr-seo-reveal`)
+	require.Contains(t, docDetailHTML, `<h1>API 接入指南</h1>`)
+	require.Contains(t, docDetailHTML, `<h2>简介</h2>`)
+	require.Contains(t, docDetailHTML, `<link rel="modulepreload" href="`+frontend.localePreloads["zh"]+`" crossorigin>`)
+
+	// 3. /blog list visible shell + eager hero cover preload + <img>
+	blogListHTML := getHTML("/blog")
+	require.Contains(t, blogListHTML, `data-ssr-shell="blog"`)
+	require.NotContains(t, blogListHTML, `animation:ssr-seo-reveal`)
+	require.Contains(t, blogListHTML, `<link rel="preload" as="image" href="`+coverPath+`" fetchpriority="high" data-public-seo>`)
+	require.Contains(t, blogListHTML, `<img src="`+coverPath+`"`)
+	require.Contains(t, blogListHTML, `loading="eager" decoding="sync" fetchpriority="high"`)
+	require.Contains(t, blogListHTML, `<link rel="modulepreload" href="`+matchRouteModulePreload(frontend.routePreloads, "/blog")+`">`)
+
+	// 4. /blog/:slug visible shell + hero cover preload + real clickable alternate-language <a> link
+	blogPostHTML := getHTML("/blog/first-api-call")
+	require.Contains(t, blogPostHTML, `data-ssr-shell="blog-post"`)
+	require.NotContains(t, blogPostHTML, `animation:ssr-seo-reveal`)
+	require.Contains(t, blogPostHTML, `<link rel="preload" as="image" href="`+coverPath+`" fetchpriority="high" data-public-seo>`)
+	require.Contains(t, blogPostHTML, `<img src="`+coverPath+`"`)
+	require.Contains(t, blogPostHTML, `<a href="/blog/first-api-call-zh?lang=zh" hreflang="zh-Hans">简体中文</a>`)
+	require.Contains(t, blogPostHTML, `<link rel="modulepreload" href="`+matchRouteModulePreload(frontend.routePreloads, "/blog/first-api-call")+`">`)
+
+	// 5. /models/:modelId visible shell + pricing cards + route preloads
+	modelHTML := getHTML("/models/claude-sonnet-4-5")
+	require.Contains(t, modelHTML, `data-ssr-shell="model-detail"`)
+	require.NotContains(t, modelHTML, `animation:ssr-seo-reveal`)
+	require.Contains(t, modelHTML, `<h1>claude-sonnet-4-5 API Pricing &amp; Gateway</h1>`)
+	require.Contains(t, modelHTML, `ssr-price-tile`)
+	require.Contains(t, modelHTML, `<link rel="modulepreload" href="`+matchRouteModulePreload(frontend.routePreloads, "/models/claude-sonnet-4-5")+`">`)
+	require.Contains(t, modelHTML, `<link rel="preload" as="style" href="`+matchRouteStylePreload(frontend.routeStylePreloads, "/models/claude-sonnet-4-5")+`" crossorigin>`)
+
+	// 6. /pricing maps to model-plaza route preload
+	require.Equal(t, matchRouteModulePreload(frontend.routePreloads, "/model-plaza"), matchRouteModulePreload(frontend.routePreloads, "/pricing"))
+
+	// 7. Embedded blog cover static media emits Cache-Control so Vue hydration reuses preloaded image
+	wCover := httptest.NewRecorder()
+	r.ServeHTTP(wCover, httptest.NewRequest(http.MethodGet, "/blog-assets/default-cover.webp", nil))
+	require.Equal(t, http.StatusOK, wCover.Code)
+	require.Equal(t, publicMediaCacheControl, wCover.Header().Get("Cache-Control"))
 }

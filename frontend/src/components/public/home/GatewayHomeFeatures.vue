@@ -32,7 +32,7 @@
           <span>{{ item.label }}</span>
           <span
             v-if="item.count > 0"
-            class="font-mono text-[11px] tabular-nums text-zinc-400 dark:text-zinc-500"
+            class="font-mono text-[11px] tabular-nums text-zinc-600 dark:text-zinc-400"
           >
             {{ item.count }}
           </span>
@@ -43,7 +43,7 @@
 
   <!-- Live Model Pricing Matrix (OpenRouter style) -->
   <section
-    v-if="showModelPlaza && pricingRows.length"
+    v-if="showModelPlaza && (pricingRows.length || pricingLoading)"
     id="pricing"
     class="py-20 sm:py-24"
     aria-labelledby="live-pricing-title"
@@ -51,7 +51,7 @@
     <div class="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
       <div class="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div class="max-w-2xl">
-          <p class="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-emerald-600 dark:text-emerald-400">
+          <p class="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-400">
             {{ copy.pricingEyebrow }}
           </p>
           <h2
@@ -80,7 +80,7 @@
         <div class="overflow-x-auto">
           <table class="w-full border-collapse text-left text-sm">
             <thead>
-              <tr class="border-b border-zinc-200/80 bg-zinc-50/80 text-[11px] font-semibold uppercase tracking-[0.06em] text-zinc-500 dark:border-white/10 dark:bg-white/[0.02] dark:text-zinc-400">
+              <tr class="border-b border-zinc-200/80 bg-zinc-50/80 text-[11px] font-semibold uppercase tracking-[0.06em] text-zinc-600 dark:border-white/10 dark:bg-white/[0.02] dark:text-zinc-400">
                 <th scope="col" class="px-4 py-3 sm:px-5">{{ copy.colModel }}</th>
                 <th scope="col" class="px-4 py-3">{{ copy.colProvider }}</th>
                 <th scope="col" class="px-4 py-3 text-right">{{ copy.colOfficial }}</th>
@@ -88,7 +88,7 @@
                 <th scope="col" class="px-4 py-3 text-right sm:px-5">{{ copy.colSavings }}</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-zinc-200/70 dark:divide-white/[0.07]">
+            <tbody v-if="pricingRows.length" class="divide-y divide-zinc-200/70 dark:divide-white/[0.07]">
               <tr
                 v-for="row in pricingRows"
                 :key="row.key"
@@ -110,14 +110,14 @@
                     <span>{{ platformLabel(row.platform) }}</span>
                   </span>
                 </td>
-                <td class="whitespace-nowrap px-4 py-3.5 text-right font-mono text-[13px] tabular-nums text-zinc-400 dark:text-zinc-500">
+                <td class="whitespace-nowrap px-4 py-3.5 text-right font-mono text-[13px] tabular-nums text-zinc-600 dark:text-zinc-400">
                   <span :class="{ 'line-through': row.savingsPercent > 0 }">
                     {{ row.officialText }}
                   </span>
                 </td>
                 <td class="whitespace-nowrap px-4 py-3.5 text-right font-mono text-[13px] tabular-nums">
                   <span class="font-semibold text-zinc-950 dark:text-zinc-50">{{ row.yourText }}</span>
-                  <span class="ml-1 text-[11px] text-zinc-400 dark:text-zinc-500">{{ copy.perMillion }}</span>
+                  <span class="ml-1 text-[11px] text-zinc-600 dark:text-zinc-400">{{ copy.perMillion }}</span>
                 </td>
                 <td class="whitespace-nowrap px-4 py-3.5 text-right sm:px-5">
                   <span
@@ -128,17 +128,31 @@
                   </span>
                   <span
                     v-else
-                    class="inline-flex items-center rounded-full border border-zinc-200 bg-zinc-100 px-2.5 py-0.5 font-mono text-[11px] font-medium tabular-nums text-zinc-500 dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-400"
+                    class="inline-flex items-center rounded-full border border-zinc-200 bg-zinc-100 px-2.5 py-0.5 font-mono text-[11px] font-medium tabular-nums text-zinc-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-300"
                   >
                     {{ copy.standardRate }}
                   </span>
                 </td>
               </tr>
             </tbody>
+            <tbody
+              v-else
+              data-testid="home-pricing-skeleton"
+              aria-hidden="true"
+              class="divide-y divide-zinc-200/70 dark:divide-white/[0.07]"
+            >
+              <tr v-for="idx in 4" :key="idx" class="h-[49px]">
+                <td class="px-4 py-3.5 sm:px-5"><span class="inline-block h-4 w-36 rounded bg-zinc-100 dark:bg-white/[0.06]" /></td>
+                <td class="px-4 py-3.5"><span class="inline-block h-4 w-24 rounded bg-zinc-100 dark:bg-white/[0.06]" /></td>
+                <td class="px-4 py-3.5 text-right"><span class="inline-block h-4 w-24 rounded bg-zinc-100 dark:bg-white/[0.06]" /></td>
+                <td class="px-4 py-3.5 text-right"><span class="inline-block h-4 w-32 rounded bg-zinc-100 dark:bg-white/[0.06]" /></td>
+                <td class="px-4 py-3.5 text-right sm:px-5"><span class="inline-block h-5 w-16 rounded-full bg-zinc-100 dark:bg-white/[0.06]" /></td>
+              </tr>
+            </tbody>
           </table>
         </div>
 
-        <div class="flex flex-col justify-between gap-2 border-t border-zinc-200/80 bg-zinc-50/70 px-4 py-3 text-xs text-zinc-500 sm:flex-row sm:items-center sm:px-5 dark:border-white/10 dark:bg-white/[0.02] dark:text-zinc-400">
+        <div class="flex flex-col justify-between gap-2 border-t border-zinc-200/80 bg-zinc-50/70 px-4 py-3 text-xs text-zinc-600 sm:flex-row sm:items-center sm:px-5 dark:border-white/10 dark:bg-white/[0.02] dark:text-zinc-400">
           <span>{{ copy.pricingFooterNote }}</span>
           <RouterLink
             :to="marketPath"
@@ -160,7 +174,7 @@
   >
     <div class="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
       <div class="mb-12 max-w-2xl">
-        <p class="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-zinc-500 dark:text-zinc-400">
+        <p class="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-zinc-600 dark:text-zinc-400">
           {{ copy.bentoEyebrow }}
         </p>
         <h2
@@ -187,10 +201,10 @@
           <h3 class="bento-title">{{ copy.card1Title }}</h3>
           <p class="bento-desc">{{ copy.card1Desc }}</p>
           <div class="mt-auto flex flex-wrap gap-2 pt-5 font-mono text-[11px]">
-            <span class="bento-chip"><b class="text-emerald-600 dark:text-emerald-400">POST</b> /v1/chat/completions</span>
-            <span class="bento-chip"><b class="text-emerald-600 dark:text-emerald-400">POST</b> /v1/messages</span>
-            <span class="bento-chip"><b class="text-emerald-600 dark:text-emerald-400">POST</b> /v1/responses</span>
-            <span class="bento-chip"><b class="text-emerald-600 dark:text-emerald-400">POST</b> /v1beta/models</span>
+            <span class="bento-chip"><b class="text-emerald-700 dark:text-emerald-400">POST</b> /v1/chat/completions</span>
+            <span class="bento-chip"><b class="text-emerald-700 dark:text-emerald-400">POST</b> /v1/messages</span>
+            <span class="bento-chip"><b class="text-emerald-700 dark:text-emerald-400">POST</b> /v1/responses</span>
+            <span class="bento-chip"><b class="text-emerald-700 dark:text-emerald-400">POST</b> /v1beta/models</span>
           </div>
         </RouterLink>
 
@@ -208,7 +222,7 @@
           <div class="mt-auto pt-5">
             <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-1 font-mono text-[11px] font-medium text-emerald-700 dark:border-emerald-400/25 dark:bg-emerald-400/10 dark:text-emerald-400">
               <span class="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
-              ZDR · 0 days stored
+              {{ copy.card2Badge }}
             </span>
           </div>
         </RouterLink>
@@ -243,15 +257,15 @@
           <div class="mt-auto grid grid-cols-1 gap-2 pt-5 sm:grid-cols-3">
             <div class="bento-mini-row">
               <span class="font-medium text-zinc-900 dark:text-zinc-100">production</span>
-              <code class="text-zinc-500">sk-•••a2f1</code>
+              <code class="text-zinc-600 dark:text-zinc-400">sk-•••a2f1</code>
             </div>
             <div class="bento-mini-row">
               <span class="font-medium text-zinc-900 dark:text-zinc-100">staging</span>
-              <code class="text-zinc-500">sk-•••c181</code>
+              <code class="text-zinc-600 dark:text-zinc-400">sk-•••c181</code>
             </div>
             <div class="bento-mini-row">
               <span class="font-medium text-zinc-900 dark:text-zinc-100">ci-evals</span>
-              <code class="text-zinc-500">sk-•••9e13</code>
+              <code class="text-zinc-600 dark:text-zinc-400">sk-•••9e13</code>
             </div>
           </div>
         </RouterLink>
@@ -269,7 +283,7 @@
           <p class="bento-desc">{{ copy.card5Desc }}</p>
           <div class="mt-auto flex flex-wrap items-center gap-2 pt-5 font-mono text-[11px]">
             <span class="bento-chip text-emerald-700 dark:text-emerald-400">200 OK</span>
-            <span class="bento-chip">TTFT · Cache Read · Tokens</span>
+            <span class="bento-chip">{{ copy.card5Badge }}</span>
           </div>
         </RouterLink>
 
@@ -281,8 +295,8 @@
           </div>
           <h3 class="bento-title">{{ copy.card6Title }}</h3>
           <p class="bento-desc">{{ copy.card6Desc }}</p>
-          <div class="mt-auto flex flex-wrap items-center justify-between gap-2 pt-5 font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
-            <span class="bento-chip">1:1 USD · Per-Call Ledger</span>
+          <div class="mt-auto flex flex-wrap items-center justify-between gap-2 pt-5 font-mono text-[11px] text-zinc-600 dark:text-zinc-400">
+            <span class="bento-chip">{{ copy.card6Badge }}</span>
             <span class="inline-flex items-center gap-1 font-sans text-xs font-medium text-zinc-900 dark:text-zinc-100">
               {{ copy.learnMore }}
               <ArrowRight :size="13" aria-hidden="true" />
@@ -322,13 +336,16 @@ import type { GroupPlatform } from '@/types'
 import { platformLabel } from '@/utils/platformColors'
 import { getGatewayFeatureCopy } from './gatewayFeatureCopy'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   siteName: string
   providers: { name: string; count: number }[]
   groups: ModelPlazaGroup[]
   showModelPlaza: boolean
   showMonitor: boolean
-}>()
+  pricingLoading?: boolean
+}>(), {
+  pricingLoading: false,
+})
 
 const { locale } = useI18n()
 const copy = computed(() => getGatewayFeatureCopy(locale.value))
@@ -484,7 +501,7 @@ html.dark .bento-card:hover {
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: #71717a;
+  color: #52525b;
 }
 
 html.dark .bento-tag {

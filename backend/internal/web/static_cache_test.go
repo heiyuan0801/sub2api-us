@@ -52,6 +52,16 @@ func TestApplyStaticAssetCacheHeaders(t *testing.T) {
 		assert.Equal(t, staticAssetsCacheControl, header.Get("Cache-Control"))
 	})
 
+	for _, mediaPath := range []string{"blog-assets/default-cover.webp", "/blog-assets/default-cover.webp", "og-default.png"} {
+		mediaPath := mediaPath
+		t.Run("sets_public_media_cache_for_"+mediaPath, func(t *testing.T) {
+			t.Parallel()
+			header := make(http.Header)
+			applyStaticAssetCacheHeaders(header, mediaPath)
+			assert.Equal(t, publicMediaCacheControl, header.Get("Cache-Control"))
+		})
+	}
+
 	for _, path := range []string{"assets/index.js", "logo.png", "favicon.ico", "index.html"} {
 		path := path
 		t.Run("skips_"+path, func(t *testing.T) {

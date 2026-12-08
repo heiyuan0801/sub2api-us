@@ -43,7 +43,7 @@
         </div>
 
         <div class="flex shrink-0 items-center gap-2">
-          <span class="hidden font-mono text-[11px] text-zinc-500 sm:inline">
+          <span class="hidden font-mono text-[11px] text-zinc-300 sm:inline">
             {{ currentTab.filename }}
           </span>
           <button
@@ -72,10 +72,10 @@
       </div>
 
       <!-- Live Gateway Metrics Footer Strip -->
-      <div class="flex flex-col justify-between gap-4 border-t border-white/10 bg-white/[0.02] px-4 py-3.5 sm:flex-row sm:items-center sm:px-6">
+      <div class="flex min-h-[54px] flex-col justify-between gap-4 border-t border-white/10 bg-white/[0.02] px-4 py-3.5 sm:flex-row sm:items-center sm:px-6">
         <dl
           v-if="stats && stats.length"
-          class="grid grid-cols-2 gap-x-6 gap-y-2 sm:flex sm:flex-wrap sm:items-center sm:gap-x-7"
+          class="grid min-h-[24px] grid-cols-2 gap-x-6 gap-y-2 sm:flex sm:flex-wrap sm:items-center sm:gap-x-7"
         >
           <div
             v-for="stat in stats"
@@ -85,18 +85,18 @@
             <dd class="font-mono text-sm font-semibold tabular-nums text-white">
               {{ stat.value.toLocaleString(locale) }}
             </dd>
-            <dt class="text-[11px] font-medium text-zinc-400">
+            <dt class="text-[11px] font-medium text-zinc-300">
               {{ stat.label }}
             </dt>
           </div>
         </dl>
 
-        <div v-else class="flex flex-wrap items-center gap-2 font-mono text-[11px] text-zinc-400">
+        <div v-else class="flex min-h-[24px] flex-wrap items-center gap-2 font-mono text-[11px] text-zinc-300">
           <span class="inline-flex items-center gap-1.5 text-emerald-400">
             <span class="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
             {{ copy.liveCatalog }}
           </span>
-          <span class="text-zinc-600" aria-hidden="true">·</span>
+          <span class="text-zinc-500" aria-hidden="true">·</span>
           <span>{{ copy.protocolsReady }}</span>
         </div>
 
@@ -173,11 +173,11 @@ const tabs = computed(() => [
     label: 'Claude Code',
     filename: 'claude-code.sh',
     code: [
-      `# Point Claude Code to ${props.siteName} with Zero Data Retention`,
+      copy.value.commentPoint.replace('{siteName}', props.siteName),
       `export ANTHROPIC_BASE_URL="${resolvedRoot.value}"`,
       `export ANTHROPIC_AUTH_TOKEN="sk-your-api-key"`,
       '',
-      `# Launch Claude Code with automatic model routing & lower token rates`,
+      copy.value.commentLaunch,
       `claude --model ${sampleModel.value}`,
     ].join('\n'),
   },
@@ -242,7 +242,7 @@ const currentLines = computed(() => currentTab.value.code.split('\n'))
 
 function lineClass(line: string): string {
   const trimmed = line.trimStart()
-  if (trimmed.startsWith('#')) return 'text-zinc-500'
+  if (trimmed.startsWith('#')) return 'text-zinc-400'
   if (/^(export|import|from|const|curl|claude)\b/.test(trimmed)) return 'text-sky-300'
   if (trimmed.includes('http://') || trimmed.includes('https://')) return 'text-emerald-300'
   if (trimmed.includes('"') || trimmed.includes("'")) return 'text-amber-200/90'

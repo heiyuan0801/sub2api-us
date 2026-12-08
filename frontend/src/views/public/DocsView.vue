@@ -68,7 +68,10 @@
           </Button>
         </div>
       </div>
-      <div class="mx-auto flex max-w-[1500px] items-center justify-between gap-2 border-t border-border px-4 py-1.5 xl:hidden">
+      <div
+        class="mx-auto flex max-w-[1500px] items-center justify-between gap-2 border-t border-border px-4 py-1.5"
+        :class="headings.length ? 'xl:hidden' : 'lg:hidden'"
+      >
         <Button variant="ghost" size="sm" class="lg:hidden" @click="navigationOpen = true"><Menu /> {{ t('docs.categories') }}</Button>
         <Button v-if="headings.length" variant="ghost" size="sm" class="ml-auto" @click="outlineOpen = true"><ListTree /> {{ t('docs.onThisPage') }}</Button>
       </div>
@@ -80,9 +83,55 @@
       </aside>
 
       <main id="docs-content" class="mx-auto w-full min-w-0 max-w-[800px] py-8 md:py-12 lg:px-10 2xl:px-14">
-        <section v-if="loading" class="space-y-4" aria-busy="true">
-          <div class="h-4 w-28 animate-pulse rounded bg-muted"></div><div class="h-11 w-4/5 animate-pulse rounded bg-muted"></div>
-          <div class="h-4 w-3/5 animate-pulse rounded bg-muted"></div>
+        <section v-if="loading && isIndex" class="space-y-10" aria-busy="true">
+          <header class="border-b border-border pb-7">
+            <div class="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+              <BookOpen class="size-3.5" aria-hidden="true" />
+              <span>{{ app.siteName }}</span>
+            </div>
+            <h1 class="mt-3 text-[2rem] font-semibold leading-tight tracking-tight sm:text-[2.5rem]">
+              {{ t('seo.docs.title') }}
+            </h1>
+            <p class="mt-3 text-base leading-7 text-muted-foreground">
+              {{ t('seo.docs.description') }}
+            </p>
+            <div class="mt-5 flex flex-wrap gap-2">
+              <Button as-child variant="outline" size="sm">
+                <RouterLink :to="localizedPublicPath('/quickstart', locale)">
+                  {{ t('publicPortal.nav.quickstart') }}
+                  <ArrowRight class="size-3.5" aria-hidden="true" />
+                </RouterLink>
+              </Button>
+              <Button as-child variant="ghost" size="sm">
+                <RouterLink :to="localizedPublicPath('/blog', locale)">
+                  {{ t('blog.title') }}
+                </RouterLink>
+              </Button>
+            </div>
+          </header>
+          <div class="grid gap-3.5 sm:grid-cols-2">
+            <div v-for="item in 4" :key="`docs-card-skel-${item}`" class="docs-directory-card space-y-2.5">
+              <div class="h-5 w-3/4 animate-pulse rounded bg-muted"></div>
+              <div class="h-4 w-full animate-pulse rounded bg-muted"></div>
+              <div class="h-4 w-2/3 animate-pulse rounded bg-muted"></div>
+            </div>
+          </div>
+        </section>
+        <section v-else-if="loading" class="min-h-[640px] space-y-4" aria-busy="true">
+          <div class="h-4 w-28 animate-pulse rounded bg-muted"></div>
+          <div class="h-11 w-4/5 animate-pulse rounded bg-muted"></div>
+          <div class="h-5 w-3/5 animate-pulse rounded bg-muted"></div>
+          <div class="my-7 border-t border-border"></div>
+          <div class="space-y-3">
+            <div class="h-4 w-full animate-pulse rounded bg-muted"></div>
+            <div class="h-4 w-11/12 animate-pulse rounded bg-muted"></div>
+            <div class="h-4 w-5/6 animate-pulse rounded bg-muted"></div>
+          </div>
+          <div class="mt-6 h-32 w-full animate-pulse rounded-xl bg-muted"></div>
+          <div class="mt-6 space-y-3">
+            <div class="h-4 w-full animate-pulse rounded bg-muted"></div>
+            <div class="h-4 w-4/5 animate-pulse rounded bg-muted"></div>
+          </div>
         </section>
         <section v-else-if="problem" class="rounded-xl border border-border p-6 sm:p-8">
           <BookOpen class="mb-4 size-6 text-muted-foreground" />

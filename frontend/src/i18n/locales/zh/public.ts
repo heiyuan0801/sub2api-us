@@ -16,7 +16,7 @@ export default {
     },
     market: {
       title: 'AI 模型价格与 API 定价对比',
-      description: '实时对比 Claude、GPT、Gemini 等 AI 模型的输入、输出与缓存价格，透明展示相对官方 API 的折扣与节省比例。',
+      description: '对比公开 AI 模型的输入、输出和缓存 Token 价格。登录后可查看账户所属分组的可用模型和费率。',
     },
     docs: {
       title: 'API 文档',

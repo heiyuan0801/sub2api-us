@@ -220,6 +220,24 @@ describe('ModelDetailView', () => {
     vi.clearAllMocks()
   })
 
+  it('reserves hero and pricing skeleton heights while loading to avoid CLS', async () => {
+    let resolveCatalog!: (resp: ModelPlazaResponse) => void
+    mocks.getModelPlaza.mockReturnValueOnce(new Promise<ModelPlazaResponse>((resolve) => {
+      resolveCatalog = resolve
+    }))
+
+    const wrapper = mountView()
+    const loadingShell = wrapper.get('[data-testid="model-detail-loading"]')
+    expect(loadingShell.find('.model-hero-card').exists()).toBe(true)
+    expect(loadingShell.find('.model-pricing-skeleton').exists()).toBe(true)
+
+    resolveCatalog(sampleCatalog())
+    await flushPromises()
+    expect(wrapper.find('[data-testid="model-detail-loading"]').exists()).toBe(false)
+    expect(wrapper.get('[data-testid="model-detail-heading"]').text()).toBe('claude-sonnet-4-6 API Pricing & Gateway')
+    wrapper.unmount()
+  })
+
   it('renders pricing, savings badge, CTAs, group offers, related links, and writes indexable Product/Offer SEO head', async () => {
     const wrapper = mountView()
     await flushPromises()

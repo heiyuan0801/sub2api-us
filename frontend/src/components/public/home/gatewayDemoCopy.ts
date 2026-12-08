@@ -10,6 +10,8 @@ const en = {
   protocolsReady: 'OpenAI · Anthropic · Gemini native protocols',
   billingModes: 'Billing Modes',
   activeGroups: 'Active Groups',
+  commentPoint: '# Point Claude Code to {siteName} with Zero Data Retention',
+  commentLaunch: '# Launch Claude Code with automatic model routing & lower token rates',
 }
 
 type DemoCopy = Record<keyof typeof en, string>
@@ -26,6 +28,8 @@ export const gatewayDemoCopy: Record<LocaleCode, DemoCopy> = {
     protocolsReady: '原生支持 OpenAI · Anthropic · Gemini 协议',
     billingModes: '计费模式',
     activeGroups: '活跃分组',
+    commentPoint: '# 将 Claude Code 指向 {siteName}，开启严格零数据留存',
+    commentLaunch: '# 启动 Claude Code，自动路由模型并享受更低 Token 费率',
   },
   'zh-TW': {
     title: '快速串接程式碼終端機',
@@ -37,6 +41,8 @@ export const gatewayDemoCopy: Record<LocaleCode, DemoCopy> = {
     protocolsReady: '原生支援 OpenAI · Anthropic · Gemini 協定',
     billingModes: '計費模式',
     activeGroups: '活躍群組',
+    commentPoint: '# 將 Claude Code 指向 {siteName}，啟用嚴格零資料留存',
+    commentLaunch: '# 啟動 Claude Code，自動路由模型並享有更低 Token 費率',
   },
   ja: {
     title: 'クイックスタート・コードターミナル',
@@ -48,6 +54,8 @@ export const gatewayDemoCopy: Record<LocaleCode, DemoCopy> = {
     protocolsReady: 'OpenAI・Anthropic・Gemini ネイティブ互換',
     billingModes: '課金方式',
     activeGroups: '有効グループ',
+    commentPoint: '# ゼロデータ保持で Claude Code を {siteName} に接続',
+    commentLaunch: '# 自動モデルルーティングと割引トークン単価で Claude Code を起動',
   },
   ko: {
     title: '빠른 시작 코드 터미널',
@@ -59,6 +67,8 @@ export const gatewayDemoCopy: Record<LocaleCode, DemoCopy> = {
     protocolsReady: 'OpenAI · Anthropic · Gemini 네이티브 프로토콜',
     billingModes: '과금 방식',
     activeGroups: '활성 그룹',
+    commentPoint: '# 제로 데이터 보존으로 Claude Code를 {siteName}에 연결',
+    commentLaunch: '# 자동 모델 라우팅과 할인 토큰 요율로 Claude Code 실행',
   },
   es: {
     title: 'Terminal de código rápido',
@@ -70,6 +80,8 @@ export const gatewayDemoCopy: Record<LocaleCode, DemoCopy> = {
     protocolsReady: 'Protocolos nativos OpenAI · Anthropic · Gemini',
     billingModes: 'Modos de cobro',
     activeGroups: 'Grupos activos',
+    commentPoint: '# Apunta Claude Code a {siteName} con Cero Retención de Datos',
+    commentLaunch: '# Inicia Claude Code con enrutamiento automático y tarifas reducidas',
   },
   fr: {
     title: 'Terminal de démarrage rapide',
@@ -81,6 +93,8 @@ export const gatewayDemoCopy: Record<LocaleCode, DemoCopy> = {
     protocolsReady: 'Protocoles natifs OpenAI · Anthropic · Gemini',
     billingModes: 'Modes de facturation',
     activeGroups: 'Groupes actifs',
+    commentPoint: '# Connectez Claude Code à {siteName} avec Zéro Rétention de Données',
+    commentLaunch: '# Lancez Claude Code avec routage automatique et tarifs réduits',
   },
   de: {
     title: 'Schnellstart-Code-Terminal',
@@ -92,6 +106,8 @@ export const gatewayDemoCopy: Record<LocaleCode, DemoCopy> = {
     protocolsReady: 'Native Protokolle für OpenAI · Anthropic · Gemini',
     billingModes: 'Abrechnungsarten',
     activeGroups: 'Aktive Gruppen',
+    commentPoint: '# Verbinde Claude Code mit {siteName} und Zero Data Retention',
+    commentLaunch: '# Starte Claude Code mit automatischem Routing und günstigeren Token-Preisen',
   },
   'pt-BR': {
     title: 'Terminal de início rápido',
@@ -103,5 +119,7 @@ export const gatewayDemoCopy: Record<LocaleCode, DemoCopy> = {
     protocolsReady: 'Protocolos nativos OpenAI · Anthropic · Gemini',
     billingModes: 'Modos de cobrança',
     activeGroups: 'Grupos ativos',
+    commentPoint: '# Aponte o Claude Code para {siteName} com Zero Retenção de Dados',
+    commentLaunch: '# Inicie o Claude Code com roteamento automático e tarifas reduzidas',
   },
 }
