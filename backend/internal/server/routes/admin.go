@@ -355,6 +355,7 @@ func registerGroupRoutes(admin *gin.RouterGroup, h *handler.Handlers) {
 		groups.GET("/translation-settings", h.Admin.Group.GetTranslationSettings)
 		groups.PUT("/translation-settings", h.Admin.Group.UpdateTranslationSettings)
 		groups.POST("/translate", h.Admin.Group.TranslateGroupText)
+		groups.POST("/translate-batch", h.Admin.Group.TranslateMissingGroups)
 		groups.GET("/usage-summary", h.Admin.Group.GetUsageSummary)
 		groups.GET("/capacity-summary", h.Admin.Group.GetCapacitySummary)
 		groups.GET("/live-capability", h.Admin.Group.GetLiveCapability)

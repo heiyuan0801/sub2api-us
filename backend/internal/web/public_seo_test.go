@@ -205,7 +205,7 @@ func TestPublicSEOPageMetadata(t *testing.T) {
 		{"/refund-policy", "Refund Policy · Example", "/refund-policy", "en", false, 0, allAlternates},
 		{"/legal/tokushoho", "Specified Commercial Transactions Act Disclosure · Example", "/legal/tokushoho", "en", false, 0, allAlternates},
 		{"/legal/tokushoho?lang=ja", "特定商取引法に基づく表記 · Example", "/legal/tokushoho?lang=ja", "ja", false, 0, allAlternates},
-		{"/docs?lang=ko", "API 문서 · Example", "/docs", "ko", false, 0, 0},
+		{"/docs?lang=ko", "API 문서 · Example", "/docs?lang=ko", "ko", false, 0, allAlternates},
 		{"/docs/quickstart", "Quickstart · Example", "/docs/quickstart", "en", false, 0, 0},
 		{path: "/model-plaza?embedded=1", noIndex: true},
 		{path: "/model-plaza?search=deepseek&lang=zh", noIndex: true},
@@ -376,9 +376,9 @@ func TestPublicSEODiscovery(t *testing.T) {
 		return settings, settingErr
 	}, "", docs, nil)
 
-	// Base localized static paths: /home + 7 portal pages = 8 paths.
+	// Base localized static paths: /home + 7 portal pages + /docs = 9 paths.
 	const portalCount = 7
-	const docsCount = 2 // /docs + /docs/getting-started
+	const docsArticleCount = 1 // /docs/getting-started (single-locale)
 
 	readSitemap := func(want int) string {
 		t.Helper()
@@ -409,6 +409,7 @@ func TestPublicSEODiscovery(t *testing.T) {
 				require.Contains(t, w.Body.String(), `<xhtml:link hreflang="ja" href="https://gateway.example`+portalPath+`?lang=ja" rel="alternate"></xhtml:link>`)
 			}
 			require.Contains(t, w.Body.String(), "<loc>https://gateway.example/docs</loc>")
+			require.Contains(t, w.Body.String(), `<xhtml:link hreflang="ja" href="https://gateway.example/docs?lang=ja" rel="alternate"></xhtml:link>`)
 			require.Contains(t, w.Body.String(), "<loc>https://gateway.example/docs/getting-started</loc>")
 			require.Contains(t, w.Body.String(), "<lastmod>2026-12-05T14:30:00Z</lastmod>")
 			// Docs only have a single published body: sitemap MUST NOT emit fake multi-language hreflang alternates.
@@ -429,14 +430,14 @@ func TestPublicSEODiscovery(t *testing.T) {
 			require.NotContains(t, w.Body.String(), "Sitemap:")
 		}
 	}
-	readSitemap((1+portalCount)*len(seoLanguages) + docsCount)
+	readSitemap((2+portalCount)*len(seoLanguages) + docsArticleCount)
 	readRobots(true)
 	settings.MarketPublic = true
 	seo.Invalidate()
-	readSitemap((2+portalCount)*len(seoLanguages) + docsCount)
+	readSitemap((3+portalCount)*len(seoLanguages) + docsArticleCount)
 	settings.CustomHome = true
 	seo.Invalidate()
-	readSitemap(1 + (1+portalCount)*len(seoLanguages) + docsCount)
+	readSitemap(1 + (2+portalCount)*len(seoLanguages) + docsArticleCount)
 	settings.CustomHome = false
 	settings.BackendMode = true
 	seo.Invalidate()
@@ -1466,4 +1467,204 @@ func TestModelPlazaSEODescriptionAndSSRShellLocalization(t *testing.T) {
 			require.Contains(t, meta.BodyHTML, `catalog-card-skeleton`)
 		})
 	}
+}
+
+type localizedDocsFixture struct {
+	navByLocale map[string]*service.DocNavigation
+	pubByLocale map[string]map[string]*service.DocPublication
+	sitemap     []service.DocSlugEntry
+}
+
+func (f *localizedDocsFixture) PublicMetadata(_ context.Context, slug string) (string, string, bool, error) {
+	if m, ok := f.pubByLocale[slug]; ok {
+		if pub, ok := m["zh"]; ok {
+			return pub.Title, pub.Description, true, nil
+		}
+	}
+	return "", "", false, nil
+}
+
+func (f *localizedDocsFixture) PublicSlugs(context.Context) ([]service.DocSlugEntry, error) {
+	return f.sitemap, nil
+}
+
+func (f *localizedDocsFixture) PublicSitemapEntries(context.Context) ([]service.DocSlugEntry, error) {
+	return f.sitemap, nil
+}
+
+func (f *localizedDocsFixture) PublicNavigation(_ context.Context) (*service.DocNavigation, error) {
+	return f.PublicNavigationForLocale(context.Background(), "")
+}
+
+func (f *localizedDocsFixture) PublicNavigationForLocale(_ context.Context, locale string) (*service.DocNavigation, error) {
+	if nav, ok := f.navByLocale[locale]; ok {
+		return nav, nil
+	}
+	return f.navByLocale["en"], nil
+}
+
+func (f *localizedDocsFixture) PublicPublication(_ context.Context, slug string) (*service.DocPublication, error) {
+	return f.PublicPublicationForLocale(context.Background(), slug, "")
+}
+
+func (f *localizedDocsFixture) PublicPublicationForLocale(_ context.Context, slug, locale string) (*service.DocPublication, error) {
+	byLoc, ok := f.pubByLocale[slug]
+	if !ok {
+		return nil, nil
+	}
+	if pub, ok := byLoc[locale]; ok {
+		return pub, nil
+	}
+	return byLoc["zh"], nil
+}
+
+func TestPublicSEOMultilingualDocsAndLocalizedModelGroupSSR(t *testing.T) {
+	docTime := time.Date(2026, 12, 8, 9, 0, 0, 0, time.UTC)
+	docs := &localizedDocsFixture{
+		navByLocale: map[string]*service.DocNavigation{
+			"ja": {
+				Categories: []service.DocCategory{{ID: 1, Name: "クイックスタート"}},
+				Articles: []service.DocSummary{{
+					ID: 1, CategoryID: 1, Slug: "quickstart", Title: "クイックスタートガイド",
+					Description: "数分でAPIキーを作成", Visibility: "public",
+					Locale: "ja", AvailableLocales: []string{"zh", "en", "ja"},
+				}},
+			},
+			"en": {
+				Categories: []service.DocCategory{{ID: 1, Name: "Quickstart"}},
+				Articles: []service.DocSummary{{
+					ID: 1, CategoryID: 1, Slug: "quickstart", Title: "Quickstart Guide",
+					Description: "Create an API key in minutes", Visibility: "public",
+					Locale: "en", AvailableLocales: []string{"zh", "en", "ja"},
+				}},
+			},
+		},
+		pubByLocale: map[string]map[string]*service.DocPublication{
+			"quickstart": {
+				"zh": {
+					DocSummary: service.DocSummary{
+						ID: 1, CategoryID: 1, Slug: "quickstart", Title: "快速开始",
+						Description: "几分钟完成接入", Visibility: "public",
+						Locale: "zh", AvailableLocales: []string{"zh", "en", "ja"},
+					},
+					OriginalLocale: "zh",
+					Markdown:       "## 创建 API 密钥\n\n从这里开始。",
+					PublishedAt:    docTime,
+				},
+				"en": {
+					DocSummary: service.DocSummary{
+						ID: 1, CategoryID: 1, Slug: "quickstart", Title: "Quickstart Guide",
+						Description: "Get started in minutes", Visibility: "public",
+						Locale: "en", AvailableLocales: []string{"zh", "en", "ja"},
+					},
+					OriginalLocale: "zh",
+					Markdown:       "## Create API Key\n\nStart here.",
+					PublishedAt:    docTime,
+				},
+				"ja": {
+					DocSummary: service.DocSummary{
+						ID: 1, CategoryID: 1, Slug: "quickstart", Title: "クイックスタートガイド",
+						Description: "数分で連携完了", Visibility: "public",
+						Locale: "ja", AvailableLocales: []string{"zh", "en", "ja"},
+					},
+					OriginalLocale: "zh",
+					Markdown:       "## APIキーを作成\n\nここから始めましょう。",
+					PublishedAt:    docTime,
+				},
+			},
+		},
+		sitemap: []service.DocSlugEntry{{
+			Slug:              "quickstart",
+			UpdatedAt:         docTime,
+			Locale:            "zh",
+			TranslatedLocales: []string{"en", "ja"},
+		}},
+	}
+
+	inPrice := 0.000003
+	outPrice := 0.000015
+	catalog := NewPlazaGroupsCatalogIndex(func(context.Context) ([]service.PlazaGroup, error) {
+		return []service.PlazaGroup{{
+			ID:             1,
+			Name:           "标准通道",
+			Platform:       "anthropic",
+			RateMultiplier: 0.8,
+			I18n: service.GroupI18n{
+				"en": {Name: "Standard Route"},
+				"ja": {Name: "スタンダード回線"},
+			},
+			Models: []service.PlazaModel{{
+				Name:     "claude-sonnet-4-5",
+				Platform: "anthropic",
+				Pricing: &service.ChannelModelPricing{
+					BillingMode: service.BillingModeToken,
+					InputPrice:  &inPrice,
+					OutputPrice: &outPrice,
+				},
+			}},
+		}}, nil
+	})
+
+	seo := NewPublicSEO(func(context.Context) (PublicSEOSettings, error) {
+		return PublicSEOSettings{
+			SiteName:     "Sub2API",
+			FrontendURL:  "https://openmo.ai",
+			MarketPublic: true,
+		}, nil
+	}, "", docs, nil).WithModels(catalog)
+
+	// 1. /docs?lang=ja renders localized category & article summary + 9-locale hreflang
+	docsIdx, ok := seo.PageMetadata(httptest.NewRequest(http.MethodGet, "/docs?lang=ja", nil))
+	require.True(t, ok)
+	require.False(t, docsIdx.NoIndex)
+	require.Equal(t, "https://openmo.ai/docs?lang=ja", docsIdx.Canonical)
+	require.Len(t, docsIdx.Alternates, len(seoLanguages)+1)
+	require.Contains(t, docsIdx.BodyHTML, `data-ssr-shell="docs"`)
+	require.Contains(t, docsIdx.BodyHTML, `<h2>クイックスタート</h2>`)
+	require.Contains(t, docsIdx.BodyHTML, `<h3>クイックスタートガイド</h3>`)
+	require.Contains(t, docsIdx.BodyHTML, `href="/docs/quickstart?lang=ja"`)
+
+	// 2. /docs/quickstart?lang=ja serves JA translation + real-only hreflang + clickable alternates
+	docJA, ok := seo.PageMetadata(httptest.NewRequest(http.MethodGet, "/docs/quickstart?lang=ja", nil))
+	require.True(t, ok)
+	require.False(t, docJA.NoIndex)
+	require.Equal(t, "ja", docJA.Language)
+	require.Equal(t, "https://openmo.ai/docs/quickstart?lang=ja", docJA.Canonical)
+	require.Contains(t, docJA.BodyHTML, `data-ssr-shell="docs-detail"`)
+	require.Contains(t, docJA.BodyHTML, `<h1>クイックスタートガイド</h1>`)
+	require.Contains(t, docJA.BodyHTML, `ここから始めましょう。`)
+	require.Contains(t, docJA.BodyHTML, `data-ssr-doc-alternates`)
+	require.Contains(t, docJA.BodyHTML, `href="/docs/quickstart" hreflang="en"`)
+	require.Contains(t, docJA.BodyHTML, `href="/docs/quickstart?lang=zh" hreflang="zh-Hans"`)
+	require.Len(t, docJA.Alternates, 4) // zh-Hans, en, ja, x-default
+	altTags := make([]string, 0, len(docJA.Alternates))
+	for _, a := range docJA.Alternates {
+		altTags = append(altTags, a.Lang)
+	}
+	require.ElementsMatch(t, []string{"zh-Hans", "en", "ja", "x-default"}, altTags)
+
+	// 3. /docs/quickstart?lang=fr (untranslated) falls back to original zh and canonicalizes to zh URL
+	docFR, ok := seo.PageMetadata(httptest.NewRequest(http.MethodGet, "/docs/quickstart?lang=fr", nil))
+	require.True(t, ok)
+	require.Equal(t, "zh-Hans", docFR.Language)
+	require.Equal(t, "https://openmo.ai/docs/quickstart?lang=zh", docFR.Canonical)
+	require.Contains(t, docFR.BodyHTML, `<h1>快速开始</h1>`)
+
+	// 4. /sitemap.xml includes localized /docs and translated /docs/quickstart entries with real hreflang
+	wMap := httptest.NewRecorder()
+	seo.Sitemap(wMap, httptest.NewRequest(http.MethodGet, "/sitemap.xml", nil))
+	require.Equal(t, http.StatusOK, wMap.Code)
+	mapXML := wMap.Body.String()
+	require.Contains(t, mapXML, `<loc>https://openmo.ai/docs?lang=ja</loc>`)
+	require.Contains(t, mapXML, `<loc>https://openmo.ai/docs/quickstart</loc>`)
+	require.Contains(t, mapXML, `<loc>https://openmo.ai/docs/quickstart?lang=zh</loc>`)
+	require.Contains(t, mapXML, `<loc>https://openmo.ai/docs/quickstart?lang=ja</loc>`)
+	require.Contains(t, mapXML, `<xhtml:link hreflang="ja" href="https://openmo.ai/docs/quickstart?lang=ja" rel="alternate"></xhtml:link>`)
+	require.NotContains(t, mapXML, `/docs/quickstart?lang=fr`)
+
+	// 5. /models/claude-sonnet-4-5?lang=ja renders localized Japanese group name in SSR table
+	modelJA, ok := seo.PageMetadata(httptest.NewRequest(http.MethodGet, "/models/claude-sonnet-4-5?lang=ja", nil))
+	require.True(t, ok)
+	require.Contains(t, modelJA.BodyHTML, `<td>スタンダード回線</td>`)
+	require.NotContains(t, modelJA.BodyHTML, `<td>标准通道</td>`)
 }

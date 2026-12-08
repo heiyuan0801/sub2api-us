@@ -5,10 +5,10 @@
       <RouterLink
         v-for="article in category.articles"
         :key="article.id"
-        :to="{ name: 'DocsArticle', params: { slug: article.slug } }"
+        :to="articlePath(article.slug)"
         :aria-current="article.slug === active ? 'page' : undefined"
-        @pointerenter="prefetchPath(`/docs/${article.slug}`)"
-        @focus="prefetchPath(`/docs/${article.slug}`)"
+        @pointerenter="prefetchPath(articlePath(article.slug))"
+        @focus="prefetchPath(articlePath(article.slug))"
         @click="$emit('navigate')"
         :class="['flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-sm transition-colors', article.slug === active ? 'bg-muted font-semibold text-foreground' : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground']"
       >
@@ -21,12 +21,17 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { LockKeyhole } from '@lucide/vue'
 import type { DocNavigation } from '@/api/docs'
+import { localizedPublicPath } from '@/i18n/localeConfig'
 import { prefetchPath } from '@/composables/useRoutePrefetch'
 
-const props = defineProps<{ navigation: DocNavigation; active?: string }>()
+const props = defineProps<{ navigation: DocNavigation; active?: string; lang?: string }>()
 defineEmits<{ navigate: [] }>()
+const { locale } = useI18n()
+const effectiveLocale = computed(() => props.lang || locale.value)
+const articlePath = (slug: string) => localizedPublicPath(`/docs/${encodeURIComponent(slug)}`, effectiveLocale.value)
 const groups = computed(() => props.navigation.categories.map(category => ({
   ...category, articles: props.navigation.articles.filter(article => article.category_id === category.id),
 })))

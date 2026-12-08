@@ -102,23 +102,30 @@ type BlogTranslationRepository interface {
 const BlogTranslationMaxAttempts = 3
 
 type BlogTranslationWorker struct {
-	posts  BlogRepository
-	chat   translationChat
-	cancel context.CancelFunc
-	done   chan struct{}
+	posts      BlogRepository
+	translator *GroupTranslationService
+	chat       translationChat
+	cancel     context.CancelFunc
+	done       chan struct{}
 }
 
-func ProvideBlogTranslationWorker(posts BlogRepository, cfg *config.Config) *BlogTranslationWorker {
+func ProvideBlogTranslationWorker(posts BlogRepository, translator *GroupTranslationService, cfg *config.Config) *BlogTranslationWorker {
 	worker := &BlogTranslationWorker{
-		posts: posts,
-		chat: translationChat{
-			client: newTranslationHTTPClient(), baseURL: bilibiliTranslationBaseURL, model: bilibiliTranslationModel, bilibili: true,
-		},
+		posts:      posts,
+		translator: translator,
+		chat:       defaultTranslationChat(nil),
 	}
-	if cfg.RunsBackgroundJobs() {
+	if cfg != nil && cfg.RunsBackgroundJobs() {
 		worker.start()
 	}
 	return worker
+}
+
+func (w *BlogTranslationWorker) resolveChat(ctx context.Context) (translationChat, error) {
+	if w.translator != nil {
+		return w.translator.ResolveChat(ctx)
+	}
+	return w.chat, nil
 }
 
 func (w *BlogTranslationWorker) start() {
@@ -176,16 +183,25 @@ func (w *BlogTranslationWorker) translateNext(ctx context.Context) (bool, error)
 	case job.Attempts > BlogTranslationMaxAttempts:
 		failure = "unavailable"
 	default:
-		output, err = translateBlogPost(ctx, *post, job.Locale, func(ctx context.Context, prompt string) (string, error) {
-			active, err := w.posts.RenewBlogTranslation(ctx, *job)
-			if err != nil {
-				return "", err
+		chat, resolveErr := w.resolveChat(ctx)
+		if resolveErr != nil {
+			err = resolveErr
+		} else {
+			maxTokens := 0
+			if chat.bilibili {
+				maxTokens = 8192
 			}
-			if !active {
-				return "", errBlogTranslationReplaced
-			}
-			return w.chat.complete(ctx, prompt, 8192)
-		})
+			output, err = translateBlogPost(ctx, *post, job.Locale, func(ctx context.Context, prompt string) (string, error) {
+				active, err := w.posts.RenewBlogTranslation(ctx, *job)
+				if err != nil {
+					return "", err
+				}
+				if !active {
+					return "", errBlogTranslationReplaced
+				}
+				return chat.complete(ctx, prompt, maxTokens)
+			})
+		}
 		switch {
 		case errors.Is(err, errBlogTranslationReplaced):
 			return true, nil

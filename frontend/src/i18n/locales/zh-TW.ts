@@ -596,7 +596,38 @@ export default {
     "important": "重要",
     "warning": "警告",
     "caution": "注意",
-    "articles": "文章"
+    "articles": "文章",
+    "categoryTranslateAll": "一鍵翻譯全部分類",
+    "categoryI18nTitle": "分類多語言名稱",
+    "categoryI18nHint": "留空時將預設顯示上方分類名稱。",
+    "categoryAutoTranslate": "自動翻譯",
+    "categoryTranslating": "翻譯中...",
+    "categoryTranslateSuccess": "已回填分類多語言名稱，請儲存以套用。",
+    "categoryTranslateFailed": "分類翻譯失敗，請檢查翻譯引擎設定後重試。",
+    "categoryTranslateAllSuccess": "分類翻譯完成：已更新 {translated} 個，略過 {skipped} 個。",
+    "categoryTranslateAllWithErrors": "分類翻譯完成（部分失敗）：已更新 {translated} 個，略過 {skipped} 個，失敗 {failed} 個。",
+    "translation": {
+      "title": "文件多語言翻譯",
+      "hint": "使用已設定的翻譯引擎（B 站或 OpenAI 相容 API）於背景翻譯標題、摘要、SEO 資訊與 Markdown 內文。原文發佈後，對應譯文即可公開瀏覽。",
+      "settings": "翻譯引擎設定",
+      "source": "原文語言",
+      "queue": "加入翻譯佇列",
+      "queueing": "提交中...",
+      "selectAll": "全選",
+      "selectNone": "清除選擇",
+      "missing": "待翻譯",
+      "queued": "已排程",
+      "running": "翻譯中",
+      "ready": "待發佈",
+      "live": "已發佈",
+      "stale": "原文已更新",
+      "failed": "翻譯失敗",
+      "retrying": "等待重試",
+      "open": "檢視譯文",
+      "statusFailed": "無法載入翻譯狀態。",
+      "queuedToast": "翻譯任務已加入佇列，將於背景自動執行。",
+      "availableLanguages": "其他語言版本"
+    }
   },
   "home": {
     "viewOnGithub": "在 GitHub 上查看",
@@ -1424,6 +1455,33 @@ export default {
     }
   },
   "admin": {
+    "groups": {
+      "translationSettings": {
+        "title": "翻譯引擎設定",
+        "description": "設定由群組、部落格與文件中心共同使用的翻譯引擎（B 站 Index-Translate 或 OpenAI 相容 API）。"
+      },
+      "batchTranslate": {
+        "button": "批次翻譯",
+        "title": "批次自動翻譯群組",
+        "description": "使用已設定的翻譯引擎，一鍵為所有群組補齊缺少的多語言名稱與說明。",
+        "targetLocales": "目標語言",
+        "selectAll": "全選",
+        "clearSelection": "清除",
+        "overwriteLabel": "覆寫現有譯文",
+        "overwriteHint": "預設關閉，僅補齊缺漏語言以保留既有譯文；開啟後會重新翻譯並覆寫所選語言。",
+        "start": "開始批次翻譯",
+        "running": "批次翻譯中...",
+        "summaryTitle": "批次翻譯結果",
+        "summaryTotal": "共處理 {total} 個群組",
+        "statTranslated": "已翻譯",
+        "statSkipped": "已略過",
+        "statFailed": "失敗",
+        "errorsTitle": "失敗明細",
+        "completedSuccess": "批次翻譯完成：成功 {translated} 個，略過 {skipped} 個。",
+        "completedWithErrors": "批次翻譯完成（部分失敗）：成功 {translated} 個，略過 {skipped} 個，失敗 {failed} 個。",
+        "failed": "批次翻譯失敗，請檢查翻譯引擎設定後重試。"
+      }
+    },
     "channels": {
       "form": {
         "defaultPrices": "預設價格（未命中區間時使用）"

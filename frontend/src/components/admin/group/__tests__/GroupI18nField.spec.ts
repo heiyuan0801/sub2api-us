@@ -229,6 +229,40 @@ describe('GroupI18nField', () => {
     expect(state.text).toBe('号池')
   })
 
+  it('supports auto-translate directly from the description field and emits open-settings', async () => {
+    translateGroupI18n.mockReset().mockResolvedValue({
+      i18n: {
+        en: { name: 'Standard', description: 'Daily traffic pool' },
+        ja: { name: 'スタンダード', description: '通常トラフィック用' }
+      }
+    })
+    const onOpenSettings = vi.fn()
+    const { wrapper, state } = mountField(
+      { text: '日常流量池', i18n: { en: { name: 'Manual Standard' } } },
+      {
+        field: 'description',
+        multiline: true,
+        sourceName: '标准',
+        showSettingsAction: true,
+        onOpenSettings
+      }
+    )
+
+    await wrapper.get('[data-testid="group-i18n-auto-translate-trigger"]').trigger('click')
+    await wrapper.get('[data-testid="auto-translate-submit"]').trigger('click')
+    await flushPromises()
+
+    expect(translateGroupI18n).toHaveBeenCalledWith(
+      expect.objectContaining({ name: '标准', description: '日常流量池' }),
+      expect.objectContaining({ signal: expect.any(AbortSignal) })
+    )
+    expect(state.i18n.en).toEqual({ name: 'Manual Standard', description: 'Daily traffic pool' })
+    expect(state.i18n.ja).toEqual({ name: 'スタンダード', description: '通常トラフィック用' })
+
+    await wrapper.get('[data-testid="auto-translate-open-settings"]').trigger('click')
+    expect(onOpenSettings).toHaveBeenCalledTimes(1)
+  })
+
   it('closes the menu when clicking elsewhere', async () => {
     const { wrapper } = mountField({ text: '标准', i18n: {} })
     await trigger(wrapper).trigger('click')

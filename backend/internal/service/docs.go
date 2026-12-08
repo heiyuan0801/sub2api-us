@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"net/http"
 	"net/url"
 	"regexp"
 	"strings"
@@ -9,6 +10,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/Wei-Shaw/sub2api/internal/domain"
 	infraerrors "github.com/Wei-Shaw/sub2api/internal/pkg/errors"
 	"github.com/google/uuid"
 	"github.com/yuin/goldmark"
@@ -30,17 +32,20 @@ var (
 var docsMarkdownParser = goldmark.New(goldmark.WithExtensions(extension.GFM)).Parser()
 
 type DocCategory struct {
-	ID   int64  `json:"id"`
-	Name string `json:"name"`
+	ID       int64             `json:"id"`
+	Name     string            `json:"name"`
+	NameI18n map[string]string `json:"name_i18n,omitempty"`
 }
 
 type DocSummary struct {
-	ID          int64  `json:"id"`
-	CategoryID  int64  `json:"category_id"`
-	Slug        string `json:"slug"`
-	Title       string `json:"title"`
-	Description string `json:"description"`
-	Visibility  string `json:"visibility"`
+	ID               int64    `json:"id"`
+	CategoryID       int64    `json:"category_id"`
+	Slug             string   `json:"slug"`
+	Title            string   `json:"title"`
+	Description      string   `json:"description"`
+	Visibility       string   `json:"visibility"`
+	Locale           string   `json:"locale,omitempty"`
+	AvailableLocales []string `json:"available_locales,omitempty"`
 }
 
 type DocInput struct {
@@ -49,6 +54,7 @@ type DocInput struct {
 	Title          string `json:"title"`
 	Description    string `json:"description"`
 	Visibility     string `json:"visibility"`
+	Locale         string `json:"locale,omitempty"`
 	Markdown       string `json:"markdown"`
 	SEOTitle       string `json:"seo_title"`
 	SEODescription string `json:"seo_description"`
@@ -74,6 +80,7 @@ type DocAdminSummary struct {
 
 type DocPublication struct {
 	DocSummary
+	OriginalLocale string    `json:"original_locale,omitempty"`
 	Markdown       string    `json:"markdown"`
 	SEOTitle       string    `json:"seo_title"`
 	SEODescription string    `json:"seo_description"`
@@ -96,23 +103,26 @@ type DocSearchResult struct {
 }
 
 type DocSlugEntry struct {
-	Slug      string    `json:"slug"`
-	UpdatedAt time.Time `json:"updated_at"`
+	Slug              string    `json:"slug"`
+	UpdatedAt         time.Time `json:"updated_at"`
+	Locale            string    `json:"locale,omitempty"`
+	TranslatedLocales []string  `json:"translated_locales,omitempty"`
 }
 
 type DocsRepository interface {
-	Navigation(context.Context, bool) (*DocNavigation, error)
-	Publication(context.Context, string, bool) (*DocPublication, error)
+	DocTranslationRepository
+	Navigation(context.Context, bool, string) (*DocNavigation, error)
+	Publication(context.Context, string, bool, string) (*DocPublication, error)
 	PublicMetadata(context.Context, string) (string, string, error)
 	PublicSlugs(context.Context) ([]DocSlugEntry, error)
-	Search(context.Context, string, bool) ([]DocSearchResult, error)
+	Search(context.Context, string, bool, string) ([]DocSearchResult, error)
 	AdminNavigation(context.Context) (*DocAdminNavigation, error)
 	Article(context.Context, int64) (*DocArticle, error)
 	SaveArticle(context.Context, int64, DocInput) (*DocArticle, error)
 	Publish(context.Context, int64, int64, []uuid.UUID) (*DocArticle, error)
 	Offline(context.Context, int64, int64) (*DocArticle, error)
 	DeleteArticle(context.Context, int64, int64) ([]string, error)
-	SaveCategory(context.Context, int64, string) (*DocCategory, error)
+	SaveCategory(context.Context, int64, string, map[string]string) (*DocCategory, error)
 	DeleteCategory(context.Context, int64) error
 	SortCategories(context.Context, []int64) error
 	SortArticles(context.Context, int64, []int64) error
@@ -122,28 +132,39 @@ type DocsRepository interface {
 }
 
 type DocsService struct {
-	repo      DocsRepository
-	images    *ImageStorageSettingService
-	encryptor SecretEncryptor
+	repo       DocsRepository
+	images     *ImageStorageSettingService
+	encryptor  SecretEncryptor
+	translator *GroupTranslationService
 }
 
 func NewDocsService(repo DocsRepository, images *ImageStorageSettingService, encryptor SecretEncryptor) *DocsService {
 	return &DocsService{repo: repo, images: images, encryptor: encryptor}
 }
 
+func ProvideDocsService(repo DocsRepository, images *ImageStorageSettingService, encryptor SecretEncryptor, translator *GroupTranslationService) *DocsService {
+	svc := NewDocsService(repo, images, encryptor)
+	svc.translator = translator
+	return svc
+}
+
+func (s *DocsService) SetTranslator(translator *GroupTranslationService) {
+	s.translator = translator
+}
+
 func ValidDocSlug(slug string) bool {
 	return slug != "batch-image" && len(slug) <= 96 && docSlugPattern.MatchString(slug)
 }
 
-func (s *DocsService) Navigation(ctx context.Context, signedIn bool) (*DocNavigation, error) {
-	return s.repo.Navigation(ctx, signedIn)
+func (s *DocsService) Navigation(ctx context.Context, signedIn bool, locale string) (*DocNavigation, error) {
+	return s.repo.Navigation(ctx, signedIn, locale)
 }
 
-func (s *DocsService) Publication(ctx context.Context, slug string, signedIn bool) (*DocPublication, error) {
+func (s *DocsService) Publication(ctx context.Context, slug string, signedIn bool, locale string) (*DocPublication, error) {
 	if !ValidDocSlug(slug) {
 		return nil, ErrDocNotFound
 	}
-	return s.repo.Publication(ctx, slug, signedIn)
+	return s.repo.Publication(ctx, slug, signedIn, locale)
 }
 
 func (s *DocsService) PublicMetadata(ctx context.Context, slug string) (string, string, error) {
@@ -157,7 +178,7 @@ func (s *DocsService) PublicSlugs(ctx context.Context) ([]DocSlugEntry, error) {
 	return s.repo.PublicSlugs(ctx)
 }
 
-func (s *DocsService) Search(ctx context.Context, query string, signedIn bool) ([]DocSearchResult, error) {
+func (s *DocsService) Search(ctx context.Context, query string, signedIn bool, locale string) ([]DocSearchResult, error) {
 	query = strings.Join(strings.Fields(query), " ")
 	if utf8.RuneCountInString(query) > 120 || strings.IndexByte(query, 0) >= 0 {
 		return nil, ErrDocInvalid
@@ -165,7 +186,7 @@ func (s *DocsService) Search(ctx context.Context, query string, signedIn bool) (
 	if query == "" {
 		return []DocSearchResult{}, nil
 	}
-	return s.repo.Search(ctx, query, signedIn)
+	return s.repo.Search(ctx, query, signedIn, locale)
 }
 
 func (s *DocsService) AdminNavigation(ctx context.Context) (*DocAdminNavigation, error) {
@@ -182,6 +203,13 @@ func (s *DocsService) SaveArticle(ctx context.Context, id int64, in DocInput) (*
 	in.Description = strings.TrimSpace(in.Description)
 	in.SEOTitle = strings.TrimSpace(in.SEOTitle)
 	in.SEODescription = strings.TrimSpace(in.SEODescription)
+	in.Locale = strings.TrimSpace(in.Locale)
+	if in.Locale != "" && !ValidDocLocale(in.Locale) {
+		return nil, ErrDocInvalid
+	}
+	if id == 0 && in.Locale == "" {
+		in.Locale = InferDocLocale(in.Title, in.Markdown)
+	}
 	if in.CategoryID < 1 || (id != 0 && in.Revision < 1) || !ValidDocSlug(in.Slug) ||
 		in.Title == "" || len(in.Markdown) > MaxDocMarkdownBytes ||
 		(in.Visibility != "public" && in.Visibility != "authenticated") {
@@ -218,6 +246,10 @@ func (s *DocsService) Publish(ctx context.Context, id, revision int64) (*DocArti
 	return s.repo.Publish(ctx, id, revision, images)
 }
 
+func DocImageReferences(markdown string) ([]uuid.UUID, error) {
+	return docImageIDs(markdown)
+}
+
 func docImageIDs(markdown string) ([]uuid.UUID, error) {
 	return markdownImageIDs(markdown, "/api/v1/docs/images/", ErrDocInvalid)
 }
@@ -250,12 +282,138 @@ func (s *DocsService) Offline(ctx context.Context, id, revision int64) (*DocArti
 	return s.repo.Offline(ctx, id, revision)
 }
 
-func (s *DocsService) SaveCategory(ctx context.Context, id int64, name string) (*DocCategory, error) {
+func (s *DocsService) SaveCategory(ctx context.Context, id int64, name string, nameI18n map[string]string) (*DocCategory, error) {
 	name = strings.TrimSpace(name)
 	if name == "" || strings.IndexByte(name, 0) >= 0 || !utf8.ValidString(name) || utf8.RuneCountInString(name) > 100 {
 		return nil, ErrDocInvalid
 	}
-	return s.repo.SaveCategory(ctx, id, name)
+	normalized, err := NormalizeDocCategoryNameI18n(nameI18n)
+	if err != nil {
+		return nil, err
+	}
+	return s.repo.SaveCategory(ctx, id, name, normalized)
+}
+
+func (s *DocsService) DocTranslations(ctx context.Context, id int64) ([]DocTranslation, error) {
+	if id <= 0 {
+		return nil, ErrDocNotFound
+	}
+	return s.repo.DocTranslations(ctx, id)
+}
+
+func (s *DocsService) EnqueueDocTranslations(ctx context.Context, id, revision int64, locales []string) ([]DocTranslation, error) {
+	if id <= 0 {
+		return nil, ErrDocNotFound
+	}
+	if revision < 1 {
+		return nil, ErrDocInvalid
+	}
+	return s.repo.EnqueueDocTranslations(ctx, id, revision, locales)
+}
+
+type DocCategoryBatchTranslateResult struct {
+	Total      int           `json:"total"`
+	Translated int           `json:"translated"`
+	Skipped    int           `json:"skipped"`
+	Failed     int           `json:"failed"`
+	Categories []DocCategory `json:"categories"`
+}
+
+func (s *DocsService) TranslateCategoryName(ctx context.Context, name string, locales []string) (map[string]string, error) {
+	if s.translator == nil {
+		return nil, infraerrors.New(http.StatusServiceUnavailable, "DOC_TRANSLATION_UNAVAILABLE", "Documentation translation is unavailable")
+	}
+	return s.translator.TranslateCategoryName(ctx, name, locales)
+}
+
+func (s *DocsService) TranslateCategoriesBatch(ctx context.Context, categoryID int64, locales []string, overwrite bool) (*DocCategoryBatchTranslateResult, error) {
+	if s.translator == nil {
+		return nil, infraerrors.New(http.StatusServiceUnavailable, "DOC_TRANSLATION_UNAVAILABLE", "Documentation translation is unavailable")
+	}
+	targetLocales := locales
+	if len(targetLocales) == 0 {
+		targetLocales = DefaultTranslationLocales()
+	} else {
+		var err error
+		targetLocales, err = normalizeTranslationTargetLocales(targetLocales)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	nav, err := s.repo.AdminNavigation(ctx)
+	if err != nil {
+		return nil, err
+	}
+	targets := nav.Categories
+	if categoryID > 0 {
+		var matched []DocCategory
+		for _, cat := range nav.Categories {
+			if cat.ID == categoryID {
+				matched = append(matched, cat)
+				break
+			}
+		}
+		if len(matched) == 0 {
+			return nil, ErrDocNotFound
+		}
+		targets = matched
+	}
+
+	result := &DocCategoryBatchTranslateResult{
+		Total:      len(targets),
+		Categories: make([]DocCategory, 0, len(targets)),
+	}
+
+	for _, cat := range targets {
+		existing := make(map[string]string, len(cat.NameI18n))
+		for k, v := range cat.NameI18n {
+			if strings.TrimSpace(v) != "" {
+				existing[domain.CanonicalLocale(k)] = strings.TrimSpace(v)
+			}
+		}
+
+		missing := make([]string, 0, len(targetLocales))
+		for _, loc := range targetLocales {
+			if overwrite || strings.TrimSpace(existing[loc]) == "" {
+				missing = append(missing, loc)
+			}
+		}
+		if len(missing) == 0 {
+			result.Skipped++
+			result.Categories = append(result.Categories, cat)
+			continue
+		}
+
+		translated, err := s.translator.TranslateCategoryName(ctx, cat.Name, missing)
+		if err != nil {
+			result.Failed++
+			result.Categories = append(result.Categories, cat)
+			continue
+		}
+
+		merged := make(map[string]string, len(existing)+len(translated))
+		for k, v := range existing {
+			merged[k] = v
+		}
+		for k, v := range translated {
+			canon := domain.CanonicalLocale(k)
+			if overwrite || strings.TrimSpace(merged[canon]) == "" {
+				merged[canon] = strings.TrimSpace(v)
+			}
+		}
+
+		saved, err := s.repo.SaveCategory(ctx, cat.ID, cat.Name, merged)
+		if err != nil {
+			result.Failed++
+			result.Categories = append(result.Categories, cat)
+			continue
+		}
+		result.Translated++
+		result.Categories = append(result.Categories, *saved)
+	}
+
+	return result, nil
 }
 
 func (s *DocsService) DeleteCategory(ctx context.Context, id int64) error {

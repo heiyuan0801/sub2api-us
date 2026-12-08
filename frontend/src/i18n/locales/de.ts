@@ -599,7 +599,38 @@ export default {
     important: 'Wichtig',
     warning: 'Warnung',
     caution: 'Achtung',
-    articles: 'Artikel'
+    articles: 'Artikel',
+    categoryTranslateAll: 'Alle Kategorien automatisch übersetzen',
+    categoryI18nTitle: 'Lokalisierte Kategorienamen',
+    categoryI18nHint: 'Leer lassen, um den Standardnamen zu verwenden.',
+    categoryAutoTranslate: 'Automatisch übersetzen',
+    categoryTranslating: 'Übersetze...',
+    categoryTranslateSuccess: 'Kategorieübersetzungen ausgefüllt. Zum Übernehmen speichern.',
+    categoryTranslateFailed: 'Kategorien konnten nicht übersetzt werden. Prüfen Sie die Übersetzungseinstellungen.',
+    categoryTranslateAllSuccess: 'Kategorien übersetzt: {translated} aktualisiert, {skipped} übersprungen.',
+    categoryTranslateAllWithErrors: 'Kategorien mit Fehlern übersetzt: {translated} aktualisiert, {skipped} übersprungen, {failed} fehlgeschlagen.',
+    translation: {
+      title: 'Artikelübersetzungen',
+      hint: 'Übersetzt Titel, Zusammenfassung, SEO-Felder und Markdown im Hintergrund mit dem konfigurierten Anbieter (Bilibili oder OpenAI). Übersetzungen gehen mit dem Artikel live.',
+      settings: 'Übersetzungseinstellungen',
+      source: 'Ausgangssprache',
+      queue: 'Übersetzungen einreihen',
+      queueing: 'Wird eingereiht...',
+      selectAll: 'Alle auswählen',
+      selectNone: 'Auswahl aufheben',
+      missing: 'Nicht übersetzt',
+      queued: 'In Warteschlange',
+      running: 'Wird übersetzt',
+      ready: 'Bereit',
+      live: 'Veröffentlicht',
+      stale: 'Quelle aktualisiert',
+      failed: 'Fehlgeschlagen',
+      retrying: 'Wiederholung ausstehend',
+      open: 'Übersetzung öffnen',
+      statusFailed: 'Übersetzungsstatus konnte nicht geladen werden.',
+      queuedToast: 'Übersetzungsaufträge eingereiht. Sie laufen im Hintergrund.',
+      availableLanguages: 'Auch verfügbar in'
+    }
   },
   home: {
     viewOnGithub: 'Auf GitHub ansehen',
@@ -1436,6 +1467,33 @@ export default {
     }
   },
   admin: {
+    groups: {
+      translationSettings: {
+        title: 'Übersetzungs-Engine-Einstellungen',
+        description: 'Wählen Sie den Übersetzungsanbieter (Bilibili Index-Translate oder OpenAI-kompatible API), der gemeinsam für Gruppen, Blog und Dokumentation genutzt wird.'
+      },
+      batchTranslate: {
+        button: 'Stapelübersetzung',
+        title: 'Gruppen im Stapel automatisch übersetzen',
+        description: 'Ergänzt automatisch fehlende Übersetzungen für Gruppennamen und -beschreibungen mit dem konfigurierten Anbieter.',
+        targetLocales: 'Zielsprachen',
+        selectAll: 'Alle auswählen',
+        clearSelection: 'Leeren',
+        overwriteLabel: 'Bestehende Übersetzungen überschreiben',
+        overwriteHint: 'Standardmäßig deaktiviert, damit vorhandene Übersetzungen erhalten bleiben und nur fehlende Einträge ergänzt werden.',
+        start: 'Stapelübersetzung starten',
+        running: 'Übersetze...',
+        summaryTitle: 'Ergebnis der Stapelübersetzung',
+        summaryTotal: '{total} Gruppe(n) verarbeitet',
+        statTranslated: 'Übersetzt',
+        statSkipped: 'Übersprungen',
+        statFailed: 'Fehlgeschlagen',
+        errorsTitle: 'Fehlgeschlagene Gruppen',
+        completedSuccess: 'Stapelübersetzung abgeschlossen: {translated} übersetzt, {skipped} übersprungen.',
+        completedWithErrors: 'Stapelübersetzung mit Fehlern abgeschlossen: {translated} übersetzt, {skipped} übersprungen, {failed} fehlgeschlagen.',
+        failed: 'Stapelübersetzung fehlgeschlagen. Prüfen Sie die Anbietereinstellungen und versuchen Sie es erneut.'
+      }
+    },
     channels: {
       form: {
         defaultPrices: 'Standardpreise (Fallback, wenn kein Intervall zutrifft)'

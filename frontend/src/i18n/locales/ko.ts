@@ -596,7 +596,38 @@ export default {
     "important": "중요",
     "warning": "경고",
     "caution": "주의",
-    "articles": "문서 목록"
+    "articles": "문서 목록",
+    "categoryTranslateAll": "모든 카테고리 자동 번역",
+    "categoryI18nTitle": "다국어 카테고리 이름",
+    "categoryI18nHint": "비워 두면 기본 카테고리 이름이 표시됩니다.",
+    "categoryAutoTranslate": "자동 번역",
+    "categoryTranslating": "번역 중...",
+    "categoryTranslateSuccess": "카테고리 번역이 채워졌습니다. 저장하여 적용하세요.",
+    "categoryTranslateFailed": "카테고리 번역에 실패했습니다. 번역 설정을 확인하고 다시 시도하세요.",
+    "categoryTranslateAllSuccess": "카테고리 번역 완료: {translated}개 업데이트, {skipped}개 건너뜀.",
+    "categoryTranslateAllWithErrors": "카테고리 번역 완료(오류 포함): {translated}개 업데이트, {skipped}개 건너뜀, {failed}개 실패.",
+    "translation": {
+      "title": "문서 다국어 번역",
+      "hint": "설정된 번역 엔진(Bilibili 또는 OpenAI 호환 API)을 사용하여 제목, 요약, SEO 항목 및 Markdown 본문을 백그라운드에서 번역합니다. 원본이 게시되면 번역본도 함께 공개됩니다.",
+      "settings": "번역 엔진 설정",
+      "source": "원본 언어",
+      "queue": "번역 대기열에 추가",
+      "queueing": "요청 중...",
+      "selectAll": "전체 선택",
+      "selectNone": "선택 해제",
+      "missing": "미번역",
+      "queued": "대기 중",
+      "running": "번역 중",
+      "ready": "준비됨",
+      "live": "게시됨",
+      "stale": "원본 변경됨",
+      "failed": "실패",
+      "retrying": "재시도 대기",
+      "open": "번역 보기",
+      "statusFailed": "번역 상태를 불러오지 못했습니다.",
+      "queuedToast": "번역 작업이 대기열에 추가되었습니다. 백그라운드에서 실행됩니다.",
+      "availableLanguages": "다른 언어로 읽기"
+    }
   },
   "home": {
     "viewOnGithub": "GitHub에서 보기",
@@ -1424,6 +1455,33 @@ export default {
     }
   },
   "admin": {
+    "groups": {
+      "translationSettings": {
+        "title": "번역 엔진 설정",
+        "description": "그룹, 블로그 및 문서에서 공유하는 번역 제공자(Bilibili Index-Translate 또는 OpenAI 호환 API)를 선택합니다."
+      },
+      "batchTranslate": {
+        "button": "일괄 번역",
+        "title": "그룹 일괄 자동 번역",
+        "description": "설정된 번역 제공자를 사용하여 모든 그룹의 누락된 이름과 설명 번역을 자동으로 채웁니다.",
+        "targetLocales": "대상 언어",
+        "selectAll": "전체 선택",
+        "clearSelection": "초기화",
+        "overwriteLabel": "기존 번역 덮어쓰기",
+        "overwriteHint": "기본적으로 꺼져 있어 기존 번역을 유지하고 누락된 항목만 채웁니다.",
+        "start": "일괄 번역 시작",
+        "running": "번역 중...",
+        "summaryTitle": "일괄 번역 결과",
+        "summaryTotal": "총 {total}개 그룹 처리",
+        "statTranslated": "번역됨",
+        "statSkipped": "건너뜀",
+        "statFailed": "실패",
+        "errorsTitle": "실패한 그룹",
+        "completedSuccess": "일괄 번역 완료: {translated}개 번역, {skipped}개 건너뜀.",
+        "completedWithErrors": "일괄 번역 완료(오류 포함): {translated}개 번역, {skipped}개 건너뜀, {failed}개 실패.",
+        "failed": "일괄 번역에 실패했습니다. 번역 설정을 확인하고 다시 시도하세요."
+      }
+    },
     "channels": {
       "form": {
         "defaultPrices": "기본 요금(일치하는 구간이 없을 때 적용)"

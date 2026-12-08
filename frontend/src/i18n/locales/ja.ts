@@ -596,7 +596,38 @@ export default {
     "important": "重要",
     "warning": "警告",
     "caution": "注意",
-    "articles": "記事"
+    "articles": "記事",
+    "categoryTranslateAll": "全カテゴリーを自動翻訳",
+    "categoryI18nTitle": "カテゴリーの多言語名",
+    "categoryI18nHint": "空欄の場合はデフォルトのカテゴリー名が表示されます。",
+    "categoryAutoTranslate": "自動翻訳",
+    "categoryTranslating": "翻訳中...",
+    "categoryTranslateSuccess": "カテゴリーの翻訳を入力しました。保存して適用してください。",
+    "categoryTranslateFailed": "カテゴリーの翻訳に失敗しました。翻訳設定を確認して再試行してください。",
+    "categoryTranslateAllSuccess": "カテゴリーの翻訳が完了しました：{translated} 件更新、{skipped} 件スキップ。",
+    "categoryTranslateAllWithErrors": "カテゴリーの翻訳が完了しました（エラーあり）：{translated} 件更新、{skipped} 件スキップ、{failed} 件失敗。",
+    "translation": {
+      "title": "記事の多言語翻訳",
+      "hint": "設定済みの翻訳プロバイダー（Bilibili または OpenAI 互換 API）を使用して、タイトル・概要・SEO 項目・Markdown 本文をバックグラウンドで翻訳します。記事の公開に合わせて各言語版も公開されます。",
+      "settings": "翻訳エンジン設定",
+      "source": "原文の言語",
+      "queue": "翻訳をキューに追加",
+      "queueing": "送信中...",
+      "selectAll": "すべて選択",
+      "selectNone": "選択解除",
+      "missing": "未翻訳",
+      "queued": "待機中",
+      "running": "翻訳中",
+      "ready": "公開待ち",
+      "live": "公開中",
+      "stale": "原文更新あり",
+      "failed": "失敗",
+      "retrying": "再試行待ち",
+      "open": "翻訳を表示",
+      "statusFailed": "翻訳ステータスを読み込めませんでした。",
+      "queuedToast": "翻訳ジョブをキューに追加しました。バックグラウンドで実行されます。",
+      "availableLanguages": "他の言語で読む"
+    }
   },
   "home": {
     "viewOnGithub": "GitHubで見る",
@@ -1424,6 +1455,33 @@ export default {
     }
   },
   "admin": {
+    "groups": {
+      "translationSettings": {
+        "title": "翻訳エンジン設定",
+        "description": "グループ・ブログ・ドキュメントで共有される翻訳プロバイダー（Bilibili Index-Translate または OpenAI 互換 API）を選択します。"
+      },
+      "batchTranslate": {
+        "button": "一括翻訳",
+        "title": "グループの一括自動翻訳",
+        "description": "設定済みの翻訳プロバイダーを使用して、すべてのグループの未翻訳の名称と説明を自動で補完します。",
+        "targetLocales": "対象言語",
+        "selectAll": "すべて選択",
+        "clearSelection": "クリア",
+        "overwriteLabel": "既存の翻訳を上書きする",
+        "overwriteHint": "デフォルトではオフになっており、既存の翻訳を保持したまま未入力の言語のみを補完します。",
+        "start": "一括翻訳を開始",
+        "running": "翻訳中...",
+        "summaryTitle": "一括翻訳の結果",
+        "summaryTotal": "{total} 件のグループを処理",
+        "statTranslated": "翻訳済み",
+        "statSkipped": "スキップ",
+        "statFailed": "失敗",
+        "errorsTitle": "失敗したグループ",
+        "completedSuccess": "一括翻訳が完了しました：{translated} 件翻訳、{skipped} 件スキップ。",
+        "completedWithErrors": "一括翻訳が完了しました（エラーあり）：{translated} 件翻訳、{skipped} 件スキップ、{failed} 件失敗。",
+        "failed": "一括翻訳に失敗しました。翻訳設定を確認して再試行してください。"
+      }
+    },
     "channels": {
       "form": {
         "defaultPrices": "デフォルト料金（該当区間がない場合に適用）"

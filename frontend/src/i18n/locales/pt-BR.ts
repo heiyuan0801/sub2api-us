@@ -599,7 +599,38 @@ export default {
     important: 'Importante',
     warning: 'Aviso',
     caution: 'Cuidado',
-    articles: 'Artigos'
+    articles: 'Artigos',
+    categoryTranslateAll: 'Traduzir todas as categorias',
+    categoryI18nTitle: 'Nomes localizados da categoria',
+    categoryI18nHint: 'Deixe em branco para usar o nome padrão.',
+    categoryAutoTranslate: 'Traduzir automaticamente',
+    categoryTranslating: 'Traduzindo...',
+    categoryTranslateSuccess: 'Traduções preenchidas. Salve para aplicar.',
+    categoryTranslateFailed: 'Falha ao traduzir categorias. Verifique as configurações de tradução.',
+    categoryTranslateAllSuccess: 'Categorias traduzidas: {translated} atualizadas, {skipped} ignoradas.',
+    categoryTranslateAllWithErrors: 'Categorias traduzidas com erros: {translated} atualizadas, {skipped} ignoradas, {failed} com falha.',
+    translation: {
+      title: 'Traduções do artigo',
+      hint: 'Traduz o título, resumo, campos de SEO e Markdown salvos usando o provedor configurado (Bilibili ou OpenAI). As traduções rodam em segundo plano e vão ao ar ao publicar.',
+      settings: 'Configurações de tradução',
+      source: 'Idioma de origem',
+      queue: 'Enfileirar traduções',
+      queueing: 'Enfileirando...',
+      selectAll: 'Selecionar tudo',
+      selectNone: 'Limpar seleção',
+      missing: 'Não traduzido',
+      queued: 'Na fila',
+      running: 'Traduzindo',
+      ready: 'Pronto',
+      live: 'Publicado',
+      stale: 'Origem atualizada',
+      failed: 'Falhou',
+      retrying: 'Tentando novamente',
+      open: 'Ver tradução',
+      statusFailed: 'Não foi possível carregar o status das traduções.',
+      queuedToast: 'Traduções enviadas para a fila. Elas serão executadas em segundo plano.',
+      availableLanguages: 'Também disponível em'
+    }
   },
   home: {
     viewOnGithub: 'Ver no GitHub',
@@ -1436,6 +1467,33 @@ export default {
     }
   },
   admin: {
+    groups: {
+      translationSettings: {
+        title: 'Configurações do motor de tradução',
+        description: 'Escolha o provedor de tradução (Bilibili Index-Translate ou API compatível com OpenAI) compartilhado entre Grupos, Blog e Documentação.'
+      },
+      batchTranslate: {
+        button: 'Traduzir em lote',
+        title: 'Tradução automática em lote de grupos',
+        description: 'Preenche automaticamente traduções ausentes de nomes e descrições de grupos usando o provedor configurado.',
+        targetLocales: 'Idiomas de destino',
+        selectAll: 'Selecionar tudo',
+        clearSelection: 'Limpar',
+        overwriteLabel: 'Sobrescrever traduções existentes',
+        overwriteHint: 'Desativado por padrão para manter traduções existentes e preencher apenas as ausentes.',
+        start: 'Iniciar tradução em lote',
+        running: 'Traduzindo...',
+        summaryTitle: 'Resumo da tradução em lote',
+        summaryTotal: '{total} grupo(s) processado(s)',
+        statTranslated: 'Traduzidos',
+        statSkipped: 'Ignorados',
+        statFailed: 'Falhas',
+        errorsTitle: 'Grupos com erro',
+        completedSuccess: 'Tradução em lote concluída: {translated} traduzidos, {skipped} ignorados.',
+        completedWithErrors: 'Tradução em lote concluída com erros: {translated} traduzidos, {skipped} ignorados, {failed} falhas.',
+        failed: 'Falha na tradução em lote. Verifique as configurações do provedor e tente novamente.'
+      }
+    },
     channels: {
       form: {
         defaultPrices: 'Preços padrão (usados quando nenhuma faixa corresponde)'

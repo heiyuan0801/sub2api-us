@@ -16,6 +16,7 @@ const seoTokensPerMillion = 1_000_000
 // PublicModelOffer describes a single publicly visible group offer for a model.
 type PublicModelOffer struct {
 	GroupName       string
+	GroupI18n       service.GroupI18n
 	RateMultiplier  float64
 	BillingMode     string
 	InputPrice      *float64 // Effective discounted USD per token.
@@ -107,6 +108,7 @@ func buildPublicModelCatalog(groups []service.PlazaGroup) []PublicModelCatalogEn
 
 			offer := PublicModelOffer{
 				GroupName:       strings.TrimSpace(g.Name),
+				GroupI18n:       g.I18n,
 				RateMultiplier:  rate,
 				BillingMode:     string(mode),
 				InputPrice:      effIn,

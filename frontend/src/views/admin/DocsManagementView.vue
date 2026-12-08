@@ -3,6 +3,14 @@
     <div class="mx-auto max-w-7xl space-y-6">
       <PageHeader :title="t('docs.adminTitle')">
         <template #actions>
+          <Button
+            variant="outline"
+            data-testid="docs-translation-settings-btn"
+            @click="translationSettingsOpen = true"
+          >
+            <Settings2 class="size-4" />
+            {{ t('docs.translation.settings') }}
+          </Button>
           <Button as-child variant="outline">
             <RouterLink to="/docs" target="_blank">
               {{ t('docs.title') }}
@@ -29,16 +37,30 @@
         <aside class="self-start rounded-2xl border border-border/80 bg-card shadow-sm">
           <div class="flex items-center justify-between gap-2 border-b border-border/80 px-4 py-3">
             <h3 class="text-sm font-semibold tracking-tight text-foreground">{{ t('docs.categories') }}</h3>
-            <Button
-              variant="outline"
-              size="icon-sm"
-              :aria-label="t('docs.newCategory')"
-              :title="t('docs.newCategory')"
-              :disabled="busy"
-              @click="editCategory()"
-            >
-              <Plus />
-            </Button>
+            <div class="flex items-center gap-1">
+              <Button
+                variant="outline"
+                size="icon-sm"
+                data-testid="docs-categories-auto-translate-btn"
+                :aria-label="t('docs.categoryTranslateAll')"
+                :title="t('docs.categoryTranslateAll')"
+                :disabled="busy || translatingCategories || !categories.length"
+                @click="translateAllCategories"
+              >
+                <Loader2 v-if="translatingCategories" class="size-3.5 animate-spin" />
+                <Sparkles v-else class="size-3.5" />
+              </Button>
+              <Button
+                variant="outline"
+                size="icon-sm"
+                :aria-label="t('docs.newCategory')"
+                :title="t('docs.newCategory')"
+                :disabled="busy"
+                @click="editCategory()"
+              >
+                <Plus />
+              </Button>
+            </div>
           </div>
           <div v-if="loading && !categories.length" class="space-y-1.5 p-2.5">
             <Skeleton v-for="i in 4" :key="`cat-sk-${i}`" class="h-9 w-full rounded-lg" />
@@ -183,19 +205,67 @@
       </div>
     </div>
 
-    <DocsEditor v-if="editorOpen" :key="editorKey" :article="editingArticle" :category="selected" :categories="categories" @close="editorOpen = false" @changed="load" />
+    <DocsEditor
+      v-if="editorOpen"
+      :key="editorKey"
+      :article="editingArticle"
+      :category="selected"
+      :categories="categories"
+      @close="editorOpen = false"
+      @changed="load"
+      @open-settings="translationSettingsOpen = true"
+    />
 
-    <BaseDialog :show="categoryOpen" :title="t(categoryForm.id ? 'docs.edit' : 'docs.newCategory')" width="narrow" :close-on-escape="!busy" @close="!busy && (categoryOpen = false)">
-      <form id="docs-category-form" @submit.prevent="saveCategory">
+    <BaseDialog :show="categoryOpen" :title="t(categoryForm.id ? 'docs.edit' : 'docs.newCategory')" width="normal" :close-on-escape="!busy && !translatingSingleCategory" @close="!busy && !translatingSingleCategory && (categoryOpen = false)">
+      <form id="docs-category-form" class="space-y-4" @submit.prevent="saveCategory">
         <label class="block">
           <span class="input-label">{{ t('docs.categoryName') }}</span>
           <input v-model.trim="categoryForm.name" class="input w-full" maxlength="100" required />
         </label>
+
+        <div class="space-y-2.5 rounded-xl border border-border/80 bg-muted/25 p-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="text-xs font-semibold text-foreground">{{ t('docs.categoryI18nTitle') }}</span>
+              <p class="text-[11px] text-muted-foreground">{{ t('docs.categoryI18nHint') }}</p>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              data-testid="docs-category-auto-translate-btn"
+              :disabled="busy || translatingSingleCategory || !categoryForm.name.trim()"
+              @click="autoTranslateSingleCategory"
+            >
+              <Loader2 v-if="translatingSingleCategory" class="size-3.5 animate-spin" />
+              <Sparkles v-else class="size-3.5" />
+              {{ translatingSingleCategory ? t('docs.categoryTranslating') : t('docs.categoryAutoTranslate') }}
+            </Button>
+          </div>
+
+          <div class="grid max-h-60 grid-cols-1 gap-2 overflow-y-auto pr-0.5 sm:grid-cols-2">
+            <label v-for="loc in availableLocales" :key="loc.code" class="block">
+              <span class="mb-1 flex items-center justify-between text-[11px] font-medium text-muted-foreground">
+                <span>{{ loc.name }}</span>
+                <span class="font-mono text-[10px]">{{ loc.code }}</span>
+              </span>
+              <input
+                v-model="categoryForm.name_i18n[loc.code]"
+                type="text"
+                maxlength="100"
+                :data-testid="'docs-category-i18n-' + loc.code"
+                :placeholder="categoryForm.name"
+                class="input h-8 w-full text-xs"
+              />
+            </label>
+          </div>
+        </div>
+
         <p v-if="dialogError" role="alert" class="mt-3 text-sm text-destructive">{{ dialogError }}</p>
       </form>
       <template #footer>
-        <Button variant="outline" :disabled="busy" @click="categoryOpen = false">{{ t('common.cancel') }}</Button>
-        <Button type="submit" form="docs-category-form" :disabled="busy || !categoryForm.name">{{ t('common.save') }}</Button>
+        <Button variant="outline" :disabled="busy || translatingSingleCategory" @click="categoryOpen = false">{{ t('common.cancel') }}</Button>
+        <Button type="submit" form="docs-category-form" :disabled="busy || translatingSingleCategory || !categoryForm.name">{{ t('common.save') }}</Button>
       </template>
     </BaseDialog>
 
@@ -207,21 +277,29 @@
         <Button variant="destructive" :disabled="busy" @click="applyConfirm">{{ t('common.confirm') }}</Button>
       </template>
     </BaseDialog>
+
+    <GroupTranslationSettingsDialog
+      :show="translationSettingsOpen"
+      :z-index="70"
+      @close="translationSettingsOpen = false"
+    />
   </AppLayout>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ArrowUpRight, ChevronDown, ChevronUp, EyeOff, GripVertical, LockKeyhole, Pencil, Plus, Trash2 } from '@lucide/vue'
+import { ArrowUpRight, ChevronDown, ChevronUp, EyeOff, GripVertical, Loader2, LockKeyhole, Pencil, Plus, Settings2, Sparkles, Trash2 } from '@lucide/vue'
 import { VueDraggable } from 'vue-draggable-plus'
 import { docsAPI, type DocAdminSummary, type DocArticle, type DocCategory } from '@/api/docs'
+import { availableLocales } from '@/i18n/localeConfig'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import PageHeader from '@/components/common/PageHeader.vue'
 import BaseDialog from '@/components/common/BaseDialog.vue'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import DocsEditor from '@/components/docs/DocsEditor.vue'
+import GroupTranslationSettingsDialog from '@/components/admin/group/GroupTranslationSettingsDialog.vue'
 import { useAppStore } from '@/stores/app'
 
 const { t } = useI18n()
@@ -234,13 +312,20 @@ const categoryIndex = computed(() => categories.value.findIndex(category => cate
 const selectedCategory = computed(() => categories.value[categoryIndex.value])
 const loading = ref(true)
 const busy = ref(false)
+const translatingCategories = ref(false)
+const translatingSingleCategory = ref(false)
+const translationSettingsOpen = ref(false)
 const error = ref('')
 const dialogError = ref('')
 const editorOpen = ref(false)
 const editingArticle = ref<DocArticle>()
 const editorKey = ref(0)
 const categoryOpen = ref(false)
-const categoryForm = ref({ id: 0, name: '' })
+const categoryForm = ref<{ id: number; name: string; name_i18n: Record<string, string> }>({
+  id: 0,
+  name: '',
+  name_i18n: {},
+})
 const confirm = ref<{ kind: 'category' | 'article' | 'offline'; id: number; name: string; revision: number } | null>(null)
 let loadSequence = 0
 
@@ -290,10 +375,80 @@ async function editArticle(id: number) {
   }
 }
 
+function createCategoryI18nMap(source?: Record<string, string>): Record<string, string> {
+  const result: Record<string, string> = {}
+  for (const loc of availableLocales) {
+    result[loc.code] = source?.[loc.code] ?? ''
+  }
+  return result
+}
+
 function editCategory(category?: DocCategory) {
   dialogError.value = ''
-  categoryForm.value = category ? { ...category } : { id: 0, name: '' }
+  categoryForm.value = category
+    ? { id: category.id, name: category.name, name_i18n: createCategoryI18nMap(category.name_i18n) }
+    : { id: 0, name: '', name_i18n: createCategoryI18nMap() }
   categoryOpen.value = true
+}
+
+async function autoTranslateSingleCategory() {
+  const name = categoryForm.value.name.trim()
+  if (!name || translatingSingleCategory.value) return
+  translatingSingleCategory.value = true
+  dialogError.value = ''
+  try {
+    const res = await docsAPI.translateCategories({ name })
+    const translated = res.name_i18n ?? {}
+    const hasMissing = availableLocales.some(loc => !(categoryForm.value.name_i18n[loc.code] ?? '').trim())
+    const next = { ...categoryForm.value.name_i18n }
+    for (const loc of availableLocales) {
+      const value = translated[loc.code]?.trim()
+      if (!value) continue
+      if (!hasMissing || !(next[loc.code] ?? '').trim()) {
+        next[loc.code] = value
+      }
+    }
+    categoryForm.value.name_i18n = next
+    app.showSuccess(t('docs.categoryTranslateSuccess'))
+  } catch (err: any) {
+    dialogError.value = err?.message || t('docs.categoryTranslateFailed')
+  } finally {
+    translatingSingleCategory.value = false
+  }
+}
+
+async function translateAllCategories() {
+  if (busy.value || translatingCategories.value || !categories.value.length) return
+  translatingCategories.value = true
+  error.value = ''
+  try {
+    const res = await docsAPI.translateCategories({ overwrite: false })
+    if (Array.isArray(res.categories) && res.categories.length > 0) {
+      categories.value = res.categories
+    } else {
+      await load()
+    }
+    if (res.failed > 0) {
+      app.showError(
+        t('docs.categoryTranslateAllWithErrors', {
+          translated: res.translated,
+          skipped: res.skipped,
+          failed: res.failed,
+        }),
+      )
+    } else {
+      app.showSuccess(
+        t('docs.categoryTranslateAllSuccess', {
+          translated: res.translated,
+          skipped: res.skipped,
+        }),
+      )
+    }
+  } catch (err: any) {
+    error.value = err?.message || t('docs.categoryTranslateFailed')
+  } finally {
+    translatingCategories.value = false
+  }
 }
 
 async function saveCategory() {
@@ -301,7 +456,16 @@ async function saveCategory() {
   busy.value = true
   dialogError.value = ''
   try {
-    const result = await docsAPI.saveCategory(categoryForm.value.name, categoryForm.value.id || undefined)
+    const cleanedI18n: Record<string, string> = {}
+    for (const [code, raw] of Object.entries(categoryForm.value.name_i18n)) {
+      const trimmed = raw.trim()
+      if (trimmed) cleanedI18n[code] = trimmed
+    }
+    const result = await docsAPI.saveCategory(
+      categoryForm.value.name,
+      categoryForm.value.id || undefined,
+      cleanedI18n,
+    )
     categoryOpen.value = false
     selected.value = result.id
     await load()

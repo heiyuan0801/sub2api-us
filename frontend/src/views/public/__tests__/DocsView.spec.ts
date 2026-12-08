@@ -4,8 +4,8 @@ import { reactive, ref } from 'vue'
 import type { DocNavigation, DocPublication } from '@/api/docs'
 
 const mocks = vi.hoisted(() => ({
-  navigation: vi.fn<() => Promise<DocNavigation>>(),
-  article: vi.fn<(slug: string) => Promise<DocPublication>>(),
+  navigation: vi.fn<(signal?: AbortSignal, lang?: string) => Promise<DocNavigation>>(),
+  article: vi.fn<(slug: string, signal?: AbortSignal, lang?: string) => Promise<DocPublication>>(),
   writePageHead: vi.fn(),
   fetchPublicSettings: vi.fn(),
 }))
@@ -188,7 +188,7 @@ describe('DocsView directory index vs article detail', () => {
     const wrapper = mountDocs()
     await flushPromises()
 
-    expect(mocks.article).toHaveBeenCalledWith('openai-sdk', expect.any(AbortSignal))
+    expect(mocks.article).toHaveBeenCalledWith('openai-sdk', expect.any(AbortSignal), 'en')
     expect(wrapper.find('[data-testid="docs-directory"]').exists()).toBe(false)
     const articleView = wrapper.get('[data-testid="docs-article-view"]')
     expect(articleView.text()).toContain('OpenAI SDK Reference')
@@ -239,5 +239,126 @@ describe('DocsView directory index vs article detail', () => {
 
     wrapper.unmount()
     expect(document.documentElement.lang).toBe('en')
+  })
+
+  it('preserves ?lang=ja on /docs directory links and passes lang to docsAPI.navigation', async () => {
+    testLocale.value = 'ja'
+    routeState.name = 'DocsIndex'
+    routeState.path = '/docs'
+    routeState.fullPath = '/docs?lang=ja'
+    routeState.query = { lang: 'ja' }
+
+    const wrapper = mountDocs()
+    await flushPromises()
+
+    expect(mocks.navigation).toHaveBeenCalledWith(expect.any(AbortSignal), 'ja')
+    const links = wrapper.get('[data-testid="docs-directory"]').findAll('[data-testid="docs-directory-link"]')
+    expect(links.map(node => node.attributes('href'))).toEqual([
+      '/docs/quickstart-overview?lang=ja',
+      '/docs/openai-sdk?lang=ja',
+    ])
+    wrapper.unmount()
+  })
+
+  it('emits real published hreflang alternates and clickable alternate language links on multilingual /docs/:slug', async () => {
+    testLocale.value = 'ja'
+    routeState.name = 'DocsArticle'
+    routeState.path = '/docs/quickstart'
+    routeState.fullPath = '/docs/quickstart?lang=ja'
+    routeState.params = { slug: 'quickstart' }
+    routeState.query = { lang: 'ja' }
+
+    mocks.article.mockResolvedValueOnce({
+      id: 12,
+      category_id: 1,
+      slug: 'quickstart',
+      title: 'クイックスタート',
+      description: '数分で統一 AI API に接続。',
+      visibility: 'public',
+      markdown: '## はじめに\n\n最初のリクエストを送信します。',
+      seo_title: 'クイックスタートガイド',
+      seo_description: '数分で統一 AI API に接続。',
+      published_at: '2026-12-01T00:00:00Z',
+      locale: 'ja',
+      original_locale: 'zh',
+      available_locales: ['zh', 'en', 'ja'],
+    })
+
+    const wrapper = mountDocs()
+    await flushPromises()
+
+    expect(mocks.article).toHaveBeenCalledWith('quickstart', expect.any(AbortSignal), 'ja')
+    expect(document.documentElement.lang).toBe('ja')
+    expect(wrapper.get('[data-testid="docs-article-view"]').attributes('lang')).toBe('ja')
+
+    const altNav = wrapper.get('[data-testid="docs-alternate-languages"]')
+    const altLinks = altNav.findAll('[data-testid="docs-alternate-link"]')
+    expect(altLinks.map(el => ({ href: el.attributes('href'), hreflang: el.attributes('hreflang') }))).toEqual([
+      { href: '/docs/quickstart', hreflang: 'en' },
+      { href: '/docs/quickstart?lang=zh', hreflang: 'zh-Hans' },
+    ])
+
+    const headPayload = mocks.writePageHead.mock.calls.at(-1)?.[0]
+    expect(headPayload).toMatchObject({
+      path: '/docs/quickstart?lang=ja',
+      type: 'TechArticle',
+      locale: 'ja',
+      noIndex: false,
+      alternates: [
+        { lang: 'en', path: '/docs/quickstart' },
+        { lang: 'zh-Hans', path: '/docs/quickstart?lang=zh' },
+        { lang: 'ja', path: '/docs/quickstart?lang=ja' },
+        { lang: 'x-default', path: '/docs/quickstart' },
+      ],
+    })
+    expect(headPayload).not.toHaveProperty('translated')
+    wrapper.unmount()
+  })
+
+  it('uses original_locale as bare canonical and x-default when en is not published (SSR/CSR parity)', async () => {
+    testLocale.value = 'zh'
+    routeState.name = 'DocsArticle'
+    routeState.path = '/docs/quickstart'
+    routeState.fullPath = '/docs/quickstart'
+    routeState.params = { slug: 'quickstart' }
+    routeState.query = {}
+
+    mocks.article.mockResolvedValueOnce({
+      id: 12,
+      category_id: 1,
+      slug: 'quickstart',
+      title: '快速开始',
+      description: '五分钟接入统一 AI API 网关。',
+      visibility: 'public',
+      markdown: '## 简介\n\n发送你的第一个请求。',
+      seo_title: '快速开始指南',
+      seo_description: '五分钟接入统一 AI API 网关。',
+      published_at: '2026-12-01T00:00:00Z',
+      locale: 'zh',
+      original_locale: 'zh',
+      available_locales: ['zh', 'ja'],
+    })
+
+    const wrapper = mountDocs()
+    await flushPromises()
+
+    const altLinks = wrapper.get('[data-testid="docs-alternate-languages"]').findAll('[data-testid="docs-alternate-link"]')
+    expect(altLinks.map(el => ({ href: el.attributes('href'), hreflang: el.attributes('hreflang') }))).toEqual([
+      { href: '/docs/quickstart?lang=ja', hreflang: 'ja' },
+    ])
+
+    const headPayload = mocks.writePageHead.mock.calls.at(-1)?.[0]
+    expect(headPayload).toMatchObject({
+      path: '/docs/quickstart',
+      type: 'TechArticle',
+      locale: 'zh',
+      noIndex: false,
+      alternates: [
+        { lang: 'zh-Hans', path: '/docs/quickstart' },
+        { lang: 'ja', path: '/docs/quickstart?lang=ja' },
+        { lang: 'x-default', path: '/docs/quickstart' },
+      ],
+    })
+    wrapper.unmount()
   })
 })

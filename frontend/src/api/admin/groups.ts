@@ -17,7 +17,9 @@ import type {
   GroupTranslationSettings,
   UpdateGroupTranslationSettingsRequest,
   TranslateGroupI18nRequest,
-  TranslateGroupI18nResponse
+  TranslateGroupI18nResponse,
+  TranslateGroupsBatchRequest,
+  TranslateGroupsBatchResponse
 } from '@/types'
 
 export interface LiveCapability {
@@ -516,6 +518,21 @@ export async function translateGroupI18n(
   return data
 }
 
+/**
+ * Batch auto-translate missing (or all when overwrite=true) localized group names & descriptions
+ */
+export async function translateGroupsBatch(
+  payload: TranslateGroupsBatchRequest = {},
+  options?: { signal?: AbortSignal }
+): Promise<TranslateGroupsBatchResponse> {
+  const { data } = await apiClient.post<TranslateGroupsBatchResponse>(
+    '/admin/groups/translate-batch',
+    payload,
+    { signal: options?.signal, timeout: 180000 }
+  )
+  return data
+}
+
 export const groupsAPI = {
   list,
   getAll,
@@ -547,7 +564,8 @@ export const groupsAPI = {
   getCapacitySummary,
   getTranslationSettings,
   updateTranslationSettings,
-  translateGroupI18n
+  translateGroupI18n,
+  translateGroupsBatch
 }
 
 export default groupsAPI

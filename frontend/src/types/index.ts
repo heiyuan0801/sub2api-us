@@ -659,6 +659,26 @@ export interface TranslateGroupI18nResponse {
   i18n: GroupI18n
 }
 
+export interface TranslateGroupsBatchRequest {
+  locales?: string[]
+  overwrite?: boolean
+  group_ids?: number[]
+}
+
+export interface TranslateGroupsBatchError {
+  group_id: number
+  group_name: string
+  error: string
+}
+
+export interface TranslateGroupsBatchResponse {
+  total: number
+  translated: number
+  skipped: number
+  failed: number
+  errors?: TranslateGroupsBatchError[]
+}
+
 // 用户侧接口返回的 name / description 已由后端按请求语言（Accept-Language）选好
 export interface Group {
   display_tags?: GroupDisplayTag[] | null

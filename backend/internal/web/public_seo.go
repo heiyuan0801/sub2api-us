@@ -186,6 +186,17 @@ type DocsContentIndex interface {
 	PublicNavigation(context.Context) (*service.DocNavigation, error)
 }
 
+// DocsLocalizedContentIndex optionally supplies locale-aware public documentation bodies and navigation for SSR.
+type DocsLocalizedContentIndex interface {
+	PublicPublicationForLocale(context.Context, string, string) (*service.DocPublication, error)
+	PublicNavigationForLocale(context.Context, string) (*service.DocNavigation, error)
+}
+
+// DocsSitemapIndex optionally supplies published docs with locale and translation locales for sitemap.xml.
+type DocsSitemapIndex interface {
+	PublicSitemapEntries(context.Context) ([]service.DocSlugEntry, error)
+}
+
 // BlogSitemapIndex optionally supplies publication timestamps and translation links for sitemap.xml.
 type BlogSitemapIndex interface {
 	PublicSitemapEntries(context.Context) ([]service.BlogSitemapEntry, error)
@@ -257,15 +268,31 @@ func (s *PublicSEO) publicModels(ctx context.Context, settings PublicSEOSettings
 	return catalog, nil
 }
 
-func (s *PublicSEO) loadPublicDocSummaries(ctx context.Context) []service.DocSummary {
+func (s *PublicSEO) loadPublicDocNavigation(ctx context.Context, locale string) *service.DocNavigation {
 	if s.docs == nil {
 		return nil
+	}
+	if localizedDocs, ok := s.docs.(DocsLocalizedContentIndex); ok {
+		nav, err := localizedDocs.PublicNavigationForLocale(ctx, locale)
+		if err == nil && nav != nil {
+			return nav
+		}
 	}
 	if contentDocs, ok := s.docs.(DocsContentIndex); ok {
 		nav, err := contentDocs.PublicNavigation(ctx)
 		if err == nil && nav != nil {
-			return nav.Articles
+			return nav
 		}
+	}
+	return nil
+}
+
+func (s *PublicSEO) loadPublicDocSummaries(ctx context.Context) []service.DocSummary {
+	if s.docs == nil {
+		return nil
+	}
+	if nav := s.loadPublicDocNavigation(ctx, ""); nav != nil {
+		return nav.Articles
 	}
 	slugs, err := s.docs.PublicSlugs(ctx)
 	if err != nil {
@@ -409,6 +436,7 @@ func (s *PublicSEO) PageMetadata(request *http.Request) (PageMetadata, bool) {
 		if s.docs == nil {
 			return meta, true
 		}
+		translated = true
 		meta.Title, meta.Description = language.docs.title, language.docs.description
 	case seoBlogPath:
 		if s.blog == nil {
@@ -486,25 +514,12 @@ func (s *PublicSEO) PageMetadata(request *http.Request) (PageMetadata, bool) {
 			slug := strings.TrimPrefix(path, seoDocsPath+"/")
 			if !strings.Contains(slug, "/") {
 				var err error
-				if contentDocs, ok := s.docs.(DocsContentIndex); ok {
-					docPost, err = contentDocs.PublicPublication(ctx, slug)
-					if err != nil {
-						meta.Status = http.StatusServiceUnavailable
-						return meta, true
-					}
-					if docPost != nil {
-						docPost = service.ApplyDocPlaceholderDomainToPublication(docPost, seoDocBaseURL(settings))
-						public = true
-						title = strings.TrimSpace(docPost.SEOTitle)
-						if title == "" {
-							title = docPost.Title
-						}
-						description = strings.TrimSpace(docPost.SEODescription)
-						if description == "" {
-							description = docPost.Description
-						}
-					}
-				} else {
+				switch docsProvider := s.docs.(type) {
+				case DocsLocalizedContentIndex:
+					docPost, err = docsProvider.PublicPublicationForLocale(ctx, slug, language.code)
+				case DocsContentIndex:
+					docPost, err = docsProvider.PublicPublication(ctx, slug)
+				default:
 					title, description, public, err = s.docs.PublicMetadata(ctx, slug)
 					if err != nil {
 						meta.Status = http.StatusServiceUnavailable
@@ -514,6 +529,22 @@ func (s *PublicSEO) PageMetadata(request *http.Request) (PageMetadata, bool) {
 						docBase := seoDocBaseURL(settings)
 						title = service.ReplaceDocPlaceholderDomain(title, docBase)
 						description = service.ReplaceDocPlaceholderDomain(description, docBase)
+					}
+				}
+				if err != nil {
+					meta.Status = http.StatusServiceUnavailable
+					return meta, true
+				}
+				if docPost != nil {
+					docPost = service.ApplyDocPlaceholderDomainToPublication(docPost, seoDocBaseURL(settings))
+					public = true
+					title = strings.TrimSpace(docPost.SEOTitle)
+					if title == "" {
+						title = docPost.Title
+					}
+					description = strings.TrimSpace(docPost.SEODescription)
+					if description == "" {
+						description = docPost.Description
 					}
 				}
 			}
@@ -545,11 +576,19 @@ func (s *PublicSEO) PageMetadata(request *http.Request) (PageMetadata, bool) {
 		}
 	}
 	if docsDetail {
-		docBody := meta.Description
-		if docPost != nil && strings.TrimSpace(docPost.Markdown) != "" {
-			docBody = docPost.Markdown
+		var docLang seoLanguage
+		if docPost != nil && strings.TrimSpace(docPost.Locale) != "" {
+			if lang, ok := seoLanguageForCode(strings.TrimSpace(docPost.Locale)); ok {
+				docLang = lang
+			}
 		}
-		docLang := detectDocContentLanguage(rawPageTitle, docBody)
+		if docLang.code == "" {
+			docBody := meta.Description
+			if docPost != nil && strings.TrimSpace(docPost.Markdown) != "" {
+				docBody = docPost.Markdown
+			}
+			docLang = detectDocContentLanguage(rawPageTitle, docBody)
+		}
 		language = docLang
 		meta.Language, meta.OpenGraph.Locale = docLang.tag, docLang.openGraph
 	}
@@ -590,7 +629,12 @@ func (s *PublicSEO) PageMetadata(request *http.Request) (PageMetadata, bool) {
 	}
 	if path == seoDocsPath && s.docs != nil {
 		ctx, cancel := context.WithTimeout(request.Context(), time.Second)
-		bodyCtx.docList = s.loadPublicDocSummaries(ctx)
+		if nav := s.loadPublicDocNavigation(ctx, language.code); nav != nil {
+			bodyCtx.docNav = nav
+			bodyCtx.docList = nav.Articles
+		} else {
+			bodyCtx.docList = s.loadPublicDocSummaries(ctx)
+		}
 		cancel()
 	}
 	meta.BodyHTML = buildSEOSSRBody(bodyCtx)
@@ -607,7 +651,17 @@ func (s *PublicSEO) PageMetadata(request *http.Request) (PageMetadata, bool) {
 	if blogPost != nil && len(blogPost.Translations) > 0 {
 		meta.Alternates = seoBlogAlternates(settings.FrontendURL, blogPost)
 	}
-	meta.Canonical = seoPageURL(settings.FrontendURL, path, variant)
+	if docsDetail && docPost != nil {
+		docLocales := seoDocPublishedLocales(docPost.OriginalLocale, docPost.AvailableLocales)
+		if len(docLocales) > 1 {
+			meta.Alternates = seoDocAlternates(settings.FrontendURL, path, docPost.OriginalLocale, docLocales)
+			meta.Canonical = seoDocLocaleURL(settings.FrontendURL, path, language.code, docPost.OriginalLocale, docLocales)
+		} else {
+			meta.Canonical = seoPageURL(settings.FrontendURL, path, "en")
+		}
+	} else {
+		meta.Canonical = seoPageURL(settings.FrontendURL, path, variant)
+	}
 	meta.Structured = seoJSONLD(settings, language, path, meta, blogPost, matchedModel)
 	return meta, true
 }
@@ -723,6 +777,72 @@ func seoBlogLanguageAlternates(base, originalSlug, originalLocale string, transl
 			})
 		}
 	}
+	return alternates
+}
+
+func seoDocPublishedLocales(originalLocale string, availableLocales []string) []string {
+	out := make([]string, 0, len(availableLocales)+1)
+	seen := make(map[string]bool, len(availableLocales)+1)
+	add := func(code string) {
+		code = strings.TrimSpace(code)
+		if code == "" || seen[code] {
+			return
+		}
+		if _, ok := seoLanguageForCode(code); !ok {
+			return
+		}
+		seen[code] = true
+		out = append(out, code)
+	}
+	add(originalLocale)
+	for _, code := range availableLocales {
+		add(code)
+	}
+	return out
+}
+
+func seoDocDefaultLocale(originalLocale string, publishedLocales []string) string {
+	for _, code := range publishedLocales {
+		if code == "en" {
+			return "en"
+		}
+	}
+	if orig := strings.TrimSpace(originalLocale); orig != "" {
+		return orig
+	}
+	if len(publishedLocales) > 0 {
+		return publishedLocales[0]
+	}
+	return "en"
+}
+
+func seoDocLocaleURL(base, path, locale, originalLocale string, publishedLocales []string) string {
+	defaultLocale := seoDocDefaultLocale(originalLocale, publishedLocales)
+	if locale == "" || locale == defaultLocale {
+		return base + path
+	}
+	return base + path + "?lang=" + url.QueryEscape(locale)
+}
+
+func seoDocAlternates(base, path, originalLocale string, publishedLocales []string) []seoAlternate {
+	if len(publishedLocales) <= 1 {
+		return nil
+	}
+	alternates := make([]seoAlternate, 0, len(publishedLocales)+1)
+	for _, code := range publishedLocales {
+		if lang, ok := seoLanguageForCode(code); ok {
+			alternates = append(alternates, seoAlternate{
+				Lang: lang.tag,
+				URL:  seoDocLocaleURL(base, path, code, originalLocale, publishedLocales),
+				Rel:  "alternate",
+			})
+		}
+	}
+	alternates = append(alternates, seoAlternate{
+		Lang: "x-default",
+		URL:  base + path,
+		Rel:  "alternate",
+	})
 	return alternates
 }
 
@@ -992,21 +1112,46 @@ func (s *PublicSEO) Sitemap(w http.ResponseWriter, request *http.Request) {
 		if s.docs != nil {
 			ctx, cancel := context.WithTimeout(request.Context(), 2*time.Second)
 			defer cancel()
-			docs, err := s.docs.PublicSlugs(ctx)
+			var docs []service.DocSlugEntry
+			var err error
+			if richDocs, ok := s.docs.(DocsSitemapIndex); ok {
+				docs, err = richDocs.PublicSitemapEntries(ctx)
+			} else {
+				docs, err = s.docs.PublicSlugs(ctx)
+			}
 			if err != nil {
 				http.Error(w, "Sitemap temporarily unavailable", http.StatusServiceUnavailable)
 				return
 			}
-			sitemap.Entries = append(sitemap.Entries, seoSitemapEntry{URL: settings.FrontendURL + seoDocsPath})
+			docsIndexAlternates := seoAlternates(settings.FrontendURL, seoDocsPath)
+			for _, lang := range seoLanguages {
+				sitemap.Entries = append(sitemap.Entries, seoSitemapEntry{
+					URL:        seoPageURL(settings.FrontendURL, seoDocsPath, lang.code),
+					Alternates: docsIndexAlternates,
+				})
+			}
 			for _, doc := range docs {
 				docPath := seoDocsPath + "/" + url.PathEscape(doc.Slug)
-				entry := seoSitemapEntry{
-					URL: settings.FrontendURL + docPath,
-				}
+				lastMod := ""
 				if !doc.UpdatedAt.IsZero() {
-					entry.LastMod = doc.UpdatedAt.UTC().Format(time.RFC3339)
+					lastMod = doc.UpdatedAt.UTC().Format(time.RFC3339)
 				}
-				sitemap.Entries = append(sitemap.Entries, entry)
+				publishedLocales := seoDocPublishedLocales(doc.Locale, doc.TranslatedLocales)
+				if len(publishedLocales) > 1 {
+					alternates := seoDocAlternates(settings.FrontendURL, docPath, doc.Locale, publishedLocales)
+					for _, loc := range publishedLocales {
+						sitemap.Entries = append(sitemap.Entries, seoSitemapEntry{
+							URL:        seoDocLocaleURL(settings.FrontendURL, docPath, loc, doc.Locale, publishedLocales),
+							LastMod:    lastMod,
+							Alternates: alternates,
+						})
+					}
+					continue
+				}
+				sitemap.Entries = append(sitemap.Entries, seoSitemapEntry{
+					URL:     settings.FrontendURL + docPath,
+					LastMod: lastMod,
+				})
 			}
 		}
 		if s.blog != nil {

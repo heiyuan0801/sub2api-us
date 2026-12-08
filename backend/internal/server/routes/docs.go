@@ -20,6 +20,7 @@ func RegisterDocsRoutes(v1 *gin.RouterGroup, h *handler.DocsHandler, optionalJWT
 	}
 	docs := v1.Group("/docs", docsNoStore, limiter.PublicIP(), gin.HandlerFunc(optionalJWT), middleware.BackendModeUserGuard(settings))
 	docs.GET("", h.Navigation)
+	docs.GET("/navigation", h.Navigation)
 	docs.GET("/search", h.Search)
 	docs.GET("/articles/:slug", h.Publication)
 	docs.GET("/images/:image", h.Image)
@@ -31,8 +32,10 @@ func registerAdminDocsRoutes(admin *gin.RouterGroup, h *handler.DocsHandler) {
 	}
 	docs := admin.Group("/docs", docsNoStore)
 	docs.GET("", h.AdminNavigation)
+	docs.GET("/navigation", h.AdminNavigation)
 	docs.POST("/categories", h.SaveCategory)
 	docs.PUT("/categories/order", h.Sort)
+	docs.POST("/categories/translate", h.TranslateCategories)
 	docs.PUT("/categories/:id", h.SaveCategory)
 	docs.DELETE("/categories/:id", h.DeleteCategory)
 	docs.PUT("/categories/:id/articles/order", h.Sort)
@@ -41,6 +44,8 @@ func registerAdminDocsRoutes(admin *gin.RouterGroup, h *handler.DocsHandler) {
 	docs.PUT("/articles/:id", h.SaveArticle)
 	docs.DELETE("/articles/:id", h.DeleteArticle)
 	docs.PUT("/articles/:id/publication", h.ChangePublication)
+	docs.GET("/articles/:id/translations", h.Translations)
+	docs.POST("/articles/:id/translations", h.QueueTranslations)
 	docs.POST("/articles/:id/images", h.UploadImage)
 	docs.GET("/articles/:id/images/:image", h.Image)
 }

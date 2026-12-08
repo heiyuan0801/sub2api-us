@@ -9,7 +9,7 @@ export const DEFAULT_OG_IMAGE_HEIGHT = '630'
 const pages = {
   Home: { key: 'home', path: '/home', type: 'WebPage', translated: true },
   ModelPlaza: { key: 'market', path: '/model-plaza', type: 'CollectionPage', translated: true },
-  DocsIndex: { key: 'docs', path: '/docs', type: 'CollectionPage', translated: false },
+  DocsIndex: { key: 'docs', path: '/docs', type: 'CollectionPage', translated: true },
   BlogIndex: { key: 'blog', path: '/blog', type: 'Blog', translated: false },
   Quickstart: { key: 'quickstart', path: '/quickstart', type: 'WebPage', translated: true },
   ServiceStatus: { key: 'status', path: '/status', type: 'WebPage', translated: true },

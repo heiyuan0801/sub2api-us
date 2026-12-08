@@ -128,6 +128,7 @@ type seoBodyContext struct {
 	blogPost *service.BlogPublication
 	blogList []service.BlogSummary
 	docPost  *service.DocPublication
+	docNav   *service.DocNavigation
 	docList  []service.DocSummary
 }
 
@@ -506,8 +507,8 @@ func renderSEOModelDetailBody(ctx seoBodyContext) string {
 		b.WriteString(`</tr></thead><tbody>`)
 		for _, offer := range m.Offers {
 			b.WriteString(`<tr>`)
-			groupLabel := offer.GroupName
-			if groupLabel == "" {
+			groupLabel := offer.GroupI18n.LocalizeName(ctx.language.code, offer.GroupName)
+			if strings.TrimSpace(groupLabel) == "" {
 				groupLabel = c.standardGroupName
 			}
 			writeTag(&b, "td", groupLabel)
@@ -787,6 +788,7 @@ type seoDocsShellLabels struct {
 	guidesHeading   string
 	allDocsLabel    string
 	updatedPrefix   string
+	otherLanguages  string
 	navAriaLabel    string
 	homeFmt         string
 }
@@ -802,6 +804,7 @@ func seoDocsShellCopy(code string) seoDocsShellLabels {
 			guidesHeading:   "文档指南",
 			allDocsLabel:    "全部文档",
 			updatedPrefix:   "更新于",
+			otherLanguages:  "其他语言版本",
 			navAriaLabel:    "文档导航",
 			homeFmt:         "%s 首页",
 		}
@@ -814,6 +817,7 @@ func seoDocsShellCopy(code string) seoDocsShellLabels {
 			guidesHeading:   "文件指南",
 			allDocsLabel:    "全部文件",
 			updatedPrefix:   "更新於",
+			otherLanguages:  "其他語言版本",
 			navAriaLabel:    "文件導覽",
 			homeFmt:         "%s 首頁",
 		}
@@ -826,6 +830,7 @@ func seoDocsShellCopy(code string) seoDocsShellLabels {
 			guidesHeading:   "ドキュメントガイド",
 			allDocsLabel:    "すべてのドキュメント",
 			updatedPrefix:   "更新日",
+			otherLanguages:  "他の言語",
 			navAriaLabel:    "ドキュメントナビゲーション",
 			homeFmt:         "%s ホーム",
 		}
@@ -838,10 +843,39 @@ func seoDocsShellCopy(code string) seoDocsShellLabels {
 			guidesHeading:   "Documentation Guides",
 			allDocsLabel:    "All Documentation",
 			updatedPrefix:   "Updated",
+			otherLanguages:  "Other languages",
 			navAriaLabel:    "Documentation navigation",
 			homeFmt:         "%s Home",
 		}
 	}
+}
+
+func collectSEODocAlternateLinks(path string, post *service.DocPublication, currentLocale string) []seoBlogAlternateLink {
+	if post == nil {
+		return nil
+	}
+	publishedLocales := seoDocPublishedLocales(post.OriginalLocale, post.AvailableLocales)
+	if len(publishedLocales) <= 1 {
+		return nil
+	}
+	out := make([]seoBlogAlternateLink, 0, len(publishedLocales))
+	for _, code := range publishedLocales {
+		if code == currentLocale {
+			continue
+		}
+		tag := code
+		if lang, ok := seoLanguageForCode(code); ok {
+			tag = lang.tag
+		}
+		href := seoDocLocaleURL("", path, code, post.OriginalLocale, publishedLocales)
+		out = append(out, seoBlogAlternateLink{
+			code:  code,
+			tag:   tag,
+			href:  href,
+			label: seoLocaleDisplayName(code),
+		})
+	}
+	return out
 }
 
 func renderSEODocDetailBody(ctx seoBodyContext) string {
@@ -861,7 +895,7 @@ func renderSEODocDetailBody(ctx seoBodyContext) string {
 	b.WriteString(`<div class="ssr-docs-grid">`)
 	b.WriteString(`<aside class="ssr-docs-left" aria-hidden="true"><div class="ssr-docs-nav-skel"><span></span><span></span><span></span><span></span></div></aside>`)
 	b.WriteString(`<div class="ssr-docs-main"><article>`)
-	b.WriteString(`<div class="ssr-docs-crumb"><a href="` + html.EscapeString(seoDocsPath) + `">` + html.EscapeString(labels.docsLabel) + `</a></div>`)
+	b.WriteString(`<div class="ssr-docs-crumb"><a href="` + html.EscapeString(seoDocsPath+langSuffix) + `">` + html.EscapeString(labels.docsLabel) + `</a></div>`)
 
 	title := ctx.title
 	if ctx.docPost != nil && strings.TrimSpace(ctx.docPost.Title) != "" {
@@ -895,14 +929,24 @@ func renderSEODocDetailBody(ctx seoBodyContext) string {
 	}
 	b.WriteString(`</div></article>`)
 
+	if alternates := collectSEODocAlternateLinks(ctx.path, ctx.docPost, ctx.language.code); len(alternates) > 0 {
+		fmt.Fprintf(&b, `<nav class="ssr-docs-alternates" data-ssr-doc-alternates aria-label="%s"><span>%s</span><ul>`,
+			html.EscapeString(labels.otherLanguages), html.EscapeString(labels.otherLanguages))
+		for _, alt := range alternates {
+			fmt.Fprintf(&b, `<li><a href="%s" hreflang="%s">%s</a></li>`,
+				html.EscapeString(alt.href), html.EscapeString(alt.tag), html.EscapeString(alt.label))
+		}
+		b.WriteString(`</ul></nav>`)
+	}
+
 	if isZH {
 		b.WriteString(`<nav class="ssr-shell-nav" aria-label="文档导航"><ul>`)
-		writeNavLink(&b, seoDocsPath, "全部文档")
+		writeNavLink(&b, seoDocsPath+"?lang=zh", "全部文档")
 		writeNavLink(&b, seoQuickstartPath+"?lang=zh", "快速开始指南")
 		writeNavLink(&b, seoHomePath+"?lang=zh", siteName+" 首页")
 	} else {
 		fmt.Fprintf(&b, `<nav class="ssr-shell-nav" aria-label="%s"><ul>`, html.EscapeString(labels.navAriaLabel))
-		writeNavLink(&b, seoDocsPath, labels.allDocsLabel)
+		writeNavLink(&b, seoDocsPath+langSuffix, labels.allDocsLabel)
 		writeNavLink(&b, seoQuickstartPath+langSuffix, labels.quickstartLabel)
 		writeNavLink(&b, seoHomePath+langSuffix, fmt.Sprintf(labels.homeFmt, siteName))
 	}
@@ -1122,18 +1166,21 @@ func renderSEODocsIndexBody(ctx seoBodyContext) string {
 	b.WriteString(`<a class="ssr-docs-btn-ghost" href="` + html.EscapeString(seoBlogPath+langSuffix) + `">` + html.EscapeString(labels.blogLabel) + `</a>`)
 	b.WriteString(`</div></header>`)
 
-	if len(ctx.docList) > 0 {
-		docBase := seoDocBaseURL(ctx.settings)
+	docBase := seoDocBaseURL(ctx.settings)
+	writeDocCards := func(headingText string, items []service.DocSummary) {
+		if len(items) == 0 {
+			return
+		}
 		b.WriteString(`<section class="ssr-docs-section">`)
-		writeTag(&b, "h2", labels.guidesHeading)
+		writeTag(&b, "h2", headingText)
 		b.WriteString(`<div class="ssr-docs-cards">`)
-		for _, item := range ctx.docList {
+		for _, item := range items {
 			label := strings.TrimSpace(service.ReplaceDocPlaceholderDomain(item.Title, docBase))
 			if label == "" {
 				label = item.Slug
 			}
 			b.WriteString(`<a class="ssr-docs-card" href="`)
-			b.WriteString(html.EscapeString(seoDocsPath + "/" + url.PathEscape(item.Slug)))
+			b.WriteString(html.EscapeString(seoDocsPath + "/" + url.PathEscape(item.Slug) + langSuffix))
 			b.WriteString(`">`)
 			writeTag(&b, "h3", label)
 			if itemDesc := service.ReplaceDocPlaceholderDomain(item.Description, docBase); itemDesc != "" {
@@ -1142,6 +1189,31 @@ func renderSEODocsIndexBody(ctx seoBodyContext) string {
 			b.WriteString(`</a>`)
 		}
 		b.WriteString(`</div></section>`)
+	}
+
+	if ctx.docNav != nil && len(ctx.docNav.Categories) > 0 && len(ctx.docNav.Articles) > 0 {
+		byCat := make(map[int64][]service.DocSummary, len(ctx.docNav.Categories))
+		for _, item := range ctx.docNav.Articles {
+			byCat[item.CategoryID] = append(byCat[item.CategoryID], item)
+		}
+		renderedAny := false
+		for _, cat := range ctx.docNav.Categories {
+			items := byCat[cat.ID]
+			if len(items) == 0 {
+				continue
+			}
+			catName := strings.TrimSpace(cat.Name)
+			if catName == "" {
+				catName = labels.guidesHeading
+			}
+			writeDocCards(catName, items)
+			renderedAny = true
+		}
+		if !renderedAny {
+			writeDocCards(labels.guidesHeading, ctx.docNav.Articles)
+		}
+	} else if len(ctx.docList) > 0 {
+		writeDocCards(labels.guidesHeading, ctx.docList)
 	}
 	b.WriteString(`<div class="ssr-shell-footer-nav">`)
 	writeSEOPublicNav(&b, ctx.settings.MarketPublic, siteName)

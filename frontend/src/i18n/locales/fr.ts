@@ -599,7 +599,38 @@ export default {
     important: 'Important',
     warning: 'Avertissement',
     caution: 'Attention',
-    articles: 'Articles'
+    articles: 'Articles',
+    categoryTranslateAll: 'Traduire toutes les catégories',
+    categoryI18nTitle: 'Noms de catégorie localisés',
+    categoryI18nHint: 'Laissez vide pour utiliser le nom par défaut.',
+    categoryAutoTranslate: 'Traduction automatique',
+    categoryTranslating: 'Traduction...',
+    categoryTranslateSuccess: 'Traductions remplies. Enregistrez pour appliquer.',
+    categoryTranslateFailed: 'Échec de la traduction des catégories. Vérifiez les paramètres de traduction.',
+    categoryTranslateAllSuccess: 'Catégories traduites : {translated} mises à jour, {skipped} ignorées.',
+    categoryTranslateAllWithErrors: 'Catégories traduites avec erreurs : {translated} mises à jour, {skipped} ignorées, {failed} en échec.',
+    translation: {
+      title: "Traductions de l'article",
+      hint: 'Traduit le titre, le résumé, les champs SEO et le Markdown enregistrés via le moteur configuré (Bilibili ou OpenAI). Les traductions s’exécutent en arrière-plan et sont publiées avec l’article.',
+      settings: 'Paramètres de traduction',
+      source: 'Langue source',
+      queue: 'Lancer les traductions',
+      queueing: 'Envoi...',
+      selectAll: 'Tout sélectionner',
+      selectNone: 'Tout désélectionner',
+      missing: 'Non traduit',
+      queued: 'En attente',
+      running: 'Traduction en cours',
+      ready: 'Prêt',
+      live: 'Publié',
+      stale: 'Source modifiée',
+      failed: 'Échec',
+      retrying: 'Nouvelle tentative',
+      open: 'Voir la traduction',
+      statusFailed: 'Impossible de charger le statut des traductions.',
+      queuedToast: 'Tâches de traduction ajoutées à la file. Elles s’exécutent en arrière-plan.',
+      availableLanguages: 'Également disponible en'
+    }
   },
   home: {
     viewOnGithub: 'Voir sur GitHub',
@@ -1436,6 +1467,33 @@ export default {
     }
   },
   admin: {
+    groups: {
+      translationSettings: {
+        title: 'Paramètres du moteur de traduction',
+        description: 'Choisissez le fournisseur de traduction (Bilibili Index-Translate ou API compatible OpenAI) partagé entre Groupes, Blog et Documentation.'
+      },
+      batchTranslate: {
+        button: 'Traduction par lot',
+        title: 'Traduction automatique par lot des groupes',
+        description: 'Complète automatiquement les traductions manquantes des noms et descriptions de groupes avec le fournisseur configuré.',
+        targetLocales: 'Langues cibles',
+        selectAll: 'Tout sélectionner',
+        clearSelection: 'Effacer',
+        overwriteLabel: 'Écraser les traductions existantes',
+        overwriteHint: 'Désactivé par défaut afin de conserver les traductions existantes et ne remplir que les champs manquants.',
+        start: 'Lancer la traduction par lot',
+        running: 'Traduction...',
+        summaryTitle: 'Résumé de la traduction par lot',
+        summaryTotal: '{total} groupe(s) traité(s)',
+        statTranslated: 'Traduits',
+        statSkipped: 'Ignorés',
+        statFailed: 'Échecs',
+        errorsTitle: 'Groupes en échec',
+        completedSuccess: 'Traduction par lot terminée : {translated} traduits, {skipped} ignorés.',
+        completedWithErrors: 'Traduction par lot terminée avec erreurs : {translated} traduits, {skipped} ignorés, {failed} en échec.',
+        failed: 'Échec de la traduction par lot. Vérifiez les paramètres du fournisseur et réessayez.'
+      }
+    },
     channels: {
       form: {
         defaultPrices: 'Tarifs par défaut (appliqués si aucun palier ne correspond)'

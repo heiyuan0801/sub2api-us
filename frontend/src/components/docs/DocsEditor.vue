@@ -49,6 +49,18 @@
         </div>
       </div>
       <p class="text-xs text-muted-foreground">{{ form.id ? t('docs.imageHint') : t('docs.saveForUpload') }}</p>
+
+      <DocsTranslationPanel
+        v-model:source-locale="translationLocale"
+        :article-id="form.id"
+        :published-slug="form.published_slug"
+        :revision="form.revision"
+        :refresh-key="translationRefresh"
+        :queueing="queueingTranslations"
+        :disabled="busy || !form.markdown.trim()"
+        @queue="queueTranslations"
+        @open-settings="$emit('open-settings')"
+      />
     </form>
     <template #footer>
       <div class="flex w-full flex-wrap items-center justify-end gap-2">
@@ -70,26 +82,40 @@ import { ArrowUpRight, ImagePlus } from '@lucide/vue'
 import BaseDialog from '@/components/common/BaseDialog.vue'
 import { Button } from '@/components/ui/button'
 import { docsAPI, type DocArticle, type DocCategory, type DocInput } from '@/api/docs'
+import { DEFAULT_LOCALE, isLocaleCode, type LocaleCode } from '@/i18n/localeConfig'
 import { useAppStore } from '@/stores/app'
 import DocsMarkdown from './DocsMarkdown.vue'
+import DocsTranslationPanel from './DocsTranslationPanel.vue'
 
 const props = defineProps<{ article?: DocArticle; category: number; categories: DocCategory[] }>()
-const emit = defineEmits<{ close: []; changed: [] }>()
-const { t } = useI18n()
+const emit = defineEmits<{ close: []; changed: []; 'open-settings': [] }>()
+const { t, locale } = useI18n()
 const app = useAppStore()
-const form = ref(props.article ? { ...props.article } : {
+const form = ref<DocArticle>(props.article ? { ...props.article } : {
   id: 0, category_id: props.category, slug: '', title: '', description: '', markdown: '',
-  seo_title: '', seo_description: '', visibility: 'public' as const, revision: 0,
-  published_slug: '', published_revision: 0, status: 'draft' as const, updated_at: '',
+  seo_title: '', seo_description: '', visibility: 'public', revision: 0,
+  published_slug: '', published_revision: 0, status: 'draft', updated_at: '',
 })
 const saved = ref(JSON.stringify(form.value))
 const dirty = computed(() => JSON.stringify(form.value) !== saved.value)
 const busy = ref(false)
+const queueingTranslations = ref(false)
+const translationRefresh = ref(0)
 const error = ref('')
 const mobilePreview = ref(false)
 const editor = ref<HTMLTextAreaElement>()
 const fileInput = ref<HTMLInputElement>()
 const previewMarkdown = ref(form.value.markdown)
+
+const translationLocale = computed<LocaleCode>({
+  get: () => {
+    if (isLocaleCode(form.value.locale)) return form.value.locale
+    return isLocaleCode(locale.value) ? locale.value : DEFAULT_LOCALE
+  },
+  set: value => {
+    form.value.locale = value
+  },
+})
 
 watch(() => form.value.markdown, (text, _, cleanup) => {
   const timer = setTimeout(() => { previewMarkdown.value = text }, 120)
@@ -105,14 +131,30 @@ function setError(err: unknown) {
   error.value = t(reason === 'DOC_CONFLICT' ? 'docs.conflict' : reason === 'DOC_INVALID' ? 'docs.invalid' : 'docs.changeFailed')
 }
 
-async function save(publish: boolean) {
-  if (busy.value) return
+function buildValidatedInput(): DocInput | null {
   const { category_id, slug, title, description, markdown, seo_title, seo_description, visibility, revision } = form.value
   if (!title.trim() || !category_id || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) || slug === 'batch-image' || new Blob([markdown]).size > 256 * 1024) {
     error.value = t('docs.invalid')
-    return
+    return null
   }
-  const input: DocInput = { category_id, slug, title, description, markdown, seo_title, seo_description, visibility, revision }
+  return {
+    category_id,
+    slug,
+    title,
+    description,
+    markdown,
+    seo_title,
+    seo_description,
+    visibility,
+    revision,
+    ...(form.value.locale ? { locale: form.value.locale } : {}),
+  }
+}
+
+async function save(publish: boolean) {
+  if (busy.value) return
+  const input = buildValidatedInput()
+  if (!input) return
   busy.value = true
   error.value = ''
   try {
@@ -124,12 +166,43 @@ async function save(publish: boolean) {
     if (publish) {
       form.value = await docsAPI.publish(form.value.id, form.value.revision, true)
       saved.value = JSON.stringify(form.value)
+      translationRefresh.value++
       emit('changed')
     }
     app.showSuccess(t(publish ? 'docs.publishSuccess' : 'docs.saved'))
   } catch (err) {
     setError(err)
   } finally {
+    busy.value = false
+  }
+}
+
+async function queueTranslations(locales: LocaleCode[]) {
+  if (busy.value || locales.length === 0) return
+  form.value.locale = translationLocale.value
+  const input = buildValidatedInput()
+  if (!input) return
+  if (!form.value.markdown.trim()) {
+    error.value = t('docs.invalid')
+    return
+  }
+
+  busy.value = true
+  queueingTranslations.value = true
+  error.value = ''
+  try {
+    if (!form.value.id || dirty.value) {
+      form.value = await docsAPI.saveArticle(input, form.value.id || undefined)
+      saved.value = JSON.stringify(form.value)
+      emit('changed')
+    }
+    await docsAPI.queueTranslations(form.value.id, form.value.revision, locales)
+    translationRefresh.value++
+    app.showSuccess(t('docs.translation.queuedToast'))
+  } catch (err) {
+    setError(err)
+  } finally {
+    queueingTranslations.value = false
     busy.value = false
   }
 }

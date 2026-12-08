@@ -414,14 +414,16 @@ export const usePublicCacheStore = defineStore('publicCache', () => {
     opts?: Omit<SwrRequestOptions<DocNavigation>, 'locale'>,
   ): Promise<DocNavigation> {
     syncViewerIsolation()
-    const key = docsNavKey(locale)
-    return docsNavBucket.get(key, (signal) => docsAPI.navigation(signal), opts)
+    const resolvedLocale = resolveLocale(locale)
+    const key = docsNavKey(resolvedLocale)
+    return docsNavBucket.get(key, (signal) => docsAPI.navigation(signal, resolvedLocale), opts)
   }
 
   function prefetchDocsNav(locale?: string): Promise<void> {
     syncViewerIsolation()
-    const key = docsNavKey(locale)
-    return docsNavBucket.prefetch(key, (signal) => docsAPI.navigation(signal))
+    const resolvedLocale = resolveLocale(locale)
+    const key = docsNavKey(resolvedLocale)
+    return docsNavBucket.prefetch(key, (signal) => docsAPI.navigation(signal, resolvedLocale))
   }
 
   function peekDocsArticle(slug: string, locale?: string): DocPublication | null {
@@ -436,15 +438,17 @@ export const usePublicCacheStore = defineStore('publicCache', () => {
     opts?: Omit<SwrRequestOptions<DocPublication>, 'locale'>,
   ): Promise<DocPublication> {
     syncViewerIsolation()
-    const key = docsArticleKey(slug, locale)
-    return docsArticleBucket.get(key, (signal) => docsAPI.article(slug, signal), opts)
+    const resolvedLocale = resolveLocale(locale)
+    const key = docsArticleKey(slug, resolvedLocale)
+    return docsArticleBucket.get(key, (signal) => docsAPI.article(slug, signal, resolvedLocale), opts)
   }
 
   function prefetchDocsArticle(slug: string, locale?: string): Promise<void> {
     syncViewerIsolation()
     if (!slug) return Promise.resolve()
-    const key = docsArticleKey(slug, locale)
-    return docsArticleBucket.prefetch(key, (signal) => docsAPI.article(slug, signal))
+    const resolvedLocale = resolveLocale(locale)
+    const key = docsArticleKey(slug, resolvedLocale)
+    return docsArticleBucket.prefetch(key, (signal) => docsAPI.article(slug, signal, resolvedLocale))
   }
 
   // ==================== Blog ====================
