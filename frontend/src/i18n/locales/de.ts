@@ -1089,14 +1089,67 @@ export default {
     terms: {
       documentTitle: 'Kundenbedingungen & Vereinbarungen',
       eyebrow: 'Richtlinien & Vereinbarungen',
-      title: 'Kundenbedingungen & Vereinbarungen',
-      subtitle: 'Offizielle Vereinbarungen, die vom Betreiber über die Login-Vereinbarungen dieser Website veröffentlicht wurden.',
+      title: 'Nutzungsbedingungen',
+      subtitle: 'Verbindliche Rechtsbedingungen für den Zugang zu und die Nutzung von {siteName}, einschließlich Nutzungsregeln, Abrechnung, Zero Data Retention, Haftungsausschlüssen und Durchsetzung.',
       updatedAt: 'Zuletzt aktualisiert: {date}',
       openDocument: 'Dokument lesen',
-      availableDocumentsTitle: 'Konfigurierte Dokumente',
-      pendingReviewTitle: 'Kundenbedingungen warten auf Veröffentlichung',
-      pendingReviewDescription: 'Derzeit sind keine öffentlichen Login-Vereinbarungen hinterlegt. Es werden bewusst keine Platzhalter-Rechtstexte erzeugt; bitte schauen Sie später wieder vorbei oder kontaktieren Sie den Betreiber.',
-      emptyDocumentBadge: 'Inhalt ausstehend',
+      availableDocumentsTitle: 'Vollständige Vertragsdokumente',
+      summaryTitle: 'Verbindliche Vereinbarung bei Registrierung und API-Nutzung',
+      summaryBody: 'Mit der Registrierung eines Kontos, der Anmeldung, dem Erwerb von Prepaid-Guthaben oder Abonnements sowie dem Aufruf eines API-Endpunkts von {siteName} erklären Sie sich rechtlich verbindlich mit diesen Nutzungsbedingungen sowie unserer Datenschutz- und Zero-Data-Retention-Richtlinie und unserer Rückerstattungsrichtlinie einverstanden.',
+      sections: {
+        serviceAccount: {
+          title: '1. Leistungsumfang & Kontosicherheit',
+          body: '{siteName} betreibt ein kommerzielles KI-API-Gateway mit einheitlicher Protokollkompatibilität, Echtzeit-Verbrauchsmessung und Zugriffskontrollen:',
+          itemEligibility: 'Sie müssen mindestens 18 Jahre alt (oder in Ihrer Rechtsordnung volljährig) sein und befugt sein, Ihr Unternehmen rechtlich zu verpflichten, wenn Sie im Namen einer juristischen Person handeln.',
+          itemSecurity: 'Sie sind allein verantwortlich für den Schutz Ihrer Zugangsdaten, der Zwei-Faktor-Authentifizierung (TOTP/Passkeys) sowie aller unter Ihrem Konto ausgestellten API-Schlüssel und müssen kompromittierte Schlüssel unverzüglich widerrufen.'
+        },
+        usageRules: {
+          title: '2. Produktnutzungsregeln & unzulässiges Verhalten',
+          body: 'Der gesamte über {siteName} geleitete API-Verkehr muss strikt rechtmäßig, sicher und regelkonform sein:',
+          itemLawful: 'Nutzen Sie den Dienst ausschließlich für rechtmäßige geschäftliche, wissenschaftliche oder Softwareentwicklungszwecke unter Einhaltung aller geltenden lokalen und internationalen Gesetze sowie Exportkontrollvorschriften.',
+          itemNoAbuse: 'Es ist strengstens untersagt, rechtswidrige Inhalte, CSAM, extreme Gewalt, Terrorismus, Malware, Phishing, Betrug, Datenschutzverstöße oder Urheberrechts- und Schutzrechtsverletzungen zu erzeugen, zu verbreiten oder zu fördern.',
+          itemNoBypass: 'Umgehen Sie niemals Rate-Limits, Nebenläufigkeits- oder Ausgabenlimits, Kontingente oder die Abrechnungsmessung; erstellen Sie keine Mehrfachkonten zum Missbrauch von Testguthaben, führen Sie keine DDoS-Angriffe oder unbefugte Penetrationstests durch, betreiben Sie kein Reverse Engineering und verkaufen Sie Zugangsdaten nicht missbräuchlich weiter.',
+          itemUpstream: 'Alle API-Anfragen müssen zudem die Nutzungsrichtlinien und Sicherheitsvorgaben der jeweils zugrunde liegenden Upstream-KI-Modellanbieter einhalten.'
+        },
+        billingRefunds: {
+          title: '3. Abrechnung, Prepaid-Guthaben & Rückerstattungen',
+          body: '{siteName} bietet eine transparente Echtzeit-Verbrauchsmessung und nachvollziehbare Abrechnung für alle verfügbaren Modelle:',
+          itemPricing: 'Token-Tarife (Input, Output und Cache) sowie Pro-Anfrage-Preise werden offen ausgewiesen und bei Abschluss jeder Anfrage automatisch abgerechnet.',
+          itemPayment: 'Online-Zahlungen werden sicher über PCI-konforme Zahlungsdienstleister oder einen autorisierten Merchant of Record abgewickelt; anfallende Steuern werden beim Checkout ausgewiesen und elektronische Zahlungsbelege (Payment Receipts) stehen im Konto zum Download bereit.',
+          itemRefunds: 'Rückerstattungen für ungenutztes Prepaid-Guthaben und Doppelbelastungen richten sich ausschließlich nach unserer Rückerstattungsrichtlinie. Verbrauchtes Guthaben, Aktionsguthaben und mit Verstößen verbundene Beträge sind nicht erstattungsfähig.',
+          refundPolicyCta: 'Vollständige Rückerstattungsrichtlinie lesen'
+        },
+        privacyZdr: {
+          title: '4. Datenschutz & Zero Data Retention (ZDR)',
+          body: '{siteName} ist als datenschutzorientiertes Pass-Through-API-Gateway konzipiert:',
+          itemZeroRetention: 'API-Prompts, Systemanweisungen, Tool-Aufrufe und generierte Antworten werden nur im Arbeitsspeicher gestreamt, niemals dauerhaft protokolliert und niemals zum Training von KI-Modellen verwendet.',
+          itemMetadata: 'Es werden ausschließlich minimale inhaltsfreie Betriebs- und Abrechnungsmetadaten (Zeitstempel, Modell-ID, Token-Anzahl, USD-Betrag, HTTP-Status, Request-ID und flüchtige Sicherheitstelemetrie) erfasst; DSGVO-Datenexport und Kontolöschung stehen im Profil per Self-Service bereit.',
+          privacyPolicyCta: 'Vollständige Datenschutz- & ZDR-Richtlinie lesen'
+        },
+        disclaimers: {
+          title: '5. Verfügbarkeit, Gewährleistungsausschluss & Haftungsbeschränkung',
+          body: 'Bitte beachten Sie die für {siteName} geltenden Betriebs- und Haftungsgrenzen:',
+          itemAsIs: 'Die Plattform und alle API-Endpunkte werden strikt „WIE BESEHEN“ (AS IS) und „NACH VERFÜGBARKEIT“ (AS AVAILABLE) ohne ausdrückliche, stillschweigende oder gesetzliche Gewährleistung für Marktgängigkeit, Eignung für einen bestimmten Zweck, Rechtsmängelfreiheit oder unterbrechungsfreien Betrieb bereitgestellt.',
+          itemAiOutput: 'KI-Modelle arbeiten probabilistisch und können fehlerhafte oder unbeabsichtigte Ergebnisse liefern. Wir übernehmen keine Gewähr für Richtigkeit, Rechtmäßigkeit oder Eignung KI-generierter Inhalte; Sie müssen Ergebnisse vor dem produktiven, medizinischen, rechtlichen oder finanziellen Einsatz eigenständig prüfen.',
+          itemUpstreamOutage: 'Wir haften nicht für Verzögerungen, Drosselungen, Modellabkündigungen, Ausfälle von Upstream-Anbietern, geplante Wartungen, Netzwerkstörungen oder höhere Gewalt außerhalb unseres zumutbaren Einflussbereichs.',
+          itemLiabilityCap: 'Soweit gesetzlich zulässig, schließen wir indirekte, zufällige oder Folgeschäden sowie entgangenen Gewinn aus; unsere gesamte kumulierte Haftung ist auf die von Ihnen in den 12 Monaten vor dem Schadensereignis tatsächlich gezahlten Entgelte (oder 100 USD, falls keine Zahlungen erfolgten) bzw. das gesetzlich zulässige Mindestmaß begrenzt.'
+        },
+        userBreach: {
+          title: '6. Vertragsverletzung, Durchsetzung & Freistellung',
+          body: 'Zum Schutz der Plattformintegrität und Zahlungs-Compliance setzt {siteName} Verstöße konsequent durch:',
+          itemEnforcement: 'Bei festgestellten oder begründet vermuteten Verstößen gegen diese Bedingungen, Missbrauch, rechtswidrigen Handlungen oder Zahlungsbetrug können wir ohne Vorankündigung sofort den Datenverkehr drosseln, API-Schlüssel widerrufen, Guthaben zur Prüfung einfrieren oder Ihr Konto sperren bzw. dauerhaft kündigen — ohne Rückerstattung verstoßbezogener Beträge.',
+          itemChargeback: 'Die Einleitung unberechtigter oder treuwidriger Rückbuchungen (Chargebacks) nach dem Verbrauch von API-Guthaben stellt eine wesentliche Vertragsverletzung dar und führt zur sofortigen Kontosperrung, Schlüsselwiderruf, Guthabenrückforderung sowie zur Übermittlung vollständiger Nutzungsprotokolle und Belege an die Zahlungsnetzwerke.',
+          itemAccountability: 'Sie tragen die volle rechtliche und finanzielle Verantwortung für sämtliche API-Anfragen, Inhalte, nachgelagerte Anwendungen und Kosten, die über Ihr Konto und Ihre API-Schlüssel entstehen.',
+          itemIndemnification: 'Sie verpflichten sich, die Plattform, ihre Betreiber und verbundenen Unternehmen von sämtlichen Ansprüchen Dritter, behördlichen Bußgeldern, Vertragsstrafen von Upstream-Anbietern, Schäden und angemessenen Rechtsverteidigungskosten freizustellen, die aus Ihrem Verstoß, Ihrer rechtswidrigen Nutzung oder einer Rechtsverletzung entstehen.'
+        },
+        ipChanges: {
+          title: '7. Geistiges Eigentum, Änderungen & Streitbeilegung',
+          body: 'Für Eigentumsrechte, Bedingungsänderungen und Streitigkeiten bei {siteName} gilt Folgendes:',
+          itemOwnership: 'Sie behalten sämtliche Rechte an Ihren Eingabe-Prompts und den für Sie generierten Ausgaben im Rahmen des geltenden Rechts und der Bedingungen der Upstream-Anbieter; sämtliche Rechte an Plattform-Software, Benutzeroberfläche, Marken und Dokumentation verbleiben ausschließlich bei der Plattform und ihren Lizenzgebern.',
+          itemModifications: 'Über wesentliche Änderungen informieren wir vorab per Website-Hinweis, E-Mail oder aktualisiertem Gültigkeitsdatum; die fortgesetzte Nutzung nach Inkrafttreten gilt als Zustimmung.',
+          itemDisputes: 'Die Parteien bemühen sich bei Streitigkeiten zunächst nach Treu und Glauben um eine gütliche Einigung über die offiziellen Support-Kanäle, bevor förmliche Verfahren nach dem anwendbaren Recht am Sitz des Betreibers eingeleitet werden.'
+        }
+      },
       contactNoteTitle: 'Fragen zu Bedingungen oder Abrechnung?',
       contactNoteEmpty: 'Öffentliche Betreiber-Kontaktdaten sind noch nicht konfiguriert.',
       corePoliciesTitle: 'Datenschutz- und Rückerstattungsrichtlinien',
@@ -1544,6 +1597,29 @@ export default {
       },
       testEmail: {
         descriptionResend: 'Eine Test-E-Mail über Resend senden, um API-Schlüssel und Absendereinstellungen zu prüfen'
+      },
+      payment: {
+        providerWaffo: 'Waffo Pancake (MoR)',
+        field_taxCategory: 'Steuerkategorie',
+        field_environment: 'Umgebung',
+        field_allowPromotionCodes: 'Gutscheincodes erlauben',
+        field_webhookPublicKey: 'Webhook-Public-Key',
+        field_waffoMerchantIdHint: 'Merchant ID aus dem Waffo-Dashboard (z. B. MER_xxx).',
+        field_waffoStoreIdHint: 'Store ID aus dem Waffo-Dashboard (z. B. STO_xxx).',
+        field_waffoPrivateKeyHint: 'Privater RSA-Händlerschlüssel (PEM oder Base64 PKCS#8/PKCS#1) zum Signieren von Waffo-API-Anfragen. Beim Bearbeiten leer lassen, um den gespeicherten Schlüssel beizubehalten.',
+        field_waffoProductIdHint: 'Optionale Waffo Product ID (z. B. PROD_xxx). Leer lassen, damit das Backend automatisch ein Standardprodukt mit dynamischem Preis erstellt oder wiederverwendet.',
+        field_waffoTaxCategoryHint: 'Steuerkategorie für die globale MoR-Steuerberechnung von Waffo (Standard: saas).',
+        field_waffoEnvironmentHint: 'Wählen Sie auto, um der Waffo-API-Basis-URL zu folgen, oder erzwingen Sie den Modus prod / test.',
+        field_waffoAllowPromotionCodesHint: 'Legt fest, ob Nutzer auf der gehosteten Checkout-Seite Waffo-Gutscheincodes eingeben können (Standard: false).',
+        field_waffoWebhookPublicKeyHint: 'Optionaler öffentlicher RSA-Schlüssel von Waffo (PEM oder Base64) zur Prüfung von Webhook-Signaturen. Leer lassen, um den integrierten Schlüssel der aktiven Umgebung zu verwenden.',
+        field_waffoApiBaseHint: 'Waffo-Pancake-API-Basis-URL. Standard: https://api.waffo.ai.',
+        waffoWebhookHint: 'Konfigurieren Sie die folgende URL als Webhook-Endpunkt im Waffo-Dashboard, damit abgeschlossene Zahlungen automatisch gutgeschrieben werden:',
+        waffoGuideSummary: 'Akzeptieren Sie globale Zahlungen über den gehosteten Waffo-Pancake-Checkout mit Merchant-of-Record-(MoR)-Steuerabwicklung.',
+        waffoGuideStep1: 'Geben Sie Ihre Merchant ID, Store ID und den privaten RSA-Schlüssel aus dem Waffo-Dashboard ein.',
+        waffoGuideStep2: 'Hinterlegen Sie die untenstehende Webhook-URL im Waffo-Dashboard (und fügen Sie optional einen eigenen Webhook-Public-Key ein).',
+        waffoGuideStep3: 'Wählen Sie Popup- oder Weiterleitungsmodus für den gehosteten Checkout; Bestellungen werden nach Eingang des verifizierten Webhooks gutgeschrieben.',
+        waffoGuideNote: 'Waffo Pancake fungiert als Merchant of Record (MoR). Automatische API-Rückerstattungen sind hier deaktiviert; bitte führen Sie Rückerstattungen direkt im Waffo-Dashboard durch.',
+        waffoRefundDisabledNote: 'Waffo-Pancake-MoR-Rückerstattungen müssen im Waffo-Dashboard durchgeführt werden; automatische Rückerstattungsschalter sind deaktiviert.',
       }
     },
     emailBroadcasts: {
@@ -1759,6 +1835,11 @@ export default {
     pricing: {
       videoPrice: 'Videopreis',
       unitPerSecond: '/ Sekunde'
+    }
+  },
+  payment: {
+    methods: {
+      waffo: 'Waffo Pancake'
     }
   }
 }

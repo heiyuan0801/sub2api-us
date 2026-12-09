@@ -224,6 +224,7 @@ const paymentTypeFilterOptions = computed(() => [
   { value: 'stripe', label: t('payment.methods.stripe') },
   { value: 'airwallex', label: t('payment.methods.airwallex') },
   { value: 'bepusdt', label: t('payment.methods.bepusdt') },
+  { value: 'waffo', label: t('payment.methods.waffo') },
 ])
 
 const orderTypeFilterOptions = computed(() => [

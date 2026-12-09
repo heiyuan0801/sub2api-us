@@ -117,6 +117,7 @@ var providerSensitiveConfigFields = map[string]map[string]struct{}{
 	payment.TypeStripe:    {"secretkey": {}, "webhooksecret": {}},
 	payment.TypeAirwallex: {"apikey": {}, "webhooksecret": {}},
 	payment.TypeBEpusdt:   {"apitoken": {}},
+	payment.TypeWaffo:     {"privatekey": {}},
 }
 
 // providerPendingOrderProtectedConfigFields lists config keys that cannot be
@@ -130,6 +131,7 @@ var providerPendingOrderProtectedConfigFields = map[string]map[string]struct{}{
 	payment.TypeStripe:    {"secretkey": {}, "webhooksecret": {}, "currency": {}},
 	payment.TypeAirwallex: {"clientid": {}, "apikey": {}, "webhooksecret": {}, "apibase": {}, "accountid": {}, "currency": {}},
 	payment.TypeBEpusdt:   {"apitoken": {}, "apibase": {}, "pid": {}, "currency": {}},
+	payment.TypeWaffo:     {"merchantid": {}, "storeid": {}, "privatekey": {}, "productid": {}, "currency": {}, "environment": {}, "apibase": {}, "webhookpublickey": {}},
 }
 
 func isSensitiveProviderConfigField(providerKey, fieldName string) bool {
@@ -173,7 +175,7 @@ func (s *PaymentConfigService) countPendingOrders(ctx context.Context, providerI
 
 var validProviderKeys = map[string]bool{
 	payment.TypeEasyPay: true, payment.TypeAlipay: true, payment.TypeWxpay: true, payment.TypeStripe: true, payment.TypeAirwallex: true,
-	payment.TypeBEpusdt: true,
+	payment.TypeBEpusdt: true, payment.TypeWaffo: true,
 }
 
 func (s *PaymentConfigService) CreateProviderInstance(ctx context.Context, req CreateProviderInstanceRequest) (*dbent.PaymentProviderInstance, error) {
@@ -183,6 +185,9 @@ func (s *PaymentConfigService) CreateProviderInstance(ctx context.Context, req C
 	}
 	if req.ProviderKey == payment.TypeBEpusdt && (req.RefundEnabled || req.AllowUserRefund) {
 		return nil, infraerrors.BadRequest("VALIDATION_ERROR", "BEpusdt does not support automatic refunds")
+	}
+	if req.ProviderKey == payment.TypeWaffo && (req.RefundEnabled || req.AllowUserRefund) {
+		return nil, infraerrors.BadRequest("VALIDATION_ERROR", "Waffo Pancake does not support automatic refunds")
 	}
 	if req.ProviderKey == payment.TypeEasyPay {
 		if err := validateEasyPayCustomMethods(req.Config, typesStr); err != nil {
@@ -224,6 +229,16 @@ func validateProviderRequest(providerKey, name, supportedTypes string) error {
 		for _, supportedType := range splitTypes(supportedTypes) {
 			if supportedType != payment.TypeBEpusdt {
 				return infraerrors.BadRequest("VALIDATION_ERROR", "BEpusdt only supports the bepusdt payment method")
+			}
+		}
+	}
+	if providerKey == payment.TypeWaffo {
+		if strings.TrimSpace(supportedTypes) == "" {
+			return infraerrors.BadRequest("VALIDATION_ERROR", "Waffo Pancake requires the waffo payment method")
+		}
+		for _, supportedType := range splitTypes(supportedTypes) {
+			if supportedType != payment.TypeWaffo {
+				return infraerrors.BadRequest("VALIDATION_ERROR", "Waffo Pancake only supports the waffo payment method")
 			}
 		}
 	}
@@ -327,6 +342,14 @@ func (s *PaymentConfigService) UpdateProviderInstance(ctx context.Context, id in
 		}
 		if (req.RefundEnabled != nil && *req.RefundEnabled) || (req.AllowUserRefund != nil && *req.AllowUserRefund) {
 			return nil, infraerrors.BadRequest("VALIDATION_ERROR", "BEpusdt does not support automatic refunds")
+		}
+	}
+	if current.ProviderKey == payment.TypeWaffo {
+		if err := validateProviderRequest(current.ProviderKey, current.Name, nextSupportedTypes); err != nil {
+			return nil, err
+		}
+		if (req.RefundEnabled != nil && *req.RefundEnabled) || (req.AllowUserRefund != nil && *req.AllowUserRefund) {
+			return nil, infraerrors.BadRequest("VALIDATION_ERROR", "Waffo Pancake does not support automatic refunds")
 		}
 	}
 	if err := s.validateVisibleMethodEnablementConflicts(ctx, id, current.ProviderKey, nextSupportedTypes, nextEnabled); err != nil {

@@ -22,6 +22,7 @@ const (
 	TypeEasyPay      PaymentType = "easypay"
 	TypeAirwallex    PaymentType = "airwallex"
 	TypeBEpusdt      PaymentType = "bepusdt"
+	TypeWaffo        PaymentType = "waffo"
 )
 
 // Order status constants shared across payment and service layers.
@@ -90,6 +91,8 @@ func GetBasePaymentType(t string) string {
 		return TypeEasyPay
 	case t == TypeAirwallex:
 		return TypeAirwallex
+	case t == TypeWaffo:
+		return TypeWaffo
 	case t == TypeStripe || t == TypeCard || t == TypeLink:
 		return TypeStripe
 	case len(t) >= len(TypeAlipay) && t[:len(TypeAlipay)] == TypeAlipay:

@@ -366,3 +366,94 @@ func TestSettingService_GetPublicSettings_MCPEnabledFollowsExplicitPublicURL(t *
 		require.Contains(t, string(encoded), fmt.Sprintf(`"mcp_enabled":%t`, tc.want))
 	}
 }
+
+func TestDefaultLoginAgreementDocuments_PopulatesAllBuiltInKYBDocuments(t *testing.T) {
+	docs := defaultLoginAgreementDocuments()
+	require.Len(t, docs, 4)
+
+	byID := make(map[string]LoginAgreementDocument, len(docs))
+	for _, doc := range docs {
+		require.NotEmpty(t, doc.ID)
+		require.NotEmpty(t, doc.Title)
+		require.NotEmpty(t, doc.ContentMD, "built-in document %q must have non-empty Markdown content", doc.ID)
+		byID[doc.ID] = doc
+	}
+
+	terms := byID["terms"].ContentMD
+	require.Contains(t, terms, "Product Usage Rules")
+	require.Contains(t, terms, "Zero Data Retention")
+	require.Contains(t, terms, "AS IS")
+	require.Contains(t, terms, "Limitation of Liability")
+	require.Contains(t, terms, "User Breach")
+	require.Contains(t, terms, "Indemnification")
+	require.Contains(t, terms, "产品使用规则")
+	require.Contains(t, terms, "免责声明")
+	require.Contains(t, terms, "用户违约责任")
+
+	usagePolicy := byID["usage-policy"].ContentMD
+	require.Contains(t, usagePolicy, "Acceptable Use Policy")
+	require.Contains(t, usagePolicy, "使用政策")
+
+	supportedRegions := byID["supported-regions"].ContentMD
+	require.Contains(t, supportedRegions, "Sanctioned")
+	require.Contains(t, supportedRegions, "支持的国家和地区")
+
+	serviceTerms := byID["service-specific-terms"].ContentMD
+	require.Contains(t, serviceTerms, "Chargeback")
+	require.Contains(t, serviceTerms, "服务特定条款")
+}
+
+func TestParseLoginAgreementDocuments_BackfillsEmptyLegacyBuiltInsAndPreservesCustomContent(t *testing.T) {
+	legacyRaw := `[
+		{"id":"terms","title":"服务条款","content_md":""},
+		{"id":"usage-policy","title":"Custom Usage Policy","content_md":"   "},
+		{"id":"supported-regions","title":"支持的国家和地区","content_md":"# Custom Regions Override"},
+		{"id":"service-specific-terms","title":"服务特定条款","content_md":""},
+		{"id":"custom-addendum","title":"Enterprise Addendum","content_md":""}
+	]`
+
+	parsed := parseLoginAgreementDocuments(legacyRaw)
+	require.Len(t, parsed, 5)
+
+	defaults := defaultLoginAgreementDocumentsByID()
+
+	// Empty legacy built-in docs get backfilled while preserving existing title
+	require.Equal(t, "terms", parsed[0].ID)
+	require.Equal(t, "服务条款", parsed[0].Title)
+	require.Equal(t, defaults["terms"].ContentMD, parsed[0].ContentMD)
+
+	require.Equal(t, "usage-policy", parsed[1].ID)
+	require.Equal(t, "Custom Usage Policy", parsed[1].Title)
+	require.Equal(t, defaults["usage-policy"].ContentMD, parsed[1].ContentMD)
+
+	// Non-empty admin-authored content is never overwritten
+	require.Equal(t, "supported-regions", parsed[2].ID)
+	require.Equal(t, "支持的国家和地区", parsed[2].Title)
+	require.Equal(t, "# Custom Regions Override", parsed[2].ContentMD)
+
+	// Empty service-specific-terms gets backfilled
+	require.Equal(t, "service-specific-terms", parsed[3].ID)
+	require.Equal(t, defaults["service-specific-terms"].ContentMD, parsed[3].ContentMD)
+
+	// Non-built-in custom doc with empty content stays untouched
+	require.Equal(t, "custom-addendum", parsed[4].ID)
+	require.Equal(t, "Enterprise Addendum", parsed[4].Title)
+	require.Equal(t, "", parsed[4].ContentMD)
+}
+
+func TestSettingService_GetPublicSettings_BackfillsLegacyEmptyLoginAgreementDocuments(t *testing.T) {
+	repo := &settingPublicRepoStub{
+		values: map[string]string{
+			SettingKeyLoginAgreementDocuments: `[{"id":"terms","title":"服务条款","content_md":""}]`,
+		},
+	}
+	svc := NewSettingService(repo, &config.Config{})
+
+	settings, err := svc.GetPublicSettings(context.Background())
+	require.NoError(t, err)
+	require.Len(t, settings.LoginAgreementDocuments, 1)
+	require.Equal(t, "terms", settings.LoginAgreementDocuments[0].ID)
+	require.Equal(t, "服务条款", settings.LoginAgreementDocuments[0].Title)
+	require.NotEmpty(t, settings.LoginAgreementDocuments[0].ContentMD)
+	require.Contains(t, settings.LoginAgreementDocuments[0].ContentMD, "Limitation of Liability")
+}

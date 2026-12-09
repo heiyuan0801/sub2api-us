@@ -39,6 +39,7 @@ describe('getVisibleMethods', () => {
       wxpay: methodLimit({ single_max: 100 }),
       stripe: methodLimit({ fee_rate: 3 }),
       airwallex: methodLimit({ single_min: 10 }),
+      waffo: methodLimit({ single_min: 5, currency: 'USD' }),
     })
 
     expect(visible).toEqual({
@@ -46,6 +47,7 @@ describe('getVisibleMethods', () => {
       wxpay: methodLimit({ single_max: 100 }),
       stripe: methodLimit({ fee_rate: 3 }),
       airwallex: methodLimit({ single_min: 10 }),
+      waffo: methodLimit({ single_min: 5, currency: 'USD' }),
     })
   })
 
@@ -290,6 +292,27 @@ describe('decidePaymentLaunch', () => {
     // wxpay mobile with pay_url still redirects
     expect(decision.kind).toBe('redirect_waiting')
   })
+
+  it.each(['popup', 'redirect'])('routes Waffo Pancake hosted pay_url through redirect_waiting in %s mode', (mode) => {
+    const decision = decidePaymentLaunch(createOrderResult({
+      pay_url: 'https://checkout.waffo.ai/session/waffo_123',
+      payment_mode: mode,
+      currency: 'USD',
+      out_trade_no: 'sub2_waffo_101',
+      resume_token: 'resume-waffo',
+    }), {
+      visibleMethod: 'waffo',
+      orderType: 'balance',
+      isMobile: false,
+    })
+
+    expect(decision.kind).toBe('redirect_waiting')
+    expect(decision.paymentState.paymentType).toBe('waffo')
+    expect(decision.paymentState.payUrl).toBe('https://checkout.waffo.ai/session/waffo_123')
+    expect(decision.paymentState.paymentMode).toBe(mode)
+    expect(decision.recovery.outTradeNo).toBe('sub2_waffo_101')
+    expect(decision.recovery.resumeToken).toBe('resume-waffo')
+  })
 })
 
 describe('buildCreateOrderPayload', () => {
@@ -371,6 +394,24 @@ describe('buildCreateOrderPayload', () => {
       forceQRCode: true,
     })).toMatchObject({
       is_mobile: true,
+    })
+  })
+
+  it('builds a hosted redirect payload for Waffo Pancake', () => {
+    expect(buildCreateOrderPayload({
+      amount: 25,
+      paymentType: 'waffo',
+      orderType: 'balance',
+      origin: 'https://app.example.com/',
+      isMobile: false,
+      isWechatBrowser: false,
+    })).toEqual({
+      amount: 25,
+      payment_type: 'waffo',
+      order_type: 'balance',
+      return_url: 'https://app.example.com/payment/result',
+      is_mobile: false,
+      payment_source: 'hosted_redirect',
     })
   })
 })

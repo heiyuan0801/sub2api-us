@@ -345,6 +345,15 @@ func buildPaymentOrderProviderSnapshot(sel *payment.InstanceSelection, req Creat
 		}
 		snapshot["currency"] = paymentProviderConfigCurrency(providerKey, sel.Config)
 	}
+	if providerKey == payment.TypeWaffo {
+		if storeID := strings.TrimSpace(sel.Config["storeId"]); storeID != "" {
+			snapshot["merchant_app_id"] = storeID
+		}
+		if merchantID := strings.TrimSpace(sel.Config["merchantId"]); merchantID != "" {
+			snapshot["merchant_id"] = merchantID
+		}
+		snapshot["currency"] = paymentProviderConfigCurrency(providerKey, sel.Config)
+	}
 
 	if len(snapshot) == 1 {
 		return nil
@@ -492,7 +501,7 @@ func (s *PaymentService) invokeProvider(ctx context.Context, order *dbent.Paymen
 		providerReq.CustomerID = s.lookupStripeCustomerIDForInstance(ctx, order.UserID, sel.InstanceID)
 	}
 	providerReq.AlipayMobilePrecreate = shouldUseAlipayMobilePrecreate(req, cfg, sel)
-	if sel.ProviderKey == payment.TypeBEpusdt {
+	if sel.ProviderKey == payment.TypeBEpusdt || sel.ProviderKey == payment.TypeWaffo {
 		timeoutMinutes := cfg.OrderTimeoutMin
 		if timeoutMinutes <= 0 {
 			timeoutMinutes = defaultOrderTimeoutMin

@@ -132,16 +132,38 @@ describe('PrivacyView, RefundPolicyView, TermsView & PublicSiteFooter', () => {
     wrapper.unmount()
   })
 
-  it('TermsView links to /privacy and /refund-policy', async () => {
-    const wrapper = mount(TermsView, {
+  it('TermsView renders full structured terms without pending notice and links to /privacy, /refund-policy, and /legal/* documents', async () => {
+    mocks.publicSettings.login_agreement_documents = []
+    const wrapperEmptyDocs = mount(TermsView, {
       global: { stubs: { PublicSiteHeader: true, PublicSiteFooter: true } },
     })
     await flushPromises()
 
-    expect(wrapper.find('[data-testid="terms-related-policies"]').exists()).toBe(true)
-    expect(wrapper.find('a[href="/privacy"]').exists()).toBe(true)
-    expect(wrapper.find('a[href="/refund-policy"]').exists()).toBe(true)
-    wrapper.unmount()
+    expect(wrapperEmptyDocs.find('[data-testid="terms-summary-highlight"]').exists()).toBe(true)
+    expect(wrapperEmptyDocs.find('[data-testid="terms-standard-sections"]').exists()).toBe(true)
+    expect(wrapperEmptyDocs.find('[data-testid="terms-pending-notice"]').exists()).toBe(false)
+    expect(wrapperEmptyDocs.find('[data-testid="terms-document-list"]').exists()).toBe(false)
+    expect(wrapperEmptyDocs.text()).toContain('siteName=CloudGateway')
+    expect(wrapperEmptyDocs.find('[data-testid="terms-related-policies"]').exists()).toBe(true)
+    expect(wrapperEmptyDocs.find('a[href="/privacy"]').exists()).toBe(true)
+    expect(wrapperEmptyDocs.find('a[href="/refund-policy"]').exists()).toBe(true)
+    wrapperEmptyDocs.unmount()
+
+    mocks.publicSettings.login_agreement_documents = [
+      { id: 'terms', title: 'Terms of Service / 服务条款', content_md: '# Terms of Service' },
+      { id: 'usage-policy', title: 'Acceptable Use Policy / 使用政策', content_md: '# Usage Policy' },
+    ]
+    const wrapperWithDocs = mount(TermsView, {
+      global: { stubs: { PublicSiteHeader: true, PublicSiteFooter: true } },
+    })
+    await flushPromises()
+
+    expect(wrapperWithDocs.find('[data-testid="terms-standard-sections"]').exists()).toBe(true)
+    expect(wrapperWithDocs.find('[data-testid="terms-pending-notice"]').exists()).toBe(false)
+    expect(wrapperWithDocs.find('[data-testid="terms-document-list"]').exists()).toBe(true)
+    expect(wrapperWithDocs.find('a[href="/legal/terms"]').exists()).toBe(true)
+    expect(wrapperWithDocs.find('a[href="/legal/usage-policy"]').exists()).toBe(true)
+    wrapperWithDocs.unmount()
   })
 
   it('PublicSiteFooter includes /terms, /privacy, /refund-policy, /playground, email, Discord, and external status links', async () => {

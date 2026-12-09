@@ -78,6 +78,7 @@ const PROVIDER_KEY_LABELS: Record<string, string> = {
   stripe: 'admin.settings.payment.providerStripe',
   airwallex: 'admin.settings.payment.providerAirwallex',
   bepusdt: 'admin.settings.payment.providerBepusdt',
+  waffo: 'admin.settings.payment.providerWaffo',
 }
 
 const props = defineProps<{
@@ -96,7 +97,7 @@ const emit = defineEmits<{
 const { t } = useI18n()
 
 const keyLabel = computed(() => t(PROVIDER_KEY_LABELS[props.provider.provider_key] || props.provider.provider_key))
-const supportsRefund = computed(() => props.provider.provider_key !== 'bepusdt')
+const supportsRefund = computed(() => props.provider.provider_key !== 'bepusdt' && props.provider.provider_key !== 'waffo')
 
 const modeLabel = computed(() => {
   if (props.provider.provider_key === 'bepusdt') return t('admin.settings.payment.modeHostedCashier')

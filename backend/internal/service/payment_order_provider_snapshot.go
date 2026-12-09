@@ -127,7 +127,7 @@ func expectedNotificationProviderKeyForOrder(registry *payment.Registry, order *
 }
 
 func validateProviderSnapshotMetadata(order *dbent.PaymentOrder, providerKey string, metadata map[string]string) error {
-	if order == nil || (len(metadata) == 0 && providerKey != payment.TypeBEpusdt) {
+	if order == nil || (len(metadata) == 0 && providerKey != payment.TypeBEpusdt && providerKey != payment.TypeWaffo) {
 		return nil
 	}
 
@@ -229,6 +229,33 @@ func validateProviderSnapshotMetadata(order *dbent.PaymentOrder, providerKey str
 		}
 		if actual := strings.TrimSpace(metadata["status"]); actual != "" && !strings.EqualFold(actual, "SUCCEEDED") {
 			return fmt.Errorf("airwallex status mismatch: expected SUCCEEDED, got %s", actual)
+		}
+	case payment.TypeWaffo:
+		if expected := strings.TrimSpace(snapshot.MerchantAppID); expected != "" {
+			actual := strings.TrimSpace(metadata["store_id"])
+			if actual == "" {
+				return fmt.Errorf("waffo notification missing store_id")
+			}
+			if actual != expected {
+				return fmt.Errorf("waffo store_id mismatch: expected %s, got %s", expected, actual)
+			}
+		}
+		if expected := strings.TrimSpace(snapshot.MerchantID); expected != "" {
+			if actual := strings.TrimSpace(metadata["merchant_id"]); actual != "" && actual != expected {
+				return fmt.Errorf("waffo merchant_id mismatch: expected %s, got %s", expected, actual)
+			}
+		}
+		if expected := strings.TrimSpace(snapshot.Currency); expected != "" {
+			actual := strings.ToUpper(strings.TrimSpace(metadata["currency"]))
+			if actual == "" {
+				return fmt.Errorf("waffo notification missing currency")
+			}
+			if !strings.EqualFold(expected, actual) {
+				return fmt.Errorf("waffo currency mismatch: expected %s, got %s", expected, actual)
+			}
+		}
+		if actual := strings.TrimSpace(metadata["order_id"]); actual != "" && actual != order.OutTradeNo {
+			return fmt.Errorf("waffo merchant order ID mismatch")
 		}
 	}
 

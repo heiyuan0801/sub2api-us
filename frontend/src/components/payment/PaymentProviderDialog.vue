@@ -32,7 +32,13 @@
       <!-- Toggles + Payment mode + Supported types (single row) -->
       <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
         <ToggleSwitch :label="t('common.enabled')" :checked="form.enabled" @toggle="form.enabled = !form.enabled" />
-        <ToggleSwitch :label="t('admin.settings.payment.refundEnabled')" :checked="form.refund_enabled" :disabled="!supportsRefund" @toggle="form.refund_enabled = !form.refund_enabled; if (!form.refund_enabled) form.allow_user_refund = false" />
+        <ToggleSwitch
+          :label="t('admin.settings.payment.refundEnabled')"
+          :checked="supportsRefund && form.refund_enabled"
+          :disabled="!supportsRefund"
+          :title="form.provider_key === 'waffo' ? t('admin.settings.payment.waffoRefundDisabledNote') : undefined"
+          @toggle="if (supportsRefund) { form.refund_enabled = !form.refund_enabled; if (!form.refund_enabled) form.allow_user_refund = false }"
+        />
         <ToggleSwitch v-if="supportsRefund && form.refund_enabled" :label="t('admin.settings.payment.allowUserRefund')" :checked="form.allow_user_refund" @toggle="form.allow_user_refund = !form.allow_user_refund" />
         <div v-if="supportsPaymentMode" class="flex items-center gap-2">
           <span class="text-xs font-medium text-gray-500 dark:text-gray-400">{{ t('admin.settings.payment.paymentMode') }}</span>
@@ -69,6 +75,14 @@
           </div>
         </div>
       </div>
+
+      <p
+        v-if="form.provider_key === 'waffo'"
+        data-testid="waffo-refund-disabled-note"
+        class="text-xs text-amber-700 dark:text-amber-300"
+      >
+        {{ t('admin.settings.payment.waffoRefundDisabledNote') }}
+      </p>
 
       <div v-if="form.provider_key === 'easypay'" class="space-y-3 rounded-lg border border-gray-100 p-3 dark:border-dark-700">
         <div class="flex items-center justify-between gap-3">
@@ -143,6 +157,12 @@
                 <p><span class="text-gray-300">{{ t('admin.settings.payment.guideCallLabel') }}</span>{{ item.call }}</p>
                 <p><span class="text-gray-300">{{ t('admin.settings.payment.guideFallbackLabel') }}</span>{{ item.fallback }}</p>
               </div>
+              <ol
+                v-if="paymentGuide.steps?.length"
+                class="list-decimal space-y-1.5 border-t border-white/10 pl-4 pt-2 text-xs text-gray-200"
+              >
+                <li v-for="(step, idx) in paymentGuide.steps" :key="idx">{{ step }}</li>
+              </ol>
               <p v-if="paymentGuide.note" class="border-t border-white/10 pt-2 text-[11px] text-gray-300">
                 {{ paymentGuide.note }}
               </p>
@@ -197,6 +217,15 @@
               v-model="config[field.key]"
               :options="field.options"
               :searchable="field.options.length > 5"
+            />
+            <textarea
+              v-else-if="field.multiline"
+              v-model="config[field.key]"
+              rows="3"
+              class="input font-mono text-xs"
+              spellcheck="false"
+              :readonly="field.readonly"
+              :placeholder="field.placeholder || field.defaultValue || ''"
             />
             <input
               v-else
@@ -371,20 +400,23 @@ import {
  * provider's built-in default behavior". */
 function defaultPaymentMode(providerKey: string): string {
   if (providerKey === 'easypay') return PAYMENT_MODE_QRCODE
-  if (providerKey === 'bepusdt') return PAYMENT_MODE_POPUP
+  if (providerKey === 'bepusdt' || providerKey === 'waffo') return PAYMENT_MODE_POPUP
   return ''
 }
 
 /** Provider keys whose admin UI exposes a payment_mode selector.
  * Other providers always send payment_mode = ''. */
 function providerSupportsPaymentMode(providerKey: string): boolean {
-  return providerKey === 'easypay' || providerKey === 'alipay' || providerKey === 'bepusdt'
+  return providerKey === 'easypay' || providerKey === 'alipay' || providerKey === 'bepusdt' || providerKey === 'waffo'
 }
 
 /** Allowed payment_mode values per provider. Used to coerce DB values
  * from a different provider (or stale data) back to the default. */
 function isValidPaymentMode(providerKey: string, mode: string): boolean {
   if (providerKey === 'bepusdt') return mode === PAYMENT_MODE_POPUP
+  if (providerKey === 'waffo') {
+    return mode === PAYMENT_MODE_POPUP || mode === PAYMENT_MODE_REDIRECT
+  }
   if (providerKey === 'easypay') {
     return mode === PAYMENT_MODE_QRCODE || mode === PAYMENT_MODE_POPUP
   }
@@ -433,6 +465,7 @@ interface PaymentGuideItem {
 interface PaymentGuide {
   summary: string
   items: PaymentGuideItem[]
+  steps?: string[]
   note?: string
 }
 
@@ -460,11 +493,14 @@ const defaultBaseUrl = typeof window !== 'undefined' ? window.location.origin : 
 const providerWebhookHintMap: Record<string, string> = {
   stripe: 'admin.settings.payment.stripeWebhookHint',
   airwallex: 'admin.settings.payment.airwallexWebhookHint',
+  waffo: 'admin.settings.payment.waffoWebhookHint',
 }
 
 const providerWebhookUrl = computed(() => {
   const path = WEBHOOK_PATHS[form.provider_key]
-  return providerWebhookHintMap[form.provider_key] && path ? defaultBaseUrl + path : ''
+  if (!providerWebhookHintMap[form.provider_key] || !path) return ''
+  const base = (callbackPaths.value?.notifyUrl ? notifyBaseUrl.value.trim() : '') || defaultBaseUrl
+  return base.replace(/\/+$/, '') + path
 })
 
 const providerWebhookHint = computed(() =>
@@ -474,11 +510,17 @@ const providerWebhookHint = computed(() =>
 const callbackPaths = computed(() => PROVIDER_CALLBACK_PATHS[form.provider_key] || null)
 
 const supportsPaymentMode = computed(() => providerSupportsPaymentMode(form.provider_key))
-const supportsRefund = computed(() => form.provider_key !== 'bepusdt')
+const supportsRefund = computed(() => form.provider_key !== 'bepusdt' && form.provider_key !== 'waffo')
 
 const paymentModeOptions = computed(() => {
   if (form.provider_key === 'bepusdt') {
     return [{ value: PAYMENT_MODE_POPUP, label: t('admin.settings.payment.modeHostedCashier') }]
+  }
+  if (form.provider_key === 'waffo') {
+    return [
+      { value: PAYMENT_MODE_POPUP, label: t('admin.settings.payment.modePopup') },
+      { value: PAYMENT_MODE_REDIRECT, label: t('admin.settings.payment.modeRedirect') },
+    ]
   }
   if (form.provider_key === 'alipay') {
     // For Alipay official: "" = default (precreate → page.pay fallback);
@@ -587,6 +629,19 @@ const paymentGuide = computed<PaymentGuide | null>(() => {
     return {
       summary: t('admin.settings.payment.airwallexGuideSummary'),
       note: t('admin.settings.payment.airwallexGuideNote'),
+      items: [],
+    }
+  }
+
+  if (form.provider_key === 'waffo') {
+    return {
+      summary: t('admin.settings.payment.waffoGuideSummary'),
+      steps: [
+        t('admin.settings.payment.waffoGuideStep1'),
+        t('admin.settings.payment.waffoGuideStep2'),
+        t('admin.settings.payment.waffoGuideStep3'),
+      ],
+      note: t('admin.settings.payment.waffoGuideNote'),
       items: [],
     }
   }

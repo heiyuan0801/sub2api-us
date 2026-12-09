@@ -1077,14 +1077,67 @@ export default {
     "terms": {
       "documentTitle": "利用規約・同意文書",
       "eyebrow": "ポリシーと規約",
-      "title": "利用規約・同意文書",
-      "subtitle": "サイト運営者がログイン同意設定を通じて公開している公式文書です。",
+      "title": "利用規約",
+      "subtitle": "{siteName} の利用に関する正式な法的規約です。製品利用ルール、課金・返金、ゼロデータ保持、免責事項および規約違反時の措置を定めます。",
       "updatedAt": "最終更新：{date}",
       "openDocument": "文書を読む",
-      "availableDocumentsTitle": "公開中の規約文書",
-      "pendingReviewTitle": "利用規約は運営確認・公開待ちです",
-      "pendingReviewDescription": "現在公開設定されたログイン同意文書はありません。仮の規約文面は自動生成せず、運営による正式公開後に掲載されます。",
-      "emptyDocumentBadge": "本文未登録",
+      "availableDocumentsTitle": "公式規約文書一覧",
+      "summaryTitle": "アカウント登録・ログインおよび API 利用による同意",
+      "summaryBody": "アカウント登録、ログイン、プリペイドクレジットやサブスクリプションの購入、または {siteName} の API エンドポイントの利用を行うことにより、お客様は本利用規約ならびにプライバシー・ゼロデータ保持ポリシーおよび返金ポリシーに法的に拘束されることに同意したものとみなされます。",
+      "sections": {
+        "serviceAccount": {
+          "title": "1. サービス範囲とアカウントセキュリティ",
+          "body": "{siteName} は開発者・法人向けに統合プロトコル互換、リアルタイム従量計測、およびアクセス制御を提供する商用 AI API ゲートウェイです：",
+          "itemEligibility": "お客様は 18 歳以上（または居住地域の成人年齢以上）であり、法人を代表して利用する場合は当該法人を本規約に拘束する正当な権限を有しているものとします。",
+          "itemSecurity": "ログイン認証情報、二要素認証（TOTP/Passkey）、およびアカウントに発行されたすべての API キーの管理責任はお客様にあり、漏洩が疑われる場合は直ちにキーを失効させサポートへご連絡ください。"
+        },
+        "usageRules": {
+          "title": "2. 製品利用ルールと禁止事項",
+          "body": "{siteName} を経由するすべての API 通信は、適法かつ公正な利用基準を満たす必要があります：",
+          "itemLawful": "適用される国内外の法令および輸出管理規制を遵守し、適法な商用・研究・ソフトウェア開発目的でのみ利用してください。",
+          "itemNoAbuse": "違法行為、児童性的搾取（CSAM）、暴力・テロ、マルウェア、フィッシング、詐欺、プライバシー侵害、または知的財産権侵害に該当するコンテンツの生成・配布・支援を厳禁します。",
+          "itemNoBypass": "レート制限・同時実行数・利用上限・課金計測の回避、複数アカウントによる無料枠の不正取得、DDoS・無断の侵入テスト、リバースエンジニアリング、または規約違反の再販・認証共有を禁止します。",
+          "itemUpstream": "すべてのリクエストは、接続先の上流 AI モデルプロバイダーが定める利用規約および安全ガイドラインにも準拠する必要があります。"
+        },
+        "billingRefunds": {
+          "title": "3. 課金・プリペイドクレジット・返金",
+          "body": "{siteName} は公開モデルに対して透明性の高いリアルタイム計測と明確な課金を提供します：",
+          "itemPricing": "トークン単価（入力・出力・キャッシュ）およびリクエスト単価は公開されており、API 処理完了時に実績に応じて自動課金されます。",
+          "itemPayment": "決済は PCI 準拠の決済代行事業者または Merchant of Record により安全に処理され、適用税額は決済時に表示されます。電子領収書（Payment Receipt）は管理画面からダウンロード可能です。",
+          "itemRefunds": "未使用残高や重複課金の返金条件・手続きは返金ポリシーに従います。消費済みクレジット、特典・プロモーション枠、規約違反に関連する残高は返金対象外です。",
+          "refundPolicyCta": "返金ポリシーの全文を読む"
+        },
+        "privacyZdr": {
+          "title": "4. データプライバシーとゼロデータ保持（ZDR）",
+          "body": "{siteName} はプライバシー最優先のパススルー型 API ゲートウェイとして設計されています：",
+          "itemZeroRetention": "API プロンプト、システム指示、ツール呼び出し、および生成結果はメモリ上でストリーミング処理され、永続ログには保存されず、AI モデルの学習にも一切使用されません。",
+          "itemMetadata": "正確な課金・障害調査・不正防止のため、内容を含まない最小限のメタデータ（日時、モデル ID、トークン数、USD 課金額、HTTP ステータス、リクエスト ID、一時的セキュリティ情報）のみを記録します。プロフィール画面から GDPR に基づくデータエクスポートおよびアカウント削除が可能です。",
+          "privacyPolicyCta": "プライバシー・ZDR ポリシーの全文を読む"
+        },
+        "disclaimers": {
+          "title": "5. サービス可用性・免責事項・責任制限",
+          "body": "{siteName} の利用に適用される免責および責任制限は以下のとおりです：",
+          "itemAsIs": "本サービスおよびすべての API は「現状有姿（AS IS）」かつ「提供可能な範囲（AS AVAILABLE）」で提供され、商品性、特定目的適合性、非侵害、または無中断・無エラー動作について明示・黙示を問わず一切の保証を行いません。",
+          "itemAiOutput": "AI モデルの出力は確率的であり誤りを含む可能性があります。生成結果の正確性・適法性・適合性は保証されず、本番環境や医療・法律・金融等の重要判断に使用する前にお客様自身の責任で検証する必要があります。",
+          "itemUpstreamOutage": "上流プロバイダーの障害・レート制限・モデル廃止、計画メンテナンス、通信障害、または不可抗力に起因する遅延・中断について当プラットフォームは責任を負いません。",
+          "itemLiabilityCap": "法令で許容される最大限の範囲において、間接損害・付随的損害・逸失利益について責任を負わず、当プラットフォームの賠償責任総額は請求事由発生前 12 か月間にお客様が実際に支払った利用料金（支払いがない場合は 100 米ドル）または法令上の最低限度を上限とします。"
+        },
+        "userBreach": {
+          "title": "6. 規約違反時の措置と損害賠償責任",
+          "body": "プラットフォームの安全性と決済コンプライアンスを守るため、{siteName} は違反行為に対して厳格に対処します：",
+          "itemEnforcement": "本規約違反、不正利用、違法行為、または決済不正が確認あるいは合理的に疑われる場合、事前通知なく直ちにレート制限、API キー失効、残高凍結、アカウント停止または永久削除を行うことができ、違反関連費用は返金されません。",
+          "itemChargeback": "API クレジット消費後に正当な理由なくチャージバック（決済異議申し立て）を行う行為は重大な規約違反となり、直ちにアカウント停止・キー失効・クレジット回収を行い、利用ログおよび領収書を決済ネットワークへ提出します。",
+          "itemAccountability": "お客様のアカウントおよび発行された API キーを通じて実行されたすべてのリクエスト、送信内容、下流アプリおよび発生費用について、お客様が一切の法的・金銭的責任を負います。",
+          "itemIndemnification": "お客様の規約違反、法令違反、または第三者の権利侵害に起因して当プラットフォームや運営者に生じた第三者からの請求、規制当局の制裁金、上流プロバイダーからの違約金、損害および合理的な弁護士費用について、お客様は当プラットフォームを防御・補償するものとします。"
+        },
+        "ipChanges": {
+          "title": "7. 知的財産権・規約変更・紛争解決",
+          "body": "{siteName} における権利帰属、規約改定および紛争解決手続きは以下のとおりです：",
+          "itemOwnership": "適用法令および上流プロバイダーの規約の範囲内で、入力プロンプトおよび生成出力の権利はお客様に帰属します。プラットフォームのソフトウェア、UI、商標およびドキュメントに関する知的財産権は当プラットフォームおよびライセンサーに帰属します。",
+          "itemModifications": "重要な規約改定についてはサイト上の告知、メール、または効力発生日の更新により事前通知します。発効日以降も継続して利用された場合、改定後の規約に同意したものとみなされます。",
+          "itemDisputes": "本規約またはサービスに関する紛争は、まず公式サポート窓口を通じた誠実な協議により解決を図り、解決しない場合は運営事業者の所在法域の適用法に従って解決するものとします。"
+        }
+      },
       "contactNoteTitle": "規約や課金に関するお問い合わせ",
       "contactNoteEmpty": "公開連絡先はまだ設定されていません。",
       "corePoliciesTitle": "プライバシーおよび返金ポリシー",
@@ -1532,6 +1585,29 @@ export default {
       },
       "testEmail": {
         "descriptionResend": "Resend 経由でテストメールを送信し、API キーと送信元設定を確認します"
+      },
+      "payment": {
+        "providerWaffo": "Waffo Pancake (MoR)",
+        "field_taxCategory": "税務カテゴリ",
+        "field_environment": "環境",
+        "field_allowPromotionCodes": "プロモーションコードを許可",
+        "field_webhookPublicKey": "Webhook 公開鍵",
+        "field_waffoMerchantIdHint": "Waffo ダッシュボードで取得した Merchant ID（例: MER_xxx）。",
+        "field_waffoStoreIdHint": "Waffo ダッシュボードで取得した Store ID（例: STO_xxx）。",
+        "field_waffoPrivateKeyHint": "Waffo API リクエストの署名に使用するマーチャント RSA 秘密鍵（PEM または Base64 形式の PKCS#8 / PKCS#1）。編集時に空欄にすると保存済みの鍵を保持します。",
+        "field_waffoProductIdHint": "任意の Waffo 商品 ID（例: PROD_xxx）。空欄にすると、デフォルトの動的価格商品を自動作成または再利用します。",
+        "field_waffoTaxCategoryHint": "Waffo MoR のグローバル税金計算に使用される税務カテゴリ（デフォルト: saas）。",
+        "field_waffoEnvironmentHint": "auto で API ベース URL に自動追従するか、prod / test を明示的に指定します。",
+        "field_waffoAllowPromotionCodesHint": "ホスト型チェックアウト画面でプロモーションコードの入力を許可するかどうか（デフォルト: false）。",
+        "field_waffoWebhookPublicKeyHint": "Webhook 署名検証用の任意の Waffo RSA 公開鍵（PEM または Base64）。空欄時は対象環境の組み込み公開鍵を使用します。",
+        "field_waffoApiBaseHint": "Waffo Pancake API のベース URL。デフォルト: https://api.waffo.ai。",
+        "waffoWebhookHint": "ホスト型チェックアウト完了後に注文を自動反映するため、以下の URL を Waffo ダッシュボードの Webhook エンドポイントとして設定してください:",
+        "waffoGuideSummary": "Merchant of Record (MoR) 税務処理を備えた Waffo Pancake ホスト型チェックアウトでグローバル決済を受け付けます。",
+        "waffoGuideStep1": "Waffo ダッシュボードから Merchant ID、Store ID、および RSA 秘密鍵を入力します。",
+        "waffoGuideStep2": "以下の Webhook URL を Waffo ダッシュボードに登録します（必要に応じてカスタム Webhook 公開鍵も入力します）。",
+        "waffoGuideStep3": "ホスト型チェックアウトのポップアップまたはリダイレクト方式を選択します。注文は検証済み Webhook 受信時に確定します。",
+        "waffoGuideNote": "Waffo Pancake は Merchant of Record (MoR) として機能するため、自動 API 返金は無効です。返金は Waffo ダッシュボードから直接行ってください。",
+        "waffoRefundDisabledNote": "Waffo Pancake (MoR) の返金は Waffo ダッシュボードで行う必要があるため、自動返金トグルは無効化されています。"
       }
     },
     "emailBroadcasts": {
@@ -1747,6 +1823,11 @@ export default {
     "pricing": {
       "videoPrice": "動画料金",
       "unitPerSecond": "/ 秒"
+    }
+  },
+  "payment": {
+    "methods": {
+      "waffo": "Waffo Pancake"
     }
   }
 }

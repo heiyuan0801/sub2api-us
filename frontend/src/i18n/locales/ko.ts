@@ -1077,14 +1077,67 @@ export default {
     "terms": {
       "documentTitle": "고객 약관 및 동의서",
       "eyebrow": "정책 및 약관",
-      "title": "고객 약관 및 동의서",
-      "subtitle": "사이트 운영자가 로그인 약관 설정을 통해 게시한 공식 문서입니다.",
+      "title": "서비스 이용약관",
+      "subtitle": "{siteName} 이용에 적용되는 공식 법적 약관으로, 제품 사용 규칙, 결제 및 환불, 데이터 무보관, 면책 조항 및 위반 시 조치를 규정합니다.",
       "updatedAt": "최종 업데이트: {date}",
       "openDocument": "문서 읽기",
-      "availableDocumentsTitle": "설정된 약관 문서",
-      "pendingReviewTitle": "고객 약관이 운영 검토 및 게시 대기 중입니다",
-      "pendingReviewDescription": "현재 공개된 로그인 약관 문서가 설정되어 있지 않습니다. 임의의 약관 문구는 생성하지 않으며, 운영자 게시 후 확인하거나 운영자에게 문의하세요.",
-      "emptyDocumentBadge": "내용 준비 중",
+      "availableDocumentsTitle": "전체 약관 문서",
+      "summaryTitle": "계정 등록·로그인 및 API 이용 시 법적 효력 발생",
+      "summaryBody": "{siteName}에서 계정을 등록하거나 로그인하고, 선불 크레딧이나 구독을 구매하거나 API 엔드포인트를 호출함으로써 귀하는 본 서비스 이용약관과 개인정보 및 데이터 무보관 정책, 환불 정책에 법적으로 구속됨에 동의합니다.",
+      "sections": {
+        "serviceAccount": {
+          "title": "1. 서비스 범위 및 계정 보안",
+          "body": "{siteName}는 통합 프로토콜 호환성, 실시간 사용량 계량 및 워크스페이스 접근 제어를 제공하는 상용 AI API 게이트웨이입니다:",
+          "itemEligibility": "귀하는 만 18세 이상(또는 거주 관할권의 법정 성년)이어야 하며, 법인 또는 단체를 대표하여 이용하는 경우 해당 조직을 본 약관에 구속할 적법한 권한을 보유해야 합니다.",
+          "itemSecurity": "로그인 자격 증명, 2단계 인증(TOTP/Passkey) 및 계정에서 발급된 모든 API 키의 보안 유지 책임은 전적으로 귀하에게 있으며, 유출 의심 시 즉시 키를 폐기하고 지원팀에 알려야 합니다."
+        },
+        "usageRules": {
+          "title": "2. 제품 사용 규칙 및 금지 행위",
+          "body": "{siteName}를 통해 라우팅되는 모든 API 트래픽은 적법하고 안전하며 공정하게 사용되어야 합니다:",
+          "itemLawful": "적용되는 국내외 법률 및 수출 통제 규정을 준수하여 합법적인 상업, 연구 또는 소프트웨어 개발 목적으로만 서비스를 이용해야 합니다.",
+          "itemNoAbuse": "불법 콘텐츠, 아동 성착취물(CSAM), 극단적 폭력, 테러리즘, 악성코드, 피싱, 사기, 개인정보 침해 또는 지식재산권 침해 콘텐츠의 생성·유포·지원을 엄격히 금지합니다.",
+          "itemNoBypass": "속도 제한·동시성·지출 한도·과금 계량 우회, 다중 계정을 통한 무료 체험 악용, DDoS 또는 무단 침투 테스트, 게이트웨이 역공학, 무단 자격 증명 재판매를 금지합니다.",
+          "itemUpstream": "모든 API 요청은 기반 업스트림 AI 모델 제공업체의 허용 사용 정책 및 안전 가이드라인도 함께 준수해야 합니다."
+        },
+        "billingRefunds": {
+          "title": "3. 결제, 선불 크레딧 및 환불",
+          "body": "{siteName}는 모든 공개 모델에 대해 투명한 실시간 계량과 명확한 과금을 제공합니다:",
+          "itemPricing": "토큰 기준(입력/출력/캐시) 및 요청당 요금은 공개적으로 게시되며, API 호출 완료 시 실제 사용량에 따라 자동 차감됩니다.",
+          "itemPayment": "온라인 결제는 PCI 준수 결제 대행사 또는 Merchant of Record를 통해 안전하게 처리되며, 적용 세금은 결제 시 안내되고 콘솔에서 전자 결제 영수증(Payment Receipt)을 다운로드할 수 있습니다.",
+          "itemRefunds": "미사용 선불 잔액 및 중복 결제의 환불 자격과 셀프 서비스 절차는 환불 정책을 따릅니다. 이미 소비된 사용량, 프로모션 크레딧 및 약관 위반 관련 금액은 환불되지 않습니다.",
+          "refundPolicyCta": "전체 환불 정책 보기"
+        },
+        "privacyZdr": {
+          "title": "4. 데이터 개인정보 보호 및 데이터 무보관(ZDR)",
+          "body": "{siteName}는 개인정보 보호를 최우선으로 하는 패스스루 API 게이트웨이로 설계되었습니다:",
+          "itemZeroRetention": "API 프롬프트, 시스템 지침, 도구 호출 페이로드 및 생성된 응답은 메모리에서만 스트리밍 처리되며 영구 로그에 저장되거나 AI 모델 학습에 절대 사용되지 않습니다.",
+          "itemMetadata": "정확한 과금, 보안 및 장애 진단을 위해 콘텐츠가 제외된 최소 메타데이터(시각, 모델 ID, 토큰 수, USD 청구액, HTTP 상태, 요청 ID, 일시적 보안 텔레메트리)만 기록하며, 프로필에서 GDPR 데이터 내보내기 및 영구 삭제를 직접 수행할 수 있습니다.",
+          "privacyPolicyCta": "전체 개인정보 및 ZDR 정책 보기"
+        },
+        "disclaimers": {
+          "title": "5. 서비스 가용성, 면책 조항 및 책임 제한",
+          "body": "{siteName} 이용에 적용되는 운영 범위 및 책임 제한은 다음과 같습니다:",
+          "itemAsIs": "플랫폼과 모든 API는 상품성, 특정 목적 적합성, 비침해성 또는 무중단·무오류 운영에 대한 명시적·묵시적 보증 없이 ‘있는 그대로(AS IS)’ 및 ‘이용 가능한 상태로(AS AVAILABLE)’ 제공됩니다.",
+          "itemAiOutput": "AI 모델은 확률적으로 동작하며 부정확하거나 의도치 않은 출력을 생성할 수 있습니다. 당사는 AI 생성 결과의 정확성, 적법성 또는 적합성을 보증하지 않으며, 프로덕션·의료·법률·금융 의사결정에 활용하기 전에 반드시 독립적으로 검증해야 합니다.",
+          "itemUpstreamOutage": "업스트림 모델 제공업체 장애, 속도 제한, 모델 지원 종료, 정기 점검, 네트워크 장애 또는 불가항력 사유로 인한 지연이나 중단에 대해 당사는 책임을 지지 않습니다.",
+          "itemLiabilityCap": "관련 법령이 허용하는 최대 범위 내에서 간접·부수적·결과적 손해 및 영업이익 손실에 대한 책임을 배제하며, 당사의 총 누적 배상 책임은 청구 사유 발생 직전 12개월간 귀하가 실제 지불한 수수료 총액(지불 금액이 없는 경우 미화 100달러) 또는 법령상 허용되는 최소 한도를 초과하지 않습니다."
+        },
+        "userBreach": {
+          "title": "6. 이용자 위반, 제재 조치 및 배상 책임",
+          "body": "플랫폼 안정성과 결제 규정 준수를 보호하기 위해 {siteName}는 위반 행위에 엄격히 대응합니다:",
+          "itemEnforcement": "약관 위반, 남용, 불법 행위 또는 결제 사기가 확인되거나 합리적으로 의심되는 경우, 사전 통지 없이 즉시 트래픽 제한, API 키 폐기, 잔액 검토 보류, 계정 정지 또는 영구 해지를 시행할 수 있으며 위반 관련 비용은 환불되지 않습니다.",
+          "itemChargeback": "API 크레딧을 소비한 후 정당한 사유 없이 무단 또는 악의적 지불거절(Chargeback)을 신청하는 행위는 중대한 약관 위반으로, 즉시 계정 정지·키 폐기·크레딧 회수 및 결제 네트워크에 사용 로그와 영수증 제출 조치가 이루어집니다.",
+          "itemAccountability": "귀하의 계정 및 발급된 API 키를 통해 발생한 모든 API 요청, 전송 콘텐츠, 하위 애플리케이션 및 비용에 대한 법적·재정적 책임은 전적으로 귀하에게 있습니다.",
+          "itemIndemnification": "귀하의 약관 위반, 법령 위반 또는 제3자 권리 침해로 인해 플랫폼, 운영자 및 계열사에 발생한 제3자 청구, 규제 벌금, 업스트림 제재, 손해 및 합리적 법률 비용에 대해 귀하는 당사를 방어하고 전액 배상할 책임이 있습니다."
+        },
+        "ipChanges": {
+          "title": "7. 지식재산권, 약관 변경 및 분쟁 해결",
+          "body": "{siteName}의 권리 귀속, 약관 개정 및 분쟁 해결 절차는 다음과 같습니다:",
+          "itemOwnership": "관련 법령 및 업스트림 모델 약관이 허용하는 범위 내에서 입력 프롬프트와 생성된 출력에 대한 권리는 귀하에게 귀속되며, 플랫폼 소프트웨어, UI, 상표 및 문서에 대한 모든 지식재산권은 당사와 라이선스 제공자에게 독점 귀속됩니다.",
+          "itemModifications": "중요한 약관 변경 시 웹사이트 공지, 이메일 또는 효력 발생일 업데이트를 통해 사전에 안내하며, 발효일 이후 서비스를 계속 이용하면 개정 약관에 동의한 것으로 간주됩니다.",
+          "itemDisputes": "분쟁 발생 시 양 당사자는 먼저 공식 지원 채널을 통해 성실히 협의하며, 합의되지 않는 경우 운영 주체 소재 관할권의 준거법에 따라 해결합니다."
+        }
+      },
       "contactNoteTitle": "약관이나 결제에 대해 궁금하신가요?",
       "contactNoteEmpty": "공개 운영자 연락처가 아직 설정되지 않았습니다.",
       "corePoliciesTitle": "개인정보 및 환불 정책",
@@ -1532,6 +1585,29 @@ export default {
       },
       "testEmail": {
         "descriptionResend": "Resend를 통해 테스트 이메일을 발송하여 API 키와 발신 설정을 확인합니다"
+      },
+      "payment": {
+        "providerWaffo": "Waffo Pancake (MoR)",
+        "field_taxCategory": "세금 카테고리",
+        "field_environment": "환경",
+        "field_allowPromotionCodes": "프로모션 코드 허용",
+        "field_webhookPublicKey": "Webhook 공개 키",
+        "field_waffoMerchantIdHint": "Waffo 대시보드에서 확인한 Merchant ID(예: MER_xxx).",
+        "field_waffoStoreIdHint": "Waffo 대시보드에서 확인한 Store ID(예: STO_xxx).",
+        "field_waffoPrivateKeyHint": "Waffo API 요청 서명에 사용되는 가맹점 RSA 개인 키(PEM 또는 Base64 형식 PKCS#8 / PKCS#1). 수정 시 비워 두면 저장된 키가 유지됩니다.",
+        "field_waffoProductIdHint": "선택 사항인 Waffo 상품 ID(예: PROD_xxx). 비워 두면 기본 동적 가격 상품을 자동으로 생성하거나 재사용합니다.",
+        "field_waffoTaxCategoryHint": "Waffo MoR 글로벌 세금 계산에 사용되는 세금 카테고리(기본값: saas).",
+        "field_waffoEnvironmentHint": "auto를 선택하면 API 기본 URL을 따르며, prod 또는 test 모드를 직접 지정할 수도 있습니다.",
+        "field_waffoAllowPromotionCodesHint": "호스팅 결제 페이지에서 사용자가 프로모션 코드를 입력할 수 있는지 여부(기본값: false).",
+        "field_waffoWebhookPublicKeyHint": "Webhook 서명 검증에 사용하는 선택적 Waffo RSA 공개 키(PEM 또는 Base64). 비워 두면 해당 환경의 기본 공개 키를 사용합니다.",
+        "field_waffoApiBaseHint": "Waffo Pancake API 기본 URL. 기본값: https://api.waffo.ai.",
+        "waffoWebhookHint": "호스팅 결제가 완료되면 주문이 자동으로 반영되도록 아래 URL을 Waffo 대시보드의 Webhook 엔드포인트로 설정하세요:",
+        "waffoGuideSummary": "Merchant of Record(MoR) 세금 처리가 포함된 Waffo Pancake 호스팅 체크아웃으로 글로벌 결제를 수락합니다.",
+        "waffoGuideStep1": "Waffo 대시보드에서 Merchant ID, Store ID 및 RSA 개인 키를 입력합니다.",
+        "waffoGuideStep2": "아래 Webhook URL을 Waffo 대시보드에 등록합니다(필요 시 사용자 지정 Webhook 공개 키도 입력).",
+        "waffoGuideStep3": "호스팅 결제 페이지에 대해 팝업 또는 리디렉션 모드를 선택합니다. 주문은 검증된 Webhook 수신 시 입금 처리됩니다.",
+        "waffoGuideNote": "Waffo Pancake은 Merchant of Record(MoR)로 동작하므로 자동 API 환불이 비활성화됩니다. 환불은 Waffo 대시보드에서 직접 처리하세요.",
+        "waffoRefundDisabledNote": "Waffo Pancake(MoR) 환불은 Waffo 대시보드에서 처리해야 하므로 자동 환불 스위치가 비활성화되어 있습니다."
       }
     },
     "emailBroadcasts": {
@@ -1747,6 +1823,11 @@ export default {
     "pricing": {
       "videoPrice": "동영상 요금",
       "unitPerSecond": "/ 초"
+    }
+  },
+  "payment": {
+    "methods": {
+      "waffo": "Waffo Pancake"
     }
   }
 }

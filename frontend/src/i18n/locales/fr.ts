@@ -1089,14 +1089,67 @@ export default {
     terms: {
       documentTitle: 'Conditions et accords client',
       eyebrow: 'Politiques et accords',
-      title: 'Conditions et accords client',
-      subtitle: 'Documents officiels publiés par l’opérateur de ce site via la configuration des accords de connexion.',
+      title: 'Conditions d’utilisation',
+      subtitle: 'Conditions juridiques contraignantes régissant votre accès et votre utilisation de {siteName}, incluant les règles d’usage, la facturation, la zéro conservation, les clauses de non-responsabilité et les sanctions.',
       updatedAt: 'Dernière mise à jour : {date}',
       openDocument: 'Lire le document',
-      availableDocumentsTitle: 'Documents configurés',
-      pendingReviewTitle: 'Les conditions client sont en attente de publication',
-      pendingReviewDescription: 'Aucun document public d’accord de connexion n’est actuellement configuré. Aucun texte juridique fictif n’est généré ici ; veuillez vérifier ultérieurement ou contacter l’opérateur.',
-      emptyDocumentBadge: 'Contenu en attente',
+      availableDocumentsTitle: 'Documents contractuels complets',
+      summaryTitle: 'Engagement contractuel dès l’inscription ou l’appel API',
+      summaryBody: 'En créant un compte, en vous connectant, en achetant des crédits prépayés ou un abonnement, ou en appelant un endpoint API de {siteName}, vous acceptez d’être juridiquement lié par les présentes Conditions d’utilisation ainsi que par notre Politique de confidentialité (ZDR) et notre Politique de remboursement.',
+      sections: {
+        serviceAccount: {
+          title: '1. Périmètre du service et sécurité du compte',
+          body: '{siteName} exploite une passerelle API d’IA commerciale offrant une compatibilité multiprotocole, un comptage en temps réel et des contrôles d’accès :',
+          itemEligibility: 'Vous devez avoir au moins 18 ans (ou l’âge légal de la majorité dans votre juridiction) et disposer de l’autorité nécessaire pour engager votre entreprise si vous agissez au nom d’une entité morale.',
+          itemSecurity: 'Vous êtes seul responsable de la protection de vos identifiants, de l’authentification à deux facteurs (TOTP/Passkeys) et de toutes les clés API émises sur votre compte, et devez révoquer sans délai toute clé compromise.'
+        },
+        usageRules: {
+          title: '2. Règles d’utilisation du produit et conduites interdites',
+          body: 'Tout trafic API acheminé via {siteName} doit demeurer strictement légal, sécurisé et conforme :',
+          itemLawful: 'Utilisez le service uniquement à des fins commerciales, de recherche ou de développement logiciel licites, dans le respect des lois locales, internationales et des règles de contrôle des exportations.',
+          itemNoAbuse: 'Il est strictement interdit de générer, diffuser ou faciliter tout contenu illégal, CSAM, violence extrême, terrorisme, logiciel malveillant, phishing, fraude, atteinte à la vie privée ou violation de propriété intellectuelle.',
+          itemNoBypass: 'Ne contournez jamais les limites de débit, de concurrence, de dépenses, de quotas ou de facturation ; abstenez-vous de toute création de comptes multiples pour abuser des crédits d’essai, d’attaques DDoS, de tests d’intrusion non autorisés, de rétro-ingénierie ou de revente abusive d’identifiants.',
+          itemUpstream: 'Toutes les requêtes API doivent également respecter les politiques d’utilisation acceptable et règles de sécurité des fournisseurs de modèles d’IA en amont.'
+        },
+        billingRefunds: {
+          title: '3. Facturation, crédits prépayés et remboursements',
+          body: '{siteName} assure une facturation transparente et un comptage en temps réel pour tous les modèles publiés :',
+          itemPricing: 'Les tarifs par million de tokens (entrée, sortie, cache) et par requête sont publiés de manière transparente et débités automatiquement à l’exécution des requêtes.',
+          itemPayment: 'Les paiements en ligne sont traités de manière sécurisée par des prestataires conformes PCI ou un Merchant of Record agréé ; les taxes applicables sont affichées lors du paiement et des reçus de paiement (Payment Receipts) téléchargeables sont disponibles dans votre espace.',
+          itemRefunds: 'L’éligibilité au remboursement des crédits prépayés inutilisés et des doubles facturations est régie exclusivement par notre Politique de remboursement. Les crédits consommés, bonus promotionnels et montants liés à une infraction ne sont pas remboursables.',
+          refundPolicyCta: 'Lire la Politique de remboursement complète'
+        },
+        privacyZdr: {
+          title: '4. Confidentialité des données et zéro conservation (ZDR)',
+          body: '{siteName} est conçu comme une passerelle API transparente respectueuse de la confidentialité :',
+          itemZeroRetention: 'Les prompts API, instructions système, appels d’outils et réponses générées transitent uniquement en mémoire, ne sont jamais enregistrés dans des journaux persistants et ne servent jamais à l’entraînement de modèles d’IA.',
+          itemMetadata: 'Seules des métadonnées techniques et de facturation minimales sans contenu (horodatage, modèle, nombre de tokens, montant USD, statut HTTP, Request ID et télémétrie de sécurité transitoire) sont enregistrées, avec export et suppression RGPD en libre-service depuis votre Profil.',
+          privacyPolicyCta: 'Lire la Politique de confidentialité et ZDR complète'
+        },
+        disclaimers: {
+          title: '5. Disponibilité, exclusions de garantie et limitation de responsabilité',
+          body: 'Veuillez prendre connaissance des limites opérationnelles et de responsabilité applicables à {siteName} :',
+          itemAsIs: 'La plateforme et ses API sont fournies strictement « EN L’ÉTAT » (AS IS) et « SELON DISPONIBILITÉ » (AS AVAILABLE), sans aucune garantie expresse, implicite ou légale de qualité marchande, d’adéquation à un usage particulier, d’absence de contrefaçon ou de continuité sans interruption.',
+          itemAiOutput: 'Les modèles d’IA étant probabilistes, leurs réponses peuvent comporter des erreurs ou inexactitudes. Nous ne garantissons ni l’exactitude, ni la légalité, ni la pertinence des contenus générés ; vous devez les vérifier de manière indépendante avant tout usage en production ou en contexte médical, juridique ou financier.',
+          itemUpstreamOutage: 'Nous déclinons toute responsabilité en cas de latence, limitation de débit, retrait de modèle, panne de fournisseur en amont, maintenance planifiée, incident réseau ou cas de force majeure hors de notre contrôle raisonnable.',
+          itemLiabilityCap: 'Dans toute la mesure permise par la loi, nous excluons les dommages indirects, accessoires, consécutifs ou pertes de profits, et notre responsabilité totale cumulée ne dépassera pas les frais effectivement payés par vous au cours des 12 mois précédant la réclamation (ou 100 USD en l’absence de paiement), ou le minimum légal applicable.'
+        },
+        userBreach: {
+          title: '6. Manquement de l’utilisateur, sanctions et indemnisation',
+          body: 'Afin de préserver la sécurité de la plateforme et la conformité des paiements, {siteName} applique des mesures strictes en cas de manquement :',
+          itemEnforcement: 'En cas de violation avérée ou raisonnablement suspectée des présentes Conditions, d’abus, d’activité illicite ou de fraude au paiement, nous pouvons immédiatement limiter le trafic, révoquer les clés API, geler les soldes sous enquête, ou suspendre/résilier votre compte sans préavis et sans remboursement des frais liés à l’infraction.',
+          itemChargeback: 'Initier une contestation de paiement ou rétrofacturation (chargeback) non autorisée ou de mauvaise foi après consommation de crédits API constitue un manquement grave entraînant la suspension immédiate du compte, la révocation des clés, la récupération des crédits et la transmission des journaux d’usage et reçus aux réseaux de paiement.',
+          itemAccountability: 'Vous assumez l’entière responsabilité juridique et financière de l’ensemble des requêtes API, contenus, applications aval et frais générés via votre compte et vos clés API.',
+          itemIndemnification: 'Vous acceptez de défendre, d’indemniser et de dégager de toute responsabilité la plateforme, ses opérateurs et affiliés contre toute réclamation de tiers, amende réglementaire, pénalité de fournisseur en amont, dommage et frais juridiques raisonnables résultant de votre manquement, usage illicite ou contrefaçon.'
+        },
+        ipChanges: {
+          title: '7. Propriété intellectuelle, modifications et résolution des litiges',
+          body: 'Les droits de propriété, mises à jour contractuelles et procédures de litige de {siteName} s’appliquent comme suit :',
+          itemOwnership: 'Vous conservez l’ensemble des droits sur vos prompts d’entrée et les sorties générées dans la limite permise par la loi et les conditions des fournisseurs en amont ; les logiciels, interfaces, marques et documentations de la plateforme demeurent la propriété exclusive de celle-ci et de ses concédants.',
+          itemModifications: 'Toute modification substantielle fait l’objet d’un préavis via le site, par e-mail ou par mise à jour de la date d’effet ; la poursuite de l’accès ou des appels API vaut acceptation.',
+          itemDisputes: 'Les parties s’engagent d’abord à rechercher une solution amiable de bonne foi via les canaux officiels de support avant toute procédure formelle conformément au droit applicable de la juridiction de l’opérateur.'
+        }
+      },
       contactNoteTitle: 'Des questions sur les conditions ou la facturation ?',
       contactNoteEmpty: 'Les coordonnées publiques de l’opérateur ne sont pas encore configurées.',
       corePoliciesTitle: 'Confidentialité et remboursements',
@@ -1544,6 +1597,29 @@ export default {
       },
       testEmail: {
         descriptionResend: "Envoyez un e-mail de test via Resend pour vérifier votre clé API et les paramètres d'expéditeur"
+      },
+      payment: {
+        providerWaffo: 'Waffo Pancake (MoR)',
+        field_taxCategory: 'Catégorie fiscale',
+        field_environment: 'Environnement',
+        field_allowPromotionCodes: 'Autoriser les codes promotionnels',
+        field_webhookPublicKey: 'Clé publique Webhook',
+        field_waffoMerchantIdHint: 'Merchant ID depuis le tableau de bord Waffo (par exemple MER_xxx).',
+        field_waffoStoreIdHint: 'Store ID depuis le tableau de bord Waffo (par exemple STO_xxx).',
+        field_waffoPrivateKeyHint: "Clé privée RSA marchand (PEM ou Base64 PKCS#8/PKCS#1) utilisée pour signer les requêtes API Waffo. Laissez vide lors de la modification pour conserver la clé enregistrée.",
+        field_waffoProductIdHint: "Product ID Waffo facultatif (par exemple PROD_xxx). Laissez vide pour laisser le backend créer ou réutiliser automatiquement un produit à prix dynamique.",
+        field_waffoTaxCategoryHint: 'Catégorie fiscale utilisée pour le calcul mondial des taxes MoR de Waffo (par défaut : saas).',
+        field_waffoEnvironmentHint: "Sélectionnez auto pour suivre l'URL de base de l'API Waffo, ou forcez le mode prod / test.",
+        field_waffoAllowPromotionCodesHint: 'Indique si les utilisateurs peuvent saisir des codes promotionnels Waffo sur la page de paiement hébergée (par défaut : false).',
+        field_waffoWebhookPublicKeyHint: "Clé publique RSA Waffo facultative (PEM ou Base64) pour vérifier les signatures webhook. Laissez vide pour utiliser la clé publique intégrée de l'environnement actif.",
+        field_waffoApiBaseHint: "URL de base de l'API Waffo Pancake. Par défaut : https://api.waffo.ai.",
+        waffoWebhookHint: "Configurez l'URL suivante comme point de terminaison Webhook dans le tableau de bord Waffo afin de créditer automatiquement les commandes payées :",
+        waffoGuideSummary: 'Acceptez les paiements internationaux via la page de paiement hébergée Waffo Pancake avec gestion fiscale Merchant of Record (MoR).',
+        waffoGuideStep1: 'Saisissez votre Merchant ID, votre Store ID et votre clé privée RSA depuis le tableau de bord Waffo.',
+        waffoGuideStep2: "Ajoutez l'URL Webhook ci-dessous dans le tableau de bord Waffo (et collez éventuellement une clé publique Webhook personnalisée).",
+        waffoGuideStep3: 'Choisissez le mode fenêtre contextuelle ou redirection pour le paiement hébergé ; les commandes sont créditées dès réception du webhook vérifié.',
+        waffoGuideNote: 'Waffo Pancake agit en tant que Merchant of Record (MoR). Les remboursements automatiques par API sont désactivés ici ; veuillez traiter les remboursements directement dans le tableau de bord Waffo.',
+        waffoRefundDisabledNote: 'Les remboursements MoR Waffo Pancake doivent être effectués dans le tableau de bord Waffo ; les options de remboursement automatique sont désactivées.',
       }
     },
     emailBroadcasts: {
@@ -1759,6 +1835,11 @@ export default {
     pricing: {
       videoPrice: 'Tarif vidéo',
       unitPerSecond: '/ seconde'
+    }
+  },
+  payment: {
+    methods: {
+      waffo: 'Waffo Pancake'
     }
   }
 }

@@ -10,6 +10,7 @@ export interface ConfigFieldDef {
   sensitive: boolean
   optional?: boolean
   clearable?: boolean
+  multiline?: boolean
   defaultValue?: string
   placeholder?: string
   readonly?: boolean
@@ -45,13 +46,14 @@ export const PROVIDER_SUPPORTED_TYPES: Record<string, string[]> = {
   stripe: ['card', 'alipay', 'wxpay', 'link'],
   airwallex: ['airwallex'],
   bepusdt: ['bepusdt'],
+  waffo: ['waffo'],
 }
 
 /** Available payment modes for EasyPay providers. */
 export const EASYPAY_PAYMENT_MODES = ['qrcode', 'popup'] as const
 
 /** Fixed display order for user-facing payment methods */
-export const METHOD_ORDER = ['alipay', 'alipay_direct', 'wxpay', 'wxpay_direct', 'stripe', 'airwallex', 'bepusdt'] as const
+export const METHOD_ORDER = ['alipay', 'alipay_direct', 'wxpay', 'wxpay_direct', 'stripe', 'airwallex', 'bepusdt', 'waffo'] as const
 
 export function isBuiltInAlipayMethod(type: string): boolean {
   return type === 'alipay' || type === 'alipay_direct'
@@ -84,6 +86,27 @@ export const PAYMENT_CURRENCY_OPTIONS: TypeOption[] = [
   { value: 'NZD', label: 'NZD' },
 ]
 
+export const WAFFO_TAX_CATEGORY_OPTIONS: TypeOption[] = [
+  { value: 'saas', label: 'SaaS (saas)' },
+  { value: 'digital_goods', label: 'Digital Goods (digital_goods)' },
+  { value: 'software', label: 'Software (software)' },
+  { value: 'ebook', label: 'E-book (ebook)' },
+  { value: 'online_course', label: 'Online Course (online_course)' },
+  { value: 'consulting', label: 'Consulting (consulting)' },
+  { value: 'professional_service', label: 'Professional Service (professional_service)' },
+]
+
+export const WAFFO_ENVIRONMENT_OPTIONS: TypeOption[] = [
+  { value: 'auto', label: 'Auto (auto)' },
+  { value: 'prod', label: 'Production (prod)' },
+  { value: 'test', label: 'Test (test)' },
+]
+
+export const WAFFO_ALLOW_PROMOTION_CODES_OPTIONS: TypeOption[] = [
+  { value: 'false', label: 'false' },
+  { value: 'true', label: 'true' },
+]
+
 // 与后端当前集成的 stripe-go v85.0.0 的 stripe.APIVersion 保持一致。
 export const STRIPE_SDK_API_VERSION = '2026-03-25.dahlia'
 
@@ -114,6 +137,7 @@ export const WEBHOOK_PATHS: Record<string, string> = {
   stripe: '/api/v1/payment/webhook/stripe',
   airwallex: '/api/v1/payment/webhook/airwallex',
   bepusdt: '/api/v1/payment/webhook/bepusdt',
+  waffo: '/api/v1/payment/webhook/waffo',
 }
 
 export const RETURN_PATH = '/payment/result'
@@ -124,6 +148,7 @@ export const PROVIDER_CALLBACK_PATHS: Record<string, CallbackPaths> = {
   alipay: { notifyUrl: WEBHOOK_PATHS.alipay, returnUrl: RETURN_PATH },
   wxpay: { notifyUrl: WEBHOOK_PATHS.wxpay },
   bepusdt: { notifyUrl: WEBHOOK_PATHS.bepusdt, returnUrl: RETURN_PATH },
+  waffo: { notifyUrl: WEBHOOK_PATHS.waffo, returnUrl: RETURN_PATH },
   // stripe: 不需要回调 URL 配置，Webhook 单独配置。
   // airwallex: 不需要回调 URL 配置，Webhook 在空中云汇后台配置。
 }
@@ -178,6 +203,18 @@ export const PROVIDER_CONFIG_FIELDS: Record<string, ConfigFieldDef[]> = {
     { key: 'countryCode', label: '', sensitive: false, defaultValue: 'CN' },
     { key: 'currency', label: '', sensitive: false, defaultValue: 'CNY', hintKey: 'admin.settings.payment.field_paymentCurrencyHint', options: PAYMENT_CURRENCY_OPTIONS },
     { key: 'accountId', label: '', sensitive: false, optional: true, clearable: true, hintKey: 'admin.settings.payment.field_accountIdHint' },
+  ],
+  waffo: [
+    { key: 'merchantId', label: 'Merchant ID', sensitive: false, placeholder: 'MER_...', hintKey: 'admin.settings.payment.field_waffoMerchantIdHint' },
+    { key: 'storeId', label: 'Store ID', sensitive: false, placeholder: 'STO_...', hintKey: 'admin.settings.payment.field_waffoStoreIdHint' },
+    { key: 'privateKey', label: '', sensitive: true, hintKey: 'admin.settings.payment.field_waffoPrivateKeyHint' },
+    { key: 'productId', label: 'Product ID', sensitive: false, optional: true, clearable: true, placeholder: 'PROD_...', hintKey: 'admin.settings.payment.field_waffoProductIdHint' },
+    { key: 'currency', label: '', sensitive: false, defaultValue: 'USD', hintKey: 'admin.settings.payment.field_paymentCurrencyHint', options: PAYMENT_CURRENCY_OPTIONS },
+    { key: 'taxCategory', label: '', sensitive: false, optional: true, defaultValue: 'saas', hintKey: 'admin.settings.payment.field_waffoTaxCategoryHint', options: WAFFO_TAX_CATEGORY_OPTIONS },
+    { key: 'environment', label: '', sensitive: false, optional: true, defaultValue: 'auto', hintKey: 'admin.settings.payment.field_waffoEnvironmentHint', options: WAFFO_ENVIRONMENT_OPTIONS },
+    { key: 'allowPromotionCodes', label: '', sensitive: false, optional: true, defaultValue: 'false', hintKey: 'admin.settings.payment.field_waffoAllowPromotionCodesHint', options: WAFFO_ALLOW_PROMOTION_CODES_OPTIONS },
+    { key: 'webhookPublicKey', label: '', sensitive: false, optional: true, clearable: true, multiline: true, hintKey: 'admin.settings.payment.field_waffoWebhookPublicKeyHint' },
+    { key: 'apiBase', label: '', sensitive: false, optional: true, defaultValue: 'https://api.waffo.ai', placeholder: 'https://api.waffo.ai', hintKey: 'admin.settings.payment.field_waffoApiBaseHint' },
   ],
 }
 

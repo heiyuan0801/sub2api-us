@@ -21,6 +21,15 @@ const messages: Record<string, string> = {
   'admin.settings.payment.stripeWebhookHint': 'Configure Stripe webhook.',
   'admin.settings.payment.stripeWebhookApiVersionHint': 'Use Stripe API version {version}.',
   'admin.settings.payment.airwallexWebhookHint': 'Select payment_intent.succeeded and use the latest stable API version.',
+  'admin.settings.payment.waffoGuideSummary': 'Accept global payments via Waffo Pancake hosted checkout.',
+  'admin.settings.payment.waffoGuideStep1': 'Enter Merchant ID, Store ID, and private key.',
+  'admin.settings.payment.waffoGuideStep2': 'Configure Webhook URL in Waffo Dashboard.',
+  'admin.settings.payment.waffoGuideStep3': 'Select popup or redirect checkout mode.',
+  'admin.settings.payment.waffoGuideNote': 'Process refunds directly in the Waffo Dashboard.',
+  'admin.settings.payment.waffoWebhookHint': 'Configure the following URL in Waffo Dashboard:',
+  'admin.settings.payment.waffoRefundDisabledNote': 'Waffo Pancake MoR refunds are processed in the Waffo Dashboard.',
+  'admin.accounts.leaveEmptyToKeep': 'Leave empty to keep current value',
+  'admin.settings.payment.refundEnabled': 'Refunds',
 }
 
 vi.mock('vue-i18n', () => ({
@@ -65,16 +74,19 @@ function mountDialog(options: { editing?: ProviderInstance | null } = {}) {
         { value: 'wxpay', label: 'WeChat Pay' },
         { value: 'stripe', label: 'Stripe' },
         { value: 'airwallex', label: 'Airwallex' },
+        { value: 'waffo', label: 'Waffo Pancake (MoR)' },
       ],
       enabledKeyOptions: [
         { value: 'easypay', label: 'EasyPay' },
         { value: 'alipay', label: 'Alipay' },
         { value: 'wxpay', label: 'WeChat Pay' },
         { value: 'airwallex', label: 'Airwallex' },
+        { value: 'waffo', label: 'Waffo Pancake (MoR)' },
       ],
       allPaymentTypes: [
         { value: 'alipay', label: 'Alipay' },
         { value: 'wxpay', label: 'WeChat Pay' },
+        { value: 'waffo', label: 'Waffo Pancake' },
       ],
       redirectLabel: 'Redirect',
     },
@@ -89,6 +101,8 @@ function mountDialog(options: { editing?: ProviderInstance | null } = {}) {
           template: '<div />',
         },
         ToggleSwitch: {
+          name: 'ToggleSwitch',
+          props: ['label', 'checked', 'disabled'],
           template: '<div />',
         },
       },
@@ -163,6 +177,7 @@ describe('PaymentProviderDialog payment guide', () => {
     ['alipay', 'admin.settings.payment.alipayGuideSummary'],
     ['wxpay', 'admin.settings.payment.wxpayGuideSummary'],
     ['airwallex', 'admin.settings.payment.airwallexGuideSummary'],
+    ['waffo', 'admin.settings.payment.waffoGuideSummary'],
   ])('shows the payment guide summary for %s', async (providerKey, summaryKey) => {
     const wrapper = mountDialog()
 
@@ -346,5 +361,98 @@ describe('PaymentProviderDialog Stripe automaticPaymentMethods toggle', () => {
     const airwallexWrapper = mountDialog({ editing: providerFactory({ provider_key: 'airwallex' }) })
     expect(airwallexWrapper.find('[data-testid="stripe-automatic-payment-methods-toggle"]').exists()).toBe(false)
     airwallexWrapper.unmount()
+  })
+})
+
+describe('PaymentProviderDialog Waffo Pancake configuration', () => {
+  it('shows Waffo webhook guidance, PEM textareas, disabled refund toggle, and defaults on create', async () => {
+    const wrapper = mountDialog()
+    ;(wrapper.vm as unknown as { reset: (key: string) => void }).reset('waffo')
+    await nextTick()
+
+    expect(wrapper.text()).toContain(messages['admin.settings.payment.waffoWebhookHint'])
+    expect(wrapper.text()).toContain('/api/v1/payment/webhook/waffo')
+    expect(wrapper.get('[data-testid="waffo-refund-disabled-note"]').text()).toContain(
+      messages['admin.settings.payment.waffoRefundDisabledNote'],
+    )
+
+    const toggles = wrapper.findAllComponents({ name: 'ToggleSwitch' })
+    const refundToggle = toggles.find(t => t.props('label') === messages['admin.settings.payment.refundEnabled'])
+    expect(refundToggle?.props('disabled')).toBe(true)
+    expect(refundToggle?.props('checked')).toBe(false)
+
+    // Both privateKey (sensitive) and webhookPublicKey (non-sensitive multiline) render as textareas
+    const textareas = wrapper.findAll('textarea')
+    expect(textareas).toHaveLength(2)
+    expect(textareas[0].attributes('autocomplete')).toBe('new-password')
+    expect(textareas[1].attributes('autocomplete')).toBeUndefined()
+
+    wrapper.unmount()
+  })
+
+  it('preserves blank sensitive privateKey on edit, clears clearable fields, and forces refunds disabled', async () => {
+    const waffoProvider = providerFactory({
+      provider_key: 'waffo',
+      name: 'Waffo Global',
+      supported_types: ['waffo'],
+      payment_mode: 'redirect',
+      refund_enabled: true,
+      allow_user_refund: true,
+      config: {
+        merchantId: 'MER_xxx',
+        storeId: 'STO_xxx',
+        productId: 'PROD_xxx',
+        currency: 'USD',
+        taxCategory: 'saas',
+        environment: 'auto',
+        allowPromotionCodes: 'false',
+        webhookPublicKey: '-----BEGIN PUBLIC KEY-----\nPLACEHOLDER\n-----END PUBLIC KEY-----',
+        apiBase: 'https://api.waffo.ai',
+        notifyUrl: 'https://pay.example.com/api/v1/payment/webhook/waffo',
+        returnUrl: 'https://pay.example.com/payment/result',
+      },
+    })
+
+    const wrapper = mountDialog({ editing: waffoProvider })
+    ;(wrapper.vm as unknown as { loadProvider: (provider: ProviderInstance) => void }).loadProvider(waffoProvider)
+    await nextTick()
+
+    // Sensitive privateKey textarea stays blank with leave-empty placeholder
+    const textareas = wrapper.findAll('textarea')
+    expect((textareas[0].element as HTMLTextAreaElement).value).toBe('')
+    expect(textareas[0].attributes('placeholder')).toBe(messages['admin.accounts.leaveEmptyToKeep'])
+    expect((textareas[1].element as HTMLTextAreaElement).value).toContain('PLACEHOLDER')
+
+    // Clear optional clearable productId and webhookPublicKey
+    const productIdInput = wrapper
+      .findAll('input[type="text"]')
+      .find(input => (input.element as HTMLInputElement).value === 'PROD_xxx')
+    if (!productIdInput) throw new Error('productId input not found')
+    await productIdInput.setValue('')
+    await textareas[1].setValue('')
+
+    await wrapper.find('form').trigger('submit.prevent')
+
+    const payload = wrapper.emitted('save')?.[0]?.[0] as {
+      provider_key: string
+      payment_mode: string
+      refund_enabled: boolean
+      allow_user_refund: boolean
+      config: Record<string, string>
+    }
+    expect(payload).toBeDefined()
+    expect(payload.provider_key).toBe('waffo')
+    expect(payload.payment_mode).toBe('redirect')
+    expect(payload.refund_enabled).toBe(false)
+    expect(payload.allow_user_refund).toBe(false)
+    expect(payload.config.privateKey).toBeUndefined()
+    expect(payload.config.productId).toBe('')
+    expect(payload.config.webhookPublicKey).toBe('')
+    expect(payload.config.merchantId).toBe('MER_xxx')
+    expect(payload.config.storeId).toBe('STO_xxx')
+    expect(payload.config.notifyUrl).toBe('https://pay.example.com/api/v1/payment/webhook/waffo')
+    expect(payload.config.returnUrl).toBe('https://pay.example.com/payment/result')
+
+    wrapper.unmount()
   })
 })

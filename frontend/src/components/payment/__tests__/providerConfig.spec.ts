@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
+  METHOD_ORDER,
   PAYMENT_CURRENCY_OPTIONS,
+  PROVIDER_CALLBACK_PATHS,
   PROVIDER_CONFIG_FIELDS,
+  PROVIDER_SUPPORTED_TYPES,
+  RETURN_PATH,
+  WEBHOOK_PATHS,
   isBuiltInAlipayMethod,
   isBuiltInWxpayMethod,
   parseEasyPayCustomMethods,
@@ -55,6 +60,93 @@ describe('PROVIDER_CONFIG_FIELDS.stripe', () => {
     expect(currency?.defaultValue).toBe('CNY')
     expect(currency?.hintKey).toBe('admin.settings.payment.field_paymentCurrencyHint')
     expect(currency?.options).toBe(PAYMENT_CURRENCY_OPTIONS)
+  })
+})
+
+describe('PROVIDER_CONFIG_FIELDS.waffo', () => {
+  it('registers waffo types, method order, webhook path, and callback paths', () => {
+    expect(PROVIDER_SUPPORTED_TYPES.waffo).toEqual(['waffo'])
+    expect(METHOD_ORDER).toContain('waffo')
+    expect(WEBHOOK_PATHS.waffo).toBe('/api/v1/payment/webhook/waffo')
+    expect(PROVIDER_CALLBACK_PATHS.waffo).toEqual({
+      notifyUrl: '/api/v1/payment/webhook/waffo',
+      returnUrl: RETURN_PATH,
+    })
+  })
+
+  it('defines the pinned 10 Waffo Pancake config fields with defaults and hints', () => {
+    const keys = (PROVIDER_CONFIG_FIELDS.waffo || []).map(field => field.key)
+    expect(keys).toEqual([
+      'merchantId',
+      'storeId',
+      'privateKey',
+      'productId',
+      'currency',
+      'taxCategory',
+      'environment',
+      'allowPromotionCodes',
+      'webhookPublicKey',
+      'apiBase',
+    ])
+
+    expect(findField('waffo', 'merchantId')).toMatchObject({
+      label: 'Merchant ID',
+      sensitive: false,
+      placeholder: 'MER_...',
+      hintKey: 'admin.settings.payment.field_waffoMerchantIdHint',
+    })
+    expect(findField('waffo', 'storeId')).toMatchObject({
+      label: 'Store ID',
+      sensitive: false,
+      placeholder: 'STO_...',
+      hintKey: 'admin.settings.payment.field_waffoStoreIdHint',
+    })
+    expect(findField('waffo', 'privateKey')).toMatchObject({
+      label: '',
+      sensitive: true,
+      hintKey: 'admin.settings.payment.field_waffoPrivateKeyHint',
+    })
+    expect(findField('waffo', 'productId')).toMatchObject({
+      label: 'Product ID',
+      sensitive: false,
+      optional: true,
+      clearable: true,
+      placeholder: 'PROD_...',
+      hintKey: 'admin.settings.payment.field_waffoProductIdHint',
+    })
+    expect(findField('waffo', 'currency')).toMatchObject({
+      defaultValue: 'USD',
+      hintKey: 'admin.settings.payment.field_paymentCurrencyHint',
+      options: PAYMENT_CURRENCY_OPTIONS,
+    })
+    expect(findField('waffo', 'taxCategory')?.defaultValue).toBe('saas')
+    expect(findField('waffo', 'taxCategory')?.options?.map(opt => opt.value)).toEqual([
+      'saas',
+      'digital_goods',
+      'software',
+      'ebook',
+      'online_course',
+      'consulting',
+      'professional_service',
+    ])
+    expect(findField('waffo', 'environment')?.defaultValue).toBe('auto')
+    expect(findField('waffo', 'environment')?.options?.map(opt => opt.value)).toEqual(['auto', 'prod', 'test'])
+    expect(findField('waffo', 'allowPromotionCodes')?.defaultValue).toBe('false')
+    expect(findField('waffo', 'allowPromotionCodes')?.options?.map(opt => opt.value)).toEqual(['false', 'true'])
+    expect(findField('waffo', 'webhookPublicKey')).toMatchObject({
+      sensitive: false,
+      optional: true,
+      clearable: true,
+      multiline: true,
+      hintKey: 'admin.settings.payment.field_waffoWebhookPublicKeyHint',
+    })
+    expect(findField('waffo', 'apiBase')).toMatchObject({
+      sensitive: false,
+      optional: true,
+      defaultValue: 'https://api.waffo.ai',
+      placeholder: 'https://api.waffo.ai',
+      hintKey: 'admin.settings.payment.field_waffoApiBaseHint',
+    })
   })
 })
 

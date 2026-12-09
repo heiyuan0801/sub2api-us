@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/Wei-Shaw/sub2api/internal/payment"
+	dbent "github.com/Wei-Shaw/sub2api/ent"
 	"github.com/stretchr/testify/require"
 )
 
@@ -187,6 +188,56 @@ func TestBuildPaymentOrderProviderSnapshot_IncludesProviderCurrency(t *testing.T
 	}, CreateOrderRequest{})
 	require.Equal(t, "USD", airwallexSnapshot["currency"])
 	require.Equal(t, "acct-78", airwallexSnapshot["merchant_id"])
+
+	waffoSnapshot := buildPaymentOrderProviderSnapshot(&payment.InstanceSelection{
+		InstanceID:  "79",
+		ProviderKey: payment.TypeWaffo,
+		Config: map[string]string{
+			"merchantId": "MER_test001",
+			"storeId":    "STO_test001",
+			"privateKey": "do-not-copy",
+		},
+	}, CreateOrderRequest{})
+	require.Equal(t, "USD", waffoSnapshot["currency"])
+	require.Equal(t, "STO_test001", waffoSnapshot["merchant_app_id"])
+	require.Equal(t, "MER_test001", waffoSnapshot["merchant_id"])
+	require.NotContains(t, waffoSnapshot, "privateKey")
+}
+
+func TestValidateProviderSnapshotMetadata_Waffo(t *testing.T) {
+	t.Parallel()
+
+	order := &dbent.PaymentOrder{
+		OutTradeNo: "sub2_waffo_order_1",
+		ProviderSnapshot: map[string]any{
+			"schema_version":  2,
+			"provider_key":    payment.TypeWaffo,
+			"merchant_app_id": "STO_test001",
+			"merchant_id":     "MER_test001",
+			"currency":        "USD",
+		},
+	}
+
+	require.NoError(t, validateProviderSnapshotMetadata(order, payment.TypeWaffo, map[string]string{
+		"store_id":    "STO_test001",
+		"merchant_id": "MER_test001",
+		"currency":    "USD",
+		"order_id":    "sub2_waffo_order_1",
+	}))
+	require.Error(t, validateProviderSnapshotMetadata(order, payment.TypeWaffo, nil))
+	require.Error(t, validateProviderSnapshotMetadata(order, payment.TypeWaffo, map[string]string{
+		"store_id": "STO_wrong",
+		"currency": "USD",
+	}))
+	require.Error(t, validateProviderSnapshotMetadata(order, payment.TypeWaffo, map[string]string{
+		"store_id": "STO_test001",
+		"currency": "EUR",
+	}))
+	require.Error(t, validateProviderSnapshotMetadata(order, payment.TypeWaffo, map[string]string{
+		"store_id": "STO_test001",
+		"currency": "USD",
+		"order_id": "sub2_other",
+	}))
 }
 
 func valueOrEmpty(v *string) string {

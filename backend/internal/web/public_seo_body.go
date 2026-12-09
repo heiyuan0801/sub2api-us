@@ -1260,7 +1260,12 @@ func renderSEOPortalPageBody(ctx seoBodyContext) string {
 		}
 	case seoTermsPath:
 		highlights = []string{
-			"Customer Terms of Service, acceptable use policies, and API gateway legal agreements",
+			"Product Usage Rules & Acceptable Use: lawful commercial and developer API usage, strict prohibition of illegal content, abuse, DDoS, rate-limit circumvention, and compliance with upstream AI model policies",
+			"Billing, Prepaid Credits & Refunds: transparent real-time per-token and per-request metering, PCI-compliant payment processing with downloadable receipts, and unused credit refund rules under /refund-policy",
+			"Privacy & Zero Data Retention (ZDR): pass-through API gateway architecture that never persists inference prompts or completions and never trains on customer payloads (/privacy)",
+			"Disclaimers & Limitation of Liability: AS-IS / AS-AVAILABLE service delivery, user verification of probabilistic AI outputs, upstream/force-majeure disclaimers, and aggregate liability cap",
+			"User Breach, Enforcement & Indemnification: immediate key revocation, throttling, or account termination without refund for violations, fraud, or bad-faith chargebacks, with full user accountability",
+			"Full legal documents available including Terms of Service, Acceptable Use Policy, Supported Regions & Compliance, and API & Billing Service-Specific Terms",
 		}
 	case seoTokushohoPath:
 		highlights = []string{

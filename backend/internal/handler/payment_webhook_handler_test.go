@@ -55,6 +55,13 @@ func TestWriteSuccessResponse(t *testing.T) {
 			wantBody:        "",
 		},
 		{
+			name:            "waffo returns empty 200",
+			providerKey:     payment.TypeWaffo,
+			wantCode:        http.StatusOK,
+			wantContentType: "text/plain",
+			wantBody:        "",
+		},
+		{
 			name:            "easypay returns plain text success",
 			providerKey:     "easypay",
 			wantCode:        http.StatusOK,
@@ -177,6 +184,18 @@ func TestExtractOutTradeNo(t *testing.T) {
 			providerKey: payment.TypeAirwallex,
 			rawBody:     `{"name":"payment_intent.succeeded","data":{"object":{"merchant_order_id":"sub2_awx_123"}}}`,
 			want:        "sub2_awx_123",
+		},
+		{
+			name:        "waffo orderMerchantExternalId payload",
+			providerKey: payment.TypeWaffo,
+			rawBody:     `{"eventType":"order.completed","data":{"orderMerchantExternalId":"sub2_waffo_123"}}`,
+			want:        "sub2_waffo_123",
+		},
+		{
+			name:        "waffo orderMetadata fallback payload",
+			providerKey: payment.TypeWaffo,
+			rawBody:     `{"eventType":"order.completed","data":{"orderMetadata":{"sub2api_order_id":"sub2_waffo_meta_456"}}}`,
+			want:        "sub2_waffo_meta_456",
 		},
 	}
 

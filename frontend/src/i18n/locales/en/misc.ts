@@ -312,6 +312,7 @@ export default {
       stripe: 'Stripe',
       airwallex: 'Airwallex',
       bepusdt: 'USDT / USDC',
+      waffo: 'Waffo Pancake',
       card: 'Card',
       link: 'Link',
       alipay_direct: 'Alipay (Direct)',

@@ -860,6 +860,12 @@ func TestPublicSEOSSRBodyAndXSSSafety(t *testing.T) {
 		require.False(t, meta.NoIndex, p)
 		require.Contains(t, meta.BodyHTML, `<main data-ssr-seo="true">`, p)
 		require.Contains(t, meta.BodyHTML, `<h1>`, p)
+		if p == "/terms" {
+			require.Contains(t, meta.BodyHTML, "Product Usage Rules")
+			require.Contains(t, meta.BodyHTML, "Zero Data Retention")
+			require.Contains(t, meta.BodyHTML, "Limitation of Liability")
+			require.Contains(t, meta.BodyHTML, "User Breach")
+		}
 		assertNoXSS(t, meta.BodyHTML)
 	}
 }

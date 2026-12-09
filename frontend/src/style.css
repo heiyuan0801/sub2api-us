@@ -170,6 +170,14 @@
     @apply dark:hover:bg-[#62d9ad];
   }
 
+  .btn-waffo {
+    @apply bg-[#D97706] text-white shadow-md shadow-amber-500/25;
+    @apply hover:bg-[#B45309] hover:shadow-lg hover:shadow-amber-500/30;
+    @apply active:bg-[#92400E];
+    @apply dark:bg-[#F59E0B] dark:text-gray-950 dark:shadow-amber-500/20;
+    @apply dark:hover:bg-[#D97706];
+  }
+
   .btn-alipay {
     @apply bg-[#00AEEF] text-white shadow-md shadow-[#00AEEF]/25;
     @apply hover:bg-[#009dd6] hover:shadow-lg hover:shadow-[#00AEEF]/30;

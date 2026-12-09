@@ -926,3 +926,18 @@ func TestExpireTimedOutOrdersKeepsOrderPendingWhenUpstreamQueryFails(t *testing.
 	require.NoError(t, err)
 	require.Equal(t, OrderStatusExpired, reloaded.Status, "after the retry window the order expires anyway")
 }
+
+func TestWaffoQueryAndCancelReferences(t *testing.T) {
+	t.Parallel()
+
+	prov := &paymentOrderLifecycleQueryProvider{key: payment.TypeWaffo}
+	order := &dbent.PaymentOrder{
+		OutTradeNo:     "sub2_waffo_ref_1",
+		PaymentTradeNo: "cs_session_abc123",
+		PaymentType:    payment.TypeWaffo,
+	}
+
+	queryRef := paymentOrderQueryReference(order, prov)
+	require.Equal(t, "sub2_waffo_ref_1", queryRef)
+	require.Equal(t, "cs_session_abc123", paymentOrderCancelReference(order, prov, queryRef))
+}

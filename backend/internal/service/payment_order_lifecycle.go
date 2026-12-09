@@ -228,9 +228,11 @@ func (s *PaymentService) checkPaidWithOptions(ctx context.Context, o *dbent.Paym
 		return ""
 	}
 	if cp, ok := prov.(payment.CancelableProvider); ok {
-		finishProviderCall := servertiming.ObserveDependency(ctx, "payment")
-		_ = cp.CancelPayment(ctx, queryRef)
-		finishProviderCall()
+		if cancelRef := paymentOrderCancelReference(o, prov, queryRef); cancelRef != "" {
+			finishProviderCall := servertiming.ObserveDependency(ctx, "payment")
+			_ = cp.CancelPayment(ctx, cancelRef)
+			finishProviderCall()
+		}
 	}
 	return ""
 }
@@ -274,7 +276,7 @@ func paymentOrderQueryReference(order *dbent.PaymentOrder, prov payment.Provider
 	}
 
 	switch payment.GetBasePaymentType(providerKey) {
-	case payment.TypeAlipay, payment.TypeEasyPay, payment.TypeWxpay:
+	case payment.TypeAlipay, payment.TypeEasyPay, payment.TypeWxpay, payment.TypeWaffo:
 		return strings.TrimSpace(order.OutTradeNo)
 	default:
 		if tradeNo := strings.TrimSpace(order.PaymentTradeNo); tradeNo != "" {
@@ -282,6 +284,13 @@ func paymentOrderQueryReference(order *dbent.PaymentOrder, prov payment.Provider
 		}
 		return strings.TrimSpace(order.OutTradeNo)
 	}
+}
+
+func paymentOrderCancelReference(order *dbent.PaymentOrder, prov payment.Provider, queryRef string) string {
+	if order != nil && prov != nil && payment.GetBasePaymentType(strings.TrimSpace(prov.ProviderKey())) == payment.TypeWaffo {
+		return strings.TrimSpace(order.PaymentTradeNo)
+	}
+	return queryRef
 }
 
 func paymentOrderShouldPersistUpstreamTradeNo(queryRef, upstreamTradeNo, currentTradeNo string) bool {

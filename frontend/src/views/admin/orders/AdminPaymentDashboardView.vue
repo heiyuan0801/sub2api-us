@@ -304,7 +304,9 @@ function methodColor(type: string): string {
     alipay: 'bg-blue-500', wxpay: 'bg-green-500',
     alipay_direct: 'bg-blue-400', wxpay_direct: 'bg-green-400',
     stripe: 'bg-purple-500',
+    airwallex: 'bg-orange-500',
     bepusdt: 'bg-emerald-500',
+    waffo: 'bg-amber-500',
   }
   return c[type] || 'bg-muted-foreground/50'
 }

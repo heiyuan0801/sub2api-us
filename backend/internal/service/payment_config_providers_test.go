@@ -52,6 +52,29 @@ func TestValidateProviderRequest(t *testing.T) {
 			wantErr:        false,
 		},
 		{
+			name:           "valid waffo provider",
+			providerKey:    payment.TypeWaffo,
+			providerName:   "Waffo Pancake",
+			supportedTypes: payment.TypeWaffo,
+			wantErr:        false,
+		},
+		{
+			name:           "waffo rejects unsupported method",
+			providerKey:    payment.TypeWaffo,
+			providerName:   "Waffo Pancake",
+			supportedTypes: "waffo,stripe",
+			wantErr:        true,
+			errContains:    "only supports the waffo payment method",
+		},
+		{
+			name:           "waffo rejects empty supported types",
+			providerKey:    payment.TypeWaffo,
+			providerName:   "Waffo Pancake",
+			supportedTypes: "",
+			wantErr:        true,
+			errContains:    "requires the waffo payment method",
+		},
+		{
 			name:           "valid alipay provider",
 			providerKey:    "alipay",
 			providerName:   "Alipay Direct",
@@ -821,4 +844,55 @@ func validWxpayProviderConfigWithJSAPIAppID(t *testing.T) map[string]string {
 	cfg := validWxpayProviderConfig(t)
 	cfg["mpAppId"] = "wx-mp-app-test"
 	return cfg
+}
+
+func TestWaffoProviderInstanceRejectsRefundsAndMasksPrivateKey(t *testing.T) {
+	ctx := context.Background()
+	client := newPaymentConfigServiceTestClient(t)
+	svc := NewPaymentConfigService(client, nil, nil)
+
+	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	require.NoError(t, err)
+	privDER, err := x509.MarshalPKCS8PrivateKey(key)
+	require.NoError(t, err)
+	privPEM := string(pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: privDER}))
+
+	cfg := map[string]string{
+		"merchantId": "MER_testmerchant0000000001",
+		"storeId":    "STO_teststore0000000000001",
+		"privateKey": privPEM,
+		"currency":   "USD",
+	}
+
+	_, err = svc.CreateProviderInstance(ctx, CreateProviderInstanceRequest{
+		ProviderKey:    payment.TypeWaffo,
+		Name:           "Waffo Refund",
+		Config:         cfg,
+		SupportedTypes: []string{payment.TypeWaffo},
+		Enabled:        true,
+		RefundEnabled:  true,
+	})
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "does not support automatic refunds")
+
+	inst, err := svc.CreateProviderInstance(ctx, CreateProviderInstanceRequest{
+		ProviderKey:    payment.TypeWaffo,
+		Name:           "Waffo Live",
+		Config:         cfg,
+		SupportedTypes: []string{payment.TypeWaffo},
+		Enabled:        true,
+	})
+	require.NoError(t, err)
+
+	listed, err := svc.ListProviderInstancesWithConfig(ctx)
+	require.NoError(t, err)
+	require.Len(t, listed, 1)
+	assert.NotContains(t, listed[0].Config, "privateKey")
+	assert.Equal(t, "STO_teststore0000000000001", listed[0].Config["storeId"])
+
+	_, err = svc.UpdateProviderInstance(ctx, inst.ID, UpdateProviderInstanceRequest{
+		RefundEnabled: boolPtrValue(true),
+	})
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "does not support automatic refunds")
 }

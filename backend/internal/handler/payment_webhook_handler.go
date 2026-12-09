@@ -97,6 +97,12 @@ func (h *PaymentWebhookHandler) AirwallexWebhook(c *gin.Context) {
 	h.handleNotify(c, payment.TypeAirwallex)
 }
 
+// WaffoWebhook handles Waffo Pancake webhook events.
+// POST /api/v1/payment/webhook/waffo
+func (h *PaymentWebhookHandler) WaffoWebhook(c *gin.Context) {
+	h.handleNotify(c, payment.TypeWaffo)
+}
+
 // handleNotify is the shared logic for all provider webhook handlers.
 func (h *PaymentWebhookHandler) handleNotify(c *gin.Context, providerKey string) {
 	var rawBody string
@@ -209,6 +215,21 @@ func extractOutTradeNo(rawBody, providerKey string) string {
 		if err := json.Unmarshal([]byte(rawBody), &payload); err == nil {
 			return strings.TrimSpace(payload.OrderID)
 		}
+	case payment.TypeWaffo:
+		var payload struct {
+			Data struct {
+				OrderMerchantExternalID string            `json:"orderMerchantExternalId"`
+				OrderMetadata           map[string]string `json:"orderMetadata"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal([]byte(rawBody), &payload); err == nil {
+			if ref := strings.TrimSpace(payload.Data.OrderMerchantExternalID); ref != "" {
+				return ref
+			}
+			if ref := strings.TrimSpace(payload.Data.OrderMetadata["sub2api_order_id"]); ref != "" {
+				return ref
+			}
+		}
 	}
 	// For other providers (Stripe, Alipay direct, WxPay direct), the registry
 	// typically has only one instance, so no instance lookup is needed.
@@ -256,7 +277,7 @@ func writeSuccessResponse(c *gin.Context, providerKey string) {
 	switch providerKey {
 	case payment.TypeWxpay:
 		c.JSON(http.StatusOK, wxpaySuccessResponse{Code: wxpaySuccessCode, Message: wxpaySuccessMessage})
-	case payment.TypeStripe, payment.TypeAirwallex:
+	case payment.TypeStripe, payment.TypeAirwallex, payment.TypeWaffo:
 		c.String(http.StatusOK, "")
 	default:
 		c.String(http.StatusOK, "success")

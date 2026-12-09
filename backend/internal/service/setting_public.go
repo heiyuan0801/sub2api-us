@@ -23,29 +23,64 @@ func normalizeLoginAgreementMode(raw string) string {
 	}
 }
 
+// DefaultLoginAgreementDocuments returns the built-in formal legal agreements
+// (Terms of Service, Acceptable Use Policy, Supported Regions & Compliance, and
+// API & Billing Service-Specific Terms) in bilingual English + Simplified Chinese Markdown.
+func DefaultLoginAgreementDocuments() []LoginAgreementDocument {
+	return defaultLoginAgreementDocuments()
+}
+
 func defaultLoginAgreementDocuments() []LoginAgreementDocument {
 	return []LoginAgreementDocument{
 		{
 			ID:        "terms",
-			Title:     "服务条款",
-			ContentMD: "",
+			Title:     "Terms of Service / 服务条款",
+			ContentMD: defaultTermsOfServiceMD,
 		},
 		{
 			ID:        "usage-policy",
-			Title:     "使用政策",
-			ContentMD: "",
+			Title:     "Acceptable Use Policy / 使用政策",
+			ContentMD: defaultUsagePolicyMD,
 		},
 		{
 			ID:        "supported-regions",
-			Title:     "支持的国家和地区",
-			ContentMD: "",
+			Title:     "Supported Regions & Compliance / 支持的国家和地区",
+			ContentMD: defaultSupportedRegionsMD,
 		},
 		{
 			ID:        "service-specific-terms",
-			Title:     "服务特定条款",
-			ContentMD: "",
+			Title:     "API & Billing Service-Specific Terms / 服务特定条款",
+			ContentMD: defaultServiceSpecificTermsMD,
 		},
 	}
+}
+
+func defaultLoginAgreementDocumentsByID() map[string]LoginAgreementDocument {
+	defaults := defaultLoginAgreementDocuments()
+	byID := make(map[string]LoginAgreementDocument, len(defaults))
+	for _, doc := range defaults {
+		byID[doc.ID] = doc
+	}
+	return byID
+}
+
+func backfillDefaultLoginAgreementDocuments(docs []LoginAgreementDocument) []LoginAgreementDocument {
+	if len(docs) == 0 {
+		return docs
+	}
+	defaultsByID := defaultLoginAgreementDocumentsByID()
+	for i := range docs {
+		if strings.TrimSpace(docs[i].ContentMD) != "" {
+			continue
+		}
+		if def, ok := defaultsByID[docs[i].ID]; ok {
+			docs[i].ContentMD = def.ContentMD
+			if strings.TrimSpace(docs[i].Title) == "" {
+				docs[i].Title = def.Title
+			}
+		}
+	}
+	return docs
 }
 
 func normalizeLoginAgreementDocumentID(raw string) string {
@@ -113,7 +148,7 @@ func parseLoginAgreementDocuments(raw string) []LoginAgreementDocument {
 	if len(docs) == 0 {
 		return defaultLoginAgreementDocuments()
 	}
-	return docs
+	return backfillDefaultLoginAgreementDocuments(docs)
 }
 
 func marshalLoginAgreementDocuments(docs []LoginAgreementDocument) (string, error) {

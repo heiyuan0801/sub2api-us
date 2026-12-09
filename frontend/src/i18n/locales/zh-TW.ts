@@ -1077,14 +1077,67 @@ export default {
     "terms": {
       "documentTitle": "客戶條款與協議",
       "eyebrow": "政策與協議",
-      "title": "客戶條款與協議",
-      "subtitle": "展示本站點營運者透過登入協議設定發布的正式文件。",
+      "title": "服務條款",
+      "subtitle": "適用於您存取與使用 {siteName} 的正式法律條款，涵蓋產品使用規則、計費與退款、零資料留存、免責聲明及用戶違約責任。",
       "updatedAt": "最後更新：{date}",
       "openDocument": "閱讀全文",
-      "availableDocumentsTitle": "已設定的協議文件",
-      "pendingReviewTitle": "客戶條款待營運審核發布",
-      "pendingReviewDescription": "目前尚未設定公開的登入協議文件。本頁不會虛構佔位法律條文，請待營運發布後查閱或聯絡營運者。",
-      "emptyDocumentBadge": "待補充內容",
+      "availableDocumentsTitle": "完整協議文件",
+      "summaryTitle": "註冊、登入或呼叫 API 即視為接受本條款約束",
+      "summaryBody": "當您註冊帳戶、登入平台、購買預付額度或訂閱方案，或呼叫 {siteName} 提供的任何 API 介面時，即表示您已閱讀、理解並同意受本《服務條款》以及《隱私與零資料留存政策》《退款政策》的法律約束。",
+      "sections": {
+        "serviceAccount": {
+          "title": "1. 服務範圍與帳戶安全",
+          "body": "{siteName} 提供面向開發者與企業的統一 AI API 閘道服務，包含多協議相容接入、即時用量計量與工作空間權限管理：",
+          "itemEligibility": "您須年滿 18 歲（或達所在法域法定成年年齡）並具備完全行為能力；如代表企業或機構使用，即保證已獲授權代表該主體接受本條款。",
+          "itemSecurity": "您對登入憑證、雙因素驗證（TOTP/Passkey）及帳戶下簽發的所有 API 金鑰負完全保管責任，如發現外洩須立即撤銷並通知技術支援。"
+        },
+        "usageRules": {
+          "title": "2. 產品使用規則與禁止行為",
+          "body": "經由 {siteName} 發起的所有 API 請求皆須嚴格合法合規並遵守公平使用原則：",
+          "itemLawful": "僅可將服務用於合法的商業、科研或軟體開發用途，嚴格遵守所有適用的當地與國際法規及出口管制要求。",
+          "itemNoAbuse": "嚴禁生成、傳播或協助任何違法犯罪、兒童性剝削（CSAM）、極端暴力、恐怖主義、惡意軟體、網路釣魚、詐欺、侵犯隱私或侵犯智慧財產權的內容。",
+          "itemNoBypass": "嚴禁繞過速率限制、並發控制、消費上限、配額規則或計費統計；嚴禁多帳號套取體驗額度、發起 DDoS 或未授權滲透測試、逆向閘道或濫用轉售憑證。",
+          "itemUpstream": "所有請求亦須遵守對應上游 AI 模型服務商公布的可接受使用政策與安全規範。"
+        },
+        "billingRefunds": {
+          "title": "3. 計費、預付額度與退款",
+          "body": "{siteName} 為所有公開模型提供透明、即時的用量計量與清晰帳單結算：",
+          "itemPricing": "按 Token（輸入/輸出/快取）及按次計費單價均公開展示，API 呼叫完成後依實際用量即時扣款。",
+          "itemPayment": "線上支付由符合 PCI 安全標準的第三方支付機構或適用情況下的 Merchant of Record 安全處理，適用稅費於結帳時揭露，控制台支援隨時下載電子付款收據（Payment Receipt）。",
+          "itemRefunds": "未使用預付餘額與重複扣款的退款資格與自助申請流程依《退款政策》辦理；已消耗額度、贈送額度及違規相關款項不予退款。",
+          "refundPolicyCta": "閱讀完整《退款政策》"
+        },
+        "privacyZdr": {
+          "title": "4. 資料隱私與零資料留存（ZDR）",
+          "body": "{siteName} 採用隱私優先的透傳 API 閘道架構：",
+          "itemZeroRetention": "API 提示詞（Prompts）、系統指令、工具呼叫酬載及模型輸出僅在記憶體中串流轉發，絕不持久化寫入日誌，也絕不用於任何 AI 模型訓練。",
+          "itemMetadata": "僅記錄精準計費與風控所需的最小化非內容中繼資料（時間、模型 ID、Token 數量、USD 扣費、HTTP 狀態碼、請求 ID 與短期安全遙測），並於個人資料頁提供 GDPR 資料匯出與永久刪除自助功能。",
+          "privacyPolicyCta": "閱讀完整《隱私與零資料留存政策》"
+        },
+        "disclaimers": {
+          "title": "5. 服務可用性、免責聲明與責任限制",
+          "body": "請詳閱適用於 {siteName} 的服務邊界、免責聲明與賠償上限條款：",
+          "itemAsIs": "本平台及所有 API 服務均按「現狀（AS IS）」與「可用（AS AVAILABLE）」提供，不附帶任何明示、默示或法定擔保（包括適銷性、特定用途適用性、不侵權及持續無中斷運作擔保）。",
+          "itemAiOutput": "AI 模型輸出具機率不確定性，可能存在偏差或錯誤。本平台不對 AI 生成內容的準確性、合法性或適用性作任何保證；在用於正式環境、醫療、法律或金融決策前，您須自行獨立查核。",
+          "itemUpstreamOutage": "因上游模型商故障、限流、模型下線、排程維護、網路故障或不可抗力造成的服務延遲或中斷，本平台不承擔賠償責任。",
+          "itemLiabilityCap": "在法律允許的最大範圍內，本平台不對間接、附帶、衍生損害或利潤損失承擔責任，累計賠償責任總額不超過爭議前 12 個月內您實際支付的服務費用（若未支付則為 100 美元）或法律允許的最低限度。"
+        },
+        "userBreach": {
+          "title": "6. 用戶違約責任與違規處理",
+          "body": "為保障平台穩定、支付合規與全體用戶權益，{siteName} 對違約與濫用行為執行嚴格處置：",
+          "itemEnforcement": "如發現或合理懷疑您違反本條款、存在濫用、違法行為或支付詐欺，平台有權不經事前通知立即限流、撤銷 API 金鑰、凍結待核查餘額、暫停或永久終止帳戶，且違規相關費用不予退還。",
+          "itemChargeback": "在消耗 API 額度後發起未經授權或惡意拒付（Chargeback）構成重大違約，平台有權立即停權、撤銷全部金鑰、追回爭議額度，並向支付機構及卡組織提交完整用量日誌與收據憑證。",
+          "itemAccountability": "您對您帳戶及名下所有 API 金鑰發起的一切呼叫請求、內容傳輸、下游應用行為及產生費用承擔全部法律與財務責任。",
+          "itemIndemnification": "因您的違約、違法使用或侵權行為致平台遭受任何第三方索賠、監管罰鍰、上游服務商追責或損失，您同意為平台提供抗辯並全額賠償相關損失與合理律師費。"
+        },
+        "ipChanges": {
+          "title": "7. 智慧財產權、條款變更與爭議解決",
+          "body": "關於 {siteName} 的權利歸屬、條款修訂與爭議解決機制如下：",
+          "itemOwnership": "在適用法律及上游模型條款允許範圍內，您保留對輸入內容及生成輸出內容的權利；平台軟體、介面、商標與文件的智慧財產權歸本平台及其授權方獨占所有。",
+          "itemModifications": "重大條款更新將透過網站公告、電子郵件或更新生效日期提前通知；您在生效後繼續存取或呼叫 API 即視為接受修訂條款。",
+          "itemDisputes": "雙方如發生爭議應優先透過官方支援管道友好協商解決；協商不成者，依平台營運方所在司法管轄區適用法律處理。"
+        }
+      },
       "contactNoteTitle": "對條款或計費有疑問？",
       "contactNoteEmpty": "尚未設定公開聯絡方式。",
       "corePoliciesTitle": "隱私與退款政策",
@@ -1532,6 +1585,29 @@ export default {
       },
       "testEmail": {
         "descriptionResend": "透過 Resend 發送測試郵件以驗證 API Key 與寄件人設定"
+      },
+      "payment": {
+        "providerWaffo": "Waffo Pancake（MoR）",
+        "field_taxCategory": "稅務類別",
+        "field_environment": "執行環境",
+        "field_allowPromotionCodes": "允許優惠碼",
+        "field_webhookPublicKey": "Webhook 公鑰",
+        "field_waffoMerchantIdHint": "在 Waffo 控制台取得的 Merchant ID（例如 MER_xxx）。",
+        "field_waffoStoreIdHint": "在 Waffo 控制台取得的 Store ID（例如 STO_xxx）。",
+        "field_waffoPrivateKeyHint": "用於簽署 Waffo API 請求的商戶 RSA 私鑰（支援 PEM 或 Base64 格式的 PKCS#8 / PKCS#1）。編輯時留空則保留已儲存的私鑰。",
+        "field_waffoProductIdHint": "選填的 Waffo 商品 ID（例如 PROD_xxx）。留空時系統將按需自動建立或複用預設動態價格商品。",
+        "field_waffoTaxCategoryHint": "Waffo MoR 全球稅務代算所使用的商品稅務類別（預設 saas）。",
+        "field_waffoEnvironmentHint": "選擇 auto 自動匹配環境，或手動指定 prod（正式）/ test（測試）環境。",
+        "field_waffoAllowPromotionCodesHint": "是否允許使用者在 Waffo 託管結帳頁輸入優惠碼（預設 false）。",
+        "field_waffoWebhookPublicKeyHint": "選填的 Waffo 平台 RSA 公鑰（PEM 或 Base64），用於驗證 Webhook 簽章。留空時使用對應環境的內建平台公鑰。",
+        "field_waffoApiBaseHint": "Waffo Pancake API 基礎網址，預設為 https://api.waffo.ai。",
+        "waffoWebhookHint": "請在 Waffo 控制台將以下網址設定為 Webhook 端點，以便託管結帳完成後自動入帳：",
+        "waffoGuideSummary": "透過 Waffo Pancake 託管結帳頁接收全球付款，並由 Waffo 作為 MoR 代理處理全球稅務。",
+        "waffoGuideStep1": "在 Waffo 控制台取得並填寫 Merchant ID、Store ID 與商戶 RSA 私鑰。",
+        "waffoGuideStep2": "將下方 Webhook 網址設定至 Waffo 控制台（如有自訂平台公鑰，可於上方填寫 Webhook 公鑰）。",
+        "waffoGuideStep3": "選擇託管結帳頁的彈窗或跳轉模式；訂單以驗證通過的 Webhook 通知為準自動入帳。",
+        "waffoGuideNote": "Waffo Pancake 採用 MoR（代理收款及稅務）模式，此渠道不支援自動 API 退款，請直接於 Waffo 控制台辦理退款。",
+        "waffoRefundDisabledNote": "Waffo Pancake（MoR）退款需於 Waffo 控制台處理，自動退款開關已停用。"
       }
     },
     "emailBroadcasts": {
@@ -1747,6 +1823,11 @@ export default {
     "pricing": {
       "videoPrice": "影片單價",
       "unitPerSecond": "/ 秒"
+    }
+  },
+  "payment": {
+    "methods": {
+      "waffo": "Waffo Pancake"
     }
   }
 }

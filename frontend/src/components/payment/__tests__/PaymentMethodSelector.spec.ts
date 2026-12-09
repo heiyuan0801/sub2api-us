@@ -60,4 +60,19 @@ describe('PaymentMethodSelector', () => {
     expect(button.classes()).toContain('border-primary-500')
     expect(button.classes()).not.toContain('border-[#02A9F1]')
   })
+
+  it('renders Waffo Pancake with dedicated icon, amber selected styling, and emits select', async () => {
+    const wrapper = mount(PaymentMethodSelector, {
+      props: {
+        selected: 'waffo',
+        methods: [{ type: 'waffo', fee_rate: 0, available: true }],
+      },
+    })
+
+    const button = wrapper.get('button')
+    expect(button.classes()).toContain('border-amber-500')
+    expect(button.find('img').attributes('src')).toBeTruthy()
+    await button.trigger('click')
+    expect(wrapper.emitted('select')?.[0]).toEqual(['waffo'])
+  })
 })
