@@ -1421,6 +1421,45 @@
                 <Toggle v-model="form.registration_enabled" />
               </div>
 
+              <!-- OAuth-Only Registration -->
+              <div
+                class="border-t border-gray-100 pt-4 dark:border-dark-700"
+                data-testid="oauth-only-registration-setting"
+              >
+                <div class="flex items-center justify-between">
+                  <div>
+                    <label class="font-medium text-gray-900 dark:text-white">{{
+                      t("admin.settings.registration.oauthOnlyRegistration")
+                    }}</label>
+                    <p class="text-sm text-gray-500 dark:text-gray-400">
+                      {{
+                        t("admin.settings.registration.oauthOnlyRegistrationHint")
+                      }}
+                    </p>
+                  </div>
+                  <Toggle
+                    v-model="form.oauth_only_registration"
+                    data-testid="oauth-only-registration-toggle"
+                  />
+                </div>
+                <div
+                  v-if="form.oauth_only_registration && !hasEnabledThirdPartyOAuth"
+                  data-testid="oauth-only-registration-warning"
+                  class="mt-3 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-700 dark:border-amber-800/60 dark:bg-amber-900/20 dark:text-amber-300"
+                >
+                  <Icon
+                    name="exclamationCircle"
+                    size="sm"
+                    class="mt-0.5 shrink-0 text-amber-500"
+                  />
+                  <span>{{
+                    t(
+                      "admin.settings.registration.oauthOnlyRegistrationNoProviderWarning",
+                    )
+                  }}</span>
+                </div>
+              </div>
+
               <!-- Email Verification -->
               <div
                 class="flex items-center justify-between border-t border-gray-100 pt-4 dark:border-dark-700"
@@ -10303,6 +10342,7 @@ function platformQuotaRows(map: DefaultPlatformQuotasMap | undefined): string[] 
 
 const form = reactive<SettingsForm>({
   registration_enabled: true,
+  oauth_only_registration: false,
   email_verify_enabled: false,
   registration_email_suffix_whitelist: [],
   registration_email_domain_quota_enabled: false,
@@ -10647,6 +10687,16 @@ const riskControlAllowlistedUserIds = computed<number[]>({
     form.cyber_policy_user_allowlist = ids.join(",");
   },
 });
+
+const hasEnabledThirdPartyOAuth = computed(
+  () =>
+    form.github_oauth_enabled ||
+    form.google_oauth_enabled ||
+    form.linuxdo_connect_enabled ||
+    form.dingtalk_connect_enabled ||
+    form.wechat_connect_enabled ||
+    form.oidc_connect_enabled,
+);
 
 const captchaMasterEnabled = computed({
   get: () =>
@@ -12062,6 +12112,7 @@ async function saveSettings() {
 
     const payload: UpdateSettingsRequest = {
       registration_enabled: form.registration_enabled,
+      oauth_only_registration: form.oauth_only_registration,
       email_verify_enabled: form.email_verify_enabled,
       registration_email_suffix_whitelist:
         registrationEmailSuffixWhitelistTags.value.map((suffix) =>

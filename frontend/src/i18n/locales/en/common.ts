@@ -267,6 +267,8 @@ export default {
     errors: {
       USER_NOT_ACTIVE: 'Account has been disabled.',
       EMAIL_BLOCKED: 'This email address is not allowed. Please use a different one.',
+      OAUTH_ONLY_REGISTRATION:
+        'Direct email registration is disabled. Please register using a third-party sign-in provider.',
     },
     registrationFailed: 'Registration failed. Please try again.',
     emailDomainRegistrationLimit:

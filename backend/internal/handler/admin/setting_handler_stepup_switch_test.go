@@ -157,6 +157,35 @@ func TestUpdateSettingsOmittedSecuritySwitchesKeepDisabled(t *testing.T) {
 	require.Equal(t, "false", repo.values[service.SettingKeySessionBindingEnabled])
 }
 
+func TestUpdateSettingsOAuthOnlyRegistrationUpdatesAndPreservesWhenOmitted(t *testing.T) {
+	h, repo := newStepUpSwitchTestHandler(t, map[string]string{
+		service.SettingKeyRegistrationEnabled: "true",
+	})
+
+	enabled := doUpdateSettings(t, h, map[string]any{
+		"registration_enabled":    true,
+		"oauth_only_registration": true,
+	}, nil)
+	require.Equal(t, http.StatusOK, enabled.Code)
+	require.Equal(t, "true", repo.values[service.SettingKeyOAuthOnlyRegistration])
+	require.Contains(t, enabled.Body.String(), `"oauth_only_registration":true`)
+
+	preserved := doUpdateSettings(t, h, map[string]any{
+		"registration_enabled": true,
+	}, nil)
+	require.Equal(t, http.StatusOK, preserved.Code)
+	require.Equal(t, "true", repo.values[service.SettingKeyOAuthOnlyRegistration])
+	require.Contains(t, preserved.Body.String(), `"oauth_only_registration":true`)
+
+	disabled := doUpdateSettings(t, h, map[string]any{
+		"registration_enabled":    true,
+		"oauth_only_registration": false,
+	}, nil)
+	require.Equal(t, http.StatusOK, disabled.Code)
+	require.Equal(t, "false", repo.values[service.SettingKeyOAuthOnlyRegistration])
+	require.Contains(t, disabled.Body.String(), `"oauth_only_registration":false`)
+}
+
 func TestUpdateSettingsForwardedClientIPHeadersOmittedPreservesAndEmptyClears(t *testing.T) {
 	h, repo := newStepUpSwitchTestHandler(t, map[string]string{
 		service.SettingKeyForwardedClientIPHeaders: `["X-Cdn-Ip","True-Client-Ip"]`,

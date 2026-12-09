@@ -43,6 +43,7 @@ var (
 		"this email domain cannot register another account; use a mainstream email or contact support to add the enterprise domain",
 	)
 	ErrRegDisabled             = infraerrors.Forbidden("REGISTRATION_DISABLED", "registration is currently disabled")
+	ErrOAuthOnlyRegistration   = infraerrors.Forbidden("OAUTH_ONLY_REGISTRATION", "direct email registration is disabled; please register using a third-party sign-in provider")
 	ErrServiceUnavailable      = infraerrors.ServiceUnavailable("SERVICE_UNAVAILABLE", "service temporarily unavailable")
 	ErrInvitationCodeRequired  = infraerrors.BadRequest("INVITATION_CODE_REQUIRED", "invitation code is required")
 	ErrInvitationCodeInvalid   = infraerrors.BadRequest("INVITATION_CODE_INVALID", "invalid or used invitation code")
@@ -186,6 +187,9 @@ func (s *AuthService) RegisterWithVerification(ctx context.Context, email, passw
 	// 检查是否开放注册（默认关闭：settingService 未配置时不允许注册）
 	if s.settingService == nil || !s.settingService.IsRegistrationEnabled(ctx) {
 		return "", nil, ErrRegDisabled
+	}
+	if s.settingService.IsOAuthOnlyRegistrationEnabled(ctx) {
+		return "", nil, ErrOAuthOnlyRegistration
 	}
 
 	// 防止用户注册 LinuxDo OAuth 合成邮箱，避免第三方登录与本地账号发生碰撞。
@@ -344,6 +348,9 @@ func (s *AuthService) SendVerifyCode(ctx context.Context, email string, locale .
 	if s.settingService == nil || !s.settingService.IsRegistrationEnabled(ctx) {
 		return ErrRegDisabled
 	}
+	if s.settingService.IsOAuthOnlyRegistrationEnabled(ctx) {
+		return ErrOAuthOnlyRegistration
+	}
 
 	if isReservedEmail(email) {
 		return ErrEmailReserved
@@ -383,6 +390,10 @@ func (s *AuthService) SendVerifyCodeAsync(ctx context.Context, email string, loc
 	if s.settingService == nil || !s.settingService.IsRegistrationEnabled(ctx) {
 		logger.LegacyPrintf("service.auth", "%s", "[Auth] Registration is disabled")
 		return nil, ErrRegDisabled
+	}
+	if s.settingService.IsOAuthOnlyRegistrationEnabled(ctx) {
+		logger.LegacyPrintf("service.auth", "%s", "[Auth] Direct email registration is disabled (OAuth-only registration enabled)")
+		return nil, ErrOAuthOnlyRegistration
 	}
 
 	if isReservedEmail(email) {
@@ -555,6 +566,14 @@ func (s *AuthService) IsRegistrationEnabled(ctx context.Context) bool {
 		return false // 安全默认：settingService 未配置时关闭注册
 	}
 	return s.settingService.IsRegistrationEnabled(ctx)
+}
+
+// IsOAuthOnlyRegistrationEnabled 检查是否仅允许第三方登录注册
+func (s *AuthService) IsOAuthOnlyRegistrationEnabled(ctx context.Context) bool {
+	if s.settingService == nil {
+		return false
+	}
+	return s.settingService.IsOAuthOnlyRegistrationEnabled(ctx)
 }
 
 // IsEmailVerifyEnabled 检查是否开启邮件验证

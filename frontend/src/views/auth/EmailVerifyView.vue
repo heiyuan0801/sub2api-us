@@ -791,11 +791,15 @@ function buildEmailSuffixNotAllowedMessage(): string {
 }
 
 function buildRegistrationErrorMessage(error: unknown, fallback: string): string {
-  if (extractApiErrorCode(error) === 'EMAIL_DOMAIN_REGISTRATION_LIMIT') {
+  const code = extractApiErrorCode(error)
+  if (code === 'EMAIL_DOMAIN_REGISTRATION_LIMIT') {
     return t('auth.emailDomainRegistrationLimit')
   }
-  if (extractApiErrorCode(error) === 'EMAIL_BLOCKED') {
+  if (code === 'EMAIL_BLOCKED') {
     return t('auth.errors.EMAIL_BLOCKED')
+  }
+  if (code === 'OAUTH_ONLY_REGISTRATION') {
+    return t('auth.errors.OAUTH_ONLY_REGISTRATION')
   }
   return buildAuthErrorMessage(error, { fallback })
 }

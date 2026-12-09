@@ -267,6 +267,7 @@ export default {
     errors: {
       USER_NOT_ACTIVE: '账号已被禁用',
       EMAIL_BLOCKED: '该邮箱不允许注册，请更换其他邮箱。',
+      OAUTH_ONLY_REGISTRATION: '当前仅允许第三方登录注册，请使用第三方账号创建账户。',
     },
     registrationFailed: '注册失败，请重试。',
     emailDomainRegistrationLimit:

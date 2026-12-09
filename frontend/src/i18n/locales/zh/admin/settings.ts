@@ -153,6 +153,11 @@ export default {
         description: '控制用户注册和验证',
         enableRegistration: '开放注册',
         enableRegistrationHint: '允许新用户注册',
+        oauthOnlyRegistration: '仅允许第三方登录注册',
+        oauthOnlyRegistrationHint:
+          '开启后将禁用邮箱密码直接注册，新用户仅可通过已启用的第三方登录方式注册；已有账号仍可使用邮箱和密码正常登录',
+        oauthOnlyRegistrationNoProviderWarning:
+          '当前尚未启用任何第三方登录方式，请至少启用一种第三方登录（如 Google、GitHub、OIDC、LinuxDo、微信或钉钉），否则新用户将无法注册。',
         emailVerification: '邮箱验证',
         emailVerificationHint: '新用户注册时需要验证邮箱',
         emailSuffixWhitelist: '邮箱域名白名单',

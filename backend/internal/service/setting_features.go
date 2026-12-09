@@ -26,6 +26,15 @@ func (s *SettingService) IsRegistrationEnabled(ctx context.Context) bool {
 	return value == "true"
 }
 
+// IsOAuthOnlyRegistrationEnabled 检查是否仅允许第三方登录注册
+func (s *SettingService) IsOAuthOnlyRegistrationEnabled(ctx context.Context) bool {
+	value, err := s.settingRepo.GetValue(ctx, SettingKeyOAuthOnlyRegistration)
+	if err != nil {
+		return false
+	}
+	return value == "true"
+}
+
 // IsEmailVerifyEnabled 检查是否开启邮件验证
 func (s *SettingService) IsEmailVerifyEnabled(ctx context.Context) bool {
 	value, err := s.settingRepo.GetValue(ctx, SettingKeyEmailVerifyEnabled)

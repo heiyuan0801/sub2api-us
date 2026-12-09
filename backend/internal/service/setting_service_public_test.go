@@ -103,6 +103,39 @@ func TestSettingService_GetPublicSettings_ExposesCompactHomeEnabled(t *testing.T
 	require.False(t, missingSettings.CompactHomeEnabled)
 }
 
+func TestSettingService_GetPublicSettings_ExposesOAuthOnlyRegistration(t *testing.T) {
+	repo := &settingPublicRepoStub{
+		values: map[string]string{
+			SettingKeyRegistrationEnabled:   "true",
+			SettingKeyOAuthOnlyRegistration: "true",
+		},
+	}
+	svc := NewSettingService(repo, &config.Config{})
+
+	settings, err := svc.GetPublicSettings(context.Background())
+	require.NoError(t, err)
+	require.True(t, settings.OAuthOnlyRegistration)
+
+	injected, err := svc.GetPublicSettingsForInjection(context.Background())
+	require.NoError(t, err)
+	payload, ok := injected.(*PublicSettingsInjectionPayload)
+	require.True(t, ok)
+	require.True(t, payload.OAuthOnlyRegistration)
+
+	defaultSvc := NewSettingService(&settingPublicRepoStub{values: map[string]string{}}, &config.Config{})
+	defaultSettings, err := defaultSvc.GetPublicSettings(context.Background())
+	require.NoError(t, err)
+	require.False(t, defaultSettings.OAuthOnlyRegistration)
+
+	enabledFeatureSvc := NewSettingService(&settingRepoStub{values: map[string]string{
+		SettingKeyOAuthOnlyRegistration: "true",
+	}}, &config.Config{})
+	require.True(t, enabledFeatureSvc.IsOAuthOnlyRegistrationEnabled(context.Background()))
+
+	disabledFeatureSvc := NewSettingService(&settingRepoStub{values: map[string]string{}}, &config.Config{})
+	require.False(t, disabledFeatureSvc.IsOAuthOnlyRegistrationEnabled(context.Background()))
+}
+
 func TestSettingService_GetPublicSettings_ExposesSupportContacts(t *testing.T) {
 	repo := &settingPublicRepoStub{
 		values: map[string]string{

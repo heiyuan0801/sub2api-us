@@ -1015,6 +1015,60 @@ func TestCanBypassRegistrationDisabledForOAuth(t *testing.T) {
 	}
 }
 
+func TestAuthService_OAuthOnlyRegistration_BlocksEmailRegistrationAndAllowsOAuth(t *testing.T) {
+	t.Run("direct email registration and verify code are blocked when oauth_only_registration=true", func(t *testing.T) {
+		repo := &userRepoStub{}
+		svc := newAuthService(repo, map[string]string{
+			SettingKeyRegistrationEnabled:   "true",
+			SettingKeyOAuthOnlyRegistration: "true",
+		}, nil, nil)
+
+		_, _, err := svc.Register(context.Background(), "user@example.com", "Password123!")
+		require.ErrorIs(t, err, ErrOAuthOnlyRegistration)
+
+		err = svc.SendVerifyCode(context.Background(), "user@example.com")
+		require.ErrorIs(t, err, ErrOAuthOnlyRegistration)
+
+		_, err = svc.SendVerifyCodeAsync(context.Background(), "user@example.com")
+		require.ErrorIs(t, err, ErrOAuthOnlyRegistration)
+		require.Empty(t, repo.created)
+	})
+
+	t.Run("registration_disabled takes precedence over oauth_only_registration", func(t *testing.T) {
+		repo := &userRepoStub{}
+		svc := newAuthService(repo, map[string]string{
+			SettingKeyRegistrationEnabled:   "false",
+			SettingKeyOAuthOnlyRegistration: "true",
+		}, nil, nil)
+
+		_, _, err := svc.Register(context.Background(), "user@example.com", "Password123!")
+		require.ErrorIs(t, err, ErrRegDisabled)
+	})
+
+	t.Run("third-party OAuth registration still succeeds when oauth_only_registration=true", func(t *testing.T) {
+		repo := &userRepoStub{nextID: 101}
+		svc := newAuthService(repo, map[string]string{
+			SettingKeyRegistrationEnabled:   "true",
+			SettingKeyOAuthOnlyRegistration: "true",
+		}, nil, nil)
+		svc.refreshTokenCache = &refreshTokenCacheStub{}
+
+		tokenPair, user, err := svc.LoginOrRegisterOAuthWithTokenPair(
+			context.Background(),
+			"oauth-new@example.com",
+			"oauth_user",
+			"",
+			"",
+			"google",
+		)
+		require.NoError(t, err)
+		require.NotNil(t, tokenPair)
+		require.NotNil(t, user)
+		require.Equal(t, int64(101), user.ID)
+		require.Len(t, repo.created, 1)
+	})
+}
+
 func (s *emailCacheStub) IncrVerificationCodeAttempts(context.Context, string) (int, error) {
 	if s.data == nil {
 		return 0, errors.New("verification code not found")

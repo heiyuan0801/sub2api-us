@@ -381,6 +381,7 @@ const ImageUploadStub = defineComponent({
 
 const baseSettingsResponse = {
   registration_enabled: true,
+  oauth_only_registration: false,
   email_verify_enabled: false,
   registration_email_suffix_whitelist: [],
   promo_code_enabled: true,
@@ -2475,5 +2476,37 @@ describe("admin SettingsView email provider & Resend settings", () => {
     expect(payload.resend_broadcast_from_email).toBe("updates@news.example.com");
     expect(payload.resend_broadcast_from_name).toBe("Sub2API News");
     expect(payload.resend_broadcast_reply_to).toBe("replies@example.com");
+  });
+
+  it("toggles oauth_only_registration, warns when no OAuth provider is enabled, and saves it", async () => {
+    getSettings.mockResolvedValueOnce({
+      ...baseSettingsResponse,
+      oauth_only_registration: false,
+      google_oauth_enabled: false,
+      github_oauth_enabled: false,
+      linuxdo_connect_enabled: false,
+      wechat_connect_enabled: false,
+      oidc_connect_enabled: false,
+    });
+    updateSettings.mockImplementationOnce(async (payload) => ({
+      ...baseSettingsResponse,
+      ...payload,
+    }));
+
+    const wrapper = mountView();
+    await flushPromises();
+
+    const toggle = wrapper.get('[data-testid="oauth-only-registration-toggle"]');
+    expect(wrapper.find('[data-testid="oauth-only-registration-warning"]').exists()).toBe(false);
+
+    await toggle.setValue(true);
+    await flushPromises();
+    expect(wrapper.find('[data-testid="oauth-only-registration-warning"]').exists()).toBe(true);
+
+    await wrapper.find("form").trigger("submit.prevent");
+    await flushPromises();
+
+    const payload = updateSettings.mock.calls.at(-1)?.[0] as Record<string, unknown>;
+    expect(payload.oauth_only_registration).toBe(true);
   });
 });

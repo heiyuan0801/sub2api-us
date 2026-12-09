@@ -153,6 +153,11 @@ export default {
         description: 'Control user registration and verification',
         enableRegistration: 'Enable Registration',
         enableRegistrationHint: 'Allow new users to register',
+        oauthOnlyRegistration: 'Third-Party Sign-In Registration Only',
+        oauthOnlyRegistrationHint:
+          'Disable direct email and password registration so new users can only register via enabled third-party OAuth providers (existing users can still log in with email and password)',
+        oauthOnlyRegistrationNoProviderWarning:
+          'No third-party sign-in provider is currently enabled. Enable at least one provider (Google, GitHub, OIDC, LinuxDo, WeChat, or DingTalk) so new users can register.',
         emailVerification: 'Email Verification',
         emailVerificationHint: 'Require email verification for new registrations',
         emailSuffixWhitelist: 'Email Domain Whitelist',

@@ -16,7 +16,7 @@ const {
   pushMock: vi.fn(),
   verifyActionMock: vi.fn(),
   appStoreMock: {
-    cachedPublicSettings: null as { promo_code_enabled?: boolean } | null,
+    cachedPublicSettings: null as { promo_code_enabled?: boolean; oauth_only_registration?: boolean } | null,
     showError: (...args: unknown[]) => showErrorMock(...args),
     showSuccess: vi.fn(),
     showWarning: vi.fn()
@@ -84,8 +84,9 @@ function mountRegister() {
           methods: { verifyAction: verifyActionMock, reset: vi.fn() }
         },
         LoginAgreementPrompt: true,
-        EmailOAuthButtons: true,
+        EmailOAuthButtons: { template: '<div data-testid="email-oauth-buttons" />' },
         LinuxDoOAuthSection: true,
+        DingTalkOAuthSection: true,
         WechatOAuthSection: true,
         OidcOAuthSection: true,
         RouterLink: true,
@@ -380,5 +381,49 @@ describe('RegisterView', () => {
     await flushPromises()
     expect(disabledWrapper.find('[data-testid="register-trial-credit-badge"]').exists()).toBe(false)
     disabledWrapper.unmount()
+  })
+
+  it('hides the email registration form and shows OAuth-only notice when oauth_only_registration is enabled', async () => {
+    getPublicSettingsMock.mockResolvedValueOnce({
+      ...publicSettings,
+      oauth_only_registration: true,
+      google_oauth_enabled: true,
+      promo_code_enabled: true
+    })
+
+    const wrapper = mountRegister()
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="oauth-only-registration-panel"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="oauth-only-no-providers"]').exists()).toBe(false)
+    expect(wrapper.find('form').exists()).toBe(false)
+    expect(wrapper.find('#email').exists()).toBe(false)
+    expect(wrapper.find('#password').exists()).toBe(false)
+    expect(wrapper.find('#promo_code').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="email-oauth-buttons"]').exists()).toBe(true)
+  })
+
+  it('shows a no-providers warning when oauth_only_registration is enabled without any OAuth provider', async () => {
+    getPublicSettingsMock.mockResolvedValueOnce({
+      ...publicSettings,
+      oauth_only_registration: true
+    })
+
+    const wrapper = mountRegister()
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="oauth-only-registration-panel"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="oauth-only-no-providers"]').exists()).toBe(true)
+    expect(wrapper.find('form').exists()).toBe(false)
+  })
+
+  it('does not flash the email registration form when cachedPublicSettings already sets oauth_only_registration', () => {
+    appStoreMock.cachedPublicSettings = { oauth_only_registration: true }
+    getPublicSettingsMock.mockReturnValueOnce(new Promise(() => {}))
+
+    const wrapper = mountRegister()
+
+    expect(wrapper.find('[data-testid="oauth-only-registration-panel"]').exists()).toBe(true)
+    expect(wrapper.find('form').exists()).toBe(false)
   })
 })
