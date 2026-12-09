@@ -13,7 +13,9 @@ const {
   showInfo,
   showWarning,
   syncUpstreamModels,
-  syncUpstreamModelsPreview
+  syncUpstreamModelsPreview,
+  testAccountModel,
+  testAccountModelPreview
 } = vi.hoisted(() => ({
   copyToClipboard: vi.fn().mockResolvedValue(true),
   showError: vi.fn(),
@@ -21,7 +23,9 @@ const {
   showInfo: vi.fn(),
   showWarning: vi.fn(),
   syncUpstreamModels: vi.fn(),
-  syncUpstreamModelsPreview: vi.fn()
+  syncUpstreamModelsPreview: vi.fn(),
+  testAccountModel: vi.fn(),
+  testAccountModelPreview: vi.fn()
 }))
 
 vi.mock('vue-i18n', async () => {
@@ -46,7 +50,9 @@ vi.mock('@/stores/app', () => ({
 vi.mock('@/api/admin/accounts', () => ({
   accountsAPI: {
     syncUpstreamModels,
-    syncUpstreamModelsPreview
+    syncUpstreamModelsPreview,
+    testAccountModel,
+    testAccountModelPreview
   }
 }))
 
@@ -627,5 +633,100 @@ describe('ModelWhitelistSelector', () => {
     expect(showError).not.toHaveBeenCalled()
     expect(showSuccess).not.toHaveBeenCalled()
     expect(showWarning).not.toHaveBeenCalled()
+  })
+
+  it('tests whitelist models on a saved account, keeps passing models, and allows selectively removing failed ones', async () => {
+    testAccountModel.mockReset()
+    testAccountModel.mockImplementation(async (_id: number, params: { model_id: string }) => {
+      if (params.model_id === 'claude-opus-4-6') {
+        return { model: params.model_id, status: 'success', latency_ms: 320 }
+      }
+      if (params.model_id === 'claude-bad-1') {
+        return { model: params.model_id, status: 'failed', latency_ms: 150, error: 'model not found' }
+      }
+      return { model: params.model_id, status: 'failed', latency_ms: 180, error: '403 forbidden' }
+    })
+
+    const wrapper = mountSelector({
+      platform: 'anthropic',
+      accountId: 9,
+      modelValue: ['claude-opus-4-6', 'claude-bad-1', 'claude-bad-2'],
+      testOverrides: { base_url: 'https://custom.anthropic.example' }
+    })
+
+    await wrapper.get('[data-testid="test-whitelist-models"]').trigger('click')
+    await flushPromises()
+
+    expect(testAccountModel).toHaveBeenCalledTimes(3)
+    expect(testAccountModel).toHaveBeenCalledWith(
+      9,
+      { model_id: 'claude-opus-4-6', base_url: 'https://custom.anthropic.example' },
+      expect.objectContaining({ signal: expect.any(AbortSignal) })
+    )
+
+    expect(wrapper.find('[data-testid="model-test-results-panel"]').exists()).toBe(true)
+    const failedRows = wrapper.findAll('[data-testid="failed-model-row"]')
+    expect(failedRows).toHaveLength(2)
+
+    // Uncheck claude-bad-2 so only claude-bad-1 is removed, keeping claude-opus-4-6 and claude-bad-2
+    const secondCheckbox = failedRows[1].get('input[type="checkbox"]')
+    await secondCheckbox.setValue(false)
+    await wrapper.get('[data-testid="remove-selected-failed-models"]').trigger('click')
+
+    expect(wrapper.emitted('update:modelValue')).toEqual([
+      [['claude-opus-4-6', 'claude-bad-2']]
+    ])
+    expect(showSuccess).toHaveBeenCalledWith('admin.accounts.removedFailedModelsSuccess')
+  })
+
+  it('supports preview model testing without a saved accountId and retries failed models', async () => {
+    testAccountModelPreview.mockReset()
+    let attempt = 0
+    testAccountModelPreview.mockImplementation(async (params: { model_id: string }) => {
+      if (params.model_id === 'claude-sonnet-4-6') {
+        return { model: params.model_id, status: 'success', latency_ms: 210 }
+      }
+      attempt += 1
+      if (attempt === 1) {
+        return { model: params.model_id, status: 'failed', latency_ms: 400, error: 'rate limited' }
+      }
+      return { model: params.model_id, status: 'success', latency_ms: 250 }
+    })
+
+    const wrapper = mountSelector({
+      platform: 'anthropic',
+      modelValue: ['claude-sonnet-4-6', 'claude-fable-5'],
+      syncCredentials: {
+        platform: 'anthropic',
+        type: 'apikey',
+        base_url: 'https://preview.anthropic.example',
+        api_key: 'sk-ant-preview',
+        proxy_id: 5
+      }
+    })
+
+    await wrapper.get('[data-testid="test-whitelist-models"]').trigger('click')
+    await flushPromises()
+
+    expect(testAccountModelPreview).toHaveBeenCalledTimes(2)
+    expect(testAccountModelPreview).toHaveBeenCalledWith(
+      expect.objectContaining({
+        platform: 'anthropic',
+        type: 'apikey',
+        api_key: 'sk-ant-preview',
+        proxy_id: 5,
+        model_id: 'claude-fable-5'
+      }),
+      expect.objectContaining({ signal: expect.any(AbortSignal) })
+    )
+    expect(wrapper.findAll('[data-testid="failed-model-row"]')).toHaveLength(1)
+
+    // Retry failed only tests claude-fable-5 again and now all pass
+    await wrapper.get('[data-testid="retry-failed-models"]').trigger('click')
+    await flushPromises()
+
+    expect(testAccountModelPreview).toHaveBeenCalledTimes(3)
+    expect(wrapper.findAll('[data-testid="failed-model-row"]')).toHaveLength(0)
+    expect(wrapper.find('[data-testid="model-test-all-passed"]').exists()).toBe(true)
   })
 })

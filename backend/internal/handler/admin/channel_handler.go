@@ -19,11 +19,17 @@ type ChannelHandler struct {
 	channelService *service.ChannelService
 	billingService *service.BillingService
 	pricingService *service.PricingService
+	accountRepo    service.AccountRepository
 }
 
 // NewChannelHandler creates a new admin channel handler
-func NewChannelHandler(channelService *service.ChannelService, billingService *service.BillingService, pricingService *service.PricingService) *ChannelHandler {
-	return &ChannelHandler{channelService: channelService, billingService: billingService, pricingService: pricingService}
+func NewChannelHandler(channelService *service.ChannelService, billingService *service.BillingService, pricingService *service.PricingService, accountRepo service.AccountRepository) *ChannelHandler {
+	return &ChannelHandler{
+		channelService: channelService,
+		billingService: billingService,
+		pricingService: pricingService,
+		accountRepo:    accountRepo,
+	}
 }
 
 // --- Request / Response types ---
@@ -666,4 +672,115 @@ func (h *ChannelHandler) SyncPricingModels(c *gin.Context) {
 
 	models := h.pricingService.ListModelNamesForPlatform(spec)
 	response.Success(c, gin.H{"models": models})
+}
+
+// SyncPoolModels 返回当前号池（优先按已选分组，未选分组时按平台全部账号）中已配置的模型列表
+// GET /api/v1/admin/channels/pricing/pool-models?platform=anthropic&group_ids=1,2
+func (h *ChannelHandler) SyncPoolModels(c *gin.Context) {
+	platform := strings.ToLower(strings.TrimSpace(c.Query("platform")))
+	if platform == "" {
+		response.ErrorFrom(c, infraerrors.BadRequest("MISSING_PARAMETER", "platform parameter is required").
+			WithMetadata(map[string]string{"param": "platform"}))
+		return
+	}
+
+	if _, ok := domain.LookupPlatform(platform); !ok {
+		response.ErrorFrom(c, infraerrors.BadRequest("UNSUPPORTED_PLATFORM",
+			fmt.Sprintf("unsupported platform: %s", platform)).
+			WithMetadata(map[string]string{"param": "platform"}))
+		return
+	}
+
+	if h.accountRepo == nil {
+		response.Success(c, gin.H{
+			"models":        []string{},
+			"account_count": 0,
+			"scope":         "platform",
+		})
+		return
+	}
+
+	groupIDs, err := parseCommaSeparatedPositiveInt64s(c.Query("group_ids"))
+	if err != nil {
+		response.ErrorFrom(c, infraerrors.BadRequest("INVALID_PARAMETER", "invalid group_ids parameter").
+			WithMetadata(map[string]string{"param": "group_ids"}))
+		return
+	}
+
+	ctx := c.Request.Context()
+	seenAccountIDs := make(map[int64]struct{})
+	accounts := make([]service.Account, 0)
+	appendUnique := func(list []service.Account) {
+		for _, acc := range list {
+			if acc.ID > 0 {
+				if _, exists := seenAccountIDs[acc.ID]; exists {
+					continue
+				}
+				seenAccountIDs[acc.ID] = struct{}{}
+			}
+			accounts = append(accounts, acc)
+		}
+	}
+
+	scope := "platform"
+	if len(groupIDs) > 0 {
+		scope = "groups"
+		for _, gid := range groupIDs {
+			list, listErr := h.accountRepo.ListAllWithFilters(ctx, "", "", "", "", gid, "")
+			if listErr != nil {
+				response.ErrorFrom(c, listErr)
+				return
+			}
+			appendUnique(list)
+		}
+	} else {
+		list, listErr := h.accountRepo.ListAllWithFilters(ctx, platform, "", "", "", 0, "")
+		if listErr != nil {
+			response.ErrorFrom(c, listErr)
+			return
+		}
+		appendUnique(list)
+		// Mixed-scheduling platforms (e.g. gemini/anthropic served by antigravity accounts)
+		if platform == service.PlatformGemini || platform == service.PlatformAnthropic {
+			mixedList, mixedErr := h.accountRepo.ListAllWithFilters(ctx, service.PlatformAntigravity, "", "", "", 0, "")
+			if mixedErr != nil {
+				response.ErrorFrom(c, mixedErr)
+				return
+			}
+			appendUnique(mixedList)
+		}
+	}
+
+	models, matchedAccounts := service.CollectPoolModelsForPlatform(accounts, platform)
+	response.Success(c, gin.H{
+		"models":        models,
+		"account_count": matchedAccounts,
+		"scope":         scope,
+	})
+}
+
+func parseCommaSeparatedPositiveInt64s(raw string) ([]int64, error) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return nil, nil
+	}
+	parts := strings.Split(raw, ",")
+	result := make([]int64, 0, len(parts))
+	seen := make(map[int64]struct{}, len(parts))
+	for _, part := range parts {
+		part = strings.TrimSpace(part)
+		if part == "" {
+			continue
+		}
+		id, err := strconv.ParseInt(part, 10, 64)
+		if err != nil || id <= 0 {
+			return nil, fmt.Errorf("invalid id %q", part)
+		}
+		if _, exists := seen[id]; exists {
+			continue
+		}
+		seen[id] = struct{}{}
+		result = append(result, id)
+	}
+	return result, nil
 }

@@ -364,13 +364,20 @@ func createTestPayload(modelID string) (map[string]any, error) {
 func (s *AccountTestService) TestAccountConnection(c *gin.Context, accountID int64, modelID string, prompt string, mode string, opts ...AccountTestOptions) error {
 	initAccountTestLogger(c, accountID, modelID, mode)
 	ctx := c.Request.Context()
-	testOpts := firstAccountTestOptions(opts)
 
 	// Get account
 	account, err := s.accountRepo.GetByID(ctx, accountID)
 	if err != nil {
 		return s.sendErrorAndEnd(c, "Account not found")
 	}
+	return s.testAccountConnectionForAccount(c, account, modelID, prompt, mode, opts...)
+}
+
+func (s *AccountTestService) testAccountConnectionForAccount(c *gin.Context, account *Account, modelID string, prompt string, mode string, opts ...AccountTestOptions) error {
+	if account == nil {
+		return s.sendErrorAndEnd(c, "Account not found")
+	}
+	testOpts := firstAccountTestOptions(opts)
 	bindAccountTestPlatform(c, account)
 
 	// Synthetic UI load-test accounts exercise the real SSE parsing and modal
@@ -3360,6 +3367,53 @@ func (s *AccountTestService) sendErrorAndEnd(c *gin.Context, errorMsg string) er
 	return fmt.Errorf("%s", errorMsg)
 }
 
+const defaultSingleModelProbeTimeout = 30 * time.Second
+
+// RunTestForAccount executes an in-memory connectivity test for a single model
+// against the provided Account snapshot (supporting both saved accounts and
+// unsaved preview credentials without mutating account status).
+func (s *AccountTestService) RunTestForAccount(ctx context.Context, account *Account, modelID string) (*ScheduledTestResult, error) {
+	if account == nil {
+		return nil, fmt.Errorf("account is required")
+	}
+	if _, hasDeadline := ctx.Deadline(); !hasDeadline {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, defaultSingleModelProbeTimeout)
+		defer cancel()
+	}
+
+	startedAt := time.Now()
+
+	w := httptest.NewRecorder()
+	ginCtx, _ := gin.CreateTestContext(w)
+	ginCtx.Request = (&http.Request{}).WithContext(ctx)
+	ginCtx.Set(accountTestBackgroundKey, true)
+	initAccountTestLogger(ginCtx, account.ID, modelID, AccountTestModeDefault)
+
+	testErr := s.testAccountConnectionForAccount(ginCtx, account, modelID, "", AccountTestModeDefault)
+
+	finishedAt := time.Now()
+	body := w.Body.String()
+	responseText, errMsg := parseTestSSEOutput(body)
+
+	status := "success"
+	if testErr != nil || errMsg != "" {
+		status = "failed"
+		if errMsg == "" && testErr != nil {
+			errMsg = testErr.Error()
+		}
+	}
+
+	return &ScheduledTestResult{
+		Status:       status,
+		ResponseText: responseText,
+		ErrorMessage: errMsg,
+		LatencyMs:    finishedAt.Sub(startedAt).Milliseconds(),
+		StartedAt:    startedAt,
+		FinishedAt:   finishedAt,
+	}, nil
+}
+
 // RunTestBackground executes an account test in-memory (no real HTTP client),
 // capturing SSE output via httptest.NewRecorder, then parses the result.
 func (s *AccountTestService) RunTestBackground(ctx context.Context, accountID int64, modelID string) (*ScheduledTestResult, error) {
@@ -3414,6 +3468,10 @@ func parseTestSSEOutput(body string) (responseText, errMsg string) {
 			}
 		case "error":
 			errMsg = event.Error
+		case "test_complete":
+			if !event.Success && event.Error != "" && errMsg == "" {
+				errMsg = event.Error
+			}
 		}
 	}
 	responseText = strings.Join(texts, "")

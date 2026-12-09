@@ -662,6 +662,55 @@ export async function syncUpstreamModelsPreview(params: SyncUpstreamPreviewParam
   return data
 }
 
+export interface TestAccountModelParams {
+  model_id: string
+  base_url?: string
+  api_key?: string
+}
+
+export interface TestAccountModelPreviewParams {
+  platform: string
+  type: string
+  base_url?: string
+  api_key: string
+  proxy_id?: number | null
+  model_id: string
+}
+
+export interface TestAccountModelResult {
+  model: string
+  status: 'success' | 'failed'
+  latency_ms: number
+  error?: string
+}
+
+/**
+ * Probe connectivity for a single model ID on a saved account.
+ */
+export async function testAccountModel(
+  id: number,
+  params: TestAccountModelParams,
+  options?: { signal?: AbortSignal }
+): Promise<TestAccountModelResult> {
+  const { data } = await apiClient.post<TestAccountModelResult>(`/admin/accounts/${id}/models/test`, params, {
+    signal: options?.signal
+  })
+  return data
+}
+
+/**
+ * Probe connectivity for a single model ID using unsaved credentials (create-flow).
+ */
+export async function testAccountModelPreview(
+  params: TestAccountModelPreviewParams,
+  options?: { signal?: AbortSignal }
+): Promise<TestAccountModelResult> {
+  const { data } = await apiClient.post<TestAccountModelResult>('/admin/accounts/models/test-preview', params, {
+    signal: options?.signal
+  })
+  return data
+}
+
 export interface CRSPreviewAccount {
   crs_account_id: string
   kind: string
@@ -1182,6 +1231,8 @@ export const accountsAPI = {
   getAvailableModels,
   syncUpstreamModels,
   syncUpstreamModelsPreview,
+  testAccountModel,
+  testAccountModelPreview,
   generateAuthUrl,
   exchangeCode,
   refreshOpenAIToken,

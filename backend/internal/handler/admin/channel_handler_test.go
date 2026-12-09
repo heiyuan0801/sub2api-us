@@ -3,6 +3,7 @@
 package admin
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -682,4 +683,120 @@ func TestGetModelDefaultPricing_OmitsUnsupportedCache1hPrice(t *testing.T) {
 	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &body))
 	require.True(t, body.Data.Found)
 	require.Nil(t, body.Data.CacheWrite1hPrice)
+}
+
+// ---------------------------------------------------------------------------
+// 4. SyncPoolModels handler
+// ---------------------------------------------------------------------------
+
+type poolModelsAccountRepoStub struct {
+	service.AccountRepository
+	byGroup    map[int64][]service.Account
+	byPlatform map[string][]service.Account
+}
+
+func (s *poolModelsAccountRepoStub) ListAllWithFilters(_ context.Context, platform, _, _, _ string, groupID int64, _ string) ([]service.Account, error) {
+	if groupID > 0 {
+		return s.byGroup[groupID], nil
+	}
+	return s.byPlatform[platform], nil
+}
+
+func setupSyncPoolModelsRouter(repo service.AccountRepository) *gin.Engine {
+	gin.SetMode(gin.TestMode)
+	router := gin.New()
+	h := &ChannelHandler{accountRepo: repo}
+	router.GET("/channels/pricing/pool-models", h.SyncPoolModels)
+	return router
+}
+
+func TestSyncPoolModels_Validations(t *testing.T) {
+	router := setupSyncPoolModelsRouter(&poolModelsAccountRepoStub{})
+
+	w := httptest.NewRecorder()
+	router.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/channels/pricing/pool-models", nil))
+	require.Equal(t, http.StatusBadRequest, w.Code)
+
+	w = httptest.NewRecorder()
+	router.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/channels/pricing/pool-models?platform=unknown_xyz", nil))
+	require.Equal(t, http.StatusBadRequest, w.Code)
+
+	w = httptest.NewRecorder()
+	router.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/channels/pricing/pool-models?platform=anthropic&group_ids=abc", nil))
+	require.Equal(t, http.StatusBadRequest, w.Code)
+}
+
+func TestSyncPoolModels_BySelectedGroupsAndPlatform(t *testing.T) {
+	sharedAcc := service.Account{
+		ID:       1,
+		Platform: service.PlatformAnthropic,
+		Status:   service.StatusActive,
+		Credentials: map[string]any{
+			"model_mapping": map[string]any{
+				"claude-fable-5":  "claude-fable-5",
+				"claude-opus-4-7": "claude-opus-4-7",
+			},
+		},
+	}
+	secondAcc := service.Account{
+		ID:       2,
+		Platform: service.PlatformAnthropic,
+		Status:   service.StatusActive,
+		Credentials: map[string]any{
+			"model_mapping": map[string]any{
+				"claude-sonnet-5-5": "claude-sonnet-5-5",
+			},
+		},
+	}
+	ollamaAcc := service.Account{
+		ID:       3,
+		Platform: service.PlatformOllamaCloud,
+		Status:   service.StatusActive,
+		Extra: map[string]any{
+			service.OllamaCloudAllowedModelsExtraKey: []any{"qwen3-coder:480b"},
+		},
+	}
+
+	repo := &poolModelsAccountRepoStub{
+		byGroup: map[int64][]service.Account{
+			10: {sharedAcc},
+			11: {sharedAcc, secondAcc},
+		},
+		byPlatform: map[string][]service.Account{
+			service.PlatformOllamaCloud: {ollamaAcc},
+		},
+	}
+	router := setupSyncPoolModelsRouter(repo)
+
+	// Selected groups deduplicate shared accounts and return scope=groups.
+	w := httptest.NewRecorder()
+	router.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/channels/pricing/pool-models?platform=anthropic&group_ids=10,11", nil))
+	require.Equal(t, http.StatusOK, w.Code)
+	var groupResp struct {
+		Data struct {
+			Models       []string `json:"models"`
+			AccountCount int      `json:"account_count"`
+			Scope        string   `json:"scope"`
+		} `json:"data"`
+	}
+	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &groupResp))
+	require.Equal(t, "groups", groupResp.Data.Scope)
+	require.Equal(t, 2, groupResp.Data.AccountCount)
+	require.Equal(t, []string{"claude-fable-5", "claude-opus-4-7", "claude-sonnet-5-5"}, groupResp.Data.Models)
+
+	// Platform-wide fallback works even for platforms without LiteLLM catalog (e.g. ollama_cloud).
+	w = httptest.NewRecorder()
+	router.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/channels/pricing/pool-models?platform=ollama_cloud", nil))
+	require.Equal(t, http.StatusOK, w.Code)
+	var platformResp struct {
+		Data struct {
+			Models       []string `json:"models"`
+			AccountCount int      `json:"account_count"`
+			Scope        string   `json:"scope"`
+		} `json:"data"`
+	}
+	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &platformResp))
+	require.Equal(t, "platform", platformResp.Data.Scope)
+	require.Equal(t, 1, platformResp.Data.AccountCount)
+	require.Equal(t, []string{"qwen3-coder:480b"}, platformResp.Data.Models)
 }

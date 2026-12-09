@@ -198,6 +198,12 @@ export interface SyncPricingModelsResult {
   models: string[]
 }
 
+export interface SyncPoolModelsResult {
+  models: string[]
+  account_count: number
+  scope: 'groups' | 'platform'
+}
+
 /**
  * Fetch the latest model names from the LiteLLM pricing catalog for the given platform
  */
@@ -208,5 +214,19 @@ export async function syncPricingModels(platform: string): Promise<SyncPricingMo
   return data
 }
 
-const channelsAPI = { list, getById, create, update, remove, getModelDefaultPricing, syncPricingModels }
+/**
+ * Fetch model names configured in the user's own account pool for the given platform and optional selected groups
+ */
+export async function syncPoolModels(platform: string, groupIds?: number[]): Promise<SyncPoolModelsResult> {
+  const params: Record<string, string> = { platform }
+  if (groupIds && groupIds.length > 0) {
+    params.group_ids = groupIds.join(',')
+  }
+  const { data } = await apiClient.get<SyncPoolModelsResult>('/admin/channels/pricing/pool-models', {
+    params
+  })
+  return data
+}
+
+const channelsAPI = { list, getById, create, update, remove, getModelDefaultPricing, syncPricingModels, syncPoolModels }
 export default channelsAPI

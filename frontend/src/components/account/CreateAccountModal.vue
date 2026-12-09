@@ -4885,6 +4885,7 @@ const syncPreviewCredentials = computed(() => {
     type: form.type,
     base_url: previewBaseUrl.value || undefined,
     api_key: apiKeyValue.value,
+    proxy_id: form.proxy_id ?? null,
     ...(modelMapping ? { model_mapping: modelMapping } : {})
   }
 })

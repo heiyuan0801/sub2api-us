@@ -10,11 +10,30 @@
           <span
             v-for="model in modelValue"
             :key="model"
-            class="inline-flex items-center justify-between gap-1 rounded bg-gray-100 px-2 py-1 text-xs text-gray-700 dark:bg-dark-600 dark:text-gray-300"
+            :title="getModelChipTitle(model)"
+            :class="[
+              'inline-flex items-center justify-between gap-1 rounded px-2 py-1 text-xs transition-colors',
+              getModelChipClass(model)
+            ]"
           >
             <span class="flex items-center gap-1 truncate">
               <ModelIcon :model="model" size="14px" />
               <span class="truncate">{{ model }}</span>
+              <span
+                v-if="modelTestResults[model]?.status === 'testing'"
+                class="h-2 w-2 shrink-0 animate-pulse rounded-full bg-indigo-500"
+                aria-hidden="true"
+              />
+              <span
+                v-else-if="modelTestResults[model]?.status === 'success'"
+                class="h-2 w-2 shrink-0 rounded-full bg-emerald-500"
+                aria-hidden="true"
+              />
+              <span
+                v-else-if="modelTestResults[model]?.status === 'failed'"
+                class="h-2 w-2 shrink-0 rounded-full bg-red-500"
+                aria-hidden="true"
+              />
             </span>
             <button
               type="button"
@@ -106,7 +125,7 @@
         type="button"
         data-testid="sync-upstream-models"
         @click="syncUpstreamModels"
-        :disabled="isSyncingUpstream"
+        :disabled="isSyncingUpstream || isTestingModels"
         class="rounded-lg border border-emerald-200 px-3 py-1.5 text-sm text-emerald-600 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-emerald-800 dark:text-emerald-400 dark:hover:bg-emerald-900/30"
       >
         {{ isSyncingUpstream ? t('admin.accounts.syncUpstreamModelsLoading') : t('admin.accounts.syncUpstreamModels') }}
@@ -114,10 +133,164 @@
       <button
         type="button"
         @click="clearAll"
-        class="rounded-lg border border-red-200 px-3 py-1.5 text-sm text-red-600 hover:bg-red-50 dark:border-red-800 dark:text-red-400 dark:hover:bg-red-900/30"
+        :disabled="isTestingModels"
+        class="rounded-lg border border-red-200 px-3 py-1.5 text-sm text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-red-800 dark:text-red-400 dark:hover:bg-red-900/30"
       >
         {{ t('admin.accounts.clearAllModels') }}
       </button>
+      <button
+        v-if="canTestModels && !isTestingModels"
+        type="button"
+        data-testid="test-whitelist-models"
+        @click="testWhitelistModels()"
+        :disabled="isSyncingUpstream || modelValue.length === 0"
+        class="rounded-lg border border-indigo-200 px-3 py-1.5 text-sm text-indigo-600 hover:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-indigo-800 dark:text-indigo-400 dark:hover:bg-indigo-900/30"
+      >
+        {{ t('admin.accounts.testWhitelistModels') }}
+      </button>
+      <button
+        v-else-if="canTestModels && isTestingModels"
+        type="button"
+        data-testid="stop-test-whitelist-models"
+        @click="stopModelTesting"
+        class="rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-sm text-amber-700 hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-900/30 dark:text-amber-300 dark:hover:bg-amber-900/50"
+      >
+        {{ t('admin.accounts.stopTestWhitelistModels', { completed: testCompletedCount, total: testTotalCount }) }}
+      </button>
+    </div>
+
+    <!-- Batch Model Test Results Panel -->
+    <div
+      v-if="hasTestResults"
+      data-testid="model-test-results-panel"
+      class="mb-4 rounded-lg border border-gray-200 bg-gray-50 p-3 dark:border-dark-600 dark:bg-dark-800/60"
+    >
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <span class="font-medium text-gray-800 dark:text-gray-200">
+            {{
+              isTestingModels
+                ? t('admin.accounts.modelTestProgress', { completed: testCompletedCount, total: testTotalCount })
+                : t('admin.accounts.modelTestFinished')
+            }}
+          </span>
+          <span
+            data-testid="model-test-passed-count"
+            class="rounded-full bg-emerald-100 px-2 py-0.5 font-medium text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300"
+          >
+            {{ t('admin.accounts.modelTestPassedBadge', { count: passedModels.length }) }}
+          </span>
+          <span
+            data-testid="model-test-failed-count"
+            class="rounded-full bg-red-100 px-2 py-0.5 font-medium text-red-700 dark:bg-red-900/30 dark:text-red-300"
+          >
+            {{ t('admin.accounts.modelTestFailedBadge', { count: failedModels.length }) }}
+          </span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            v-if="failedModels.length > 0 && !isTestingModels"
+            type="button"
+            data-testid="toggle-select-all-failed"
+            @click="toggleSelectAllFailed"
+            class="text-xs text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200"
+          >
+            {{
+              allFailedSelected
+                ? t('admin.accounts.deselectAllFailedModels')
+                : t('admin.accounts.selectAllFailedModels')
+            }}
+          </button>
+          <button
+            v-if="failedModels.length > 0 && !isTestingModels"
+            type="button"
+            data-testid="retry-failed-models"
+            @click="retryFailedModels"
+            class="rounded border border-indigo-200 bg-white px-2 py-1 text-xs font-medium text-indigo-600 hover:bg-indigo-50 dark:border-indigo-800 dark:bg-dark-700 dark:text-indigo-400 dark:hover:bg-indigo-900/30"
+          >
+            {{ t('admin.accounts.retryFailedModels') }}
+          </button>
+          <button
+            v-if="failedModels.length > 0"
+            type="button"
+            data-testid="remove-selected-failed-models"
+            :disabled="isTestingModels || selectedFailedModels.length === 0"
+            @click="removeSelectedFailedModels"
+            class="rounded bg-red-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {{ t('admin.accounts.removeSelectedFailedModels', { count: selectedFailedModels.length }) }}
+          </button>
+          <button
+            v-if="!isTestingModels"
+            type="button"
+            data-testid="dismiss-model-test-results"
+            @click="clearTestResults"
+            class="rounded p-1 text-gray-400 hover:bg-gray-200 hover:text-gray-600 dark:hover:bg-dark-600 dark:hover:text-gray-300"
+            :title="t('common.close')"
+            :aria-label="t('common.close')"
+          >
+            <Icon name="x" size="xs" class="h-3.5 w-3.5" :stroke-width="2" />
+          </button>
+        </div>
+      </div>
+
+      <!-- Failed Models Selectable List -->
+      <div
+        v-if="failedModels.length > 0"
+        class="mt-2.5 max-h-44 space-y-1.5 overflow-y-auto border-t border-gray-200 pt-2.5 dark:border-dark-600"
+      >
+        <div
+          v-for="item in failedModels"
+          :key="item.model"
+          data-testid="failed-model-row"
+          class="flex items-center justify-between gap-2 rounded-md border border-red-200/80 bg-white px-2.5 py-1.5 text-xs dark:border-red-900/50 dark:bg-dark-700"
+        >
+          <label class="flex min-w-0 flex-1 cursor-pointer items-center gap-2">
+            <input
+              type="checkbox"
+              :checked="selectedFailedModels.includes(item.model)"
+              :disabled="isTestingModels"
+              class="h-3.5 w-3.5 shrink-0 rounded border-gray-300 text-red-600 focus:ring-red-500"
+              @change="toggleFailedSelection(item.model)"
+            />
+            <span class="shrink-0 font-mono font-medium text-gray-900 dark:text-gray-100">
+              {{ item.model }}
+            </span>
+            <span
+              v-if="item.latencyMs !== undefined"
+              class="shrink-0 text-[11px] text-gray-400"
+            >
+              {{ item.latencyMs }}ms
+            </span>
+            <span
+              v-if="item.error"
+              :title="item.error"
+              class="truncate text-[11px] text-red-600 dark:text-red-400"
+            >
+              {{ item.error }}
+            </span>
+          </label>
+          <button
+            type="button"
+            :disabled="isTestingModels"
+            @click="removeModel(item.model)"
+            class="shrink-0 rounded p-0.5 text-gray-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-50 dark:hover:bg-red-900/30 dark:hover:text-red-400"
+            :title="t('common.delete')"
+            :aria-label="`${t('common.delete')} ${item.model}`"
+          >
+            <Icon name="x" size="xs" class="h-3.5 w-3.5" :stroke-width="2" />
+          </button>
+        </div>
+      </div>
+
+      <!-- All Passed Notice -->
+      <div
+        v-else-if="!isTestingModels && passedModels.length > 0"
+        data-testid="model-test-all-passed"
+        class="mt-2 border-t border-gray-200 pt-2 text-xs text-emerald-700 dark:border-dark-600 dark:text-emerald-300"
+      >
+        {{ t('admin.accounts.modelTestAllPassed', { count: passedModels.length }) }}
+      </div>
     </div>
 
     <!-- Custom Model Input -->
@@ -158,6 +331,16 @@ import { allModels, getModelsByPlatform } from '@/composables/useModelWhitelist'
 import { supportsUpstreamModelSync } from '@/constants/platformCatalog'
 import { extractApiErrorMessage } from '@/utils/apiError'
 
+type ModelProbeStatus = 'pending' | 'testing' | 'success' | 'failed'
+
+interface ModelProbeEntry {
+  status: ModelProbeStatus
+  latencyMs?: number
+  error?: string
+}
+
+const MODEL_TEST_CONCURRENCY = 3
+
 const { t } = useI18n()
 
 const props = withDefaults(defineProps<{
@@ -171,6 +354,11 @@ const props = withDefaults(defineProps<{
     type: string
     base_url?: string
     api_key: string
+    proxy_id?: number | null
+  }
+  testOverrides?: {
+    base_url?: string
+    api_key?: string
   }
   showSyncButton?: boolean
 }>(), { showSyncButton: true })
@@ -191,16 +379,67 @@ const isComposing = ref(false)
 const isSyncingUpstream = ref(false)
 let upstreamSyncVersion = 0
 
+const isTestingModels = ref(false)
+const modelTestResults = ref<Record<string, ModelProbeEntry>>({})
+const selectedFailedModels = ref<string[]>([])
+let modelTestVersion = 0
+let modelTestAbortController: AbortController | null = null
+
+const stopModelTesting = () => {
+  modelTestVersion += 1
+  if (modelTestAbortController) {
+    modelTestAbortController.abort()
+    modelTestAbortController = null
+  }
+  isTestingModels.value = false
+  // Clear pending/testing entries that were aborted before completion.
+  const next: Record<string, ModelProbeEntry> = {}
+  for (const [model, entry] of Object.entries(modelTestResults.value)) {
+    if (entry.status === 'success' || entry.status === 'failed') {
+      next[model] = entry
+    }
+  }
+  modelTestResults.value = next
+}
+
+const clearTestResults = () => {
+  stopModelTesting()
+  modelTestResults.value = {}
+  selectedFailedModels.value = []
+}
+
 watch(
   () => props.accountId,
   () => {
     upstreamSyncVersion += 1
     isSyncingUpstream.value = false
+    clearTestResults()
+  }
+)
+
+watch(
+  () => props.modelValue,
+  (models) => {
+    const activeSet = new Set(models)
+    const currentEntries = Object.entries(modelTestResults.value)
+    if (currentEntries.some(([m]) => !activeSet.has(m))) {
+      const pruned: Record<string, ModelProbeEntry> = {}
+      for (const [m, entry] of currentEntries) {
+        if (activeSet.has(m)) {
+          pruned[m] = entry
+        }
+      }
+      modelTestResults.value = pruned
+    }
+    if (selectedFailedModels.value.some(m => !activeSet.has(m))) {
+      selectedFailedModels.value = selectedFailedModels.value.filter(m => activeSet.has(m))
+    }
   }
 )
 
 onUnmounted(() => {
   upstreamSyncVersion += 1
+  stopModelTesting()
 })
 
 const normalizedPlatforms = computed(() => {
@@ -230,6 +469,60 @@ const canSyncUpstream = computed(() => {
   }
   return false
 })
+
+const canTestModels = computed(() => Boolean(props.accountId || props.syncCredentials))
+
+const hasTestResults = computed(() => Object.keys(modelTestResults.value).length > 0)
+
+const testTotalCount = computed(() => Object.keys(modelTestResults.value).length)
+
+const testCompletedCount = computed(() =>
+  Object.values(modelTestResults.value).filter(r => r.status === 'success' || r.status === 'failed').length
+)
+
+const passedModels = computed(() =>
+  props.modelValue
+    .filter(m => modelTestResults.value[m]?.status === 'success')
+    .map(m => ({ model: m, ...modelTestResults.value[m] }))
+)
+
+const failedModels = computed(() =>
+  props.modelValue
+    .filter(m => modelTestResults.value[m]?.status === 'failed')
+    .map(m => ({ model: m, ...modelTestResults.value[m] }))
+)
+
+const allFailedSelected = computed(
+  () =>
+    failedModels.value.length > 0 &&
+    failedModels.value.every(item => selectedFailedModels.value.includes(item.model))
+)
+
+const getModelChipClass = (model: string) => {
+  const status = modelTestResults.value[model]?.status
+  if (status === 'success') {
+    return 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-900/25 dark:text-emerald-300 dark:ring-emerald-800'
+  }
+  if (status === 'failed') {
+    return 'bg-red-50 text-red-700 ring-1 ring-red-200 dark:bg-red-900/25 dark:text-red-300 dark:ring-red-800'
+  }
+  if (status === 'testing') {
+    return 'bg-indigo-50 text-indigo-700 ring-1 ring-indigo-200 dark:bg-indigo-900/25 dark:text-indigo-300 dark:ring-indigo-800'
+  }
+  return 'bg-gray-100 text-gray-700 dark:bg-dark-600 dark:text-gray-300'
+}
+
+const getModelChipTitle = (model: string): string | undefined => {
+  const entry = modelTestResults.value[model]
+  if (!entry) return undefined
+  if (entry.status === 'success') {
+    return entry.latencyMs !== undefined ? `${model} (${entry.latencyMs}ms)` : model
+  }
+  if (entry.status === 'failed') {
+    return entry.error ? `${model}: ${entry.error}` : model
+  }
+  return undefined
+}
 
 const availableOptions = computed(() => {
   if (normalizedPlatforms.value.length === 0) {
@@ -388,9 +681,175 @@ const syncUpstreamModels = async () => {
   }
 }
 
-defineExpose({ syncUpstreamModels, isSyncingUpstream })
+const testWhitelistModels = async (targetModels?: string[]) => {
+  if (isTestingModels.value || !canTestModels.value) return
+  const modelsToTest = (targetModels ?? props.modelValue).map(m => m.trim()).filter(Boolean)
+  if (modelsToTest.length === 0) return
+
+  const currentVersion = ++modelTestVersion
+  const isCurrentRun = () => currentVersion === modelTestVersion
+  const accountId = props.accountId
+  const previewCredentials = props.syncCredentials
+  const overrides = props.testOverrides
+
+  const controller = new AbortController()
+  modelTestAbortController = controller
+  isTestingModels.value = true
+
+  // Preserve previous passed results when retrying failed models only; reset on full run.
+  const nextResults: Record<string, ModelProbeEntry> = targetModels
+    ? { ...modelTestResults.value }
+    : {}
+  for (const model of modelsToTest) {
+    nextResults[model] = { status: 'pending' }
+  }
+  modelTestResults.value = nextResults
+  selectedFailedModels.value = targetModels
+    ? selectedFailedModels.value.filter(m => !modelsToTest.includes(m))
+    : []
+
+  let cursor = 0
+  const runWorker = async () => {
+    while (isCurrentRun()) {
+      const idx = cursor++
+      if (idx >= modelsToTest.length) break
+      const model = modelsToTest[idx]
+
+      modelTestResults.value = {
+        ...modelTestResults.value,
+        [model]: { status: 'testing' }
+      }
+
+      try {
+        let result
+        if (accountId) {
+          result = await accountsAPI.testAccountModel(
+            accountId,
+            {
+              model_id: model,
+              ...(overrides?.base_url ? { base_url: overrides.base_url } : {}),
+              ...(overrides?.api_key ? { api_key: overrides.api_key } : {})
+            },
+            { signal: controller.signal }
+          )
+        } else if (previewCredentials) {
+          result = await accountsAPI.testAccountModelPreview(
+            {
+              platform: previewCredentials.platform,
+              type: previewCredentials.type,
+              base_url: previewCredentials.base_url,
+              api_key: previewCredentials.api_key,
+              proxy_id: previewCredentials.proxy_id,
+              model_id: model
+            },
+            { signal: controller.signal }
+          )
+        } else {
+          return
+        }
+
+        if (!isCurrentRun()) return
+
+        const passed = result.status === 'success'
+        modelTestResults.value = {
+          ...modelTestResults.value,
+          [model]: {
+            status: passed ? 'success' : 'failed',
+            latencyMs: result.latency_ms,
+            error: passed ? undefined : result.error || t('admin.accounts.modelTestUnknownError')
+          }
+        }
+        if (!passed && !selectedFailedModels.value.includes(model)) {
+          selectedFailedModels.value = [...selectedFailedModels.value, model]
+        }
+      } catch (error: unknown) {
+        if (!isCurrentRun() || controller.signal.aborted) return
+        const message = extractApiErrorMessage(error, t('admin.accounts.modelTestUnknownError'))
+        modelTestResults.value = {
+          ...modelTestResults.value,
+          [model]: {
+            status: 'failed',
+            error: message
+          }
+        }
+        if (!selectedFailedModels.value.includes(model)) {
+          selectedFailedModels.value = [...selectedFailedModels.value, model]
+        }
+      }
+    }
+  }
+
+  const workerCount = Math.min(MODEL_TEST_CONCURRENCY, modelsToTest.length)
+  try {
+    await Promise.all(Array.from({ length: workerCount }, () => runWorker()))
+  } finally {
+    if (isCurrentRun()) {
+      isTestingModels.value = false
+      if (modelTestAbortController === controller) {
+        modelTestAbortController = null
+      }
+      const passedCount = passedModels.value.length
+      const failedCount = failedModels.value.length
+      if (failedCount === 0 && passedCount > 0) {
+        appStore.showSuccess(t('admin.accounts.modelTestAllPassed', { count: passedCount }))
+      } else if (failedCount > 0) {
+        appStore.showWarning(
+          t('admin.accounts.modelTestPartialToast', { passed: passedCount, failed: failedCount })
+        )
+      }
+    }
+  }
+}
+
+const retryFailedModels = async () => {
+  const targets = failedModels.value.map(item => item.model)
+  if (targets.length === 0) return
+  await testWhitelistModels(targets)
+}
+
+const toggleFailedSelection = (model: string) => {
+  if (selectedFailedModels.value.includes(model)) {
+    selectedFailedModels.value = selectedFailedModels.value.filter(m => m !== model)
+  } else {
+    selectedFailedModels.value = [...selectedFailedModels.value, model]
+  }
+}
+
+const toggleSelectAllFailed = () => {
+  if (allFailedSelected.value) {
+    selectedFailedModels.value = []
+  } else {
+    selectedFailedModels.value = failedModels.value.map(item => item.model)
+  }
+}
+
+const removeSelectedFailedModels = () => {
+  if (selectedFailedModels.value.length === 0) return
+  const toRemove = new Set(selectedFailedModels.value)
+  const remaining = props.modelValue.filter(m => !toRemove.has(m))
+  const removedCount = props.modelValue.length - remaining.length
+  emit('update:modelValue', remaining)
+  selectedFailedModels.value = []
+  if (removedCount > 0) {
+    appStore.showSuccess(
+      t('admin.accounts.removedFailedModelsSuccess', {
+        removed: removedCount,
+        kept: remaining.length
+      })
+    )
+  }
+}
+
+defineExpose({
+  syncUpstreamModels,
+  isSyncingUpstream,
+  testWhitelistModels,
+  stopModelTesting,
+  isTestingModels
+})
 
 const clearAll = () => {
+  clearTestResults()
   emit('update:modelValue', [])
 }
 

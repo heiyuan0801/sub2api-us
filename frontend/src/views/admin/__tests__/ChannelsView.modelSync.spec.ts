@@ -8,23 +8,25 @@ import {
 } from '@/constants/platformCatalog'
 import ChannelsView from '@/views/admin/ChannelsView.vue'
 
-const { listChannels, getGroups, syncPricingModels, showSuccess, showError } = vi.hoisted(() => ({
+const { listChannels, getGroups, syncPricingModels, syncPoolModels, showSuccess, showInfo, showError } = vi.hoisted(() => ({
   listChannels: vi.fn(),
   getGroups: vi.fn(),
   syncPricingModels: vi.fn(),
+  syncPoolModels: vi.fn(),
   showSuccess: vi.fn(),
+  showInfo: vi.fn(),
   showError: vi.fn()
 }))
 
 vi.mock('@/api/admin', () => ({
   adminAPI: {
-    channels: { list: listChannels, syncPricingModels },
+    channels: { list: listChannels, syncPricingModels, syncPoolModels },
     groups: { getAll: getGroups },
     settings: { getWebSearchEmulationConfig: vi.fn().mockResolvedValue({ enabled: false }) }
   }
 }))
 
-vi.mock('@/stores/app', () => ({ useAppStore: () => ({ showSuccess, showError }) }))
+vi.mock('@/stores/app', () => ({ useAppStore: () => ({ showSuccess, showInfo, showError }) }))
 
 vi.mock('vue-i18n', async () => ({
   ...await vi.importActual<typeof import('vue-i18n')>('vue-i18n'),
@@ -87,6 +89,7 @@ describe('ChannelsView pricing model sync', () => {
     listChannels.mockResolvedValue({ items: [], total: 0 })
     getGroups.mockResolvedValue([])
     syncPricingModels.mockReset()
+    syncPoolModels.mockReset()
   })
 
   afterEach(() => {
@@ -150,6 +153,66 @@ describe('ChannelsView pricing model sync', () => {
     expect(wrapper.get('.pricing-entry').text()).toBe('gpt-latest')
     expect(visibleSyncButtons(wrapper)[0].attributes('disabled')).toBeUndefined()
     expect(showError).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
+  it('syncs models from the user account pool using selected groups and deduplicates existing entries', async () => {
+    getGroups.mockResolvedValue([
+      { id: 12, name: 'Claude Pool', platform: 'anthropic', rate_multiplier: 0.3, account_count: 2 }
+    ])
+    syncPoolModels.mockResolvedValueOnce({
+      models: ['claude-fable-5', 'claude-opus-4-7'],
+      account_count: 2,
+      scope: 'groups'
+    })
+
+    const wrapper = mountView()
+    await openDialog(wrapper)
+    await enablePlatform(wrapper, 'anthropic')
+
+    const groupLabel = wrapper.findAll('label').find(l => l.text().includes('Claude Pool'))
+    expect(groupLabel).toBeDefined()
+    await groupLabel!.get('input[type="checkbox"]').setValue(true)
+
+    const poolSyncBtn = wrapper.get('[data-testid="sync-pool-models"]')
+    await poolSyncBtn.trigger('click')
+    await flushPromises()
+
+    expect(syncPoolModels).toHaveBeenCalledWith('anthropic', [12])
+    expect(wrapper.findAll('.pricing-entry')).toHaveLength(1)
+    expect(wrapper.get('.pricing-entry').text()).toBe('claude-fable-5, claude-opus-4-7')
+    expect(showSuccess).toHaveBeenCalledWith('admin.channels.form.syncPoolModelsSuccess')
+
+    // Second click with same models reports already up to date without duplicating
+    syncPoolModels.mockResolvedValueOnce({
+      models: ['claude-fable-5', 'claude-opus-4-7'],
+      account_count: 2,
+      scope: 'groups'
+    })
+    await poolSyncBtn.trigger('click')
+    await flushPromises()
+    expect(wrapper.findAll('.pricing-entry')).toHaveLength(1)
+    expect(showSuccess).toHaveBeenLastCalledWith('admin.channels.form.syncPoolModelsAlreadyUpToDate')
+    wrapper.unmount()
+  })
+
+  it('offers sync-pool-models even for platforms without LiteLLM pricing catalog and shows info when empty', async () => {
+    syncPoolModels.mockResolvedValueOnce({
+      models: [],
+      account_count: 0,
+      scope: 'platform'
+    })
+
+    const wrapper = mountView()
+    await openDialog(wrapper)
+    await enablePlatform(wrapper, 'command_code')
+
+    const poolSyncBtn = wrapper.get('[data-testid="sync-pool-models"]')
+    await poolSyncBtn.trigger('click')
+    await flushPromises()
+
+    expect(syncPoolModels).toHaveBeenCalledWith('command_code', [])
+    expect(showInfo).toHaveBeenCalledWith('admin.channels.form.syncPoolModelsEmpty')
     wrapper.unmount()
   })
 })

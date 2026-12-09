@@ -241,7 +241,13 @@ export default {
         syncingModels: '同步中...',
         syncModelsSuccess: '已同步 {count} 个新模型',
         syncModelsAlreadyUpToDate: '模型列表已是最新',
-        syncModelsError: '同步模型失败'
+        syncModelsError: '同步模型失败',
+        syncPoolModels: '同步号池模型',
+        syncingPoolModels: '同步号池中...',
+        syncPoolModelsSuccess: '已从号池同步 {count} 个模型（来自 {accounts} 个账号）',
+        syncPoolModelsAlreadyUpToDate: '号池模型已全部在定价规则中',
+        syncPoolModelsEmpty: '当前所选分组/平台的号池中未找到已配置的模型',
+        syncPoolModelsError: '同步号池模型失败'
       }
     },
 

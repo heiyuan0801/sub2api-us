@@ -441,10 +441,19 @@
                 <label class="input-label text-xs mb-0">{{ t('admin.channels.form.modelPricing', 'Model Pricing') }}</label>
                 <div class="flex items-center gap-3">
                   <button
+                    type="button"
+                    data-testid="sync-pool-models"
+                    @click="syncPoolModels(sIdx)"
+                    :disabled="!!syncingPlatform || !!syncingPoolPlatform"
+                    class="text-xs font-medium text-emerald-600 transition-colors hover:text-emerald-700 disabled:opacity-50 dark:text-emerald-400 dark:hover:text-emerald-300"
+                  >
+                    {{ syncingPoolPlatform === section.platform ? t('admin.channels.form.syncingPoolModels') : t('admin.channels.form.syncPoolModels') }}
+                  </button>
+                  <button
                     v-if="supportsPricingModelSync(section.platform)"
                     type="button"
                     @click="syncLatestModels(sIdx)"
-                    :disabled="!!syncingPlatform"
+                    :disabled="!!syncingPlatform || !!syncingPoolPlatform"
                     class="text-xs text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50"
                   >
                     {{ syncingPlatform === section.platform ? t('admin.channels.form.syncingModels') : t('admin.channels.form.syncLatestModels') }}
@@ -913,45 +922,88 @@ function addPricingEntry(sectionIdx: number) {
 }
 
 const syncingPlatform = ref<string | null>(null)
+const syncingPoolPlatform = ref<string | null>(null)
+
+function createEmptyPricingEntry(models: string[]): PricingFormEntry {
+  return {
+    models,
+    billing_mode: 'token',
+    input_price: null,
+    output_price: null,
+    cache_write_price: null,
+    cache_write_1h_price: null,
+    cache_write_12h_price: null,
+    cache_read_price: null,
+    fast_multiplier: null,
+    flex_multiplier: null,
+    ultrafast_multiplier: null,
+    reasoning_effort_multipliers: null,
+    image_input_price: null,
+    image_output_price: null,
+    per_request_price: null,
+    intervals: [],
+    time_pricing: createDefaultTimePricingForm()
+  }
+}
+
+function appendSyncedPricingModels(section: PlatformSection, syncedModels: string[]): number {
+  const existingModels = new Set<string>()
+  for (const entry of section.model_pricing) {
+    for (const m of entry.models) existingModels.add(m)
+  }
+  const newModels = syncedModels.filter(m => m && !existingModels.has(m))
+  if (newModels.length === 0) return 0
+
+  // Backend validates max=100 models per pricing entry; chunk when larger.
+  const MAX_MODELS_PER_ENTRY = 100
+  for (let i = 0; i < newModels.length; i += MAX_MODELS_PER_ENTRY) {
+    section.model_pricing.push(createEmptyPricingEntry(newModels.slice(i, i + MAX_MODELS_PER_ENTRY)))
+  }
+  return newModels.length
+}
+
+async function syncPoolModels(sectionIdx: number) {
+  const section = form.platforms[sectionIdx]
+  if (!section || syncingPoolPlatform.value || syncingPlatform.value) return
+  const platform = section.platform
+  syncingPoolPlatform.value = platform
+  try {
+    const result = await adminAPI.channels.syncPoolModels(platform, section.group_ids)
+    if (!result.models || result.models.length === 0) {
+      appStore.showInfo(t('admin.channels.form.syncPoolModelsEmpty'))
+      return
+    }
+    const addedCount = appendSyncedPricingModels(section, result.models)
+    if (addedCount === 0) {
+      appStore.showSuccess(t('admin.channels.form.syncPoolModelsAlreadyUpToDate'))
+      return
+    }
+    appStore.showSuccess(
+      t('admin.channels.form.syncPoolModelsSuccess', {
+        count: addedCount,
+        accounts: result.account_count
+      })
+    )
+  } catch (error) {
+    appStore.showError(extractApiErrorMessage(error, t('admin.channels.form.syncPoolModelsError')))
+  } finally {
+    syncingPoolPlatform.value = null
+  }
+}
 
 async function syncLatestModels(sectionIdx: number) {
   const section = form.platforms[sectionIdx]
-  if (!section || syncingPlatform.value || !supportsPricingModelSync(section.platform)) return
+  if (!section || syncingPlatform.value || syncingPoolPlatform.value || !supportsPricingModelSync(section.platform)) return
   const platform = section.platform
   syncingPlatform.value = platform
   try {
     const result = await adminAPI.channels.syncPricingModels(platform)
-    // Collect all model names already present in this platform's pricing entries
-    const existingModels = new Set<string>()
-    for (const entry of section.model_pricing) {
-      for (const m of entry.models) existingModels.add(m)
-    }
-    const newModels = result.models.filter(m => !existingModels.has(m))
-    if (newModels.length === 0) {
+    const addedCount = appendSyncedPricingModels(section, result.models)
+    if (addedCount === 0) {
       appStore.showSuccess(t('admin.channels.form.syncModelsAlreadyUpToDate'))
       return
     }
-    // Add new models as a single new pricing entry (user fills in prices)
-    section.model_pricing.push({
-      models: newModels,
-      billing_mode: 'token',
-      input_price: null,
-      output_price: null,
-      cache_write_price: null,
-      cache_write_1h_price: null,
-      cache_write_12h_price: null,
-      cache_read_price: null,
-      fast_multiplier: null,
-      flex_multiplier: null,
-      ultrafast_multiplier: null,
-      reasoning_effort_multipliers: null,
-      image_input_price: null,
-      image_output_price: null,
-      per_request_price: null,
-      intervals: [],
-      time_pricing: createDefaultTimePricingForm()
-    })
-    appStore.showSuccess(t('admin.channels.form.syncModelsSuccess', { count: newModels.length }))
+    appStore.showSuccess(t('admin.channels.form.syncModelsSuccess', { count: addedCount }))
   } catch (error) {
     appStore.showError(extractApiErrorMessage(error, t('admin.channels.form.syncModelsError')))
   } finally {

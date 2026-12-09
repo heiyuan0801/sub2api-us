@@ -3179,6 +3179,135 @@ func (h *AccountHandler) SyncUpstreamModelsPreview(c *gin.Context) {
 	response.Success(c, catalog)
 }
 
+type testAccountModelRequest struct {
+	ModelID string `json:"model_id" binding:"required"`
+	BaseURL string `json:"base_url"`
+	APIKey  string `json:"api_key"`
+}
+
+type testAccountModelPreviewRequest struct {
+	Platform string `json:"platform" binding:"required"`
+	Type     string `json:"type" binding:"required"`
+	BaseURL  string `json:"base_url"`
+	APIKey   string `json:"api_key" binding:"required"`
+	ProxyID  *int64 `json:"proxy_id"`
+	ModelID  string `json:"model_id" binding:"required"`
+}
+
+func cloneAccountForDirectModelTest(account *service.Account, baseURLOverride, apiKeyOverride string) *service.Account {
+	cloned := *account
+	creds := make(map[string]any, len(account.Credentials)+2)
+	for k, v := range account.Credentials {
+		// Drop model_mapping so the whitelist probe hits the exact requested model ID.
+		if k == "model_mapping" {
+			continue
+		}
+		creds[k] = v
+	}
+	if baseURL := strings.TrimSpace(baseURLOverride); baseURL != "" {
+		creds["base_url"] = baseURL
+	}
+	if apiKey := strings.TrimSpace(apiKeyOverride); apiKey != "" {
+		creds["api_key"] = apiKey
+	}
+	cloned.Credentials = creds
+	return &cloned
+}
+
+// TestAccountModel probes connectivity for a single model ID on a saved account.
+// POST /api/v1/admin/accounts/:id/models/test
+func (h *AccountHandler) TestAccountModel(c *gin.Context) {
+	accountID, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	if err != nil {
+		response.BadRequest(c, "Invalid account ID")
+		return
+	}
+
+	var req testAccountModelRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.BadRequest(c, "Invalid request: "+err.Error())
+		return
+	}
+	modelID := strings.TrimSpace(req.ModelID)
+	if modelID == "" {
+		response.BadRequest(c, "model_id is required")
+		return
+	}
+
+	if h.accountTestService == nil {
+		response.InternalError(c, "Account test service is not configured")
+		return
+	}
+
+	account, err := h.adminService.GetAccount(c.Request.Context(), accountID)
+	if err != nil {
+		response.NotFound(c, "Account not found")
+		return
+	}
+
+	testAccount := cloneAccountForDirectModelTest(account, req.BaseURL, req.APIKey)
+	result, err := h.accountTestService.RunTestForAccount(c.Request.Context(), testAccount, modelID)
+	if err != nil {
+		response.InternalError(c, err.Error())
+		return
+	}
+
+	response.Success(c, gin.H{
+		"model":      modelID,
+		"status":     result.Status,
+		"latency_ms": result.LatencyMs,
+		"error":      result.ErrorMessage,
+	})
+}
+
+// TestAccountModelPreview probes connectivity for a single model ID using unsaved credentials.
+// POST /api/v1/admin/accounts/models/test-preview
+func (h *AccountHandler) TestAccountModelPreview(c *gin.Context) {
+	var req testAccountModelPreviewRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.BadRequest(c, "Invalid request: "+err.Error())
+		return
+	}
+	modelID := strings.TrimSpace(req.ModelID)
+	if modelID == "" {
+		response.BadRequest(c, "model_id is required")
+		return
+	}
+
+	if h.accountTestService == nil {
+		response.InternalError(c, "Account test service is not configured")
+		return
+	}
+
+	tempAccount := &service.Account{
+		Platform: strings.TrimSpace(req.Platform),
+		Type:     strings.TrimSpace(req.Type),
+		Credentials: map[string]any{
+			"api_key":  strings.TrimSpace(req.APIKey),
+			"base_url": strings.TrimSpace(req.BaseURL),
+		},
+	}
+	if req.ProxyID != nil && *req.ProxyID > 0 && h.adminService != nil {
+		if proxy, proxyErr := h.adminService.GetProxy(c.Request.Context(), *req.ProxyID); proxyErr == nil && proxy != nil {
+			tempAccount.ProxyID = req.ProxyID
+			tempAccount.Proxy = proxy
+		}
+	}
+
+	result, err := h.accountTestService.RunTestForAccount(c.Request.Context(), tempAccount, modelID)
+	if err != nil {
+		response.InternalError(c, err.Error())
+		return
+	}
+
+	response.Success(c, gin.H{
+		"model":      modelID,
+		"status":     result.Status,
+		"latency_ms": result.LatencyMs,
+		"error":      result.ErrorMessage,
+	})
+}
+
 // SetPrivacy handles setting privacy for a single OpenAI/Antigravity OAuth account
 // POST /api/v1/admin/accounts/:id/set-privacy
 func (h *AccountHandler) SetPrivacy(c *gin.Context) {

@@ -76,6 +76,8 @@ func setupSyncUpstreamModelsRouter(adminSvc service.AdminService, upstream servi
 	handler := NewAccountHandler(adminSvc, nil, nil, nil, nil, nil, nil, nil, accountTestSvc, nil, nil, nil, nil, nil)
 	router.POST("/api/v1/admin/accounts/:id/models/sync-upstream", handler.SyncUpstreamModels)
 	router.POST("/api/v1/admin/accounts/models/sync-upstream-preview", handler.SyncUpstreamModelsPreview)
+	router.POST("/api/v1/admin/accounts/:id/models/test", handler.TestAccountModel)
+	router.POST("/api/v1/admin/accounts/models/test-preview", handler.TestAccountModelPreview)
 	return router
 }
 
@@ -603,4 +605,166 @@ func TestAccountHandlerGetAvailableModels_TypeSafeOnlyReturnsJev(t *testing.T) {
 		require.Len(t, resp.Data, 1)
 		require.Equal(t, "jev-latest", resp.Data[0].ID)
 	}
+}
+
+type capturingModelTestUpstream struct {
+	lastModel  string
+	lastAPIKey string
+	lastURL    string
+	statusCode int
+	body       string
+}
+
+func (u *capturingModelTestUpstream) Do(req *http.Request, _ string, _ int64, _ int) (*http.Response, error) {
+	u.lastURL = req.URL.String()
+	u.lastAPIKey = req.Header.Get("x-api-key")
+	if u.lastAPIKey == "" {
+		u.lastAPIKey = req.Header.Get("Authorization")
+	}
+	if req.Body != nil {
+		raw, _ := io.ReadAll(req.Body)
+		var payload struct {
+			Model string `json:"model"`
+		}
+		_ = json.Unmarshal(raw, &payload)
+		u.lastModel = payload.Model
+	}
+	code := u.statusCode
+	if code == 0 {
+		code = http.StatusOK
+	}
+	return &http.Response{
+		StatusCode: code,
+		Header:     http.Header{"Content-Type": []string{"text/event-stream"}},
+		Body:       io.NopCloser(strings.NewReader(u.body)),
+	}, nil
+}
+
+func (u *capturingModelTestUpstream) DoWithTLS(req *http.Request, proxyURL string, accountID int64, accountConcurrency int, _ *tlsfingerprint.Profile) (*http.Response, error) {
+	return u.Do(req, proxyURL, accountID, accountConcurrency)
+}
+
+func TestAccountHandlerTestAccountModel_DirectProbeBypassesStaleMappingAndSupportsOverrides(t *testing.T) {
+	svc := &availableModelsAdminService{
+		stubAdminService: newStubAdminService(),
+		account: service.Account{
+			ID:       77,
+			Name:     "anthropic-key",
+			Platform: service.PlatformAnthropic,
+			Type:     service.AccountTypeAPIKey,
+			Status:   service.StatusActive,
+			Credentials: map[string]any{
+				"api_key":  "sk-ant-saved",
+				"base_url": "https://saved.anthropic.example",
+				"model_mapping": map[string]any{
+					"claude-fable-5": "claude-stale-remapped",
+				},
+			},
+		},
+	}
+
+	sseOK := "event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"delta\":{\"type\":\"text_delta\",\"text\":\"ok\"}}\n\nevent: message_stop\ndata: {\"type\":\"message_stop\"}\n\n"
+	upstream := &capturingModelTestUpstream{statusCode: http.StatusOK, body: sseOK}
+	router := setupSyncUpstreamModelsRouter(svc, upstream)
+
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(
+		http.MethodPost,
+		"/api/v1/admin/accounts/77/models/test",
+		strings.NewReader(`{"model_id":"claude-fable-5","base_url":"https://override.anthropic.example","api_key":"sk-ant-override"}`),
+	)
+	req.Header.Set("Content-Type", "application/json")
+	router.ServeHTTP(rec, req)
+
+	require.Equal(t, http.StatusOK, rec.Code)
+	require.Equal(t, "claude-fable-5", upstream.lastModel, "should probe the exact whitelist model ID, not the stale mapping")
+	require.Contains(t, upstream.lastURL, "https://override.anthropic.example")
+	require.Equal(t, "sk-ant-override", upstream.lastAPIKey)
+
+	var resp struct {
+		Data struct {
+			Model     string `json:"model"`
+			Status    string `json:"status"`
+			LatencyMs int64  `json:"latency_ms"`
+			Error     string `json:"error"`
+		} `json:"data"`
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+	require.Equal(t, "claude-fable-5", resp.Data.Model)
+	require.Equal(t, "success", resp.Data.Status)
+	require.Empty(t, resp.Data.Error)
+}
+
+func TestAccountHandlerTestAccountModel_ReturnsFailedStatusOnUpstreamError(t *testing.T) {
+	svc := &availableModelsAdminService{
+		stubAdminService: newStubAdminService(),
+		account: service.Account{
+			ID:       78,
+			Name:     "anthropic-key",
+			Platform: service.PlatformAnthropic,
+			Type:     service.AccountTypeAPIKey,
+			Status:   service.StatusActive,
+			Credentials: map[string]any{
+				"api_key":  "sk-ant-saved",
+				"base_url": "https://saved.anthropic.example",
+			},
+		},
+	}
+
+	upstream := &capturingModelTestUpstream{
+		statusCode: http.StatusNotFound,
+		body:       `{"type":"error","error":{"type":"not_found_error","message":"model: claude-missing not found"}}`,
+	}
+	router := setupSyncUpstreamModelsRouter(svc, upstream)
+
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(
+		http.MethodPost,
+		"/api/v1/admin/accounts/78/models/test",
+		strings.NewReader(`{"model_id":"claude-missing"}`),
+	)
+	req.Header.Set("Content-Type", "application/json")
+	router.ServeHTTP(rec, req)
+
+	require.Equal(t, http.StatusOK, rec.Code)
+	var resp struct {
+		Data struct {
+			Model  string `json:"model"`
+			Status string `json:"status"`
+			Error  string `json:"error"`
+		} `json:"data"`
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+	require.Equal(t, "claude-missing", resp.Data.Model)
+	require.Equal(t, "failed", resp.Data.Status)
+	require.NotEmpty(t, resp.Data.Error)
+}
+
+func TestAccountHandlerTestAccountModelPreview_ProbesUnsavedCredentials(t *testing.T) {
+	sseOK := "event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"delta\":{\"type\":\"text_delta\",\"text\":\"hi\"}}\n\nevent: message_stop\ndata: {\"type\":\"message_stop\"}\n\n"
+	upstream := &capturingModelTestUpstream{statusCode: http.StatusOK, body: sseOK}
+	router := setupSyncUpstreamModelsRouter(newStubAdminService(), upstream)
+
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(
+		http.MethodPost,
+		"/api/v1/admin/accounts/models/test-preview",
+		strings.NewReader(`{"platform":"anthropic","type":"apikey","base_url":"https://preview.anthropic.example","api_key":"sk-ant-preview","model_id":"claude-sonnet-4-6"}`),
+	)
+	req.Header.Set("Content-Type", "application/json")
+	router.ServeHTTP(rec, req)
+
+	require.Equal(t, http.StatusOK, rec.Code)
+	require.Equal(t, "claude-sonnet-4-6", upstream.lastModel)
+	require.Equal(t, "sk-ant-preview", upstream.lastAPIKey)
+
+	var resp struct {
+		Data struct {
+			Model  string `json:"model"`
+			Status string `json:"status"`
+		} `json:"data"`
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+	require.Equal(t, "claude-sonnet-4-6", resp.Data.Model)
+	require.Equal(t, "success", resp.Data.Status)
 }

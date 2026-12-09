@@ -241,7 +241,13 @@ export default {
          syncingModels: 'Syncing...',
          syncModelsSuccess: 'Synced {count} new model(s)',
          syncModelsAlreadyUpToDate: 'Models already up to date',
-         syncModelsError: 'Failed to sync models'
+         syncModelsError: 'Failed to sync models',
+         syncPoolModels: 'Sync Pool Models',
+         syncingPoolModels: 'Syncing Pool...',
+         syncPoolModelsSuccess: 'Synced {count} model(s) from your account pool ({accounts} account(s))',
+         syncPoolModelsAlreadyUpToDate: 'All account pool models are already in pricing rules',
+         syncPoolModelsEmpty: 'No configured models found in your account pool for this platform/groups',
+         syncPoolModelsError: 'Failed to sync account pool models'
        }
      },
 
