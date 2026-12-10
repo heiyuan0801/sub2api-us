@@ -30,8 +30,10 @@ const (
 	EndpointVideosEdits          = "/v1/videos/edits"
 	EndpointVideosExtensions     = "/v1/videos/extensions"
 	EndpointVideos               = "/v1/videos"
-	EndpointSeedanceTasks        = "/api/v3/contents/generations/tasks"
-	EndpointGeminiModels         = "/v1beta/models"
+	EndpointSeedanceTasks          = "/api/v3/contents/generations/tasks"
+	EndpointHappyWanVideoSynthesis = "/api/v1/services/aigc/video-generation/video-synthesis"
+	EndpointHappyWanTasks          = "/api/v1/tasks"
+	EndpointGeminiModels           = "/v1beta/models"
 	EndpointGeminiCachedContents = "/v1beta/cachedContents"
 )
 
@@ -87,6 +89,10 @@ func NormalizeInboundEndpoint(path string) string {
 	switch {
 	case strings.Contains(path, "/contents/generations/tasks"):
 		return EndpointSeedanceTasks
+	case strings.Contains(path, "/services/aigc/video-generation/video-synthesis"):
+		return EndpointHappyWanVideoSynthesis
+	case strings.HasPrefix(path, "/api/v1/tasks/") || strings.HasPrefix(path, "/v1/tasks/") || strings.HasPrefix(path, "/tasks/"):
+		return EndpointHappyWanTasks
 	case strings.Contains(path, EndpointResponsesInputTokens) || isResponsesInputTokensAliasPath(path):
 		return EndpointResponsesInputTokens
 	case strings.Contains(path, EndpointEmbeddings):

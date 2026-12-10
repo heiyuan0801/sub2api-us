@@ -977,6 +977,7 @@ export default {
         zhipu: 'Zhipu GLM',
         deepseek: 'DeepSeek',
         minimax: 'MiniMax',
+        qwen: '千问',
         opencode_go: 'OpenCode',
         typesafe: 'TypeSafe / Jev',
         ollama_cloud: 'Ollama Cloud',

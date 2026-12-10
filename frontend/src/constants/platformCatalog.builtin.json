@@ -143,6 +143,26 @@
       }
     },
     {
+      "id": "qwen",
+      "display_name": "Qwen",
+      "gateway": "openai",
+      "cn_provider": true,
+      "litellm_provider": "dashscope",
+      "multi_protocol": {
+        "default_mode": "payg",
+        "routing": "by_inbound",
+        "modes": [
+          {
+            "mode": "payg",
+            "base_urls": {
+              "anthropic": "https://dashscope.aliyuncs.com/apps/anthropic",
+              "chat_completions": "https://dashscope.aliyuncs.com/compatible-mode/v1"
+            }
+          }
+        ]
+      }
+    },
+    {
       "id": "opencode_go",
       "display_name": "OpenCode",
       "gateway": "openai",
@@ -319,6 +339,7 @@
     "zhipu",
     "deepseek",
     "minimax",
+    "qwen",
     "opencode_go",
     "typesafe",
     "command_code",

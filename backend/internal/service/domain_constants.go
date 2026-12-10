@@ -48,6 +48,7 @@ const (
 	PlatformZhipu       = domain.PlatformZhipu
 	PlatformDeepseek    = domain.PlatformDeepseek
 	PlatformMiniMax     = domain.PlatformMiniMax
+	PlatformQwen        = domain.PlatformQwen
 	PlatformOpenCodeGo  = domain.PlatformOpenCodeGo
 	PlatformTypeSafe    = domain.PlatformTypeSafe
 	PlatformCommandCode = domain.PlatformCommandCode
@@ -89,6 +90,11 @@ const (
 	DefaultDeepseekBaseURL    = "https://api.deepseek.com"
 	// MiniMax 按量付费与 Coding/Token Plan 共用推理域名，靠 API Key 区分套餐。
 	DefaultMiniMaxBaseURL = "https://api.minimaxi.com/v1"
+	// 通义千问 / 阿里云百炼（DashScope OpenAI 兼容接口；HappyWan 视频使用业务空间专属域名）。
+	DefaultQwenBaseURL     = "https://dashscope.aliyuncs.com/compatible-mode/v1"
+	DefaultQwenIntlBaseURL = "https://dashscope-intl.aliyuncs.com/compatible-mode/v1"
+	DefaultQwenUSBaseURL   = "https://dashscope-us.aliyuncs.com/compatible-mode/v1"
+	DefaultQwenTestModel   = "qwen-plus"
 	// OpenCode Go：Chat Completions / Responses / models 共用 /v1 基址。
 	DefaultOpenCodeGoBaseURL = "https://opencode.ai/zen/go/v1"
 	// OpenCode Zen：按量付费网关，模型列表为 /zen/v1/models。
@@ -109,6 +115,7 @@ const (
 	DefaultZhipuAnthropicBaseURL      = "https://open.bigmodel.cn/api/anthropic"
 	DefaultDeepseekAnthropicBaseURL   = "https://api.deepseek.com/anthropic"
 	DefaultMiniMaxAnthropicBaseURL    = "https://api.minimaxi.com/anthropic"
+	DefaultQwenAnthropicBaseURL       = "https://dashscope.aliyuncs.com/apps/anthropic"
 	// OpenCode Go Anthropic 基址不含 /v1：nativeAnthropicTargetURL 会再拼 /v1/messages。
 	DefaultOpenCodeGoAnthropicBaseURL  = "https://opencode.ai/zen/go"
 	DefaultOpenCodeZenAnthropicBaseURL = "https://opencode.ai/zen"

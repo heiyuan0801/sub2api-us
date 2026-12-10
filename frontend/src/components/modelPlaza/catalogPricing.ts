@@ -83,7 +83,7 @@ export function computeSavingsPercent(basePrice: number | null, price: number | 
 export type ModelCapabilityId = 'streaming' | 'toolCalling' | 'promptCaching' | 'vision' | 'reasoning'
 
 const IMAGE_MODEL_RE = /(?:^|[-_/])(dall-?e|gpt-image|imagen|flux|midjourney|stable-diffusion|grok-imagine-image|ideogram|seedream|recraft)(?:$|[-_/.])/i
-const VIDEO_MODEL_RE = /(?:^|[-_/])(sora|veo|kling|runway|minimax-video|hailuo|grok-imagine-video|seedance|vidu|wan)(?:$|[-_/.])/i
+const VIDEO_MODEL_RE = /(?:^|[-_/])(sora|veo|kling|runway|minimax-video|hailuo|grok-imagine-video|seedance|vidu|happywan|wan)(?:$|[-_/.])/i
 const EMBEDDING_MODEL_RE = /(?:embed|bge-|e5-|rerank)/i
 const AUDIO_ONLY_MODEL_RE = /(?:^|[-_/])(whisper|tts|gpt-4o-mini-tts|eleven)(?:$|[-_/.])/i
 const NO_TOOL_CALLING_RE = /(?:^|[-_/])(o1-preview|o1-mini|text-davinci|gpt-3\.5-turbo-instruct)(?:$|[-_/.])/i

@@ -1256,4 +1256,53 @@ describe('UseKeyModal', () => {
     expect(navText).not.toContain('Cline / Roo Code')
     expect(navText).not.toContain('OpenAI / Anthropic SDK')
   })
+
+  it('renders HappyWan async video, DashScope SDK, Codex, and OpenCode setup for Qwen groups', async () => {
+    const wrapper = mount(UseKeyModal, {
+      props: {
+        show: true,
+        apiKey: 'sk-qwen-test',
+        baseUrl: 'https://openmo.dev/v1',
+        platform: 'qwen'
+      },
+      global: {
+        stubs: {
+          BaseDialog: { template: '<div><slot /><slot name="footer" /></div>' },
+          Icon: { template: '<span />' }
+        }
+      }
+    })
+
+    const nav = wrapper.find('nav[aria-label="Client"]')
+    expect(nav.text()).toContain('keys.useKeyModal.cliTabs.happywan')
+    expect(nav.text()).toContain('keys.useKeyModal.cliTabs.claudeCode')
+    expect(nav.text()).toContain('keys.useKeyModal.cliTabs.codexCli')
+    expect(nav.text()).toContain('keys.useKeyModal.cliTabs.opencode')
+
+    const initialCode = wrapper.findAll('pre code').map((code) => code.text()).join('\n')
+    expect(initialCode).toContain('https://openmo.dev/api/v1/services/aigc/video-generation/video-synthesis')
+    expect(initialCode).toContain('https://openmo.dev/api/v1/tasks/TASK_ID')
+    expect(initialCode).toContain('X-DashScope-Async: enable')
+    expect(initialCode).toContain('pip install -U "dashscope>=2.0.1"')
+    expect(initialCode).toContain('dashscope.base_http_api_url = "https://openmo.dev/api/v1"')
+    expect(initialCode).toContain('VideoSynthesis.async_call')
+    expect(initialCode).toContain('VideoSynthesis.fetch')
+    expect(initialCode).toContain('sk-qwen-test')
+
+    const psTab = wrapper.findAll('button').find((button) => button.text().trim() === 'PowerShell')
+    expect(psTab).toBeDefined()
+    await psTab!.trigger('click')
+    await nextTick()
+    expect(wrapper.findAll('pre code')[0].text()).toContain('Invoke-RestMethod')
+
+    const opencodeTab = nav.findAll('button').find((button) =>
+      button.text().includes('keys.useKeyModal.cliTabs.opencode')
+    )
+    expect(opencodeTab).toBeDefined()
+    await opencodeTab!.trigger('click')
+    await nextTick()
+    const opencodeConfig = JSON.parse(wrapper.find('pre code').text())
+    expect(opencodeConfig.provider.qwen.options.baseURL).toBe('https://openmo.dev/v1')
+    expect(opencodeConfig.provider.qwen.models['qwen3-coder-plus']).toBeDefined()
+  })
 })

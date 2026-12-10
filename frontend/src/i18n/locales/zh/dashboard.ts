@@ -210,6 +210,7 @@ export default {
         codexCli: 'Codex CLI',
         codexCliWs: 'Codex CLI (WebSocket)',
         grokCli: 'Grok CLI',
+        happywan: 'HappyWan 视频',
         systemOne: 'System One',
         opencode: 'OpenCode'
       },
@@ -261,6 +262,16 @@ export default {
       minimax: {
         description: '通过当前 MiniMax 分组配置 Claude Code、Codex 或 OpenCode。',
         codexDescription: '使用 API Key 配置 Codex，并通过当前 MiniMax 分组发送请求。',
+        codexConfigTomlHint: '保存 config.toml 后重启 Codex，客户端会加载远程目录。使用本地文件模式时，还需下载目录并保存到配置中的路径。',
+        codexNote: '启动 Codex 前先导出 SUB2API_API_KEY。下载的目录只包含模型元数据，不包含 API Key。'
+      },
+      qwen: {
+        description: '通过当前千问分组配置 OpenAI 兼容 SDK、Claude Code 或阿里云百炼 HappyWan 视频生成接口。',
+        happywanDescription: '通过当前网关异步调用 HappyWan 全能视频生成（文生视频、首尾帧、全能参考、视频编辑与延长），客户端无需填写阿里云 WorkspaceId。',
+        happywanHttpHint: '异步两步流程：步骤 1 创建任务返回 output.task_id（PENDING）；步骤 2 建议每 15 秒轮询一次直到 SUCCEEDED（video_url 有效期 24 小时）。同时支持 POST /api/v1/tasks/TASK_ID/cancel 取消任务及 oss:// 临时素材。',
+        happywanSdkHint: '安装 DashScope Python SDK 2.0（dashscope>=2.0.1），将 dashscope.base_http_api_url 指向本网关 /api/v1 即可。多素材 input.media 参考生视频、编辑或延长请使用上方原生 HTTP JSON。',
+        happywanNote: '视频生成仅在轮询到 SUCCEEDED 时按实际分辨率（480P/720P/1080P）与计费时长（usage.duration）扣费一次，重复轮询不会重复扣费。请及时保存 24 小时内有效的 video_url。',
+        codexDescription: '使用 API Key 配置 Codex，并通过当前千问分组发送请求。',
         codexConfigTomlHint: '保存 config.toml 后重启 Codex，客户端会加载远程目录。使用本地文件模式时，还需下载目录并保存到配置中的路径。',
         codexNote: '启动 Codex 前先导出 SUB2API_API_KEY。下载的目录只包含模型元数据，不包含 API Key。'
       },
@@ -568,6 +579,7 @@ export default {
       zhipu: '智谱 GLM',
       deepseek: 'DeepSeek',
       minimax: 'MiniMax',
+      qwen: '千问',
       opencode_go: 'OpenCode',
       ollama_cloud: 'Ollama Cloud'
     },

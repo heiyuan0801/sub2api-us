@@ -253,6 +253,9 @@ func isGatewayCompressionBypassPath(r *http.Request, reqPath string) bool {
 		reqPath == "/contents/generations/tasks" || strings.HasPrefix(reqPath, "/contents/generations/tasks/") ||
 		reqPath == "/v3/contents/generations/tasks" || strings.HasPrefix(reqPath, "/v3/contents/generations/tasks/") ||
 		reqPath == "/api/v3/contents/generations/tasks" || strings.HasPrefix(reqPath, "/api/v3/contents/generations/tasks/") ||
+		reqPath == "/services/aigc/video-generation/video-synthesis" ||
+		reqPath == "/api/v1/services/aigc/video-generation/video-synthesis" ||
+		strings.HasPrefix(reqPath, "/tasks/") || strings.HasPrefix(reqPath, "/api/v1/tasks/") ||
 		strings.HasPrefix(reqPath, "/images/") ||
 		reqPath == "/videos" || strings.HasPrefix(reqPath, "/videos/")
 }

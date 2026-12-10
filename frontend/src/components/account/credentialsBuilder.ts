@@ -348,7 +348,7 @@ export const GROK_BASE_URL_PRESETS: GrokBaseUrlPreset[] = [
 export type CnAccountMode = 'payg' | 'coding'
 export type OpenCodeAccountMode = 'zen' | 'go'
 export type OllamaCloudAccountMode = 'ollama_legacy' | 'ollama_credits'
-export type CnProviderPlatform = 'kimi' | 'zhipu' | 'deepseek' | 'minimax'
+export type CnProviderPlatform = 'kimi' | 'zhipu' | 'deepseek' | 'minimax' | 'qwen'
 
 /** adaptive 按入站协议（或按模型规则）选择原生端点。 */
 export type CnApiProtocol = 'adaptive' | 'chat_completions' | 'anthropic' | 'responses'
@@ -357,7 +357,7 @@ export type CnNativeApiProtocol = Exclude<CnApiProtocol, 'adaptive'>
 const NATIVE_API_PROTOCOLS: CnNativeApiProtocol[] = ['chat_completions', 'anthropic', 'responses']
 
 export function isCNProviderPlatform(platform: string): platform is CnProviderPlatform {
-  return platform === 'kimi' || platform === 'zhipu' || platform === 'deepseek' || platform === 'minimax'
+  return platform === 'kimi' || platform === 'zhipu' || platform === 'deepseek' || platform === 'minimax' || platform === 'qwen'
 }
 
 /** 平台是否为多协议 API Key 供应商（平台清单中带 profile）。 */
@@ -606,8 +606,30 @@ export const CN_BASE_URL_PRESETS: Record<CnProviderPlatform, CnBaseUrlPreset[]> 
     { mode: 'coding', protocol: 'chat_completions', label: 'MiniMax Coding Intl', url: 'https://api.minimax.io/v1' },
     { mode: 'coding', protocol: 'anthropic', label: 'MiniMax Coding Intl Anthropic', url: 'https://api.minimax.io/anthropic' },
     { mode: 'coding', protocol: 'responses', label: 'MiniMax Coding Intl Responses', url: 'https://api.minimax.io/v1' }
+  ],
+  qwen: [
+    { mode: 'payg', protocol: 'chat_completions', label: 'DashScope CN (Beijing)', url: 'https://dashscope.aliyuncs.com/compatible-mode/v1' },
+    { mode: 'payg', protocol: 'chat_completions', label: 'DashScope Intl (Singapore)', url: 'https://dashscope-intl.aliyuncs.com/compatible-mode/v1' },
+    { mode: 'payg', protocol: 'chat_completions', label: 'DashScope US (Virginia)', url: 'https://dashscope-us.aliyuncs.com/compatible-mode/v1' },
+    { mode: 'payg', protocol: 'anthropic', label: 'DashScope Anthropic CN', url: 'https://dashscope.aliyuncs.com/apps/anthropic' },
+    { mode: 'payg', protocol: 'anthropic', label: 'DashScope Anthropic Intl', url: 'https://dashscope-intl.aliyuncs.com/apps/anthropic' }
   ]
 }
+
+export interface HappyWanVideoBaseUrlPreset {
+  label: string
+  url: string
+}
+
+/** 阿里云百炼 HappyWan 视频生成专属业务空间域名模板（替换 {WorkspaceId} 为实际业务空间 ID）。 */
+export const HAPPYWAN_VIDEO_BASE_URL_PRESETS: HappyWanVideoBaseUrlPreset[] = [
+  { label: 'Beijing (cn-beijing)', url: 'https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com' },
+  { label: 'Singapore (ap-southeast-1)', url: 'https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com' },
+  { label: 'Tokyo (ap-northeast-1)', url: 'https://{WorkspaceId}.ap-northeast-1.maas.aliyuncs.com' },
+  { label: 'Frankfurt (eu-central-1)', url: 'https://{WorkspaceId}.eu-central-1.maas.aliyuncs.com' },
+  { label: 'Virginia (us-east-1)', url: 'https://{WorkspaceId}.us-east-1.maas.aliyuncs.com' },
+  { label: 'Hong Kong (cn-hongkong)', url: 'https://{WorkspaceId}.cn-hongkong.maas.aliyuncs.com' }
+]
 
 /**
  * 返回指定供应商 + 接入模式 + API 协议的默认 base url（来自平台清单）。

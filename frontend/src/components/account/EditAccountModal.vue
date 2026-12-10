@@ -252,6 +252,32 @@
           </div>
           <p class="input-hint mt-2">{{ t('admin.accounts.cnProviders.zhipuTeam.hint') }}</p>
         </div>
+        <!-- Qwen HappyWan Video Workspace Endpoint (optional) -->
+        <div
+          v-if="account.platform === 'qwen'"
+          class="rounded-lg border border-fuchsia-200 bg-fuchsia-50/40 p-3.5 dark:border-fuchsia-800/40 dark:bg-fuchsia-950/20"
+        >
+          <label class="input-label">{{ t('admin.accounts.cnProviders.qwenVideo.title') }}</label>
+          <input
+            v-model="editQwenVideoBaseUrl"
+            type="text"
+            class="input font-mono text-xs"
+            data-testid="edit-qwen-video-base-url"
+            :placeholder="t('admin.accounts.cnProviders.qwenVideo.placeholder')"
+          />
+          <div class="mt-2 flex flex-wrap gap-1.5">
+            <button
+              v-for="preset in HAPPYWAN_VIDEO_BASE_URL_PRESETS"
+              :key="preset.url"
+              type="button"
+              class="rounded-md bg-white/90 px-2.5 py-1 text-xs text-gray-700 ring-1 ring-gray-200 transition-colors hover:bg-fuchsia-100 hover:text-fuchsia-700 dark:bg-dark-700 dark:text-gray-300 dark:ring-dark-500 dark:hover:bg-fuchsia-900/40 dark:hover:text-fuchsia-300"
+              @click="editQwenVideoBaseUrl = preset.url"
+            >
+              {{ preset.label }}
+            </button>
+          </div>
+          <p class="input-hint mt-2">{{ t('admin.accounts.cnProviders.qwenVideo.hint') }}</p>
+        </div>
         <div>
           <label class="input-label">{{ t('admin.accounts.apiKey') }}</label>
           <input
@@ -3544,6 +3570,7 @@ import {
   cnSupportsNativeResponses,
   defaultCNAdaptiveBaseUrls,
   defaultCNBaseUrl,
+  HAPPYWAN_VIDEO_BASE_URL_PRESETS,
   isCNProviderPlatform,
   HEADER_OVERRIDE_ENABLED_CREDENTIAL_KEY,
   HEADER_OVERRIDES_CREDENTIAL_KEY,
@@ -3795,6 +3822,7 @@ function currentOpenCodeOrCNMode(): string {
 // 智谱团队版 Coding Plan：组织/项目 ID，写入 credentials 供额度探测切换团队端点
 const editZhipuOrganization = ref('')
 const editZhipuProject = ref('')
+const editQwenVideoBaseUrl = ref('')
 const editAdaptiveBaseUrls = ref<Record<CnNativeApiProtocol, string>>({
   chat_completions: '',
   anthropic: '',
@@ -3807,8 +3835,8 @@ const editAdaptiveBaseUrls = ref<Record<CnNativeApiProtocol, string>>({
 const syncingForm = ref(false)
 const cnAccountModeOptions = computed<Array<{ value: CnAccountMode; labelKey: 'payg' | 'coding' }>>(
   () => {
-    // DeepSeek 无 coding 套餐（与创建弹窗一致），仅保留按量付费。
-    if (props.account?.platform === 'deepseek') {
+    // DeepSeek 与 Qwen 无 coding 套餐（与创建弹窗一致），仅保留按量付费。
+    if (props.account?.platform === 'deepseek' || props.account?.platform === 'qwen') {
       return [{ value: 'payg', labelKey: 'payg' }]
     }
     return [
@@ -5063,6 +5091,9 @@ const syncFormFromAccount = (newAccount: Account | null) => {
         editZhipuOrganization.value = typeof credentials.zhipu_organization === 'string' ? credentials.zhipu_organization : ''
         editZhipuProject.value = typeof credentials.zhipu_project === 'string' ? credentials.zhipu_project : ''
       }
+      if (newAccount.platform === 'qwen') {
+        editQwenVideoBaseUrl.value = typeof credentials.video_base_url === 'string' ? credentials.video_base_url : ''
+      }
       if (providerRoutesByModel(newAccount.platform)) {
         editOpenCodeGoProtocolRules.value =
           parseOpenCodeGoProtocolRules(credentials.protocol_rules) ??
@@ -5903,6 +5934,12 @@ const handleSubmit = async () => {
             delete newCredentials.zhipu_organization
             delete newCredentials.zhipu_project
           }
+        }
+        // 千问 / 阿里云百炼 HappyWan 视频专属业务空间域名（非空才写，清空即移除）
+        if (props.account.platform === 'qwen') {
+          const videoBase = editQwenVideoBaseUrl.value.trim()
+          if (videoBase) newCredentials.video_base_url = videoBase
+          else delete newCredentials.video_base_url
         }
       }
 

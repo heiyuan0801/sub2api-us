@@ -59,7 +59,7 @@ const legacyZenRules = [
 ]
 
 function legacyIsMultiProtocol(platform: string): boolean {
-  return ['kimi', 'zhipu', 'deepseek', 'minimax', 'opencode_go', 'command_code', 'cline', 'ollama_cloud'].includes(platform)
+  return ['kimi', 'zhipu', 'deepseek', 'minimax', 'qwen', 'opencode_go', 'command_code', 'cline', 'ollama_cloud'].includes(platform)
 }
 
 function legacySupportsResponses(platform: string): boolean {
@@ -68,7 +68,7 @@ function legacySupportsResponses(platform: string): boolean {
 
 function legacyHeaderOverride(platform: string, type: string): boolean {
   // ollama_cloud：后端 IsHeaderOverrideCapable 一直放行 apikey，旧前端漏列，改由清单驱动后对齐。
-  if (['anthropic', 'openai', 'kimi', 'zhipu', 'deepseek', 'minimax', 'opencode_go', 'command_code', 'cline', 'ollama_cloud'].includes(platform)) {
+  if (['anthropic', 'openai', 'kimi', 'zhipu', 'deepseek', 'minimax', 'qwen', 'opencode_go', 'command_code', 'cline', 'ollama_cloud'].includes(platform)) {
     return type === 'apikey'
   }
   if (platform === 'grok') return type === 'apikey' || type === 'oauth'
@@ -86,6 +86,8 @@ function legacyDefaultCNBaseUrl(platform: string, mode: string, protocol: CnApiP
         return 'https://api.deepseek.com/anthropic'
       case 'minimax':
         return 'https://api.minimaxi.com/anthropic'
+      case 'qwen':
+        return 'https://dashscope.aliyuncs.com/apps/anthropic'
       case 'opencode_go':
         return mode === 'zen' ? legacyOpenCode.zenAnthropic : legacyOpenCode.goAnthropic
       case 'ollama_cloud':
@@ -103,6 +105,8 @@ function legacyDefaultCNBaseUrl(platform: string, mode: string, protocol: CnApiP
       return 'https://api.deepseek.com'
     case 'minimax':
       return 'https://api.minimaxi.com/v1'
+    case 'qwen':
+      return 'https://dashscope.aliyuncs.com/compatible-mode/v1'
     case 'opencode_go':
       return mode === 'zen' ? legacyOpenCode.zenBase : legacyOpenCode.goBase
     case 'ollama_cloud':
@@ -126,6 +130,7 @@ const legacyModes: Record<string, string[]> = {
   zhipu: ['payg', 'coding'],
   deepseek: ['payg'],
   minimax: ['payg', 'coding'],
+  qwen: ['payg'],
   opencode_go: ['go', 'zen'],
   ollama_cloud: ['ollama_legacy', 'ollama_credits']
 }

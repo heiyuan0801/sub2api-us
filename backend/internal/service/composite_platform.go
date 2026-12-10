@@ -247,6 +247,8 @@ func DetectModelPlatform(model string) (string, bool) {
 			return PlatformDeepseek, true
 		case "minimax":
 			return PlatformMiniMax, true
+		case "qwen", "dashscope", "aliyun":
+			return PlatformQwen, true
 		case "typesafe", "jev":
 			return PlatformTypeSafe, true
 		}
@@ -291,6 +293,10 @@ func DetectModelPlatform(model string) (string, bool) {
 		strings.HasPrefix(normalized, "abab6"),
 		strings.HasPrefix(normalized, "abab7"):
 		return PlatformMiniMax, true
+	case normalized == "qwen" || strings.HasPrefix(normalized, "qwen"),
+		strings.HasPrefix(normalized, "qwq-"),
+		normalized == "happywan" || strings.HasPrefix(normalized, "happywan-"):
+		return PlatformQwen, true
 	case normalized == "jev-latest" || strings.HasPrefix(normalized, "jev-"):
 		return PlatformTypeSafe, true
 	default:

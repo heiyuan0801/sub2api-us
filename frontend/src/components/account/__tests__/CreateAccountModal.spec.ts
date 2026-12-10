@@ -823,10 +823,34 @@ describe('CreateAccountModal OpenAI long-context billing', () => {
     const wrapper = mountModal()
     const labels = (testid: string) =>
       wrapper.get(`[data-testid="${testid}"]`).findAll('button').map(button => button.text().trim())
-    expect(labels('platform-row-cn')).toEqual(['Kimi', 'Zhipu GLM', 'DeepSeek', 'MiniMax'])
+    expect(labels('platform-row-cn')).toEqual(['Kimi', 'Zhipu GLM', 'DeepSeek', 'MiniMax', 'Qwen'])
     expect(labels('platform-row-aggregators')).toEqual(['OpenCode', 'Command Code', 'Cline', 'Ollama'])
     // Ollama Cloud 有专属表单（双额度模式），不得再由平台清单生成一个通用按钮。
     expect(wrapper.find('[data-testid="platform-button-ollama_cloud"]').exists()).toBe(false)
+  })
+
+  it('creates a Qwen account with DashScope defaults and optional HappyWan video_base_url', async () => {
+    const wrapper = mountModal()
+    await wrapper.get('[data-testid="platform-button-qwen"]').trigger('click')
+    await wrapper.get('form#create-account-form input[type="text"]').setValue('qwen-video')
+    await wrapper.get('[data-testid="qwen-video-base-url"]').setValue('https://ws-123.us-east-1.maas.aliyuncs.com')
+    await wrapper.get('form#create-account-form input[type="password"]').setValue('sk-bailian')
+
+    await wrapper.get('form#create-account-form').trigger('submit.prevent')
+
+    expect(createAccountMock).toHaveBeenCalledTimes(1)
+    expect(createAccountMock.mock.calls[0]?.[0]?.platform).toBe('qwen')
+    expect(createAccountMock.mock.calls[0]?.[0]?.credentials).toMatchObject({
+      api_key: 'sk-bailian',
+      account_mode: 'payg',
+      api_protocol: 'adaptive',
+      base_url: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+      video_base_url: 'https://ws-123.us-east-1.maas.aliyuncs.com',
+      api_base_urls: {
+        chat_completions: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+        anthropic: 'https://dashscope.aliyuncs.com/apps/anthropic',
+      },
+    })
   })
 
   it('creates a Cline account without an account type and with only the Chat Completions endpoint', async () => {

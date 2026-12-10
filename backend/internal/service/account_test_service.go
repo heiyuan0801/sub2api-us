@@ -401,6 +401,11 @@ func (s *AccountTestService) testAccountConnectionForAccount(c *gin.Context, acc
 		return s.testOllamaCloudAccountConnection(c, account, modelID, prompt)
 	}
 
+	// Qwen HappyWan 视频模型走百炼专属异步视频合成端点，不能走文本 /chat/completions 探针。
+	if shouldTestHappyWanVideo(account, modelID) {
+		return s.testHappyWanVideoConnection(c, account, modelID, prompt, testOpts)
+	}
+
 	// 按入站协议分流的多协议供应商（国产厂商等）：按账号协议选测试路径。
 	if account.RoutesProtocolByInbound() {
 		switch account.GetAPIProtocol() {
@@ -531,6 +536,164 @@ func defaultOllamaCloudTestModel(account *Account) string {
 		return models[0]
 	}
 	return openai.DefaultTestModel
+}
+
+func shouldTestHappyWanVideo(account *Account, modelID string) bool {
+	if account == nil || !account.IsQwen() {
+		return false
+	}
+	trimmed := strings.TrimSpace(modelID)
+	if trimmed != "" {
+		return IsHappyWanModel(trimmed) || IsHappyWanModel(account.GetMappedModel(trimmed))
+	}
+	return account.HasHappyWanEndpoint() && isHappyWanWorkspaceHost(account.GetOpenAIBaseURL())
+}
+
+func (s *AccountTestService) testHappyWanVideoConnection(c *gin.Context, account *Account, modelID string, prompt string, opts AccountTestOptions) error {
+	ctx := c.Request.Context()
+	testModelID := strings.TrimSpace(modelID)
+	if testModelID == "" {
+		testModelID = "happywan-prime"
+	}
+	mappedModelID := account.GetMappedModel(testModelID)
+	authToken := strings.TrimSpace(account.GetOpenAIProtocolAPIKey())
+	if authToken == "" {
+		return s.sendErrorAndEnd(c, "No API key available")
+	}
+	if !account.SupportsOpenAIEndpointCapability(OpenAIEndpointCapabilityHappyWan) {
+		return s.sendErrorAndEnd(c, "Qwen account requires a Bailian workspace video_base_url (https://{WorkspaceId}.{region}.maas.aliyuncs.com) for HappyWan")
+	}
+	baseURL, err := s.validateUpstreamBaseURL(account.GetHappyWanBaseURL())
+	if err != nil {
+		return s.sendErrorAndEnd(c, fmt.Sprintf("Invalid HappyWan video base URL: %s", err.Error()))
+	}
+	createURL, err := buildHappyWanURL(baseURL, HappyWanEndpointCreate, "")
+	if err != nil {
+		return s.sendErrorAndEnd(c, fmt.Sprintf("Invalid HappyWan synthesis URL: %s", err.Error()))
+	}
+
+	c.Writer.Header().Set("Content-Type", "text/event-stream")
+	c.Writer.Header().Set("Cache-Control", "no-cache")
+	c.Writer.Header().Set("Connection", "keep-alive")
+	c.Writer.Header().Set("X-Accel-Buffering", "no")
+	c.Writer.Flush()
+
+	s.sendEvent(c, TestEvent{Type: "test_start", Model: mappedModelID})
+	s.sendEvent(c, TestEvent{Type: "status", Text: "Calling Bailian HappyWan /api/v1/services/aigc/video-generation/video-synthesis..."})
+
+	testPrompt := strings.TrimSpace(prompt)
+	if testPrompt == "" {
+		testPrompt = "A calm ocean wave under soft sunrise light, smooth cinematic camera."
+	}
+	inputObj := map[string]any{
+		"prompt": testPrompt,
+	}
+	if img := strings.TrimSpace(opts.ImageDataURL); img != "" {
+		normalized, err := normalizeAccountTestImageDataURL(img)
+		if err != nil {
+			return s.sendErrorAndEnd(c, err.Error())
+		}
+		inputObj["media"] = []map[string]string{
+			{"type": "first_frame", "url": normalized},
+		}
+		s.sendEvent(c, TestEvent{Type: "content", Text: "using uploaded first_frame image\n"})
+	}
+	payload := map[string]any{
+		"model": mappedModelID,
+		"input": inputObj,
+		"parameters": map[string]any{
+			"reference_task_type": "auto",
+			"resolution":          "480P",
+			"ratio":               "adaptive",
+			"duration":            2,
+			"audio":               false,
+		},
+	}
+	payloadBytes, _ := json.Marshal(payload)
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, createURL, bytes.NewReader(payloadBytes))
+	if err != nil {
+		return s.sendErrorAndEnd(c, "Failed to create HappyWan video request")
+	}
+	req.Header.Set("Authorization", "Bearer "+authToken)
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Accept", "application/json")
+	req.Header.Set("X-DashScope-Async", "enable")
+	account.ApplyHeaderOverrides(req.Context(), req.Header)
+
+	proxyURL := ""
+	if account.ProxyID != nil && account.Proxy != nil {
+		proxyURL = account.Proxy.URL()
+	}
+	resp, err := s.httpUpstream.Do(req, proxyURL, account.ID, account.Concurrency)
+	if err != nil {
+		return s.sendErrorAndEnd(c, fmt.Sprintf("HappyWan video request failed: %s", err.Error()))
+	}
+	defer func() { _ = resp.Body.Close() }()
+
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return s.sendErrorAndEnd(c, fmt.Sprintf("Failed to read HappyWan video response: %s", err.Error()))
+	}
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return s.sendErrorAndEnd(c, fmt.Sprintf("HappyWan API returned %d: %s", resp.StatusCode, string(body)))
+	}
+
+	taskID := strings.TrimSpace(gjson.GetBytes(body, "output.task_id").String())
+	if taskID == "" {
+		return s.sendErrorAndEnd(c, fmt.Sprintf("HappyWan create response missing output.task_id: %s", string(body)))
+	}
+	initialStatus := strings.TrimSpace(gjson.GetBytes(body, "output.task_status").String())
+	if initialStatus == "" {
+		initialStatus = "PENDING"
+	}
+	s.sendEvent(c, TestEvent{Type: "content", Text: fmt.Sprintf("HappyWan task accepted: %s (status=%s)\n", taskID, initialStatus)})
+	s.sendEvent(c, TestEvent{Type: "status", Text: "Verifying async task query /api/v1/tasks/" + taskID + "..."})
+
+	statusURL, err := buildHappyWanURL(baseURL, HappyWanEndpointStatus, taskID)
+	if err != nil {
+		return s.sendErrorAndEnd(c, fmt.Sprintf("Invalid HappyWan task status URL: %s", err.Error()))
+	}
+	statusReq, err := http.NewRequestWithContext(ctx, http.MethodGet, statusURL, nil)
+	if err != nil {
+		return s.sendErrorAndEnd(c, "Failed to create HappyWan status request")
+	}
+	statusReq.Header.Set("Authorization", "Bearer "+authToken)
+	statusReq.Header.Set("Accept", "application/json")
+	account.ApplyHeaderOverrides(statusReq.Context(), statusReq.Header)
+
+	statusResp, err := s.httpUpstream.Do(statusReq, proxyURL, account.ID, account.Concurrency)
+	if err != nil {
+		return s.sendErrorAndEnd(c, fmt.Sprintf("HappyWan task status check failed: %s", err.Error()))
+	}
+	statusBody, _ := io.ReadAll(statusResp.Body)
+	_ = statusResp.Body.Close()
+	if statusResp.StatusCode < 200 || statusResp.StatusCode >= 300 {
+		return s.sendErrorAndEnd(c, fmt.Sprintf("HappyWan task status returned %d: %s", statusResp.StatusCode, string(statusBody)))
+	}
+
+	taskStatus := strings.ToUpper(strings.TrimSpace(gjson.GetBytes(statusBody, "output.task_status").String()))
+	switch taskStatus {
+	case "FAILED":
+		code := strings.TrimSpace(gjson.GetBytes(statusBody, "output.code").String())
+		msg := strings.TrimSpace(gjson.GetBytes(statusBody, "output.message").String())
+		if code != "" || msg != "" {
+			return s.sendErrorAndEnd(c, fmt.Sprintf("HappyWan task failed (%s): %s", code, msg))
+		}
+		return s.sendErrorAndEnd(c, fmt.Sprintf("HappyWan task failed: %s", string(statusBody)))
+	case "SUCCEEDED":
+		if videoURL := strings.TrimSpace(gjson.GetBytes(statusBody, "output.video_url").String()); videoURL != "" {
+			s.sendEvent(c, TestEvent{Type: "content", Text: "video ready: " + videoURL + "\n"})
+			s.sendEvent(c, TestEvent{Type: "video", VideoURL: videoURL, MimeType: "video/mp4"})
+		}
+	default:
+		if taskStatus == "" {
+			taskStatus = initialStatus
+		}
+		s.sendEvent(c, TestEvent{Type: "content", Text: fmt.Sprintf("async status verified: %s (task_id=%s)\n", taskStatus, taskID)})
+	}
+	s.sendEvent(c, TestEvent{Type: "test_complete", Success: true})
+	return nil
 }
 
 func (s *AccountTestService) testCNProviderChatCompletionsConnection(c *gin.Context, account *Account, modelID string, prompt string) error {

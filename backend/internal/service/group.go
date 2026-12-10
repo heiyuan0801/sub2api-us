@@ -210,10 +210,11 @@ func (g *Group) GetVideoPriceForModel(model, resolution string) *float64 {
 	if g == nil {
 		return nil
 	}
-	if price := LookupVideoModelPrice(g.VideoModelPrices, model, resolution); price != nil {
+	tier := NormalizeVideoBillingResolutionForModel(model, resolution)
+	if price := LookupVideoModelPrice(g.VideoModelPrices, model, tier); price != nil {
 		return price
 	}
-	return g.GetVideoPrice(resolution)
+	return g.GetVideoPrice(tier)
 }
 
 // VideoPriceConfig builds billing config including optional per-model map.

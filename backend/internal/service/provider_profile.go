@@ -170,6 +170,20 @@ var providerProfiles = map[string]*ProviderProfile{
 			},
 		},
 	},
+	PlatformQwen: {
+		Platform:         PlatformQwen,
+		DefaultMode:      AccountModePayG,
+		Routing:          ProviderRoutingByInbound,
+		DefaultTestModel: DefaultQwenTestModel,
+		Modes: map[string]ProviderEndpoints{
+			AccountModePayG: {
+				BaseURLs: map[string]string{
+					APIProtocolChatCompletions: DefaultQwenBaseURL,
+					APIProtocolAnthropic:       DefaultQwenAnthropicBaseURL,
+				},
+			},
+		},
+	},
 	PlatformOpenCodeGo: {
 		Platform:         PlatformOpenCodeGo,
 		DefaultMode:      AccountModeGo,

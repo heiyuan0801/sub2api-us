@@ -12,7 +12,34 @@ import (
 const (
 	VideoPriceFamilyGrokImagineVideo   = "grok-imagine-video"
 	VideoPriceFamilyGrokImagineVideo15 = "grok-imagine-video-1.5"
+	VideoPriceFamilyHappyWan           = "happywan"
+	VideoPriceFamilyHappyWanPrime      = "happywan-prime"
+	VideoPriceFamilyHappyWanPrimeUS    = "happywan-prime-us"
 )
+
+// CanonicalHappyWanVideoPriceFamily normalizes HappyWan model IDs / vendor-prefixed
+// aliases onto canonical keys stored in groups.video_model_prices.
+func CanonicalHappyWanVideoPriceFamily(model string) string {
+	m := strings.ToLower(strings.TrimSpace(model))
+	for _, prefix := range []string{"qwen/", "dashscope/", "aliyun/"} {
+		if strings.HasPrefix(m, prefix) {
+			m = strings.TrimPrefix(m, prefix)
+			break
+		}
+	}
+	switch {
+	case m == VideoPriceFamilyHappyWanPrimeUS:
+		return VideoPriceFamilyHappyWanPrimeUS
+	case m == VideoPriceFamilyHappyWanPrime:
+		return VideoPriceFamilyHappyWanPrime
+	case m == VideoPriceFamilyHappyWan:
+		return VideoPriceFamilyHappyWan
+	case strings.HasPrefix(m, "happywan-"):
+		return m
+	default:
+		return ""
+	}
+}
 
 // CanonicalGrokImagineVideoPriceFamily normalizes model aliases / preview / legacy
 // IDs onto the price-family keys stored in video_model_prices.
@@ -77,6 +104,9 @@ func NormalizeVideoModelPrices(in map[string]map[string]float64) map[string]map[
 		}
 		family := CanonicalGrokImagineVideoPriceFamily(modelKey)
 		if family == "" {
+			family = CanonicalHappyWanVideoPriceFamily(modelKey)
+		}
+		if family == "" {
 			key := strings.ToLower(strings.TrimSpace(modelKey))
 			switch key {
 			case VideoPriceFamilyGrokImagineVideo, VideoPriceFamilyGrokImagineVideo15:
@@ -137,6 +167,9 @@ func LookupVideoModelPrice(prices map[string]map[string]float64, model, resoluti
 	}
 	family := CanonicalGrokImagineVideoPriceFamily(model)
 	if family == "" {
+		family = CanonicalHappyWanVideoPriceFamily(model)
+	}
+	if family == "" {
 		family = strings.ToLower(strings.TrimSpace(model))
 	}
 	if family == "" {
@@ -146,7 +179,7 @@ func LookupVideoModelPrice(prices map[string]map[string]float64, model, resoluti
 	if !ok || len(tierPrices) == 0 {
 		return nil
 	}
-	tier := NormalizeVideoBillingResolutionOrDefault(resolution)
+	tier := NormalizeVideoBillingResolutionForModel(model, resolution)
 	if price, ok := tierPrices[tier]; ok {
 		p := price
 		return &p

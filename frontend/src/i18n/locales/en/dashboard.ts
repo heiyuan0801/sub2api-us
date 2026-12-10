@@ -209,6 +209,7 @@ export default {
         codexCli: 'Codex CLI',
         codexCliWs: 'Codex CLI (WebSocket)',
         grokCli: 'Grok CLI',
+        happywan: 'HappyWan Video',
         systemOne: 'System One',
         opencode: 'OpenCode',
       },
@@ -257,6 +258,16 @@ export default {
       minimax: {
         description: 'Configure Claude Code, Codex, or OpenCode through the current MiniMax group.',
         codexDescription: 'Configure Codex with API key authentication through the current MiniMax group.',
+        codexConfigTomlHint: 'Save config.toml and restart Codex to load the remote catalog. In local file mode, also download the catalog to the configured path.',
+        codexNote: 'Export SUB2API_API_KEY before starting Codex. The downloaded catalog contains model metadata only, not your API key.',
+      },
+      qwen: {
+        description: 'Configure OpenAI-compatible SDKs, Claude Code, or Alibaba Bailian HappyWan video generation through the current Qwen group.',
+        happywanDescription: 'Submit asynchronous HappyWan video generation tasks (text-to-video, first/last frame, multi-reference, edit, extend) and poll results through this gateway — no Alibaba WorkspaceId required on the client.',
+        happywanHttpHint: 'Two-step async flow: Step 1 returns output.task_id (PENDING); Step 2 polls every ~15s until SUCCEEDED (video_url valid 24h). Also supports POST /api/v1/tasks/TASK_ID/cancel and oss:// media inputs.',
+        happywanSdkHint: 'Install DashScope Python SDK 2.0 (dashscope>=2.0.1) and point dashscope.base_http_api_url to this gateway /api/v1. For multi-reference input.media, edit, or extend, use the native HTTP JSON body above.',
+        happywanNote: 'Video generation is billed once when task polling observes SUCCEEDED, based on output resolution (480P/720P/1080P) and billed duration (usage.duration). Save output.video_url within 24 hours.',
+        codexDescription: 'Configure Codex with API key authentication through the current Qwen group.',
         codexConfigTomlHint: 'Save config.toml and restart Codex to load the remote catalog. In local file mode, also download the catalog to the configured path.',
         codexNote: 'Export SUB2API_API_KEY before starting Codex. The downloaded catalog contains model metadata only, not your API key.',
       },
@@ -563,6 +574,7 @@ export default {
       zhipu: 'Zhipu GLM',
       deepseek: 'DeepSeek',
       minimax: 'MiniMax',
+      qwen: 'Qwen',
       opencode_go: 'OpenCode',
       ollama_cloud: 'Ollama Cloud'
     },

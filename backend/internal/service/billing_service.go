@@ -2490,12 +2490,20 @@ const (
 	defaultGrokImagineImage20Price1K      = 0.06 // default quality is Medium
 	defaultGrokImagineImage20Price2K      = 0.08
 
-	// 视频默认价为 xAI 官方**每秒**输出价格（USD/s），总价 = 每秒价 × 时长（秒）。
+	// 视频默认价为官方**每秒**输出价格（USD/s），总价 = 每秒价 × 时长（秒）。
 	defaultGrokImagineVideoPrice480P    = 0.05
 	defaultGrokImagineVideoPrice720P    = 0.07
 	defaultGrokImagineVideo15Price480P  = 0.08
 	defaultGrokImagineVideo15Price720P  = 0.14
 	defaultGrokImagineVideo15Price1080P = 0.25
+
+	// 阿里云百炼 HappyWan 视频默认每秒价（USD/s），管理员可在分组或渠道定价中按需覆写。
+	defaultHappyWanVideoPrice480P       = 0.05
+	defaultHappyWanVideoPrice720P       = 0.10
+	defaultHappyWanVideoPrice1080P      = 0.15
+	defaultHappyWanPrimeVideoPrice480P  = 0.08
+	defaultHappyWanPrimeVideoPrice720P  = 0.15
+	defaultHappyWanPrimeVideoPrice1080P = 0.22
 
 	// Codex alpha/search 网页搜索单次默认价：OpenAI 官方 web search 定价 $10/1000 次。
 	defaultWebSearchPricePerCall = 0.01
@@ -2651,8 +2659,8 @@ func (s *BillingService) CalculateVideoCost(model string, resolution string, vid
 	if videoCount <= 0 {
 		return &CostBreakdown{}
 	}
-	resolution = NormalizeVideoBillingResolutionOrDefault(resolution)
-	durationSeconds = NormalizeVideoBillingDurationSecondsOrDefault(durationSeconds)
+	resolution = NormalizeVideoBillingResolutionForModel(model, resolution)
+	durationSeconds = NormalizeVideoBillingDurationSecondsForModel(model, durationSeconds)
 
 	perSecondPrice := s.getVideoUnitPrice(model, resolution, groupConfig)
 	totalCost := perSecondPrice * float64(durationSeconds) * float64(videoCount)
@@ -2699,7 +2707,7 @@ func (s *BillingService) getVideoUnitPrice(model string, resolution string, grou
 		if price := LookupVideoModelPrice(groupConfig.ModelPrices, model, resolution); price != nil {
 			return *price
 		}
-		switch NormalizeVideoBillingResolutionOrDefault(resolution) {
+		switch NormalizeVideoBillingResolutionForModel(model, resolution) {
 		case VideoBillingResolution480P:
 			if groupConfig.Price480P != nil {
 				return *groupConfig.Price480P
@@ -2754,6 +2762,9 @@ func (s *BillingService) getDefaultVideoPrice(model string, resolution string) f
 	if price, ok := getDefaultGrokImagineVideoPrice(model, resolution); ok {
 		return price
 	}
+	if price, ok := getDefaultHappyWanVideoPrice(model, resolution); ok {
+		return price
+	}
 
 	// The bundled LiteLLM schema does not expose an output video generation price.
 	// Keep the historical model default as the fallback (interpreted as a per-second
@@ -2803,7 +2814,7 @@ func getDefaultGrokImagineVideoPrice(model string, resolution string) (float64, 
 	model = strings.ToLower(strings.TrimSpace(model))
 	switch {
 	case strings.HasPrefix(model, "grok-imagine-video-1.5"):
-		switch NormalizeVideoBillingResolutionOrDefault(resolution) {
+		switch NormalizeVideoBillingResolutionForModel(model, resolution) {
 		case VideoBillingResolution480P:
 			return defaultGrokImagineVideo15Price480P, true
 		case VideoBillingResolution720P:
@@ -2814,7 +2825,7 @@ func getDefaultGrokImagineVideoPrice(model string, resolution string) (float64, 
 			return defaultGrokImagineVideo15Price480P, true
 		}
 	case strings.HasPrefix(model, "grok-imagine-video"):
-		switch NormalizeVideoBillingResolutionOrDefault(resolution) {
+		switch NormalizeVideoBillingResolutionForModel(model, resolution) {
 		case VideoBillingResolution480P:
 			return defaultGrokImagineVideoPrice480P, true
 		case VideoBillingResolution720P, VideoBillingResolution1080P:
@@ -2824,6 +2835,34 @@ func getDefaultGrokImagineVideoPrice(model string, resolution string) (float64, 
 		}
 	default:
 		return 0, false
+	}
+}
+
+func getDefaultHappyWanVideoPrice(model string, resolution string) (float64, bool) {
+	family := CanonicalHappyWanVideoPriceFamily(model)
+	if family == "" {
+		return 0, false
+	}
+	tier := NormalizeVideoBillingResolutionForModel(model, resolution)
+	switch family {
+	case VideoPriceFamilyHappyWanPrime, VideoPriceFamilyHappyWanPrimeUS:
+		switch tier {
+		case VideoBillingResolution480P:
+			return defaultHappyWanPrimeVideoPrice480P, true
+		case VideoBillingResolution720P:
+			return defaultHappyWanPrimeVideoPrice720P, true
+		default:
+			return defaultHappyWanPrimeVideoPrice1080P, true
+		}
+	default:
+		switch tier {
+		case VideoBillingResolution480P:
+			return defaultHappyWanVideoPrice480P, true
+		case VideoBillingResolution720P:
+			return defaultHappyWanVideoPrice720P, true
+		default:
+			return defaultHappyWanVideoPrice1080P, true
+		}
 	}
 }
 

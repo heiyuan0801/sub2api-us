@@ -242,6 +242,20 @@
             <PlatformIcon platform="minimax" size="sm" />
             MiniMax
           </button>
+          <button
+            type="button"
+            data-testid="platform-button-qwen"
+            @click="selectCNPlatform('qwen')"
+            :class="[
+              'flex flex-1 items-center justify-center gap-2 rounded-md px-3 py-2.5 text-sm font-medium transition-all',
+              form.platform === 'qwen'
+                ? 'bg-white text-fuchsia-600 shadow-sm dark:bg-dark-600 dark:text-fuchsia-400'
+                : 'text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200'
+            ]"
+          >
+            <PlatformIcon platform="qwen" size="sm" />
+            Qwen
+          </button>
         </div>
 
         <!-- 多模型聚合平台：OpenCode 与平台清单中登记的其他多协议供应商 -->
@@ -775,9 +789,9 @@
               <span class="text-xs text-gray-500 dark:text-gray-400">{{ t('admin.accounts.cnProviders.accountMode.paygDesc') }}</span>
             </div>
           </button>
-          <!-- Coding Plan (kimi / zhipu only — DeepSeek has no coding plan) -->
+          <!-- Coding Plan (kimi / zhipu / minimax — DeepSeek / Qwen have no coding plan) -->
           <button
-            v-if="form.platform !== 'deepseek'"
+            v-if="form.platform !== 'deepseek' && form.platform !== 'qwen'"
             type="button"
             @click="accountMode = 'coding'"
             :class="[
@@ -867,6 +881,31 @@
           </div>
         </div>
         <p class="input-hint mt-2">{{ t('admin.accounts.cnProviders.zhipuTeam.hint') }}</p>
+      </div>
+
+      <!-- Qwen HappyWan Video Workspace Endpoint (optional) -->
+      <div v-if="form.platform === 'qwen'" class="rounded-lg border border-fuchsia-200 bg-fuchsia-50/40 p-3.5 dark:border-fuchsia-800/40 dark:bg-fuchsia-950/20">
+        <label class="input-label">{{ t('admin.accounts.cnProviders.qwenVideo.title') }}</label>
+        <input
+          v-model="qwenVideoBaseUrl"
+          type="text"
+          class="input font-mono text-xs"
+          data-testid="qwen-video-base-url"
+          :placeholder="t('admin.accounts.cnProviders.qwenVideo.placeholder')"
+        />
+        <div class="mt-2 flex flex-wrap gap-1.5">
+          <button
+            v-for="preset in HAPPYWAN_VIDEO_BASE_URL_PRESETS"
+            :key="preset.url"
+            type="button"
+            data-testid="qwen-video-base-url-preset"
+            class="rounded-md bg-white/90 px-2.5 py-1 text-xs text-gray-700 ring-1 ring-gray-200 transition-colors hover:bg-fuchsia-100 hover:text-fuchsia-700 dark:bg-dark-700 dark:text-gray-300 dark:ring-dark-500 dark:hover:bg-fuchsia-900/40 dark:hover:text-fuchsia-300"
+            @click="qwenVideoBaseUrl = preset.url"
+          >
+            {{ preset.label }}
+          </button>
+        </div>
+        <p class="input-hint mt-2">{{ t('admin.accounts.cnProviders.qwenVideo.hint') }}</p>
       </div>
 
       <!-- Account Type Selection (Gemini) -->
@@ -4386,6 +4425,7 @@ import {
   parseOllamaMonthlyCreditUsd,
   providerAccountModes,
   providerModeLabel,
+  HAPPYWAN_VIDEO_BASE_URL_PRESETS,
   providerNativeProtocols,
   providerRoutesByModel,
   resolveProviderAccountMode,
@@ -4505,6 +4545,7 @@ const apiKeyValuePlaceholder = computed(() => {
     case 'deepseek':
       return 'sk-...'
     case 'minimax':
+    case 'qwen':
     case 'opencode_go':
       return 'sk-...'
     case 'typesafe':
@@ -4624,6 +4665,7 @@ const openCodeGoProtocolRules = ref<OpenCodeGoProtocolRule[]>(
 // 智谱团队版 Coding Plan：组织/项目 ID，写入 credentials 供额度探测切换团队端点
 const zhipuOrganization = ref('')
 const zhipuProject = ref('')
+const qwenVideoBaseUrl = ref('')
 const adaptiveBaseUrls = ref<Record<CnNativeApiProtocol, string>>({
   chat_completions: '',
   anthropic: '',
@@ -4720,6 +4762,8 @@ const cnAccentActiveClass = computed(() => {
       return 'border-teal-500 bg-teal-50 dark:bg-teal-900/20'
     case 'minimax':
       return 'border-rose-500 bg-rose-50 dark:bg-rose-900/20'
+    case 'qwen':
+      return 'border-fuchsia-500 bg-fuchsia-50 dark:bg-fuchsia-900/20'
     case 'opencode_go':
       return 'border-amber-500 bg-amber-50 dark:bg-amber-900/20'
     case 'ollama_cloud':
@@ -4738,6 +4782,8 @@ const cnAccentIconClass = computed(() => {
       return 'bg-teal-500 text-white'
     case 'minimax':
       return 'bg-rose-500 text-white'
+    case 'qwen':
+      return 'bg-fuchsia-500 text-white'
     case 'opencode_go':
       return 'bg-amber-500 text-white'
     case 'ollama_cloud':
@@ -6466,6 +6512,10 @@ const handleSubmit = async () => {
     if (form.platform === 'zhipu' && accountMode.value === 'coding') {
       if (zhipuOrganization.value.trim()) credentials.zhipu_organization = zhipuOrganization.value.trim()
       if (zhipuProject.value.trim()) credentials.zhipu_project = zhipuProject.value.trim()
+    }
+    // 千问 / 阿里云百炼 HappyWan 视频专属业务空间域名（非空才写）
+    if (form.platform === 'qwen' && qwenVideoBaseUrl.value.trim()) {
+      credentials.video_base_url = qwenVideoBaseUrl.value.trim()
     }
     if (providerRoutesByModel(form.platform)) {
       applyOpenCodeGoProtocolRules(credentials, openCodeGoProtocolRules.value, 'create')

@@ -17,6 +17,7 @@ func TestAllPlatformsIncludesEveryConcretePlatform(t *testing.T) {
 		"zhipu",
 		"deepseek",
 		"minimax",
+		"qwen",
 		"opencode_go",
 		"typesafe",
 		"command_code",

@@ -382,6 +382,12 @@ func RegisterGatewayRoutes(
 		rootRoute(http.MethodGet, prefix+"/contents/generations/tasks/:task_id", bodyLimit, h.OpenAIGateway.SeedanceTasks)
 		rootRoute(http.MethodDelete, prefix+"/contents/generations/tasks/:task_id", bodyLimit, h.OpenAIGateway.SeedanceTasks)
 	}
+	// Alibaba Bailian / DashScope HappyWan All-in-One video generation native routes.
+	for _, prefix := range []string{"/api/v1", "/v1", ""} {
+		rootRoute(http.MethodPost, prefix+"/services/aigc/video-generation/video-synthesis", bodyLimit, h.OpenAIGateway.HappyWanVideoSynthesis)
+		rootRoute(http.MethodGet, prefix+"/tasks/:task_id", bodyLimit, h.OpenAIGateway.HappyWanTask)
+		rootRoute(http.MethodPost, prefix+"/tasks/:task_id/cancel", bodyLimit, h.OpenAIGateway.HappyWanTask)
+	}
 	rootRoute(http.MethodPost, "/responses", bodyLimit, responsesHandler)
 	rootRoute(http.MethodPost, "/responses/*subpath", bodyLimit, guardResponsesSubpath(responsesHandler))
 	rootRoute(http.MethodPost, "/alpha/search", textBodyLimit, h.OpenAIGateway.AlphaSearch)

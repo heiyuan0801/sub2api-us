@@ -326,6 +326,10 @@ func (a *Account) IsMiniMax() bool {
 	return a.Platform == PlatformMiniMax
 }
 
+func (a *Account) IsQwen() bool {
+	return a.Platform == PlatformQwen
+}
+
 // IsCNProvider 报告是否为国产 OpenAI 兼容供应商（kimi/zhipu/deepseek/minimax）。
 func (a *Account) IsCNProvider() bool {
 	return a != nil && IsCNProvider(a.Platform)
@@ -2069,6 +2073,15 @@ func (a *Account) SupportsOpenAIEndpointCapability(capability OpenAIEndpointCapa
 		configured, _ := a.openAIEndpointCapabilitySet()
 		return configured["seedance"] && a.Platform == PlatformOpenAI && a.Type == AccountTypeAPIKey &&
 			strings.TrimSpace(a.GetCredential("base_url")) != ""
+	}
+	if capability == OpenAIEndpointCapabilityHappyWan {
+		if a.Platform != PlatformQwen || a.Type != AccountTypeAPIKey {
+			return false
+		}
+		if configured, found := a.openAIEndpointCapabilitySet(); found && !configured[string(OpenAIEndpointCapabilityHappyWan)] {
+			return false
+		}
+		return a.HasHappyWanEndpoint()
 	}
 	if capability == "" {
 		return true

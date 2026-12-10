@@ -15,6 +15,7 @@ export type Provider =
   | 'zhipu'
   | 'deepseek'
   | 'minimax'
+  | 'qwen'
   | 'opencode_go'
   | 'ollama_cloud'
 export type MonitorStatus = 'operational' | 'degraded' | 'failed' | 'error'

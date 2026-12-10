@@ -238,6 +238,13 @@ func TestDetectModelPlatform(t *testing.T) {
 		{name: "deepseek", model: "deepseek-v4-pro", platform: PlatformDeepseek, ok: true},
 		{name: "minimax", model: "MiniMax-M3", platform: PlatformMiniMax, ok: true},
 		{name: "minimax prefix", model: "minimax/MiniMax-M2.5", platform: PlatformMiniMax, ok: true},
+		{name: "qwen", model: "qwen-plus", platform: PlatformQwen, ok: true},
+		{name: "qwen3", model: "qwen3-max", platform: PlatformQwen, ok: true},
+		{name: "qwq", model: "qwq-plus", platform: PlatformQwen, ok: true},
+		{name: "dashscope prefix", model: "dashscope/qwen-max", platform: PlatformQwen, ok: true},
+		{name: "happywan", model: "happywan", platform: PlatformQwen, ok: true},
+		{name: "happywan prime", model: "happywan-prime", platform: PlatformQwen, ok: true},
+		{name: "happywan prime us", model: "happywan-prime-us", platform: PlatformQwen, ok: true},
 		{name: "abab legacy", model: "abab6.5-chat", platform: PlatformMiniMax, ok: true},
 		{name: "abab7 legacy", model: "abab7-chat-preview", platform: PlatformMiniMax, ok: true},
 		{name: "jev", model: "jev-latest", platform: PlatformTypeSafe, ok: true},
@@ -280,9 +287,10 @@ func TestDetectModelPlatform(t *testing.T) {
 			ok:       true,
 		},
 		{
-			name:  "ollama-cloud qwen stays unmatched (intentional: fail closed)",
-			model: "qwen3.5:397b",
-			ok:    false,
+			name:     "ollama-cloud resale qwen pins to qwen (intentional: no ollama branch)",
+			model:    "qwen3.5:397b",
+			platform: PlatformQwen,
+			ok:       true,
 		},
 	}
 
@@ -317,13 +325,13 @@ func TestCompositeGroupSchedulerHasAllCanonicalPlatformBuckets(t *testing.T) {
 		platforms = append(platforms, platform)
 	}
 	require.ElementsMatch(t,
-		[]string{PlatformAnthropic, PlatformGemini, PlatformOpenAI, PlatformAntigravity, PlatformGrok, PlatformKimi, PlatformZhipu, PlatformDeepseek, PlatformMiniMax, PlatformOpenCodeGo, PlatformTypeSafe, PlatformCommandCode, PlatformCline, PlatformOllamaCloud},
+		[]string{PlatformAnthropic, PlatformGemini, PlatformOpenAI, PlatformAntigravity, PlatformGrok, PlatformKimi, PlatformZhipu, PlatformDeepseek, PlatformMiniMax, PlatformQwen, PlatformOpenCodeGo, PlatformTypeSafe, PlatformCommandCode, PlatformCline, PlatformOllamaCloud},
 		platforms,
 	)
 }
 
 func TestCompositeConcretePlatformsIncludeCNProviders(t *testing.T) {
-	for _, platform := range []string{PlatformKimi, PlatformZhipu, PlatformDeepseek, PlatformMiniMax, PlatformOpenCodeGo, PlatformTypeSafe, PlatformCommandCode, PlatformCline} {
+	for _, platform := range []string{PlatformKimi, PlatformZhipu, PlatformDeepseek, PlatformMiniMax, PlatformQwen, PlatformOpenCodeGo, PlatformTypeSafe, PlatformCommandCode, PlatformCline} {
 		require.True(t, isConcreteRequestPlatform(platform))
 		require.True(t, canCopyAccountsFromGroupPlatform(PlatformComposite, platform))
 	}
