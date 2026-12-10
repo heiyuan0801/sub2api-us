@@ -341,13 +341,24 @@ func (s *BillingCacheService) reserveInflight(ctx context.Context, user *User, g
 		return nil, nil
 	}
 
+	spendable, trialRestricted, trialErr := s.effectiveSpendableBalance(ctx, user.ID, balance, group)
+	if trialErr != nil {
+		if s.strictClusterBilling() {
+			logger.LegacyPrintf("service.billing_cache", "cluster billing admission rejected: trial credit reservation check unavailable")
+			return nil, ErrBillingServiceUnavailable.WithCause(trialErr)
+		}
+		logger.LegacyPrintf("service.billing_cache", "Warning: inflight reservation trial credit read failed for user %d (fail-open): %v", user.ID, trialErr)
+		spendable = balance
+		trialRestricted = false
+	}
+
 	ttl := defaultInflightReservationTTL
 	if cfg.TTLSeconds > 0 {
 		ttl = time.Duration(cfg.TTLSeconds) * time.Second
 	}
 	requestID := uuid.NewString()
 	reserveCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), inflightReservationReserveTimeout)
-	allowed, inflight, err := rc.ReserveInflightBalance(reserveCtx, user.ID, requestID, estimate, balance, ttl)
+	allowed, inflight, err := rc.ReserveInflightBalance(reserveCtx, user.ID, requestID, estimate, spendable, ttl)
 	cancel()
 	if err != nil {
 		if s.strictClusterBilling() {
@@ -358,7 +369,10 @@ func (s *BillingCacheService) reserveInflight(ctx context.Context, user *User, g
 		return nil, nil
 	}
 	if !allowed {
-		logger.LegacyPrintf("service.billing_cache", "inflight reservation rejected: user=%d balance=%.6f inflight=%.6f estimate=%.6f", user.ID, balance, inflight, estimate)
+		logger.LegacyPrintf("service.billing_cache", "inflight reservation rejected: user=%d balance=%.6f spendable=%.6f inflight=%.6f estimate=%.6f", user.ID, balance, spendable, inflight, estimate)
+		if trialRestricted && balance >= inflight+estimate {
+			return nil, ErrTrialCreditGroupRestricted
+		}
 		return nil, ErrInsufficientBalance
 	}
 

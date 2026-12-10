@@ -34,7 +34,11 @@ func (h *GDPRHandler) GetTrialCreditStatus(c *gin.Context) {
 		return
 	}
 	if h.trialCreditService == nil {
-		response.Success(c, &service.TrialCreditStatus{OAuthProviders: []string{}})
+		response.Success(c, &service.TrialCreditStatus{
+			OAuthProviders:  []string{},
+			AllowedGroupIDs: []int64{},
+			AllowedGroups:   []service.TrialCreditAllowedGroup{},
+		})
 		return
 	}
 	status, err := h.trialCreditService.GetUserTrialCreditStatus(c.Request.Context(), subject.UserID)

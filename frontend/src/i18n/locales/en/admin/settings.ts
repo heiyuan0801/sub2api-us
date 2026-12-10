@@ -777,6 +777,12 @@ export default {
         oauthProvidersHint: 'Select which OAuth providers qualify for the bind bonus.',
         maxPerUser: 'Lifetime Cap per User (USD)',
         maxPerUserHint: 'Maximum combined trial credit (signup + OAuth bind) a single user can ever receive (max 100).',
+        allowedGroups: 'Allowed Groups for Trial Credit',
+        allowedGroupsUnrestricted: 'All groups',
+        allowedGroupsSelectedCount: '{count} selected',
+        allowedGroupsClear: 'Allow all groups',
+        allowedGroupsEmpty: 'No active balance groups available yet.',
+        allowedGroupsHint: 'Leave unselected to allow trial credit across all groups. When one or more groups are selected, free trial credit can only be spent in those groups while paid balance remains usable everywhere.',
       },
       purchase: {
         title: 'Recharge / Subscription Page',

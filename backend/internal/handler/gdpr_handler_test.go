@@ -65,9 +65,23 @@ func TestGDPRHandlerEndpoints(t *testing.T) {
 	require.NoError(t, err)
 	drv := entsql.OpenDB(dialect.SQLite, db)
 	client := enttest.NewClient(t, enttest.WithOptions(dbent.Driver(drv)))
+	_, err = db.Exec(`
+		CREATE TABLE IF NOT EXISTS user_trial_credit_balances (
+			user_id INTEGER PRIMARY KEY,
+			remaining_balance REAL NOT NULL DEFAULT 0,
+			updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+		)
+	`)
+	require.NoError(t, err)
 	t.Cleanup(func() { _ = client.Close() })
 
 	ctx := context.Background()
+	trialGroup, err := client.Group.Create().
+		SetName("Trial OpenAI").
+		SetPlatform(service.PlatformOpenAI).
+		SetStatus(service.StatusActive).
+		Save(ctx)
+	require.NoError(t, err)
 	u, err := client.User.Create().
 		SetEmail("gdpr-http@example.com").
 		SetUsername("gdprhttp").
@@ -83,6 +97,7 @@ func TestGDPRHandlerEndpoints(t *testing.T) {
 			service.SettingKeyTrialCreditOAuthBindAmount: "0.5",
 			service.SettingKeyTrialCreditOAuthProviders:  "google,github",
 			service.SettingKeyTrialCreditMaxPerUser:      "1.0",
+			service.SettingKeyTrialCreditAllowedGroupIDs: service.MarshalTrialCreditAllowedGroupIDs([]int64{trialGroup.ID}),
 		},
 	}
 	settingSvc := service.NewSettingService(settingRepo, &config.Config{})
@@ -111,6 +126,9 @@ func TestGDPRHandlerEndpoints(t *testing.T) {
 	require.Equal(t, 0, statusResp.Code)
 	require.True(t, statusResp.Data.Enabled)
 	require.InDelta(t, 1.0, statusResp.Data.RemainingClaimable, 1e-9)
+	require.Equal(t, []int64{trialGroup.ID}, statusResp.Data.AllowedGroupIDs)
+	require.Len(t, statusResp.Data.AllowedGroups, 1)
+	require.Equal(t, "Trial OpenAI", statusResp.Data.AllowedGroups[0].Name)
 
 	// 2. GET /api/v1/user/gdpr/export
 	rec = httptest.NewRecorder()

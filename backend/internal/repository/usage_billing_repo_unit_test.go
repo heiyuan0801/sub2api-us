@@ -453,3 +453,81 @@ func TestReleaseUsageBillingBatchImageBalance_SkipsWhenHoldNeverReserved(t *test
 	require.NoError(t, tx.Commit())
 	require.NoError(t, mock.ExpectationsWereMet())
 }
+
+func TestDeductUsageBillingBalanceWithTrial_SelectsDeductOrClampCTE(t *testing.T) {
+	ctx := context.Background()
+
+	t.Run("deductible reduces user_trial_credit_balances by charged.amount", func(t *testing.T) {
+		db, mock, err := sqlmock.New()
+		require.NoError(t, err)
+		defer func() { _ = db.Close() }()
+
+		mock.ExpectBegin()
+		tx, err := db.BeginTx(ctx, nil)
+		require.NoError(t, err)
+		mock.ExpectQuery(`(?s)UPDATE user_trial_credit_balances\s+SET remaining_balance = GREATEST\(0, LEAST\(remaining_balance - charged\.amount, GREATEST\(charged\.balance, 0\)\)\)`).
+			WithArgs(0.4, int64(42)).
+			WillReturnRows(sqlmock.NewRows([]string{"balance"}).AddRow(10.6))
+		mock.ExpectCommit()
+
+		newBalance, sufficient, err := deductUsageBillingBalanceWithTrial(ctx, tx, 42, 0.4, true)
+		require.NoError(t, err)
+		require.True(t, sufficient)
+		require.InDelta(t, 10.6, newBalance, 1e-6)
+		require.NoError(t, tx.Commit())
+		require.NoError(t, mock.ExpectationsWereMet())
+	})
+
+	t.Run("non-deductible only clamps user_trial_credit_balances against remaining balance", func(t *testing.T) {
+		db, mock, err := sqlmock.New()
+		require.NoError(t, err)
+		defer func() { _ = db.Close() }()
+
+		mock.ExpectBegin()
+		tx, err := db.BeginTx(ctx, nil)
+		require.NoError(t, err)
+		mock.ExpectQuery(`(?s)UPDATE user_trial_credit_balances\s+SET remaining_balance = GREATEST\(0, LEAST\(remaining_balance, GREATEST\(charged\.balance, 0\)\)\)`).
+			WithArgs(3.0, int64(42)).
+			WillReturnRows(sqlmock.NewRows([]string{"balance"}).AddRow(8.0))
+		mock.ExpectCommit()
+
+		newBalance, sufficient, err := deductUsageBillingBalanceWithTrial(ctx, tx, 42, 3.0, false)
+		require.NoError(t, err)
+		require.True(t, sufficient)
+		require.InDelta(t, 8.0, newBalance, 1e-6)
+		require.NoError(t, tx.Commit())
+		require.NoError(t, mock.ExpectationsWereMet())
+	})
+}
+
+func TestApplyUsageBillingBatchBalance_SplitsDeductibleTrialCreditSum(t *testing.T) {
+	ctx := context.Background()
+	db, mock, err := sqlmock.New()
+	require.NoError(t, err)
+	defer func() { _ = db.Close() }()
+
+	mock.ExpectBegin()
+	tx, err := db.BeginTx(ctx, nil)
+	require.NoError(t, err)
+	// Batch has total 4.6 (4.0 non-deductible + 0.6 deductible) -> $3 must be 0.6
+	mock.ExpectQuery(`(?s)UPDATE user_trial_credit_balances\s+SET remaining_balance = GREATEST\(0, LEAST\(remaining_balance - \$3::numeric, GREATEST\(charged\.balance, 0\)\)\)`).
+		WithArgs("4.6", int64(42), "0.6").
+		WillReturnRows(sqlmock.NewRows([]string{"balance"}).AddRow("6.4"))
+	mock.ExpectCommit()
+
+	cmds := []*service.UsageBillingCommand{
+		{RequestID: "r1", APIKeyID: 1, UserID: 42, BalanceCost: 4.0, TrialCreditDeductible: false},
+		{RequestID: "r2", APIKeyID: 2, UserID: 42, BalanceCost: 0.6, TrialCreditDeductible: true},
+	}
+	applied := []bool{true, true}
+	outcomes := []service.UsageBillingBatchOutcome{
+		{Result: &service.UsageBillingApplyResult{Applied: true}},
+		{Result: &service.UsageBillingApplyResult{Applied: true}},
+	}
+
+	require.NoError(t, applyUsageBillingBatchBalance(ctx, tx, 42, cmds, applied, outcomes))
+	require.InDelta(t, 7.0, *outcomes[0].Result.NewBalance, 1e-6)
+	require.InDelta(t, 6.4, *outcomes[1].Result.NewBalance, 1e-6)
+	require.NoError(t, tx.Commit())
+	require.NoError(t, mock.ExpectationsWereMet())
+}

@@ -618,6 +618,7 @@ func (s *SettingService) buildSystemSettingsUpdates(ctx context.Context, setting
 	updates[SettingKeyTrialCreditOAuthBindAmount] = strconv.FormatFloat(clampTrialCreditAmount(settings.TrialCreditOAuthBindAmount), 'f', -1, 64)
 	updates[SettingKeyTrialCreditOAuthProviders] = NormalizeTrialCreditOAuthProviders(settings.TrialCreditOAuthProviders)
 	updates[SettingKeyTrialCreditMaxPerUser] = strconv.FormatFloat(clampTrialCreditAmount(settings.TrialCreditMaxPerUser), 'f', -1, 64)
+	updates[SettingKeyTrialCreditAllowedGroupIDs] = MarshalTrialCreditAllowedGroupIDs(settings.TrialCreditAllowedGroupIDs)
 	updates[SettingKeyJpTokushohoContentMD] = strings.TrimSpace(settings.JpTokushohoContentMD)
 
 	return updates, nil
@@ -870,6 +871,8 @@ func (s *SettingService) refreshCachedSettings(settings *SystemSettings) {
 	allowlistedUsers, _ := ParseCyberPolicyUserAllowlist(settings.CyberPolicyUserAllowlist)
 	s.cyberSessionBlockRuntimeCache.Store(&cachedCyberSessionBlockRuntime{allowlistedUsers: allowlistedUsers})
 	s.cyberSessionBlockRuntimeMu.Unlock()
+	s.trialCreditAllowedGroupsSF.Forget("trial_credit_allowed_groups")
+	s.trialCreditAllowedGroupsCache.Store(newCachedTrialCreditAllowedGroups(settings.TrialCreditAllowedGroupIDs, trialCreditAllowedGroupsCacheTTL))
 	s.notifySettingsUpdated()
 	s.notifyChannelMonitorRuntimeListeners()
 }

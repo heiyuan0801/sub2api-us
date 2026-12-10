@@ -38,6 +38,13 @@
           <p class="text-xs leading-5 text-emerald-800 dark:text-emerald-200">
             {{ copy.trialBannerSubtitle }}
           </p>
+          <p
+            v-if="trialAllowedGroupsLabel"
+            class="text-xs leading-5 text-emerald-700/90 dark:text-emerald-300/85"
+            data-testid="playground-trial-allowed-groups-hint"
+          >
+            {{ copy.trialAllowedGroupsHint.replace('{groups}', trialAllowedGroupsLabel) }}
+          </p>
         </div>
         <div class="flex shrink-0 flex-wrap items-center gap-2">
           <RouterLink
@@ -896,6 +903,9 @@ interface TrialCreditStatus {
   oauth_bind_claimed: boolean
   total_claimed: number
   remaining_claimable: number
+  remaining_trial_balance?: number
+  allowed_group_ids?: number[]
+  allowed_groups?: Array<{ id: number; name: string; platform: string }>
 }
 
 interface PlazaPricingLookup {
@@ -1031,6 +1041,14 @@ const trialBannerHeadline = computed(() => {
       .replace('{providers}', providers)
   }
   return copy.value.trialBannerGenericTemplate.replace('{amount}', amount)
+})
+
+const trialAllowedGroupsLabel = computed(() => {
+  const groups = trialCreditStatus.value?.allowed_groups || []
+  return groups
+    .map(item => item.name?.trim())
+    .filter((name): name is string => Boolean(name))
+    .join(', ')
 })
 
 function formatPricePerM(perToken: number | null): string | null {

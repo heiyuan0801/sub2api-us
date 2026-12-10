@@ -2,6 +2,7 @@ package admin
 
 import (
 	"log/slog"
+	"slices"
 
 	"github.com/Wei-Shaw/sub2api/internal/handler/dto"
 	"github.com/Wei-Shaw/sub2api/internal/server/middleware"
@@ -400,6 +401,9 @@ func diffSettings(before *service.SystemSettings, after *service.SystemSettings,
 	}
 	if before.TrialCreditMaxPerUser != after.TrialCreditMaxPerUser {
 		changed = append(changed, "trial_credit_max_per_user")
+	}
+	if !slices.Equal(before.TrialCreditAllowedGroupIDs, after.TrialCreditAllowedGroupIDs) {
+		changed = append(changed, "trial_credit_allowed_group_ids")
 	}
 	if before.JpTokushohoContentMD != after.JpTokushohoContentMD {
 		changed = append(changed, "jp_tokushoho_content_md")

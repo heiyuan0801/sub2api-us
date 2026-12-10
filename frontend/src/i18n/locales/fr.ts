@@ -1386,7 +1386,8 @@ export default {
       claimableTitle: 'Crédit d’essai gratuit disponible',
       claimableDescription: 'Associez {providers} ci-dessous pour recevoir automatiquement jusqu’à ${amount} USD de crédit d’essai.',
       claimedBadge: 'Crédit d’essai reçu',
-      claimedDescription: 'Vous avez reçu ${amount} USD de crédits d’essai sur ce compte.'
+      claimedDescription: 'Vous avez reçu ${amount} USD de crédits d’essai sur ce compte.',
+      allowedGroupsHint: 'Le crédit d’essai ne peut être utilisé que dans les groupes désignés : {groups}.'
     }
   },
   teams: {

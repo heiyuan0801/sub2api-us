@@ -40,10 +40,17 @@
             })
           }}
         </p>
+        <p
+          v-if="trialCreditAllowedGroupsLabel"
+          class="mt-1 text-xs text-emerald-700/80 dark:text-emerald-300/75"
+          data-testid="trial-credit-allowed-groups-hint"
+        >
+          {{ t('profile.trialCredit.allowedGroupsHint', { groups: trialCreditAllowedGroupsLabel }) }}
+        </p>
       </div>
       <div
         v-else-if="showTrialCreditClaimedBanner"
-        class="flex items-center gap-2 rounded-xl border border-border/70 bg-muted/40 px-4 py-2.5 text-xs text-muted-foreground"
+        class="flex flex-wrap items-center gap-2 rounded-xl border border-border/70 bg-muted/40 px-4 py-2.5 text-xs text-muted-foreground"
         :class="props.embedded ? '' : 'mx-6 my-4'"
         data-testid="trial-credit-claimed-banner"
       >
@@ -54,6 +61,13 @@
               amount: (trialCreditStatus?.total_claimed ?? 0).toFixed(2),
             })
           }}
+        </span>
+        <span
+          v-if="trialCreditAllowedGroupsLabel"
+          class="text-muted-foreground/90"
+          data-testid="trial-credit-allowed-groups-hint"
+        >
+          · {{ t('profile.trialCredit.allowedGroupsHint', { groups: trialCreditAllowedGroupsLabel }) }}
         </span>
       </div>
 
@@ -723,6 +737,14 @@ const trialCreditProvidersLabel = computed(() => {
   return list
     .map((p) => (p === 'google' ? 'Google' : p === 'github' ? 'GitHub' : p))
     .join(' / ')
+})
+
+const trialCreditAllowedGroupsLabel = computed(() => {
+  const groups = trialCreditStatus.value?.allowed_groups || []
+  return groups
+    .map((g) => g.name?.trim())
+    .filter((name): name is string => Boolean(name))
+    .join(', ')
 })
 
 const showTrialCreditClaimableBanner = computed(() => {

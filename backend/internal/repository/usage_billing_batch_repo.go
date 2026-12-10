@@ -348,15 +348,43 @@ func applyUsageBillingBatchBalance(ctx context.Context, tx *sql.Tx, userID int64
 		return nil
 	}
 
+	deductibleSum := decimal.Zero
+	for _, i := range group.indexes {
+		if cmds[i].TrialCreditDeductible {
+			deductibleSum = deductibleSum.Add(usageBillingAmount(cmds[i].BalanceCost))
+		}
+	}
+
 	var newBalance decimal.Decimal
-	err := tx.QueryRowContext(ctx, `
-		WITH charged AS (
-			UPDATE users
-			SET balance = balance - $1,
-				updated_at = NOW()
-			WHERE id = $2 AND deleted_at IS NULL
-			RETURNING balance, id AS user_id, $1::numeric AS amount
-	`+recordRewardActivitySpend+`SELECT balance FROM charged`, group.sum, userID).Scan(&newBalance)
+	var err error
+	if deductibleSum.IsPositive() {
+		err = tx.QueryRowContext(ctx, `
+			WITH charged AS (
+				UPDATE users
+				SET balance = balance - $1,
+					updated_at = NOW()
+				WHERE id = $2 AND deleted_at IS NULL
+				RETURNING balance, id AS user_id, $1::numeric AS amount
+		`+recordRewardActivitySpend+`
+			, trial_credit_spend AS (
+				UPDATE user_trial_credit_balances
+				SET remaining_balance = GREATEST(0, LEAST(remaining_balance - $3::numeric, GREATEST(charged.balance, 0))),
+				    updated_at = NOW()
+				FROM charged
+				WHERE user_trial_credit_balances.user_id = charged.user_id
+				  AND user_trial_credit_balances.remaining_balance > 0
+			)
+		SELECT balance FROM charged`, group.sum, userID, deductibleSum).Scan(&newBalance)
+	} else {
+		err = tx.QueryRowContext(ctx, `
+			WITH charged AS (
+				UPDATE users
+				SET balance = balance - $1,
+					updated_at = NOW()
+				WHERE id = $2 AND deleted_at IS NULL
+				RETURNING balance, id AS user_id, $1::numeric AS amount
+		`+recordRewardActivitySpend+clampTrialCreditBalanceCTE+`SELECT balance FROM charged`, group.sum, userID).Scan(&newBalance)
+	}
 	if errors.Is(err, sql.ErrNoRows) {
 		return service.ErrUserNotFound
 	}

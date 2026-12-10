@@ -1386,7 +1386,8 @@ export default {
       claimableTitle: 'Kostenloses Testguthaben verfügbar',
       claimableDescription: 'Verknüpfen Sie unten {providers}, um automatisch bis zu ${amount} USD kostenloses Testguthaben zu erhalten.',
       claimedBadge: 'Testguthaben erhalten',
-      claimedDescription: 'Sie haben insgesamt ${amount} USD Testguthaben auf diesem Konto erhalten.'
+      claimedDescription: 'Sie haben insgesamt ${amount} USD Testguthaben auf diesem Konto erhalten.',
+      allowedGroupsHint: 'Testguthaben kann nur in festgelegten Gruppen verwendet werden: {groups}.'
     }
   },
   teams: {

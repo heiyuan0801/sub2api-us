@@ -5,14 +5,16 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"strings"
+	"sync"
 	"sync/atomic"
+	"time"
 
 	"github.com/Wei-Shaw/sub2api/internal/config"
 	infraerrors "github.com/Wei-Shaw/sub2api/internal/pkg/errors"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/xai"
 	"golang.org/x/sync/singleflight"
-	"sync"
 )
 
 const (
@@ -165,6 +167,9 @@ type SettingService struct {
 	openAIQuotaAutoPauseSettingsCache atomic.Value // *cachedOpenAIQuotaAutoPauseSettings
 	openAIQuotaAutoPauseSettingsSF    singleflight.Group
 	openAIAPIKeyHealthBreakerCache    atomic.Value // *cachedOpenAIAPIKeyHealthBreakerSettings
+
+	trialCreditAllowedGroupsCache atomic.Value // *cachedTrialCreditAllowedGroups
+	trialCreditAllowedGroupsSF    singleflight.Group
 
 	channelMonitorRuntimeListenersMu sync.Mutex
 	channelMonitorRuntimeListeners   []func()
@@ -460,4 +465,103 @@ func (s *SettingService) getStringOrDefault(settings map[string]string, key, def
 		return value
 	}
 	return defaultValue
+}
+
+const trialCreditAllowedGroupsCacheTTL = 30 * time.Second
+
+type cachedTrialCreditAllowedGroups struct {
+	ids       []int64
+	idSet     map[int64]struct{}
+	expiresAt int64
+}
+
+func newCachedTrialCreditAllowedGroups(ids []int64, ttl time.Duration) *cachedTrialCreditAllowedGroups {
+	normalized := NormalizeTrialCreditAllowedGroupIDs(ids)
+	set := make(map[int64]struct{}, len(normalized))
+	for _, id := range normalized {
+		set[id] = struct{}{}
+	}
+	return &cachedTrialCreditAllowedGroups{
+		ids:       normalized,
+		idSet:     set,
+		expiresAt: time.Now().Add(ttl).UnixNano(),
+	}
+}
+
+func (s *SettingService) loadTrialCreditAllowedGroupsCached(ctx context.Context) *cachedTrialCreditAllowedGroups {
+	if s == nil || s.settingRepo == nil {
+		return &cachedTrialCreditAllowedGroups{ids: []int64{}, idSet: map[int64]struct{}{}}
+	}
+	now := time.Now().UnixNano()
+	var stale *cachedTrialCreditAllowedGroups
+	if cached, _ := s.trialCreditAllowedGroupsCache.Load().(*cachedTrialCreditAllowedGroups); cached != nil {
+		if now < cached.expiresAt {
+			return cached
+		}
+		stale = cached
+	}
+
+	v, _, _ := s.trialCreditAllowedGroupsSF.Do("trial_credit_allowed_groups", func() (any, error) {
+		dbCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), gatewayForwardingDBTimeout)
+		defer cancel()
+		raw, err := s.settingRepo.GetValue(dbCtx, SettingKeyTrialCreditAllowedGroupIDs)
+		if err != nil {
+			if errors.Is(err, ErrSettingNotFound) {
+				entry := newCachedTrialCreditAllowedGroups(nil, trialCreditAllowedGroupsCacheTTL)
+				s.trialCreditAllowedGroupsCache.Store(entry)
+				return entry, nil
+			}
+			slog.Warn("failed to load trial_credit_allowed_group_ids setting", "error", err)
+			if stale != nil {
+				return stale, nil
+			}
+			return &cachedTrialCreditAllowedGroups{ids: []int64{}, idSet: map[int64]struct{}{}}, nil
+		}
+		entry := newCachedTrialCreditAllowedGroups(ParseTrialCreditAllowedGroupIDs(raw), trialCreditAllowedGroupsCacheTTL)
+		s.trialCreditAllowedGroupsCache.Store(entry)
+		return entry, nil
+	})
+	if entry, ok := v.(*cachedTrialCreditAllowedGroups); ok && entry != nil {
+		return entry
+	}
+	return &cachedTrialCreditAllowedGroups{ids: []int64{}, idSet: map[int64]struct{}{}}
+}
+
+// InvalidateTrialCreditAllowedGroupsCache drops the cached allowed-groups policy so the next check reloads from DB.
+func (s *SettingService) InvalidateTrialCreditAllowedGroupsCache() {
+	if s == nil {
+		return
+	}
+	s.trialCreditAllowedGroupsSF.Forget("trial_credit_allowed_groups")
+	s.trialCreditAllowedGroupsCache.Store(&cachedTrialCreditAllowedGroups{
+		ids:       []int64{},
+		idSet:     map[int64]struct{}{},
+		expiresAt: 0,
+	})
+}
+
+// GetTrialCreditAllowedGroupIDs returns the cached list of group IDs where trial credit may be spent.
+// Empty slice means no group restriction (trial credit usable in any group).
+func (s *SettingService) GetTrialCreditAllowedGroupIDs(ctx context.Context) []int64 {
+	entry := s.loadTrialCreditAllowedGroupsCached(ctx)
+	if len(entry.ids) == 0 {
+		return []int64{}
+	}
+	out := make([]int64, len(entry.ids))
+	copy(out, entry.ids)
+	return out
+}
+
+// IsTrialCreditGroupAllowed reports whether trial credit may be spent in groupID
+// and whether any group restriction is currently configured.
+func (s *SettingService) IsTrialCreditGroupAllowed(ctx context.Context, groupID *int64) (allowed bool, restricted bool) {
+	entry := s.loadTrialCreditAllowedGroupsCached(ctx)
+	if len(entry.idSet) == 0 {
+		return true, false
+	}
+	if groupID == nil || *groupID <= 0 {
+		return false, true
+	}
+	_, ok := entry.idSet[*groupID]
+	return ok, true
 }

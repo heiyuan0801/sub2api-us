@@ -986,6 +986,7 @@ export default {
       claimableDescription: '在下方绑定 {providers} 账号即可自动领取最高 ${amount} USD 免费试用额度。',
       claimedBadge: '已领取试用额度',
       claimedDescription: '本账户已累计领取 ${amount} USD 试用额度。',
+      allowedGroupsHint: '体验金仅限以下分组使用：{groups}。',
     },
     avatar: {
       title: '资料头像',

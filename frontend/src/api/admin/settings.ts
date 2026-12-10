@@ -534,6 +534,7 @@ export interface SystemSettings {
   trial_credit_oauth_bind_amount?: number;
   trial_credit_oauth_providers?: string;
   trial_credit_max_per_user?: number;
+  trial_credit_allowed_group_ids?: number[];
   doc_url: string;
   home_content: string;
   compact_home_enabled: boolean;
@@ -910,6 +911,7 @@ export interface UpdateSettingsRequest {
   trial_credit_oauth_bind_amount?: number;
   trial_credit_oauth_providers?: string;
   trial_credit_max_per_user?: number;
+  trial_credit_allowed_group_ids?: number[];
   doc_url?: string;
   home_content?: string;
   compact_home_enabled?: boolean;

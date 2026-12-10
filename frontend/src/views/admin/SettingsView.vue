@@ -3957,6 +3957,87 @@
                   {{ t("admin.settings.trialCredits.oauthProvidersHint") }}
                 </p>
               </div>
+
+              <div
+                class="border-t border-gray-100 pt-4 dark:border-dark-700"
+                data-testid="trial-credit-allowed-groups"
+              >
+                <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <label class="text-sm font-medium text-gray-700 dark:text-gray-300">
+                      {{ t("admin.settings.trialCredits.allowedGroups") }}
+                    </label>
+                    <span
+                      v-if="(form.trial_credit_allowed_group_ids || []).length === 0"
+                      class="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600 dark:bg-dark-700 dark:text-gray-300"
+                    >
+                      {{ t("admin.settings.trialCredits.allowedGroupsUnrestricted") }}
+                    </span>
+                    <span
+                      v-else
+                      class="rounded-full bg-primary-50 px-2 py-0.5 text-xs font-medium text-primary-700 dark:bg-primary-900/30 dark:text-primary-300"
+                    >
+                      {{
+                        t("admin.settings.trialCredits.allowedGroupsSelectedCount", {
+                          count: (form.trial_credit_allowed_group_ids || []).length,
+                        })
+                      }}
+                    </span>
+                  </div>
+                  <button
+                    v-if="(form.trial_credit_allowed_group_ids || []).length > 0"
+                    type="button"
+                    class="text-xs font-medium text-primary-600 hover:underline dark:text-primary-400"
+                    data-testid="trial-credit-allowed-groups-clear"
+                    @click="clearTrialCreditAllowedGroups"
+                  >
+                    {{ t("admin.settings.trialCredits.allowedGroupsClear") }}
+                  </button>
+                </div>
+
+                <div
+                  v-if="trialCreditAvailableGroups.length > 0"
+                  class="flex flex-wrap gap-2"
+                >
+                  <label
+                    v-for="group in trialCreditAvailableGroups"
+                    :key="group.id"
+                    :class="[
+                      'inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-1.5 text-sm transition-colors',
+                      isTrialCreditGroupSelected(group.id)
+                        ? 'border-primary-500 bg-primary-50 text-primary-700 dark:border-primary-400 dark:bg-primary-900/30 dark:text-primary-200'
+                        : 'border-gray-200 bg-white text-gray-700 hover:border-gray-300 dark:border-dark-600 dark:bg-dark-800 dark:text-gray-300 dark:hover:border-dark-500',
+                    ]"
+                  >
+                    <input
+                      type="checkbox"
+                      :checked="isTrialCreditGroupSelected(group.id)"
+                      class="rounded border-gray-300 text-primary-600 focus:ring-primary-500"
+                      :data-testid="`trial-credit-allowed-group-${group.id}`"
+                      @change="toggleTrialCreditAllowedGroup(group.id)"
+                    />
+                    <span class="font-medium">{{ group.name }}</span>
+                    <span class="rounded bg-gray-100 px-1.5 py-0.5 text-[11px] text-gray-600 dark:bg-dark-700 dark:text-gray-300">
+                      {{ group.platform }}
+                    </span>
+                    <span
+                      v-if="group.rate_multiplier !== undefined"
+                      class="text-xs text-gray-500 dark:text-gray-400"
+                    >
+                      {{ group.rate_multiplier }}x
+                    </span>
+                  </label>
+                </div>
+                <p
+                  v-else
+                  class="text-xs text-gray-500 dark:text-gray-400"
+                >
+                  {{ t("admin.settings.trialCredits.allowedGroupsEmpty") }}
+                </p>
+                <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
+                  {{ t("admin.settings.trialCredits.allowedGroupsHint") }}
+                </p>
+              </div>
             </div>
           </div>
 
@@ -9745,6 +9826,7 @@ const adminApiKeyMasked = ref("");
 const adminApiKeyOperating = ref(false);
 const newAdminApiKey = ref("");
 const subscriptionGroups = ref<AdminGroup[]>([]);
+const trialCreditAvailableGroups = ref<AdminGroup[]>([]);
 
 // Upstream billing probe state
 const upstreamBillingProbeLoading = ref(true);
@@ -10394,6 +10476,7 @@ const form = reactive<SettingsForm>({
   trial_credit_oauth_bind_amount: 0,
   trial_credit_oauth_providers: "google,github",
   trial_credit_max_per_user: 1,
+  trial_credit_allowed_group_ids: [] as number[],
   doc_url: "",
   home_content: "",
   compact_home_enabled: false,
@@ -11671,6 +11754,26 @@ const trialCreditGithubEnabled = computed({
   set: (val: boolean) => setTrialCreditProvider("github", val),
 });
 
+function isTrialCreditGroupSelected(groupId: number): boolean {
+  return (form.trial_credit_allowed_group_ids || []).includes(groupId);
+}
+
+function toggleTrialCreditAllowedGroup(groupId: number) {
+  const current = new Set(
+    (form.trial_credit_allowed_group_ids || []).filter((id) => Number.isInteger(id) && id > 0),
+  );
+  if (current.has(groupId)) {
+    current.delete(groupId);
+  } else {
+    current.add(groupId);
+  }
+  form.trial_credit_allowed_group_ids = Array.from(current).sort((a, b) => a - b);
+}
+
+function clearTrialCreditAllowedGroups() {
+  form.trial_credit_allowed_group_ids = [];
+}
+
 async function loadSettings() {
   loading.value = true;
   loadFailed.value = false;
@@ -11872,8 +11975,13 @@ async function loadSubscriptionGroups() {
       (group) =>
         group.subscription_type === "subscription" && group.status === "active",
     );
+    trialCreditAvailableGroups.value = groups.filter(
+      (group) =>
+        group.subscription_type !== "subscription" && group.status === "active",
+    );
   } catch (_error: unknown) {
     subscriptionGroups.value = [];
+    trialCreditAvailableGroups.value = [];
   }
 }
 
@@ -12169,6 +12277,13 @@ async function saveSettings() {
       trial_credit_oauth_bind_amount: Math.min(100, Math.max(0, Number(form.trial_credit_oauth_bind_amount) || 0)),
       trial_credit_oauth_providers: (form.trial_credit_oauth_providers || "").trim(),
       trial_credit_max_per_user: Math.min(100, Math.max(0, Number(form.trial_credit_max_per_user) || 0)),
+      trial_credit_allowed_group_ids: Array.from(
+        new Set(
+          (form.trial_credit_allowed_group_ids || [])
+            .map((id) => Number(id))
+            .filter((id) => Number.isInteger(id) && id > 0),
+        ),
+      ).sort((a, b) => a - b),
       doc_url: form.doc_url,
       home_content: form.home_content,
       compact_home_enabled: form.compact_home_enabled,

@@ -191,7 +191,7 @@ func (r *usageBillingRepository) applyUsageBillingEffects(ctx context.Context, t
 	}
 
 	if cmd.BalanceCost > 0 {
-		newBalance, sufficient, err := deductUsageBillingBalance(ctx, tx, cmd.UserID, cmd.BalanceCost)
+		newBalance, sufficient, err := deductUsageBillingBalanceWithTrial(ctx, tx, cmd.UserID, cmd.BalanceCost, cmd.TrialCreditDeductible)
 		if err != nil {
 			return err
 		}
@@ -254,7 +254,37 @@ func incrementUsageBillingSubscription(ctx context.Context, tx *sql.Tx, subscrip
 	return service.ErrSubscriptionNotFound
 }
 
+const deductTrialCreditBalanceCTE = `
+	, trial_credit_spend AS (
+		UPDATE user_trial_credit_balances
+		SET remaining_balance = GREATEST(0, LEAST(remaining_balance - charged.amount, GREATEST(charged.balance, 0))),
+		    updated_at = NOW()
+		FROM charged
+		WHERE user_trial_credit_balances.user_id = charged.user_id
+		  AND user_trial_credit_balances.remaining_balance > 0
+	)
+`
+
+const clampTrialCreditBalanceCTE = `
+	, trial_credit_spend AS (
+		UPDATE user_trial_credit_balances
+		SET remaining_balance = GREATEST(0, LEAST(remaining_balance, GREATEST(charged.balance, 0))),
+		    updated_at = NOW()
+		FROM charged
+		WHERE user_trial_credit_balances.user_id = charged.user_id
+		  AND user_trial_credit_balances.remaining_balance > GREATEST(charged.balance, 0)
+	)
+`
+
 func deductUsageBillingBalance(ctx context.Context, tx *sql.Tx, userID int64, amount float64) (float64, bool, error) {
+	return deductUsageBillingBalanceWithTrial(ctx, tx, userID, amount, true)
+}
+
+func deductUsageBillingBalanceWithTrial(ctx context.Context, tx *sql.Tx, userID int64, amount float64, trialCreditDeductible bool) (float64, bool, error) {
+	trialCTE := clampTrialCreditBalanceCTE
+	if trialCreditDeductible {
+		trialCTE = deductTrialCreditBalanceCTE
+	}
 	var newBalance float64
 	err := tx.QueryRowContext(ctx, `
 		WITH charged AS (
@@ -263,7 +293,7 @@ func deductUsageBillingBalance(ctx context.Context, tx *sql.Tx, userID int64, am
 			updated_at = NOW()
 		WHERE id = $2 AND deleted_at IS NULL AND balance >= $1
 		RETURNING balance, id AS user_id, $1::numeric AS amount
-	`+recordRewardActivitySpend+`SELECT balance FROM charged`, amount, userID).Scan(&newBalance)
+	`+recordRewardActivitySpend+trialCTE+`SELECT balance FROM charged`, amount, userID).Scan(&newBalance)
 	if err == nil {
 		return newBalance, true, nil
 	}
@@ -278,7 +308,7 @@ func deductUsageBillingBalance(ctx context.Context, tx *sql.Tx, userID int64, am
 			updated_at = NOW()
 		WHERE id = $2 AND deleted_at IS NULL
 		RETURNING balance, id AS user_id, $1::numeric AS amount
-	`+recordRewardActivitySpend+`SELECT balance FROM charged`, amount, userID).Scan(&newBalance)
+	`+recordRewardActivitySpend+trialCTE+`SELECT balance FROM charged`, amount, userID).Scan(&newBalance)
 	if errors.Is(err, sql.ErrNoRows) {
 		return 0, false, service.ErrUserNotFound
 	}

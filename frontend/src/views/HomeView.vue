@@ -116,6 +116,44 @@
 
   <!-- Default public home; custom and compact home settings take precedence. -->
   <div v-else class="public-home min-h-screen bg-white text-zinc-950 dark:bg-[#09090b] dark:text-zinc-50">
+    <!-- Top Signup Bonus Promo Bar -->
+    <div
+      v-if="!promoBannerDismissed"
+      role="region"
+      :aria-label="landing.promoBannerLabel"
+      data-testid="home-signup-promo-banner"
+      class="relative border-b border-emerald-500/20 bg-gradient-to-r from-zinc-950 via-emerald-950 to-zinc-950 text-zinc-50 dark:border-emerald-400/20 dark:from-[#081713] dark:via-[#0b271e] dark:to-[#081713]"
+    >
+      <div class="mx-auto flex min-h-10 max-w-[1280px] flex-wrap items-center justify-center gap-x-2.5 gap-y-1.5 px-10 py-2 text-center text-xs sm:text-[13px]">
+        <span class="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-emerald-300 ring-1 ring-inset ring-emerald-400/30">
+          <Gift :size="12" aria-hidden="true" />
+          <span>{{ landing.promoBadge }}</span>
+        </span>
+        <span class="font-medium text-zinc-100">
+          {{ landing.promoText }}
+        </span>
+        <RouterLink
+          :to="promoActionPath"
+          data-testid="home-signup-promo-cta"
+          class="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-400 px-3 py-0.5 text-xs font-semibold text-zinc-950 transition-colors hover:bg-emerald-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300"
+          @pointerenter="prefetchPath(promoActionPath)"
+          @focus="prefetchPath(promoActionPath)"
+        >
+          <span>{{ isAuthenticated ? landing.promoCtaAuthenticated : landing.promoCta }}</span>
+          <ArrowRight :size="12" aria-hidden="true" />
+        </RouterLink>
+      </div>
+      <button
+        type="button"
+        data-testid="home-signup-promo-dismiss"
+        :aria-label="landing.promoDismiss"
+        class="absolute right-2.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-zinc-400 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300"
+        @click="promoBannerDismissed = true"
+      >
+        <X :size="14" aria-hidden="true" />
+      </button>
+    </div>
+
     <PublicSiteHeader variant="landing" />
 
     <main>
@@ -285,7 +323,7 @@
 </template>
 
 <script setup lang="ts">
-import { ArrowRight, Check, Copy, Newspaper } from '@lucide/vue'
+import { ArrowRight, Check, Copy, Gift, Newspaper, X } from '@lucide/vue'
 import { ref, computed, defineAsyncComponent, onMounted, onBeforeUnmount, watch } from 'vue'
 import { getActivePinia } from 'pinia'
 import { useI18n } from 'vue-i18n'
@@ -352,6 +390,14 @@ const showModelPlazaEntry = computed(() => modelPlazaEnabled.value && (isAuthent
 const dashboardPath = computed(() => authStore.isAdmin ? '/admin/dashboard' : '/dashboard')
 const registrationEnabled = computed(() => appStore.cachedPublicSettings?.registration_enabled === true)
 const startPath = computed(() => isAuthenticated.value ? dashboardPath.value : registrationEnabled.value ? '/register' : '/login')
+const promoBannerDismissed = ref(false)
+const promoActionPath = computed(() =>
+  isAuthenticated.value
+    ? dashboardPath.value
+    : appStore.cachedPublicSettings?.registration_enabled === false
+      ? '/login'
+      : '/register',
+)
 const currentYear = computed(() => new Date().getFullYear())
 const featuredModel = ref('')
 const marketData = ref<ModelPlazaResponse | null>(null)

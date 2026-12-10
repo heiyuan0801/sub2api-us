@@ -73,6 +73,12 @@ export interface UserBillingProfile {
   billing_tax_id: string
 }
 
+export interface TrialCreditAllowedGroup {
+  id: number
+  name: string
+  platform: string
+}
+
 export interface TrialCreditStatus {
   enabled: boolean
   signup_amount: number
@@ -83,6 +89,9 @@ export interface TrialCreditStatus {
   oauth_bind_claimed: boolean
   total_claimed: number
   remaining_claimable: number
+  remaining_trial_balance?: number
+  allowed_group_ids?: number[]
+  allowed_groups?: TrialCreditAllowedGroup[]
 }
 
 export interface User {
@@ -277,6 +286,7 @@ export interface PublicSettings {
   trial_credit_signup_amount?: number
   trial_credit_oauth_bind_amount?: number
   trial_credit_oauth_providers?: string
+  trial_credit_allowed_group_ids?: number[]
   doc_url: string
   home_content: string
   compact_home_enabled: boolean

@@ -1386,7 +1386,8 @@ export default {
       claimableTitle: 'Crédito de teste gratuito disponível',
       claimableDescription: 'Vincule {providers} abaixo para receber automaticamente até ${amount} USD em crédito de teste gratuito.',
       claimedBadge: 'Crédito de teste resgatado',
-      claimedDescription: 'Você resgatou ${amount} USD em créditos de teste nesta conta.'
+      claimedDescription: 'Você resgatou ${amount} USD em créditos de teste nesta conta.',
+      allowedGroupsHint: 'O crédito de teste só pode ser usado nos grupos designados: {groups}.'
     }
   },
   teams: {

@@ -424,6 +424,7 @@ func (h *SettingHandler) GetSettings(c *gin.Context) {
 		TrialCreditOAuthBindAmount:      settings.TrialCreditOAuthBindAmount,
 		TrialCreditOAuthProviders:       settings.TrialCreditOAuthProviders,
 		TrialCreditMaxPerUser:           settings.TrialCreditMaxPerUser,
+		TrialCreditAllowedGroupIDs:      service.NormalizeTrialCreditAllowedGroupIDs(settings.TrialCreditAllowedGroupIDs),
 		JpTokushohoContentMD:            settings.JpTokushohoContentMD,
 	}
 

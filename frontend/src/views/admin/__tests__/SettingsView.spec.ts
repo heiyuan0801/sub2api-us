@@ -2509,4 +2509,76 @@ describe("admin SettingsView email provider & Resend settings", () => {
     const payload = updateSettings.mock.calls.at(-1)?.[0] as Record<string, unknown>;
     expect(payload.oauth_only_registration).toBe(true);
   });
+
+  it("allows selecting and clearing trial_credit_allowed_group_ids for active balance groups", async () => {
+    getSettings.mockResolvedValueOnce({
+      ...baseSettingsResponse,
+      trial_credit_enabled: true,
+      trial_credit_allowed_group_ids: [],
+    });
+    getGroups.mockResolvedValueOnce([
+      {
+        id: 12,
+        name: "Trial GPT",
+        platform: "openai",
+        subscription_type: "standard",
+        status: "active",
+        rate_multiplier: 1,
+      },
+      {
+        id: 10,
+        name: "Trial Claude",
+        platform: "anthropic",
+        subscription_type: "standard",
+        status: "active",
+        rate_multiplier: 0.8,
+      },
+      {
+        id: 20,
+        name: "Sub Pro",
+        platform: "anthropic",
+        subscription_type: "subscription",
+        status: "active",
+        rate_multiplier: 1,
+      },
+      {
+        id: 30,
+        name: "Inactive Group",
+        platform: "openai",
+        subscription_type: "standard",
+        status: "inactive",
+        rate_multiplier: 1,
+      },
+    ]);
+    updateSettings.mockImplementation(async (payload) => ({
+      ...baseSettingsResponse,
+      ...payload,
+    }));
+
+    const wrapper = mountView();
+    await flushPromises();
+
+    // Only active standard groups are listed for trial credits
+    expect(wrapper.find('[data-testid="trial-credit-allowed-group-10"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="trial-credit-allowed-group-12"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="trial-credit-allowed-group-20"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="trial-credit-allowed-group-30"]').exists()).toBe(false);
+
+    await wrapper.get('[data-testid="trial-credit-allowed-group-12"]').trigger("change");
+    await wrapper.get('[data-testid="trial-credit-allowed-group-10"]').trigger("change");
+    await flushPromises();
+
+    await wrapper.find("form").trigger("submit.prevent");
+    await flushPromises();
+    const firstPayload = updateSettings.mock.calls.at(-1)?.[0] as Record<string, unknown>;
+    expect(firstPayload.trial_credit_allowed_group_ids).toEqual([10, 12]);
+
+    await wrapper.get('[data-testid="trial-credit-allowed-groups-clear"]').trigger("click");
+    await flushPromises();
+
+    await wrapper.find("form").trigger("submit.prevent");
+    await flushPromises();
+    const clearedPayload = updateSettings.mock.calls.at(-1)?.[0] as Record<string, unknown>;
+    expect(clearedPayload.trial_credit_allowed_group_ids).toEqual([]);
+  });
 });

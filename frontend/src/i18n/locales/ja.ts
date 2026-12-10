@@ -1374,7 +1374,8 @@ export default {
       "claimableTitle": "無料トライアルクレジットを受け取れます",
       "claimableDescription": "下記から {providers} を連携すると、最大 ${amount} USD の無料トライアルクレジットが自動付与されます。",
       "claimedBadge": "トライアル付与済み",
-      "claimedDescription": "このアカウントでは合計 ${amount} USD のトライアルクレジットを受け取り済みです。"
+      "claimedDescription": "このアカウントでは合計 ${amount} USD のトライアルクレジットを受け取り済みです。",
+      "allowedGroupsHint": "トライアルクレジットは指定グループのみで利用可能です：{groups}。"
     }
   },
   "teams": {

@@ -1374,7 +1374,8 @@ export default {
       "claimableTitle": "可領取免費試用額度",
       "claimableDescription": "在下方綁定 {providers} 即可自動領取最高 ${amount} USD 免費試用額度。",
       "claimedBadge": "已領取試用額度",
-      "claimedDescription": "本帳戶已累計領取 ${amount} USD 試用額度。"
+      "claimedDescription": "本帳戶已累計領取 ${amount} USD 試用額度。",
+      "allowedGroupsHint": "體驗金僅限以下分組使用：{groups}。"
     }
   },
   "teams": {

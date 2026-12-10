@@ -280,6 +280,7 @@ func (s *SettingService) InitializeDefaultSettings(ctx context.Context) error {
 		SettingKeyTrialCreditOAuthBindAmount:      "0",
 		SettingKeyTrialCreditOAuthProviders:       "google,github",
 		SettingKeyTrialCreditMaxPerUser:           "1",
+		SettingKeyTrialCreditAllowedGroupIDs:      "[]",
 		SettingKeyJpTokushohoContentMD:            "",
 	}
 
@@ -1036,6 +1037,7 @@ func (s *SettingService) parseSettings(settings map[string]string) *SystemSettin
 	} else {
 		result.TrialCreditMaxPerUser = 1.0
 	}
+	result.TrialCreditAllowedGroupIDs = ParseTrialCreditAllowedGroupIDs(settings[SettingKeyTrialCreditAllowedGroupIDs])
 	result.JpTokushohoContentMD = strings.TrimSpace(settings[SettingKeyJpTokushohoContentMD])
 
 	// Publish Grok default model_mapping options for accounts with empty mapping.
@@ -1450,6 +1452,62 @@ func ParseTrialCreditOAuthProviders(raw string) []string {
 // NormalizeTrialCreditOAuthProviders returns a normalized CSV of allowed trial-credit OAuth providers.
 func NormalizeTrialCreditOAuthProviders(raw string) string {
 	return strings.Join(ParseTrialCreditOAuthProviders(raw), ",")
+}
+
+// NormalizeTrialCreditAllowedGroupIDs deduplicates, filters out non-positive IDs, and sorts ascending.
+// Always returns a non-nil slice so JSON marshals as [] rather than null.
+func NormalizeTrialCreditAllowedGroupIDs(ids []int64) []int64 {
+	if len(ids) == 0 {
+		return []int64{}
+	}
+	seen := make(map[int64]struct{}, len(ids))
+	result := make([]int64, 0, len(ids))
+	for _, id := range ids {
+		if id <= 0 {
+			continue
+		}
+		if _, exists := seen[id]; exists {
+			continue
+		}
+		seen[id] = struct{}{}
+		result = append(result, id)
+	}
+	sort.Slice(result, func(i, j int) bool { return result[i] < result[j] })
+	return result
+}
+
+// ParseTrialCreditAllowedGroupIDs parses a JSON array (or legacy CSV) of positive group IDs.
+func ParseTrialCreditAllowedGroupIDs(raw string) []int64 {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" || trimmed == "[]" {
+		return []int64{}
+	}
+	var parsed []int64
+	if err := json.Unmarshal([]byte(trimmed), &parsed); err == nil {
+		return NormalizeTrialCreditAllowedGroupIDs(parsed)
+	}
+	// Fallback: accept comma-separated IDs if manually edited in DB.
+	parts := strings.Split(trimmed, ",")
+	fallback := make([]int64, 0, len(parts))
+	for _, part := range parts {
+		if id, err := strconv.ParseInt(strings.TrimSpace(part), 10, 64); err == nil && id > 0 {
+			fallback = append(fallback, id)
+		}
+	}
+	return NormalizeTrialCreditAllowedGroupIDs(fallback)
+}
+
+// MarshalTrialCreditAllowedGroupIDs serializes normalized allowed group IDs as a compact JSON array.
+func MarshalTrialCreditAllowedGroupIDs(ids []int64) string {
+	normalized := NormalizeTrialCreditAllowedGroupIDs(ids)
+	if len(normalized) == 0 {
+		return "[]"
+	}
+	b, err := json.Marshal(normalized)
+	if err != nil {
+		return "[]"
+	}
+	return string(b)
 }
 
 func resolveStatusPageURL(settings map[string]string) string {

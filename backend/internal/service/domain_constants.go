@@ -809,5 +809,6 @@ const (
 	SettingKeyTrialCreditOAuthBindAmount      = "trial_credit_oauth_bind_amount"
 	SettingKeyTrialCreditOAuthProviders       = "trial_credit_oauth_providers"
 	SettingKeyTrialCreditMaxPerUser           = "trial_credit_max_per_user"
+	SettingKeyTrialCreditAllowedGroupIDs      = "trial_credit_allowed_group_ids"
 	SettingKeyJpTokushohoContentMD            = "jp_tokushoho_content_md"
 )

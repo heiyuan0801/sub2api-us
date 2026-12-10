@@ -26,6 +26,7 @@ var errBillingCacheUnavailable = fmt.Errorf("billing cache unavailable")
 
 var (
 	ErrSubscriptionInvalid       = infraerrors.Forbidden("SUBSCRIPTION_INVALID", "subscription is invalid or expired")
+	ErrTrialCreditGroupRestricted = infraerrors.Forbidden("TRIAL_CREDIT_GROUP_RESTRICTED", "Trial credit can only be used in designated groups. Please switch to an allowed group or top up your balance.")
 	ErrBillingServiceUnavailable = infraerrors.ServiceUnavailable("BILLING_SERVICE_ERROR", "Billing service temporarily unavailable. Please retry later.")
 	// RPM 超限错误。gateway_handler 负责映射为 HTTP 429。
 	ErrGroupRPMExceeded = infraerrors.TooManyRequests("GROUP_RPM_EXCEEDED", "group requests-per-minute limit exceeded")
@@ -103,6 +104,21 @@ type subscriptionCacheInvalidationPubSub interface {
 	SubscribeSubscriptionCacheInvalidation(ctx context.Context, handler func(cacheKey string)) error
 }
 
+// TrialCreditPolicyProvider decides whether a group may spend free trial credits.
+type TrialCreditPolicyProvider interface {
+	IsTrialCreditGroupAllowed(ctx context.Context, groupID *int64) (allowed bool, restricted bool)
+}
+
+// TrialCreditWalletReader reads a user's unspent trial credit balance.
+type TrialCreditWalletReader interface {
+	GetUserRemainingTrialCredit(ctx context.Context, userID int64) (float64, error)
+}
+
+// TrialCreditWalletDeductor updates unspent trial credit on legacy non-atomic balance deductions.
+type TrialCreditWalletDeductor interface {
+	DeductUserTrialCredit(ctx context.Context, userID int64, amount float64, deductible bool) error
+}
+
 // BillingCacheService 计费缓存服务
 // 负责余额和订阅数据的缓存管理，提供高性能的计费资格检查
 type BillingCacheService struct {
@@ -115,6 +131,9 @@ type BillingCacheService struct {
 	cfg                   *config.Config
 	circuitBreaker        *billingCircuitBreaker
 	userPlatformQuotaRepo UserPlatformQuotaRepository
+	trialCreditMu         sync.RWMutex
+	trialCreditPolicy     TrialCreditPolicyProvider
+	trialCreditWallet     TrialCreditWalletReader
 
 	cacheWriteChan     chan cacheWriteTask
 	cacheWriteWg       sync.WaitGroup
@@ -154,6 +173,91 @@ func NewBillingCacheService(
 	svc.circuitBreaker = newBillingCircuitBreaker(cfg.Billing.CircuitBreaker)
 	svc.startCacheWriteWorkers()
 	return svc
+}
+
+// SetTrialCreditPolicy wires the trial-credit allowed-groups policy and wallet reader.
+func (s *BillingCacheService) SetTrialCreditPolicy(policy TrialCreditPolicyProvider, wallet TrialCreditWalletReader) {
+	if s == nil {
+		return
+	}
+	s.trialCreditMu.Lock()
+	s.trialCreditPolicy = policy
+	s.trialCreditWallet = wallet
+	s.trialCreditMu.Unlock()
+}
+
+// CanSpendTrialCreditInGroup reports whether trial credit may be spent in groupID.
+// Defaults to true when no trial-credit group restriction is configured.
+func (s *BillingCacheService) CanSpendTrialCreditInGroup(ctx context.Context, groupID *int64) bool {
+	if s == nil {
+		return true
+	}
+	s.trialCreditMu.RLock()
+	policy := s.trialCreditPolicy
+	s.trialCreditMu.RUnlock()
+	if policy == nil {
+		return true
+	}
+	allowed, _ := policy.IsTrialCreditGroupAllowed(ctx, groupID)
+	return allowed
+}
+
+// DeductTrialCreditLegacy updates user_trial_credit_balances for legacy non-atomic deductions.
+func (s *BillingCacheService) DeductTrialCreditLegacy(ctx context.Context, userID int64, amount float64, groupID *int64) {
+	if s == nil || userID <= 0 || amount <= 0 {
+		return
+	}
+	s.trialCreditMu.RLock()
+	wallet := s.trialCreditWallet
+	s.trialCreditMu.RUnlock()
+	deductor, ok := wallet.(TrialCreditWalletDeductor)
+	if !ok || deductor == nil {
+		return
+	}
+	deductible := s.CanSpendTrialCreditInGroup(ctx, groupID)
+	if err := deductor.DeductUserTrialCredit(ctx, userID, amount, deductible); err != nil {
+		logger.LegacyPrintf("service.billing_cache", "Warning: legacy trial credit deduction failed user=%d amount=%f: %v", userID, amount, err)
+	}
+}
+
+// effectiveSpendableBalance returns the portion of totalBalance spendable in group.
+// When trial credits are restricted to specific groups and group is outside that allowlist,
+// the user's remaining trial credit is excluded so only paid/unrestricted balance can be spent.
+func (s *BillingCacheService) effectiveSpendableBalance(ctx context.Context, userID int64, totalBalance float64, group *Group) (spendable float64, trialRestricted bool, err error) {
+	if s == nil || totalBalance <= 0 {
+		return totalBalance, false, nil
+	}
+	s.trialCreditMu.RLock()
+	policy := s.trialCreditPolicy
+	wallet := s.trialCreditWallet
+	s.trialCreditMu.RUnlock()
+	if policy == nil || wallet == nil {
+		return totalBalance, false, nil
+	}
+
+	var groupID *int64
+	if group != nil && group.ID > 0 {
+		id := group.ID
+		groupID = &id
+	}
+	allowed, restricted := policy.IsTrialCreditGroupAllowed(ctx, groupID)
+	if !restricted || allowed {
+		return totalBalance, false, nil
+	}
+
+	remainingTrial, err := wallet.GetUserRemainingTrialCredit(ctx, userID)
+	if err != nil {
+		return 0, false, err
+	}
+	effectiveTrial := math.Min(math.Max(remainingTrial, 0), math.Max(totalBalance, 0))
+	if effectiveTrial <= 0 {
+		return totalBalance, false, nil
+	}
+	spendable = totalBalance - effectiveTrial
+	if spendable < 0 {
+		spendable = 0
+	}
+	return spendable, true, nil
 }
 
 // Stop 关闭缓存写入工作池
@@ -769,7 +873,7 @@ func (s *BillingCacheService) CheckBillingEligibility(ctx context.Context, user 
 			return err
 		}
 	} else {
-		if err := s.checkBalanceEligibility(ctx, user.ID); err != nil {
+		if err := s.checkBalanceEligibility(ctx, user.ID, group); err != nil {
 			return err
 		}
 	}
@@ -817,6 +921,16 @@ func (s *BillingCacheService) ReserveFixedCharge(ctx context.Context, user *User
 			return nil, ErrBillingServiceUnavailable.WithCause(err)
 		}
 		if balance < amount {
+			return nil, ErrInsufficientBalance
+		}
+		spendable, trialRestricted, err := s.effectiveSpendableBalance(ctx, user.ID, balance, group)
+		if err != nil {
+			return nil, ErrBillingServiceUnavailable.WithCause(err)
+		}
+		if spendable < amount {
+			if trialRestricted {
+				return nil, ErrTrialCreditGroupRestricted
+			}
 			return nil, ErrInsufficientBalance
 		}
 	}
@@ -1044,7 +1158,7 @@ func (s *BillingCacheService) balanceBelowEligibilityThreshold(balance float64) 
 }
 
 // checkBalanceEligibility 检查余额模式资格
-func (s *BillingCacheService) checkBalanceEligibility(ctx context.Context, userID int64) error {
+func (s *BillingCacheService) checkBalanceEligibility(ctx context.Context, userID int64, group *Group) error {
 	balance, err := s.GetUserBalance(ctx, userID)
 	if err != nil {
 		if s.circuitBreaker != nil {
@@ -1058,6 +1172,18 @@ func (s *BillingCacheService) checkBalanceEligibility(ctx context.Context, userI
 	}
 
 	if s.balanceBelowEligibilityThreshold(balance) {
+		return ErrInsufficientBalance
+	}
+
+	spendable, trialRestricted, err := s.effectiveSpendableBalance(ctx, userID, balance, group)
+	if err != nil {
+		logger.LegacyPrintf("service.billing_cache", "ALERT: trial credit balance check failed for user %d: %v", userID, err)
+		return ErrBillingServiceUnavailable.WithCause(err)
+	}
+	if s.balanceBelowEligibilityThreshold(spendable) {
+		if trialRestricted {
+			return ErrTrialCreditGroupRestricted
+		}
 		return ErrInsufficientBalance
 	}
 

@@ -308,6 +308,7 @@ func (s *SettingService) GetPublicSettings(ctx context.Context) (*PublicSettings
 		SettingKeyTrialCreditSignupAmount,
 		SettingKeyTrialCreditOAuthBindAmount,
 		SettingKeyTrialCreditOAuthProviders,
+		SettingKeyTrialCreditAllowedGroupIDs,
 		SettingKeyJpTokushohoContentMD,
 		SettingKeyReceiptMerchantName,
 		SettingKeyReceiptMerchantAddress,
@@ -462,7 +463,8 @@ func (s *SettingService) GetPublicSettings(ctx context.Context) (*PublicSettings
 			}
 			return "google,github"
 		}(),
-		JpTokushohoContentMD:   strings.TrimSpace(settings[SettingKeyJpTokushohoContentMD]),
+		TrialCreditAllowedGroupIDs: ParseTrialCreditAllowedGroupIDs(settings[SettingKeyTrialCreditAllowedGroupIDs]),
+		JpTokushohoContentMD:       strings.TrimSpace(settings[SettingKeyJpTokushohoContentMD]),
 		ReceiptMerchantName:    strings.TrimSpace(settings[SettingKeyReceiptMerchantName]),
 		ReceiptMerchantAddress: strings.TrimSpace(settings[SettingKeyReceiptMerchantAddress]),
 		ReceiptMerchantEmail:   strings.TrimSpace(settings[SettingKeyReceiptMerchantEmail]),
@@ -741,6 +743,7 @@ type PublicSettingsInjectionPayload struct {
 	TrialCreditSignupAmount       float64 `json:"trial_credit_signup_amount"`
 	TrialCreditOAuthBindAmount    float64 `json:"trial_credit_oauth_bind_amount"`
 	TrialCreditOAuthProviders     string  `json:"trial_credit_oauth_providers"`
+	TrialCreditAllowedGroupIDs    []int64 `json:"trial_credit_allowed_group_ids"`
 	JpTokushohoContentMD          string  `json:"jp_tokushoho_content_md"`
 	ReceiptMerchantName           string  `json:"receipt_merchant_name"`
 	ReceiptMerchantAddress        string  `json:"receipt_merchant_address"`
@@ -838,6 +841,7 @@ func (s *SettingService) GetPublicSettingsForInjection(ctx context.Context) (any
 		TrialCreditSignupAmount:              settings.TrialCreditSignupAmount,
 		TrialCreditOAuthBindAmount:           settings.TrialCreditOAuthBindAmount,
 		TrialCreditOAuthProviders:            settings.TrialCreditOAuthProviders,
+		TrialCreditAllowedGroupIDs:           settings.TrialCreditAllowedGroupIDs,
 		JpTokushohoContentMD:                 settings.JpTokushohoContentMD,
 		ReceiptMerchantName:                  settings.ReceiptMerchantName,
 		ReceiptMerchantAddress:               settings.ReceiptMerchantAddress,

@@ -273,4 +273,32 @@ describe('HomeView compact mode', () => {
     expect(getModelPlaza).toHaveBeenCalledTimes(1)
     expect(getPublicGroups).toHaveBeenCalledTimes(1)
   })
+
+  it('renders the top $5 signup promo banner on the default homepage and supports dismissal', async () => {
+    const wrapper = mountHome({
+      compact_home_enabled: false,
+      registration_enabled: true,
+    })
+    await flushPromises()
+
+    const banner = wrapper.get('[data-testid="home-signup-promo-banner"]')
+    expect(banner.text()).toContain('$5')
+    const cta = banner.findComponent(RouterLinkStub)
+    expect(cta.props('to')).toBe('/register')
+
+    await wrapper.get('[data-testid="home-signup-promo-dismiss"]').trigger('click')
+    expect(wrapper.find('[data-testid="home-signup-promo-banner"]').exists()).toBe(false)
+  })
+
+  it('routes signed-in users from the top promo banner CTA to the dashboard', async () => {
+    authStore.isAuthenticated = true
+    const wrapper = mountHome({
+      compact_home_enabled: false,
+      registration_enabled: true,
+    })
+    await flushPromises()
+
+    const banner = wrapper.get('[data-testid="home-signup-promo-banner"]')
+    expect(banner.findComponent(RouterLinkStub).props('to')).toBe('/dashboard')
+  })
 })

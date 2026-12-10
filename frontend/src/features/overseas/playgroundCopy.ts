@@ -79,6 +79,7 @@ export interface PlaygroundAndGrowthWave2Copy {
     trialBannerTitleTemplate: string
     trialBannerGenericTemplate: string
     trialBannerSubtitle: string
+    trialAllowedGroupsHint: string
     trialLinkProfileCta: string
     trialTopUpCta: string
     studio: {
@@ -238,6 +239,7 @@ const EN: PlaygroundAndGrowthWave2Copy = {
     trialBannerTitleTemplate: 'Claim ${amount} free trial credit by linking {providers} in Profile',
     trialBannerGenericTemplate: 'Claim ${amount} free trial credit in your account',
     trialBannerSubtitle: 'Your balance is $0.00. Link your account to unlock starter API credit or top up directly.',
+    trialAllowedGroupsHint: 'Trial credit applies only to designated groups: {groups}.',
     trialLinkProfileCta: 'Link in Profile',
     trialTopUpCta: 'Top Up',
     studio: {
@@ -401,6 +403,7 @@ const ZH: PlaygroundAndGrowthWave2Copy = {
     trialBannerTitleTemplate: '前往个人资料绑定 {providers}，即可领取 ${amount} 免费体验额度',
     trialBannerGenericTemplate: '您有 ${amount} 免费体验额度待领取',
     trialBannerSubtitle: '当前余额为 $0.00，绑定第三方账号即可解锁体验额度，或直接充值使用。',
+    trialAllowedGroupsHint: '体验金仅限以下分组使用：{groups}。',
     trialLinkProfileCta: '前往个人资料绑定',
     trialTopUpCta: '立即充值',
     studio: {
@@ -564,6 +567,7 @@ const ZH_TW: PlaygroundAndGrowthWave2Copy = {
     trialBannerTitleTemplate: '前往個人資料綁定 {providers}，即可領取 ${amount} 免費體驗額度',
     trialBannerGenericTemplate: '您尚有 ${amount} 免費體驗額度可領取',
     trialBannerSubtitle: '目前餘額為 $0.00，綁定帳號即可獲得體驗額度，或直接儲值使用。',
+    trialAllowedGroupsHint: '體驗金僅限以下分組使用：{groups}。',
     trialLinkProfileCta: '前往個人資料',
     trialTopUpCta: '前往儲值',
     studio: {
@@ -727,6 +731,7 @@ const JA: PlaygroundAndGrowthWave2Copy = {
     trialBannerTitleTemplate: 'プロフィールで {providers} を連携して ${amount} の無料トライアルクレジットを獲得',
     trialBannerGenericTemplate: '${amount} の無料トライアルクレジットを受け取れます',
     trialBannerSubtitle: '残高が $0.00 です。アカウント連携で無料クレジットを受け取るか、残高をチャージしてください。',
+    trialAllowedGroupsHint: 'トライアルクレジットは指定グループのみで利用可能です：{groups}。',
     trialLinkProfileCta: 'プロフィールで連携',
     trialTopUpCta: '残高チャージ',
     studio: {
@@ -890,6 +895,7 @@ const KO: PlaygroundAndGrowthWave2Copy = {
     trialBannerTitleTemplate: '프로필에서 {providers} 계정을 연동하고 ${amount} 무료 체험 크레딧을 받으세요',
     trialBannerGenericTemplate: '${amount} 무료 체험 크레딧을 받을 수 있습니다',
     trialBannerSubtitle: '현재 잔액이 $0.00입니다. 계정을 연동해 무료 크레딧을 받거나 바로 충전하세요.',
+    trialAllowedGroupsHint: '체험 크레딧은 지정된 그룹에서만 사용할 수 있습니다: {groups}.',
     trialLinkProfileCta: '프로필에서 연동',
     trialTopUpCta: '잔액 충전',
     studio: {
@@ -1053,6 +1059,7 @@ const ES: PlaygroundAndGrowthWave2Copy = {
     trialBannerTitleTemplate: 'Reclama ${amount} de crédito gratis vinculando {providers} en Perfil',
     trialBannerGenericTemplate: 'Reclama ${amount} de crédito de prueba gratis',
     trialBannerSubtitle: 'Tu saldo es $0.00. Vincula tu cuenta para obtener crédito inicial o recarga directamente.',
+    trialAllowedGroupsHint: 'El crédito de prueba solo se puede usar en los grupos designados: {groups}.',
     trialLinkProfileCta: 'Vincular en Perfil',
     trialTopUpCta: 'Recargar saldo',
     studio: {
@@ -1216,6 +1223,7 @@ const FR: PlaygroundAndGrowthWave2Copy = {
     trialBannerTitleTemplate: 'Réclamez ${amount} de crédit gratuit en liant {providers} dans Profil',
     trialBannerGenericTemplate: 'Réclamez ${amount} de crédit d’essai gratuit',
     trialBannerSubtitle: 'Votre solde est à 0,00 $. Liez votre compte ou rechargez directement.',
+    trialAllowedGroupsHint: 'Le crédit d’essai s’applique uniquement aux groupes désignés : {groups}.',
     trialLinkProfileCta: 'Lier dans Profil',
     trialTopUpCta: 'Recharger',
     studio: {
@@ -1379,6 +1387,7 @@ const DE: PlaygroundAndGrowthWave2Copy = {
     trialBannerTitleTemplate: 'Sichere dir ${amount} kostenloses Startguthaben durch Verknüpfen von {providers} im Profil',
     trialBannerGenericTemplate: 'Sichere dir ${amount} kostenloses Startguthaben',
     trialBannerSubtitle: 'Dein Guthaben beträgt $0.00. Verknüpfe dein Konto im Profil oder lade direkt auf.',
+    trialAllowedGroupsHint: 'Testguthaben gilt nur für festgelegte Gruppen: {groups}.',
     trialLinkProfileCta: 'Im Profil verknüpfen',
     trialTopUpCta: 'Aufladen',
     studio: {
@@ -1542,6 +1551,7 @@ const PT_BR: PlaygroundAndGrowthWave2Copy = {
     trialBannerTitleTemplate: 'Resgate ${amount} em crédito grátis vinculando {providers} no Perfil',
     trialBannerGenericTemplate: 'Resgate ${amount} em crédito de teste grátis',
     trialBannerSubtitle: 'Seu saldo é $0.00. Vincule sua conta no Perfil ou faça uma recarga.',
+    trialAllowedGroupsHint: 'O crédito de teste aplica-se apenas aos grupos designados: {groups}.',
     trialLinkProfileCta: 'Vincular no Perfil',
     trialTopUpCta: 'Recarregar',
     studio: {

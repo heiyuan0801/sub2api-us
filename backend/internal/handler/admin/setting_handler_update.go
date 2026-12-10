@@ -417,6 +417,7 @@ type UpdateSettingsRequest struct {
 	TrialCreditOAuthBindAmount      *float64 `json:"trial_credit_oauth_bind_amount"`
 	TrialCreditOAuthProviders       *string  `json:"trial_credit_oauth_providers"`
 	TrialCreditMaxPerUser           *float64 `json:"trial_credit_max_per_user"`
+	TrialCreditAllowedGroupIDs      *[]int64 `json:"trial_credit_allowed_group_ids"`
 	JpTokushohoContentMD            *string  `json:"jp_tokushoho_content_md"`
 }
 
@@ -1483,6 +1484,20 @@ func (h *SettingHandler) UpdateSettings(c *gin.Context) {
 		}
 		trialCreditMaxPerUser = *req.TrialCreditMaxPerUser
 	}
+	trialCreditAllowedGroupIDs := service.NormalizeTrialCreditAllowedGroupIDs(previousSettings.TrialCreditAllowedGroupIDs)
+	if req.TrialCreditAllowedGroupIDs != nil {
+		if len(*req.TrialCreditAllowedGroupIDs) > 100 {
+			response.BadRequest(c, "trial_credit_allowed_group_ids may contain at most 100 groups")
+			return
+		}
+		for _, id := range *req.TrialCreditAllowedGroupIDs {
+			if id <= 0 {
+				response.BadRequest(c, "trial_credit_allowed_group_ids must contain positive group IDs")
+				return
+			}
+		}
+		trialCreditAllowedGroupIDs = service.NormalizeTrialCreditAllowedGroupIDs(*req.TrialCreditAllowedGroupIDs)
+	}
 	jpTokushohoContentMD := previousSettings.JpTokushohoContentMD
 	if req.JpTokushohoContentMD != nil {
 		trimmed := strings.TrimSpace(*req.JpTokushohoContentMD)
@@ -1933,6 +1948,7 @@ func (h *SettingHandler) UpdateSettings(c *gin.Context) {
 		TrialCreditOAuthBindAmount:      trialCreditOAuthBindAmount,
 		TrialCreditOAuthProviders:       trialCreditOAuthProviders,
 		TrialCreditMaxPerUser:           trialCreditMaxPerUser,
+		TrialCreditAllowedGroupIDs:      trialCreditAllowedGroupIDs,
 		JpTokushohoContentMD:            jpTokushohoContentMD,
 		OpsMonitoringEnabled: func() bool {
 			if req.OpsMonitoringEnabled != nil {
@@ -2733,6 +2749,7 @@ func (h *SettingHandler) UpdateSettings(c *gin.Context) {
 		TrialCreditOAuthBindAmount:      updatedSettings.TrialCreditOAuthBindAmount,
 		TrialCreditOAuthProviders:       updatedSettings.TrialCreditOAuthProviders,
 		TrialCreditMaxPerUser:           updatedSettings.TrialCreditMaxPerUser,
+		TrialCreditAllowedGroupIDs:      service.NormalizeTrialCreditAllowedGroupIDs(updatedSettings.TrialCreditAllowedGroupIDs),
 		JpTokushohoContentMD:            updatedSettings.JpTokushohoContentMD,
 	}
 	if fastPolicy, err := h.settingService.GetOpenAIFastPolicySettings(c.Request.Context()); err != nil {

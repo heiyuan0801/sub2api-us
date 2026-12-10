@@ -1112,6 +1112,7 @@ func TestAPIContracts(t *testing.T) {
 					"trial_credit_oauth_bind_amount": 0,
 					"trial_credit_oauth_providers": "google,github",
 					"trial_credit_max_per_user": 1,
+					"trial_credit_allowed_group_ids": [],
 					"jp_tokushoho_content_md": ""
 				}
 			}`,
@@ -1489,6 +1490,7 @@ func TestAPIContracts(t *testing.T) {
 					"trial_credit_oauth_bind_amount": 0,
 					"trial_credit_oauth_providers": "google,github",
 					"trial_credit_max_per_user": 1,
+					"trial_credit_allowed_group_ids": [],
 					"jp_tokushoho_content_md": ""
 				}
 			}`,

@@ -169,6 +169,7 @@ func postUsageBilling(ctx context.Context, p *postUsageBillingParams, deps *bill
 			if err := deps.userRepo.DeductBalance(billingCtx, p.User.ID, cost.ActualCost); err != nil {
 				slog.Error("deduct balance failed", "user_id", p.User.ID, "error", err)
 			} else if deps.billingCacheService != nil {
+				deps.billingCacheService.DeductTrialCreditLegacy(billingCtx, p.User.ID, cost.ActualCost, resolveUsageBillingGroupID(p, nil))
 				if err := deps.billingCacheService.InvalidateUserBalance(billingCtx, p.User.ID); err != nil {
 					slog.Warn("invalidate balance cache after legacy deduction failed", "user_id", p.User.ID, "error", err)
 				}
@@ -360,6 +361,22 @@ func buildUsageBillingCommand(requestID string, usageLog *UsageLog, p *postUsage
 	return cmd
 }
 
+func resolveUsageBillingGroupID(p *postUsageBillingParams, usageLog *UsageLog) *int64 {
+	if p != nil && p.APIKey != nil {
+		if p.APIKey.GroupID != nil && *p.APIKey.GroupID > 0 {
+			return p.APIKey.GroupID
+		}
+		if p.APIKey.Group != nil && p.APIKey.Group.ID > 0 {
+			id := p.APIKey.Group.ID
+			return &id
+		}
+	}
+	if usageLog != nil && usageLog.GroupID != nil && *usageLog.GroupID > 0 {
+		return usageLog.GroupID
+	}
+	return nil
+}
+
 func applyUsageBilling(ctx context.Context, requestID string, usageLog *UsageLog, p *postUsageBillingParams, deps *billingDeps, repo UsageBillingRepository) (bool, error) {
 	if p == nil || deps == nil {
 		return false, nil
@@ -368,6 +385,13 @@ func applyUsageBilling(ctx context.Context, requestID string, usageLog *UsageLog
 	cmd := buildUsageBillingCommand(requestID, usageLog, p)
 	if cmd != nil {
 		p.DeductionKey = balanceNotifyDeductionKey(cmd.APIKeyID, cmd.RequestID)
+		if cmd.BalanceCost > 0 {
+			if deps.billingCacheService != nil {
+				cmd.TrialCreditDeductible = deps.billingCacheService.CanSpendTrialCreditInGroup(ctx, resolveUsageBillingGroupID(p, usageLog))
+			} else {
+				cmd.TrialCreditDeductible = true
+			}
+		}
 	}
 	if cmd == nil || cmd.RequestID == "" || repo == nil {
 		if p.SimpleModeKeyRateLimitOnly {

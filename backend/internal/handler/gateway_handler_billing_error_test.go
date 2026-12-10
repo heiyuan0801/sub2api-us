@@ -55,6 +55,14 @@ func TestBillingErrorDetails_UnknownErrorFallsBackTo403(t *testing.T) {
 	require.NotEmpty(t, msg)
 }
 
+func TestBillingErrorDetails_TrialCreditGroupRestrictedMapsTo403(t *testing.T) {
+	status, code, msg, retryAfter := billingErrorDetails(service.ErrTrialCreditGroupRestricted)
+	require.Equal(t, http.StatusForbidden, status)
+	require.Equal(t, "trial_credit_group_restricted", code)
+	require.NotEmpty(t, msg)
+	require.Equal(t, 0, retryAfter)
+}
+
 func TestExtractQuotaResetSeconds_T19_HappyPath(t *testing.T) {
 	err := service.ErrUserPlatformDailyQuotaExhausted.WithMetadata(map[string]string{
 		"window_resets_at": time.Now().Add(10 * time.Second).UTC().Format(time.RFC3339),

@@ -981,6 +981,7 @@ export default {
       claimableDescription: 'Link {providers} below to automatically claim up to ${amount} USD in free trial credit.',
       claimedBadge: 'Trial Credit Claimed',
       claimedDescription: 'You have claimed ${amount} USD in trial credits on this account.',
+      allowedGroupsHint: 'Trial credit can only be used in designated groups: {groups}.',
     },
     avatar: {
       title: 'Profile Avatar',

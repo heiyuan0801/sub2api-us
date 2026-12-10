@@ -1374,7 +1374,8 @@ export default {
       "claimableTitle": "무료 체험 크레딧 받기",
       "claimableDescription": "아래에서 {providers} 계정을 연동하면 최대 ${amount} USD 무료 체험 크레딧이 자동 지급됩니다.",
       "claimedBadge": "체험 크레딧 지급됨",
-      "claimedDescription": "이 계정에서 총 ${amount} USD 체험 크레딧을 받았습니다."
+      "claimedDescription": "이 계정에서 총 ${amount} USD 체험 크레딧을 받았습니다.",
+      "allowedGroupsHint": "체험 크레딧은 지정된 그룹에서만 사용할 수 있습니다: {groups}."
     }
   },
   "teams": {

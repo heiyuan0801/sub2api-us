@@ -1386,7 +1386,8 @@ export default {
       claimableTitle: 'Crédito de prueba gratuito disponible',
       claimableDescription: 'Vincula {providers} abajo para reclamar automáticamente hasta ${amount} USD en crédito de prueba.',
       claimedBadge: 'Crédito de prueba reclamado',
-      claimedDescription: 'Has reclamado ${amount} USD en créditos de prueba en esta cuenta.'
+      claimedDescription: 'Has reclamado ${amount} USD en créditos de prueba en esta cuenta.',
+      allowedGroupsHint: 'El crédito de prueba solo se puede usar en los grupos designados: {groups}.'
     }
   },
   teams: {

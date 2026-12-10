@@ -58,6 +58,14 @@ func newTrialCreditTestEntClient(t *testing.T, dsn string) *dbent.Client {
 	require.NoError(t, err)
 	drv := entsql.OpenDB(dialect.SQLite, db)
 	client := enttest.NewClient(t, enttest.WithOptions(dbent.Driver(drv)))
+	_, err = db.Exec(`
+		CREATE TABLE IF NOT EXISTS user_trial_credit_balances (
+			user_id INTEGER PRIMARY KEY,
+			remaining_balance REAL NOT NULL DEFAULT 0,
+			updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+		)
+	`)
+	require.NoError(t, err)
 	t.Cleanup(func() { _ = client.Close() })
 	return client
 }
@@ -259,4 +267,90 @@ func TestTrialCreditServiceLifetimeCapAndProviderFilter(t *testing.T) {
 	reloaded, err := client.User.Get(ctx, user.ID)
 	require.NoError(t, err)
 	require.InDelta(t, 1.0, reloaded.Balance, 1e-9)
+}
+
+func TestTrialCreditServiceRemainingBalanceAndAllowedGroups(t *testing.T) {
+	t.Parallel()
+
+	client := newTrialCreditTestEntClient(t, "file:trial_credit_allowed_groups?mode=memory&cache=shared")
+	ctx := context.Background()
+
+	grpAllowed, err := client.Group.Create().
+		SetName("Trial Sandbox").
+		SetPlatform(PlatformOpenAI).
+		SetStatus(StatusActive).
+		Save(ctx)
+	require.NoError(t, err)
+
+	grpOther, err := client.Group.Create().
+		SetName("Paid Only").
+		SetPlatform(PlatformAnthropic).
+		SetStatus(StatusActive).
+		Save(ctx)
+	require.NoError(t, err)
+	_ = grpOther
+
+	repo := &trialCreditTestSettingRepo{
+		values: map[string]string{
+			SettingKeyTrialCreditEnabled:              "true",
+			SettingKeyTrialCreditSignupAmount:         "1.0",
+			SettingKeyTrialCreditRequireEmailVerified: "false",
+			SettingKeyTrialCreditOAuthBindAmount:      "0.5",
+			SettingKeyTrialCreditOAuthProviders:       "google",
+			SettingKeyTrialCreditMaxPerUser:           "1.5",
+			SettingKeyTrialCreditAllowedGroupIDs:      MarshalTrialCreditAllowedGroupIDs([]int64{grpAllowed.ID}),
+		},
+	}
+	settingSvc := NewSettingService(repo, &config.Config{})
+	svc := NewTrialCreditService(client, settingSvc, nil, nil)
+
+	user, err := client.User.Create().
+		SetEmail("trial-groups@example.com").
+		SetPasswordHash("hash").
+		SetBalance(0).
+		Save(ctx)
+	require.NoError(t, err)
+
+	// Grant 1.0 signup bonus -> remaining trial balance becomes 1.0
+	granted, err := svc.GrantSignupBonusIfEligible(ctx, user.ID, user.Email, true)
+	require.NoError(t, err)
+	require.InDelta(t, 1.0, granted, 1e-9)
+
+	remaining, err := svc.GetUserRemainingTrialCredit(ctx, user.ID)
+	require.NoError(t, err)
+	require.InDelta(t, 1.0, remaining, 1e-9)
+
+	// Status exposes remaining_trial_balance + allowed_group_ids + allowed_groups
+	status, err := svc.GetUserTrialCreditStatus(ctx, user.ID)
+	require.NoError(t, err)
+	require.InDelta(t, 1.0, status.RemainingTrialBalance, 1e-9)
+	require.Equal(t, []int64{grpAllowed.ID}, status.AllowedGroupIDs)
+	require.Len(t, status.AllowedGroups, 1)
+	require.Equal(t, grpAllowed.ID, status.AllowedGroups[0].ID)
+	require.Equal(t, "Trial Sandbox", status.AllowedGroups[0].Name)
+	require.Equal(t, PlatformOpenAI, status.AllowedGroups[0].Platform)
+
+	// Simulate paid top-up (+10.0 -> total balance 11.0, trial balance stays 1.0)
+	require.NoError(t, client.User.UpdateOneID(user.ID).AddBalance(10.0).Exec(ctx))
+
+	// Non-deductible spend (3.0 in paid-only group): wallet balance becomes 8.0, trial credit stays 1.0
+	require.NoError(t, client.User.UpdateOneID(user.ID).AddBalance(-3.0).Exec(ctx))
+	require.NoError(t, svc.DeductUserTrialCredit(ctx, user.ID, 3.0, false))
+	remaining, err = svc.GetUserRemainingTrialCredit(ctx, user.ID)
+	require.NoError(t, err)
+	require.InDelta(t, 1.0, remaining, 1e-9)
+
+	// Deductible spend (0.4 in allowed group): remaining trial credit reduces to 0.6
+	require.NoError(t, client.User.UpdateOneID(user.ID).AddBalance(-0.4).Exec(ctx))
+	require.NoError(t, svc.DeductUserTrialCredit(ctx, user.ID, 0.4, true))
+	remaining, err = svc.GetUserRemainingTrialCredit(ctx, user.ID)
+	require.NoError(t, err)
+	require.InDelta(t, 0.6, remaining, 1e-9)
+
+	// Overshoot clamp: if user balance drops below remaining trial (e.g. 0.2), non-deductible clamp lowers it to 0.2
+	require.NoError(t, client.User.UpdateOneID(user.ID).SetBalance(0.2).Exec(ctx))
+	require.NoError(t, svc.DeductUserTrialCredit(ctx, user.ID, 7.4, false))
+	remaining, err = svc.GetUserRemainingTrialCredit(ctx, user.ID)
+	require.NoError(t, err)
+	require.InDelta(t, 0.2, remaining, 1e-9)
 }

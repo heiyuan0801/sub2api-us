@@ -133,6 +133,7 @@ func (h *SettingHandler) GetPublicSettings(c *gin.Context) {
 		TrialCreditSignupAmount:    settings.TrialCreditSignupAmount,
 		TrialCreditOAuthBindAmount: settings.TrialCreditOAuthBindAmount,
 		TrialCreditOAuthProviders:  settings.TrialCreditOAuthProviders,
+		TrialCreditAllowedGroupIDs: settings.TrialCreditAllowedGroupIDs,
 		JpTokushohoContentMD:       settings.JpTokushohoContentMD,
 		ReceiptMerchantName:        settings.ReceiptMerchantName,
 		ReceiptMerchantAddress:     settings.ReceiptMerchantAddress,

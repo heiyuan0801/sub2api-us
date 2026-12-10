@@ -17,6 +17,8 @@ describe('Admin SettingsView — Trial Credits & Japan Tokushoho settings', () =
     expect(settingsViewSource).toContain('v-model="trialCreditGoogleEnabled"')
     expect(settingsViewSource).toContain('v-model="trialCreditGithubEnabled"')
     expect(settingsViewSource).toContain('trial_credit_oauth_providers:')
+    expect(settingsViewSource).toContain('data-testid="trial-credit-allowed-groups"')
+    expect(settingsViewSource).toContain('trial_credit_allowed_group_ids:')
   })
 
   it('wires Japan Commercial Disclosure (jp_tokushoho_content_md) inside Receipt & Brand Support card', () => {

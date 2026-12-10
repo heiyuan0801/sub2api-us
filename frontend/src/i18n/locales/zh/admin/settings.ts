@@ -772,6 +772,12 @@ export default {
         oauthProvidersHint: '勾选可触发绑定赠金的第三方登录方式。',
         maxPerUser: '单用户终身领取上限（USD）',
         maxPerUserHint: '注册与 OAuth 绑定合计可领取的最高试用额度（最高 100）。',
+        allowedGroups: '体验金限定可用分组',
+        allowedGroupsUnrestricted: '不限分组',
+        allowedGroupsSelectedCount: '已选 {count} 个分组',
+        allowedGroupsClear: '清空（不限分组）',
+        allowedGroupsEmpty: '暂无可用的按量余额分组。',
+        allowedGroupsHint: '不选则表示体验金可用于全部分组；勾选指定分组后，赠送的体验金仅限在所选分组内消费，用户自行充值的余额仍可在所有分组正常使用。',
       },
       purchase: {
         title: '充值/订阅页面',

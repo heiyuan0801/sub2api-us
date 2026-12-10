@@ -346,6 +346,7 @@ type SystemSettings struct {
 	TrialCreditOAuthBindAmount      float64
 	TrialCreditOAuthProviders       string
 	TrialCreditMaxPerUser           float64
+	TrialCreditAllowedGroupIDs      []int64
 	JpTokushohoContentMD            string
 }
 
@@ -459,6 +460,7 @@ type PublicSettings struct {
 	TrialCreditSignupAmount    float64 `json:"trial_credit_signup_amount"`
 	TrialCreditOAuthBindAmount float64 `json:"trial_credit_oauth_bind_amount"`
 	TrialCreditOAuthProviders  string  `json:"trial_credit_oauth_providers"`
+	TrialCreditAllowedGroupIDs []int64 `json:"trial_credit_allowed_group_ids"`
 	JpTokushohoContentMD       string  `json:"jp_tokushoho_content_md"`
 	ReceiptMerchantName        string  `json:"receipt_merchant_name"`
 	ReceiptMerchantAddress     string  `json:"receipt_merchant_address"`
