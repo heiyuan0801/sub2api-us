@@ -38,6 +38,13 @@
           </template>
         </span>
         <span
+          v-if="trialCreditEligible"
+          data-testid="group-option-trial-credit-badge"
+          class="inline-flex items-center whitespace-nowrap rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-200 dark:bg-emerald-900/25 dark:text-emerald-300 dark:ring-emerald-700/60"
+        >
+          {{ t('keys.trialCreditEligibleBadge') }}
+        </span>
+        <span
           v-if="hasPeakRate"
           class="inline-flex items-center whitespace-nowrap rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700 dark:bg-amber-900/20 dark:text-amber-300"
           :title="peakRateTitle"
@@ -86,6 +93,7 @@ interface Props {
   description?: string | null
   selected?: boolean
   showCheckmark?: boolean
+  trialCreditEligible?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {

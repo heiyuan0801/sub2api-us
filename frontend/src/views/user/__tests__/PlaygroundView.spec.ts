@@ -587,4 +587,68 @@ describe('PlaygroundView', () => {
     expect(wrapperFunded.find('[data-testid="playground-trial-credit-banner"]').exists()).toBe(false)
     wrapperFunded.unmount()
   })
+
+  it('shows active trial credit group restriction notice and warns when selected key is outside allowed groups', async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue(makeModelsResponse(['gpt-4o'])) as typeof fetch
+    authUserState.balance = 5
+
+    // Selected key is in group 2, and group 2 IS allowed -> emerald info notice without mismatch buttons
+    apiClientGetMock.mockResolvedValueOnce({
+      data: {
+        enabled: true,
+        signup_amount: 5,
+        oauth_bind_amount: 0,
+        oauth_providers: [],
+        max_per_user: 5,
+        signup_claimed: true,
+        oauth_bind_claimed: false,
+        total_claimed: 5,
+        remaining_claimable: 0,
+        remaining_trial_balance: 5,
+        allowed_group_ids: [2],
+        allowed_groups: [{ id: 2, name: 'OpenAI Discount', platform: 'openai' }],
+      },
+    })
+
+    const wrapperAllowed = mount(PlaygroundView, {
+      global: { stubs: { AppLayout: AppLayoutStub, RouterLink: RouterLinkStub } },
+    })
+    await flushPromises()
+
+    const allowedNotice = wrapperAllowed.get('[data-testid="playground-trial-group-notice"]')
+    expect(allowedNotice.text()).toContain('$5.00')
+    expect(allowedNotice.text()).toContain('OpenAI Discount')
+    expect(allowedNotice.find('a[href="/keys"]').exists()).toBe(false)
+    wrapperAllowed.unmount()
+
+    // Selected key is in group 2, but only group 99 is allowed -> amber warning with switch/top-up links
+    apiClientGetMock.mockResolvedValueOnce({
+      data: {
+        enabled: true,
+        signup_amount: 5,
+        oauth_bind_amount: 0,
+        oauth_providers: [],
+        max_per_user: 5,
+        signup_claimed: true,
+        oauth_bind_claimed: false,
+        total_claimed: 5,
+        remaining_claimable: 0,
+        remaining_trial_balance: 5,
+        allowed_group_ids: [99],
+        allowed_groups: [{ id: 99, name: 'Trial Sandbox', platform: 'openai' }],
+      },
+    })
+
+    const wrapperMismatch = mount(PlaygroundView, {
+      global: { stubs: { AppLayout: AppLayoutStub, RouterLink: RouterLinkStub } },
+    })
+    await flushPromises()
+
+    const mismatchNotice = wrapperMismatch.get('[data-testid="playground-trial-group-notice"]')
+    expect(mismatchNotice.text()).toContain('$5.00')
+    expect(mismatchNotice.text()).toContain('Trial Sandbox')
+    expect(mismatchNotice.find('a[href="/keys"]').exists()).toBe(true)
+    expect(mismatchNotice.find('a[href="/purchase"]').exists()).toBe(true)
+    wrapperMismatch.unmount()
+  })
 })

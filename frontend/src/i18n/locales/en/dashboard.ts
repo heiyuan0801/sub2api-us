@@ -3,6 +3,9 @@ export default {
     title: 'Dashboard',
     welcomeMessage: "Welcome back! Here's an overview of your account.",
     balance: 'Balance',
+    trialCreditNotice: {
+      balanceTag: 'Includes ${amount} trial credit · Only in: {groups}',
+    },
     apiKeys: 'API Keys',
     todayRequests: 'Today Requests',
     todayCost: 'Today Cost',
@@ -151,6 +154,9 @@ export default {
       other: 'Includes Gemini, Grok, Antigravity, OpenCode and mixed groups'
     },
     selectGroup: 'Select a group',
+    trialCreditEligibleBadge: 'Trial Credit',
+    trialCreditGroupsNotice: 'You have ${amount} in remaining trial credit, usable only in: {groups}. Pick one of these groups when creating a key (paid balance works in all groups).',
+    trialCreditGroupsModalHint: 'Your remaining ${amount} trial credit is usable only in: {groups}.',
     statusLabel: 'Status',
     selectStatus: 'Select status',
     saving: 'Saving...',

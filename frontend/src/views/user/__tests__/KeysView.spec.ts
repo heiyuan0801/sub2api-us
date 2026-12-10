@@ -15,6 +15,7 @@ const {
   getDashboardApiKeysUsage,
   getAvailableGroups,
   getUserGroupRates,
+  getTrialCreditStatus,
   showError,
   showSuccess,
   copyToClipboard,
@@ -27,6 +28,7 @@ const {
   getDashboardApiKeysUsage: vi.fn(),
   getAvailableGroups: vi.fn(),
   getUserGroupRates: vi.fn(),
+  getTrialCreditStatus: vi.fn(),
   showError: vi.fn(),
   showSuccess: vi.fn(),
   copyToClipboard: vi.fn(),
@@ -77,6 +79,9 @@ vi.mock('@/api', () => ({
   userGroupsAPI: {
     getAvailable: getAvailableGroups,
     getUserGroupRates,
+  },
+  userAPI: {
+    getTrialCreditStatus,
   },
 }))
 
@@ -810,6 +815,31 @@ describe('user KeysView column settings', () => {
       await wrapper.get('[data-testid="quota-cap-preset-unlimited"]').trigger('click')
       expect(wrapper.get('[data-testid="quota-cap-preset-unlimited"]').attributes('aria-pressed')).toBe('true')
       expect(quotaInput.element.value).toBe('')
+    })
+  })
+
+  describe('trial credit allowed groups notice', () => {
+    it('shows page and modal notices when user has remaining trial credit restricted to designated groups', async () => {
+      getTrialCreditStatus.mockResolvedValueOnce({
+        enabled: true,
+        signup_amount: 5,
+        oauth_bind_amount: 0,
+        oauth_providers: [],
+        max_per_user: 5,
+        signup_claimed: true,
+        oauth_bind_claimed: false,
+        total_claimed: 5,
+        remaining_claimable: 0,
+        remaining_trial_balance: 5,
+        allowed_group_ids: [1],
+        allowed_groups: [{ id: 1, name: 'Trial Claude', platform: 'anthropic' }],
+      })
+
+      const wrapper = await mountView()
+      expect(wrapper.find('[data-testid="keys-trial-credit-groups-notice"]').exists()).toBe(true)
+
+      await wrapper.get('[data-tour="keys-create-btn"]').trigger('click')
+      expect(wrapper.find('[data-testid="key-modal-trial-credit-groups-hint"]').exists()).toBe(true)
     })
   })
 })

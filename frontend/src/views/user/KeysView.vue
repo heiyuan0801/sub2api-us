@@ -33,6 +33,18 @@
             :custom-endpoints="publicSettings?.custom_endpoints || []"
           />
           <div
+            v-if="showTrialCreditGroupsNotice"
+            data-testid="keys-trial-credit-groups-notice"
+            class="flex flex-wrap items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/80 px-3.5 py-2.5 text-xs text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/30 dark:text-emerald-200"
+          >
+            <span class="inline-flex shrink-0 items-center rounded-full bg-emerald-500/15 px-2 py-0.5 font-semibold text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300">
+              {{ t('keys.trialCreditEligibleBadge') }}
+            </span>
+            <span>
+              {{ t('keys.trialCreditGroupsNotice', { amount: remainingTrialCredit.toFixed(2), groups: trialCreditAllowedGroupsLabel }) }}
+            </span>
+          </div>
+          <div
             v-if="selectedIds.length"
             class="flex flex-wrap items-center gap-2.5 rounded-lg border border-border bg-muted/50 px-3 py-2 text-sm"
           >
@@ -616,9 +628,17 @@
                 :peak-rate-multiplier="(option as unknown as GroupOption).peakRateMultiplier"
                 :description="(option as unknown as GroupOption).description"
                 :selected="selected"
+                :trial-credit-eligible="isTrialCreditEligibleGroup((option as unknown as GroupOption).value)"
               />
             </template>
           </Select>
+          <p
+            v-if="showTrialCreditGroupsNotice"
+            data-testid="key-modal-trial-credit-groups-hint"
+            class="mt-1.5 text-xs text-emerald-700 dark:text-emerald-300"
+          >
+            {{ t('keys.trialCreditGroupsModalHint', { amount: remainingTrialCredit.toFixed(2), groups: trialCreditAllowedGroupsLabel }) }}
+          </p>
         </div>
 
         <!-- Custom Key Section (only for create) -->
@@ -1227,6 +1247,7 @@
               :peak-end="option.peakEnd"
               :peak-rate-multiplier="option.peakRateMultiplier"
               :description="option.description"
+              :trial-credit-eligible="isTrialCreditEligibleGroup(option.value)"
               :selected="
                 selectedKeyForGroup?.group_id === option.value ||
                 (!selectedKeyForGroup?.group_id && option.value === null)
@@ -1256,7 +1277,7 @@ import { getPersistedPageSize } from '@/composables/usePersistedPageSize'
 import { clearConsoleViewCaches, getKeysCache, setKeysCache } from '@/utils/consoleViewCache'
 
 const { t } = useI18n()
-import { keysAPI, authAPI, usageAPI, userGroupsAPI } from '@/api'
+import { keysAPI, authAPI, usageAPI, userGroupsAPI, userAPI } from '@/api'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import TablePageLayout from '@/components/layout/TablePageLayout.vue'
 import AButton from '@arco-design/web-vue/es/button'
@@ -1282,7 +1303,7 @@ import MagpieImportModal from '@/components/keys/MagpieImportModal.vue'
 	import GroupBadge from '@/components/common/GroupBadge.vue'
 import type { CustomGroupDisplayTag, GroupDisplayTag } from '@/constants/groupDisplayTags'
 	import GroupOptionItem from '@/components/common/GroupOptionItem.vue'
-	import type { ApiKey, Group, PublicSettings, SubscriptionType, GroupPlatform, UpdateApiKeyRequest } from '@/types'
+	import type { ApiKey, Group, PublicSettings, SubscriptionType, GroupPlatform, UpdateApiKeyRequest, TrialCreditStatus } from '@/types'
 import type { Column } from '@/components/common/types'
 import type { BatchApiKeyUsageStats } from '@/api/usage'
 import { formatDateTime } from '@/utils/format'
@@ -1638,6 +1659,43 @@ const groupOptions = computed(() =>
 )
 
 const createProvider = ref<KeyGroupProvider>('anthropic')
+const trialCreditStatus = ref<TrialCreditStatus | null>(null)
+
+const remainingTrialCredit = computed(() => {
+  const raw = trialCreditStatus.value?.remaining_trial_balance ?? 0
+  if (!Number.isFinite(raw) || raw <= 0) return 0
+  return raw
+})
+
+const trialCreditAllowedGroupIdSet = computed(
+  () => new Set(trialCreditStatus.value?.allowed_group_ids ?? []),
+)
+
+const trialCreditAllowedGroupsLabel = computed(() =>
+  (trialCreditStatus.value?.allowed_groups ?? [])
+    .map((group) => group.name?.trim())
+    .filter((name): name is string => Boolean(name))
+    .join(', '),
+)
+
+const showTrialCreditGroupsNotice = computed(
+  () => remainingTrialCredit.value > 0 && trialCreditAllowedGroupsLabel.value.length > 0,
+)
+
+const isTrialCreditEligibleGroup = (groupId: number): boolean =>
+  showTrialCreditGroupsNotice.value && trialCreditAllowedGroupIdSet.value.has(groupId)
+
+const loadTrialCreditStatus = async () => {
+  if (typeof userAPI?.getTrialCreditStatus !== 'function') return
+  const requestUserId = viewerId.value
+  try {
+    const status = await userAPI.getTrialCreditStatus()
+    if (viewerId.value !== requestUserId) return
+    trialCreditStatus.value = status
+  } catch {
+    // Ignore when trial credit status endpoint is unavailable
+  }
+}
 const createProviderOptions = computed(() => KEY_GROUP_PROVIDERS.map((value) => ({
   value,
   label: t(`keys.providers.${value}`),
@@ -2235,6 +2293,7 @@ watch(viewerId, (nextId, prevId) => {
   groups.value = []
   userGroupRates.value = {}
   usageStats.value = {}
+  trialCreditStatus.value = null
   selectedIds.value = []
   pagination.value.total = 0
   pagination.value.pages = 0
@@ -2246,6 +2305,7 @@ watch(viewerId, (nextId, prevId) => {
   void fetchApiKeys(hydrated)
   void loadGroups()
   void loadUserGroupRates()
+  void loadTrialCreditStatus()
 })
 
 onMounted(() => {
@@ -2254,6 +2314,7 @@ onMounted(() => {
   loadGroups()
   loadUserGroupRates()
   loadPublicSettings()
+  void loadTrialCreditStatus()
   document.addEventListener('click', closeGroupSelector)
   resetTimer = setInterval(() => { now.value = new Date() }, 60000)
 })

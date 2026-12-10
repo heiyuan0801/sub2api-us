@@ -64,6 +64,39 @@
         </div>
       </div>
 
+      <!-- Active Trial Credit Group Restriction Notice -->
+      <div
+        v-if="showPlaygroundTrialGroupNotice"
+        data-testid="playground-trial-group-notice"
+        :class="[
+          'card flex flex-col items-start justify-between gap-3 px-4 py-3 text-xs sm:flex-row sm:items-center',
+          selectedKeyOutsideTrialGroups
+            ? 'border-amber-500/35 bg-amber-50/75 text-amber-950 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-100'
+            : 'border-emerald-500/30 bg-emerald-50/70 text-emerald-950 dark:border-emerald-500/25 dark:bg-emerald-500/10 dark:text-emerald-100',
+        ]"
+      >
+        <p class="leading-5 font-medium">
+          {{ playgroundTrialGroupNoticeText }}
+        </p>
+        <div
+          v-if="selectedKeyOutsideTrialGroups"
+          class="flex shrink-0 flex-wrap items-center gap-2"
+        >
+          <RouterLink
+            to="/keys"
+            class="btn btn-secondary px-2.5 py-1 text-xs"
+          >
+            {{ copy.goToKeys }}
+          </RouterLink>
+          <RouterLink
+            to="/purchase"
+            class="btn btn-primary px-2.5 py-1 text-xs"
+          >
+            {{ copy.trialTopUpCta }}
+          </RouterLink>
+        </div>
+      </div>
+
       <!-- Studio Top Toolbar -->
       <div class="card p-3.5 sm:p-4">
         <div class="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
@@ -1049,6 +1082,42 @@ const trialAllowedGroupsLabel = computed(() => {
     .map(item => item.name?.trim())
     .filter((name): name is string => Boolean(name))
     .join(', ')
+})
+
+const remainingTrialCredit = computed(() => {
+  const raw = trialCreditStatus.value?.remaining_trial_balance ?? 0
+  if (!Number.isFinite(raw) || raw <= 0) return 0
+  const balance = authStore?.user?.balance
+  if (typeof balance === 'number' && Number.isFinite(balance)) {
+    if (balance <= 0) return 0
+    return Math.min(raw, balance)
+  }
+  return raw
+})
+
+const showPlaygroundTrialGroupNotice = computed(
+  () => remainingTrialCredit.value > 0 && trialAllowedGroupsLabel.value.length > 0,
+)
+
+const selectedKeyOutsideTrialGroups = computed(() => {
+  if (!showPlaygroundTrialGroupNotice.value) return false
+  const key = selectedKey.value
+  if (!key) return false
+  const allowedIds = new Set(trialCreditStatus.value?.allowed_group_ids ?? [])
+  if (allowedIds.size === 0) return false
+  if (key.is_aggregate && key.aggregate_group_ids?.length) {
+    return !key.aggregate_group_ids.some(gid => allowedIds.has(gid))
+  }
+  return key.group_id == null || !allowedIds.has(key.group_id)
+})
+
+const playgroundTrialGroupNoticeText = computed(() => {
+  const template = selectedKeyOutsideTrialGroups.value
+    ? copy.value.trialActiveGroupMismatchTemplate
+    : copy.value.trialActiveGroupInfoTemplate
+  return template
+    .replace('{amount}', remainingTrialCredit.value.toFixed(2))
+    .replace('{groups}', trialAllowedGroupsLabel.value)
 })
 
 function formatPricePerM(perToken: number | null): string | null {

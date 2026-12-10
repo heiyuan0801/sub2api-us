@@ -12,6 +12,7 @@ const {
   getDashboardModels,
   getByDateRange,
   getMyPlatformQuotas,
+  getTrialCreditStatus,
 } = vi.hoisted(() => ({
   refreshUser: vi.fn(),
   getDashboardStats: vi.fn(),
@@ -19,6 +20,7 @@ const {
   getDashboardModels: vi.fn(),
   getByDateRange: vi.fn(),
   getMyPlatformQuotas: vi.fn(),
+  getTrialCreditStatus: vi.fn(),
 }))
 
 const authState = reactive({
@@ -42,6 +44,7 @@ vi.mock('@/api/usage', () => ({
 
 vi.mock('@/api/user', () => ({
   getMyPlatformQuotas,
+  getTrialCreditStatus,
 }))
 
 vi.mock('vue-i18n', async () => {
@@ -66,7 +69,7 @@ const mountDashboard = () =>
         RouterLink: { template: '<a><slot /></a>' },
         UserDashboardStats: {
           name: 'UserDashboardStats',
-          props: ['stats', 'balance', 'platformQuotas'],
+          props: ['stats', 'balance', 'platformQuotas', 'trialCreditStatus'],
           template: '<div data-test="dashboard-stats">{{ stats?.total_requests }}</div>',
         },
         UserDashboardCharts: {
@@ -96,6 +99,20 @@ describe('DashboardView parallel fetch & viewer-scoped SWR cache', () => {
     getDashboardModels.mockResolvedValue({ models: [{ model: 'claude-sonnet-4', requests: 10 }] })
     getByDateRange.mockResolvedValue({ items: [{ id: 1 }] })
     getMyPlatformQuotas.mockResolvedValue({ platform_quotas: [] })
+    getTrialCreditStatus.mockResolvedValue({
+      enabled: false,
+      signup_amount: 0,
+      oauth_bind_amount: 0,
+      oauth_providers: [],
+      max_per_user: 0,
+      signup_claimed: false,
+      oauth_bind_claimed: false,
+      total_claimed: 0,
+      remaining_claimable: 0,
+      remaining_trial_balance: 0,
+      allowed_group_ids: [],
+      allowed_groups: [],
+    })
   })
 
   it('fetches dashboard stats immediately in parallel without waiting for refreshUser', async () => {

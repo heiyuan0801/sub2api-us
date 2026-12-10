@@ -3,6 +3,9 @@ export default {
     title: '仪表盘',
     welcomeMessage: '欢迎回来！这是您账户的概览。',
     balance: '余额',
+    trialCreditNotice: {
+      balanceTag: '含体验金 ${amount} · 仅限：{groups}',
+    },
     apiKeys: 'API 密钥',
     todayRequests: '今日请求',
     todayCost: '今日消费',
@@ -151,6 +154,9 @@ export default {
       other: '包含 Gemini、Grok、Antigravity、OpenCode 和混合分组'
     },
     selectGroup: '选择分组',
+    trialCreditEligibleBadge: '体验金可用',
+    trialCreditGroupsNotice: '当前剩余 ${amount} 体验金，仅限在以下分组使用：{groups}。创建密钥时请选择对应分组（充值余额不受此限制）。',
+    trialCreditGroupsModalHint: '剩余 ${amount} 体验金仅限在以下分组使用：{groups}。',
     statusLabel: '状态',
     selectStatus: '选择状态',
     saving: '保存中...',

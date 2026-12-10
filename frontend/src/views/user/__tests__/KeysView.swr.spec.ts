@@ -61,6 +61,9 @@ vi.mock('@/api', () => ({
     getAvailable: getAvailableGroups,
     getUserGroupRates,
   },
+  userAPI: {
+    getTrialCreditStatus: vi.fn().mockResolvedValue(null),
+  },
 }))
 
 vi.mock('vue-i18n', async () => {

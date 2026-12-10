@@ -80,6 +80,8 @@ export interface PlaygroundAndGrowthWave2Copy {
     trialBannerGenericTemplate: string
     trialBannerSubtitle: string
     trialAllowedGroupsHint: string
+    trialActiveGroupInfoTemplate: string
+    trialActiveGroupMismatchTemplate: string
     trialLinkProfileCta: string
     trialTopUpCta: string
     studio: {
@@ -240,6 +242,8 @@ const EN: PlaygroundAndGrowthWave2Copy = {
     trialBannerGenericTemplate: 'Claim ${amount} free trial credit in your account',
     trialBannerSubtitle: 'Your balance is $0.00. Link your account to unlock starter API credit or top up directly.',
     trialAllowedGroupsHint: 'Trial credit applies only to designated groups: {groups}.',
+    trialActiveGroupInfoTemplate: 'Remaining trial credit: ${amount} · Usable only in designated groups: {groups}.',
+    trialActiveGroupMismatchTemplate: 'Your remaining ${amount} trial credit is restricted to {groups}. The selected API key is in another group — switch keys or top up your balance.',
     trialLinkProfileCta: 'Link in Profile',
     trialTopUpCta: 'Top Up',
     studio: {
@@ -404,6 +408,8 @@ const ZH: PlaygroundAndGrowthWave2Copy = {
     trialBannerGenericTemplate: '您有 ${amount} 免费体验额度待领取',
     trialBannerSubtitle: '当前余额为 $0.00，绑定第三方账号即可解锁体验额度，或直接充值使用。',
     trialAllowedGroupsHint: '体验金仅限以下分组使用：{groups}。',
+    trialActiveGroupInfoTemplate: '当前剩余体验金 ${amount} · 仅限以下分组使用：{groups}。',
+    trialActiveGroupMismatchTemplate: '当前剩余 ${amount} 体验金仅限 {groups} 分组使用；所选 API 密钥不在允许分组中，请切换对应分组密钥或充值余额。',
     trialLinkProfileCta: '前往个人资料绑定',
     trialTopUpCta: '立即充值',
     studio: {
@@ -568,6 +574,8 @@ const ZH_TW: PlaygroundAndGrowthWave2Copy = {
     trialBannerGenericTemplate: '您尚有 ${amount} 免費體驗額度可領取',
     trialBannerSubtitle: '目前餘額為 $0.00，綁定帳號即可獲得體驗額度，或直接儲值使用。',
     trialAllowedGroupsHint: '體驗金僅限以下分組使用：{groups}。',
+    trialActiveGroupInfoTemplate: '目前剩餘體驗金 ${amount} · 僅限以下分組使用：{groups}。',
+    trialActiveGroupMismatchTemplate: '目前剩餘 ${amount} 體驗金僅限 {groups} 分組使用；所選 API 金鑰不在允許分組內，請切換分組金鑰或儲值餘額。',
     trialLinkProfileCta: '前往個人資料',
     trialTopUpCta: '前往儲值',
     studio: {
@@ -732,6 +740,8 @@ const JA: PlaygroundAndGrowthWave2Copy = {
     trialBannerGenericTemplate: '${amount} の無料トライアルクレジットを受け取れます',
     trialBannerSubtitle: '残高が $0.00 です。アカウント連携で無料クレジットを受け取るか、残高をチャージしてください。',
     trialAllowedGroupsHint: 'トライアルクレジットは指定グループのみで利用可能です：{groups}。',
+    trialActiveGroupInfoTemplate: '残りのトライアルクレジット：${amount} ・ 利用可能なグループ：{groups}。',
+    trialActiveGroupMismatchTemplate: '残り ${amount} のトライアルクレジットは {groups} のみ利用可能です。選択中の API キーは対象外のため、キーを切り替えるか残高をチャージしてください。',
     trialLinkProfileCta: 'プロフィールで連携',
     trialTopUpCta: '残高チャージ',
     studio: {
@@ -896,6 +906,8 @@ const KO: PlaygroundAndGrowthWave2Copy = {
     trialBannerGenericTemplate: '${amount} 무료 체험 크레딧을 받을 수 있습니다',
     trialBannerSubtitle: '현재 잔액이 $0.00입니다. 계정을 연동해 무료 크레딧을 받거나 바로 충전하세요.',
     trialAllowedGroupsHint: '체험 크레딧은 지정된 그룹에서만 사용할 수 있습니다: {groups}.',
+    trialActiveGroupInfoTemplate: '남은 체험 크레딧: ${amount} · 사용 가능한 그룹: {groups}.',
+    trialActiveGroupMismatchTemplate: '남은 ${amount} 체험 크레딧은 {groups} 그룹에서만 사용할 수 있습니다. 선택한 API 키는 허용 그룹이 아니므로 키를 변경하거나 잔액을 충전하세요.',
     trialLinkProfileCta: '프로필에서 연동',
     trialTopUpCta: '잔액 충전',
     studio: {
@@ -1060,6 +1072,8 @@ const ES: PlaygroundAndGrowthWave2Copy = {
     trialBannerGenericTemplate: 'Reclama ${amount} de crédito de prueba gratis',
     trialBannerSubtitle: 'Tu saldo es $0.00. Vincula tu cuenta para obtener crédito inicial o recarga directamente.',
     trialAllowedGroupsHint: 'El crédito de prueba solo se puede usar en los grupos designados: {groups}.',
+    trialActiveGroupInfoTemplate: 'Crédito de prueba restante: ${amount} · Solo utilizable en: {groups}.',
+    trialActiveGroupMismatchTemplate: 'Tu crédito de prueba restante de ${amount} solo se puede usar en {groups}. La clave API seleccionada pertenece a otro grupo: cambia de clave o recarga saldo.',
     trialLinkProfileCta: 'Vincular en Perfil',
     trialTopUpCta: 'Recargar saldo',
     studio: {
@@ -1224,6 +1238,8 @@ const FR: PlaygroundAndGrowthWave2Copy = {
     trialBannerGenericTemplate: 'Réclamez ${amount} de crédit d’essai gratuit',
     trialBannerSubtitle: 'Votre solde est à 0,00 $. Liez votre compte ou rechargez directement.',
     trialAllowedGroupsHint: 'Le crédit d’essai s’applique uniquement aux groupes désignés : {groups}.',
+    trialActiveGroupInfoTemplate: 'Crédit d’essai restant : ${amount} · Utilisable uniquement dans : {groups}.',
+    trialActiveGroupMismatchTemplate: 'Votre crédit d’essai restant de ${amount} est limité aux groupes {groups}. La clé API sélectionnée appartient à un autre groupe : changez de clé ou rechargez votre solde.',
     trialLinkProfileCta: 'Lier dans Profil',
     trialTopUpCta: 'Recharger',
     studio: {
@@ -1388,6 +1404,8 @@ const DE: PlaygroundAndGrowthWave2Copy = {
     trialBannerGenericTemplate: 'Sichere dir ${amount} kostenloses Startguthaben',
     trialBannerSubtitle: 'Dein Guthaben beträgt $0.00. Verknüpfe dein Konto im Profil oder lade direkt auf.',
     trialAllowedGroupsHint: 'Testguthaben gilt nur für festgelegte Gruppen: {groups}.',
+    trialActiveGroupInfoTemplate: 'Verbleibendes Testguthaben: ${amount} · Nur nutzbar in: {groups}.',
+    trialActiveGroupMismatchTemplate: 'Dein verbleibendes Testguthaben von ${amount} ist auf {groups} beschränkt. Der gewählte API-Schlüssel gehört zu einer anderen Gruppe — wechsle den Schlüssel oder lade Guthaben auf.',
     trialLinkProfileCta: 'Im Profil verknüpfen',
     trialTopUpCta: 'Aufladen',
     studio: {
@@ -1552,6 +1570,8 @@ const PT_BR: PlaygroundAndGrowthWave2Copy = {
     trialBannerGenericTemplate: 'Resgate ${amount} em crédito de teste grátis',
     trialBannerSubtitle: 'Seu saldo é $0.00. Vincule sua conta no Perfil ou faça uma recarga.',
     trialAllowedGroupsHint: 'O crédito de teste aplica-se apenas aos grupos designados: {groups}.',
+    trialActiveGroupInfoTemplate: 'Crédito de teste restante: ${amount} · Utilizável apenas em: {groups}.',
+    trialActiveGroupMismatchTemplate: 'Seu crédito de teste restante de ${amount} é restrito a {groups}. A chave de API selecionada pertence a outro grupo — troque de chave ou recarregue seu saldo.',
     trialLinkProfileCta: 'Vincular no Perfil',
     trialTopUpCta: 'Recarregar',
     studio: {

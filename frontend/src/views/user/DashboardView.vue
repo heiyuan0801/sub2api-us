@@ -96,7 +96,7 @@
       </div>
 
       <template v-else-if="stats">
-        <UserDashboardStats :stats="stats" :balance="user?.balance || 0" :is-simple="authStore.isSimpleMode" :platform-quotas="platformQuotas" />
+        <UserDashboardStats :stats="stats" :balance="user?.balance || 0" :is-simple="authStore.isSimpleMode" :platform-quotas="platformQuotas" :trial-credit-status="trialCreditStatus" />
         <UserDashboardCharts v-model:startDate="startDate" v-model:endDate="endDate" v-model:granularity="granularity" :loading="loadingCharts" :trend="trendData" :models="modelStats" @dateRangeChange="loadCharts" @granularityChange="loadCharts" @refresh="refreshAll" />
         <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
           <div class="lg:col-span-2"><UserDashboardRecentUsage :data="recentUsage" :loading="loadingUsage" /></div>
@@ -122,8 +122,8 @@ import UserDashboardStats from '@/components/user/dashboard/UserDashboardStats.v
 import UserDashboardCharts from '@/components/user/dashboard/UserDashboardCharts.vue'
 import UserDashboardRecentUsage from '@/components/user/dashboard/UserDashboardRecentUsage.vue'
 import UserDashboardQuickActions from '@/components/user/dashboard/UserDashboardQuickActions.vue'
-import type { UsageLog, TrendDataPoint, ModelStat, PlatformQuotaItem } from '@/types'
-import { getMyPlatformQuotas } from '@/api/user'
+import type { UsageLog, TrendDataPoint, ModelStat, PlatformQuotaItem, TrialCreditStatus } from '@/types'
+import { getMyPlatformQuotas, getTrialCreditStatus } from '@/api/user'
 import { formatDateLocalInput } from '@/utils/format'
 import { clearConsoleViewCaches, getDashboardCache, setDashboardCache } from '@/utils/consoleViewCache'
 
@@ -139,6 +139,7 @@ const trendData = ref<TrendDataPoint[]>([])
 const modelStats = ref<ModelStat[]>([])
 const recentUsage = ref<UsageLog[]>([])
 const platformQuotas = ref<PlatformQuotaItem[] | null>(null)
+const trialCreditStatus = ref<TrialCreditStatus | null>(null)
 
 const startDate = ref(formatDateLocalInput(new Date(Date.now() - 6 * 86400000)))
 const endDate = ref(formatDateLocalInput(new Date()))
@@ -277,11 +278,24 @@ const loadPlatformQuotas = async () => {
   }
 }
 
+const loadTrialCreditStatus = async () => {
+  if (typeof getTrialCreditStatus !== 'function') return
+  const requestUserId = viewerId.value
+  try {
+    const status = await getTrialCreditStatus()
+    if (viewerId.value !== requestUserId) return
+    trialCreditStatus.value = status
+  } catch {
+    // Ignore when trial credit status endpoint is unavailable
+  }
+}
+
 const runRefresh = (opts: { statsBackground?: boolean; chartsBackground?: boolean; recentBackground?: boolean } = {}) => {
   void fetchStats(opts.statsBackground === true)
   void fetchCharts(opts.chartsBackground === true)
   void fetchRecent(opts.recentBackground === true)
   void loadPlatformQuotas()
+  void loadTrialCreditStatus()
 }
 
 const refreshAll = () => {
@@ -295,6 +309,7 @@ watch(viewerId, (nextId, prevId) => {
   modelStats.value = []
   recentUsage.value = []
   platformQuotas.value = null
+  trialCreditStatus.value = null
   if (!nextId) {
     clearConsoleViewCaches()
     return

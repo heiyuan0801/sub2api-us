@@ -759,7 +759,11 @@ const showTrialCreditClaimableBanner = computed(() => {
 
 const showTrialCreditClaimedBanner = computed(() => {
   const status = trialCreditStatus.value
-  if (!status || !status.enabled) return false
+  if (!status) return false
+  if ((status.remaining_trial_balance ?? 0) > 0 && (status.allowed_groups?.length ?? 0) > 0) {
+    return true
+  }
+  if (!status.enabled) return false
   return status.total_claimed > 0 && (status.oauth_bind_claimed || status.remaining_claimable <= 0)
 })
 

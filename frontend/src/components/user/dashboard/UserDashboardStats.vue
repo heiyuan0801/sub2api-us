@@ -14,6 +14,14 @@
       <p class="mt-3 truncate text-2xl font-bold tracking-tight tabular-nums text-foreground">
         ${{ formatBalance(balance) }}
       </p>
+      <p
+        v-if="showTrialCreditGroupsHint"
+        data-testid="dashboard-trial-credit-groups-hint"
+        :title="t('dashboard.trialCreditNotice.balanceTag', { amount: formatUsd(remainingTrialCredit), groups: trialCreditAllowedGroupsLabel })"
+        class="mt-1.5 line-clamp-2 rounded-lg bg-emerald-500/10 px-2 py-1 text-[11px] font-medium leading-4 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"
+      >
+        {{ t('dashboard.trialCreditNotice.balanceTag', { amount: formatUsd(remainingTrialCredit), groups: trialCreditAllowedGroupsLabel }) }}
+      </p>
       <div class="mt-3 flex items-center justify-between gap-2">
         <p class="truncate text-xs text-muted-foreground">{{ t('common.available') }}</p>
         <button
@@ -275,7 +283,7 @@ import { useI18n } from 'vue-i18n'
 import { routerKey } from 'vue-router'
 import Icon from '@/components/icons/Icon.vue'
 import type { PlatformDashboardStats, UserDashboardStats as UserStatsType } from '@/api/usage'
-import type { PlatformQuotaItem } from '@/types'
+import type { PlatformQuotaItem, TrialCreditStatus } from '@/types'
 
 interface FusedPlatformCard {
   platform: string
@@ -292,9 +300,27 @@ const props = defineProps<{
   balance: number
   isSimple: boolean
   platformQuotas?: PlatformQuotaItem[] | null
+  trialCreditStatus?: TrialCreditStatus | null
 }>()
 const { t } = useI18n()
 const router = inject(routerKey, null)
+
+const remainingTrialCredit = computed(() => {
+  const raw = props.trialCreditStatus?.remaining_trial_balance ?? 0
+  if (!Number.isFinite(raw) || raw <= 0 || props.balance <= 0) return 0
+  return Math.min(raw, props.balance)
+})
+
+const trialCreditAllowedGroupsLabel = computed(() =>
+  (props.trialCreditStatus?.allowed_groups ?? [])
+    .map((group) => group.name?.trim())
+    .filter((name): name is string => Boolean(name))
+    .join(', '),
+)
+
+const showTrialCreditGroupsHint = computed(
+  () => remainingTrialCredit.value > 0 && trialCreditAllowedGroupsLabel.value.length > 0,
+)
 
 const navigateTo = (path: string) => {
   void router?.push(path)
