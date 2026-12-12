@@ -285,6 +285,7 @@ export function writePageHead({
         sku: modelProduct.name,
         category: 'AI Model API',
         ...(productDescription ? { description: productDescription } : {}),
+        ...(image ? { image } : {}),
         url,
         brand: {
           '@type': 'Brand',
@@ -302,6 +303,39 @@ export function writePageHead({
                   '@type': 'Organization',
                   name: siteName,
                   url: `${origin}/home`,
+                },
+                hasMerchantReturnPolicy: {
+                  '@type': 'MerchantReturnPolicy',
+                  applicableCountry: 'US',
+                  returnPolicyCategory: 'https://schema.org/MerchantReturnNotPermitted',
+                  merchantReturnLink: `${origin}/refund-policy`,
+                },
+                shippingDetails: {
+                  '@type': 'OfferShippingDetails',
+                  shippingRate: {
+                    '@type': 'MonetaryAmount',
+                    value: '0.00',
+                    currency: 'USD',
+                  },
+                  shippingDestination: {
+                    '@type': 'DefinedRegion',
+                    addressCountry: 'US',
+                  },
+                  deliveryTime: {
+                    '@type': 'ShippingDeliveryTime',
+                    handlingTime: {
+                      '@type': 'QuantitativeValue',
+                      minValue: 0,
+                      maxValue: 0,
+                      unitCode: 'DAY',
+                    },
+                    transitTime: {
+                      '@type': 'QuantitativeValue',
+                      minValue: 0,
+                      maxValue: 0,
+                      unitCode: 'DAY',
+                    },
+                  },
                 },
                 ...(modelProduct.priceSpecs?.length
                   ? {

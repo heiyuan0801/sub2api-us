@@ -1033,6 +1033,12 @@ func seoModelPageCopy(m PublicModelCatalogEntry, lang seoLanguage) (title, descr
 }
 
 func seoModelProductJSONLD(settings PublicSEOSettings, meta PageMetadata, m PublicModelCatalogEntry) map[string]any {
+	productImage := ""
+	if meta.OpenGraph != nil && strings.TrimSpace(meta.OpenGraph.Image) != "" {
+		productImage = meta.OpenGraph.Image
+	} else {
+		productImage = seoImageURL(settings.FrontendURL, seoDefaultOGImage)
+	}
 	product := map[string]any{
 		"@type":       "Product",
 		"@id":         meta.Canonical + "#product",
@@ -1045,6 +1051,9 @@ func seoModelProductJSONLD(settings PublicSEOSettings, meta PageMetadata, m Publ
 			"@type": "Brand",
 			"name":  seoProviderDisplayName(m.Platform),
 		},
+	}
+	if productImage != "" {
+		product["image"] = productImage
 	}
 
 	var specs []map[string]any
@@ -1125,6 +1134,39 @@ func seoModelProductJSONLD(settings PublicSEOSettings, meta PageMetadata, m Publ
 				"@type": "Organization",
 				"name":  settings.SiteName,
 				"url":   settings.FrontendURL + "/home",
+			},
+			"hasMerchantReturnPolicy": map[string]any{
+				"@type":                "MerchantReturnPolicy",
+				"applicableCountry":    "US",
+				"returnPolicyCategory": "https://schema.org/MerchantReturnNotPermitted",
+				"merchantReturnLink":   settings.FrontendURL + seoRefundPolicyPath,
+			},
+			"shippingDetails": map[string]any{
+				"@type": "OfferShippingDetails",
+				"shippingRate": map[string]any{
+					"@type":    "MonetaryAmount",
+					"value":    "0.00",
+					"currency": "USD",
+				},
+				"shippingDestination": map[string]any{
+					"@type":          "DefinedRegion",
+					"addressCountry": "US",
+				},
+				"deliveryTime": map[string]any{
+					"@type": "ShippingDeliveryTime",
+					"handlingTime": map[string]any{
+						"@type":    "QuantitativeValue",
+						"minValue": 0,
+						"maxValue": 0,
+						"unitCode": "DAY",
+					},
+					"transitTime": map[string]any{
+						"@type":    "QuantitativeValue",
+						"minValue": 0,
+						"maxValue": 0,
+						"unitCode": "DAY",
+					},
+				},
 			},
 		}
 		if len(specs) > 0 {

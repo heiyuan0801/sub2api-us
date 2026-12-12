@@ -232,6 +232,7 @@ describe('public page SEO', () => {
       name: 'claude-sonnet-4-6 API',
       sku: 'claude-sonnet-4-6',
       category: 'AI Model API',
+      image: 'https://gateway.example/og-default.png',
       brand: { '@type': 'Brand', name: 'Anthropic' },
       offers: {
         '@type': 'Offer',
@@ -239,6 +240,22 @@ describe('public page SEO', () => {
         price: '1.95',
         availability: 'https://schema.org/InStock',
         seller: { '@type': 'Organization', name: 'Gateway', url: 'https://gateway.example/portal/home' },
+        hasMerchantReturnPolicy: {
+          '@type': 'MerchantReturnPolicy',
+          applicableCountry: 'US',
+          returnPolicyCategory: 'https://schema.org/MerchantReturnNotPermitted',
+          merchantReturnLink: 'https://gateway.example/portal/refund-policy',
+        },
+        shippingDetails: {
+          '@type': 'OfferShippingDetails',
+          shippingRate: { '@type': 'MonetaryAmount', value: '0.00', currency: 'USD' },
+          shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'US' },
+          deliveryTime: {
+            '@type': 'ShippingDeliveryTime',
+            handlingTime: { '@type': 'QuantitativeValue', minValue: 0, maxValue: 0, unitCode: 'DAY' },
+            transitTime: { '@type': 'QuantitativeValue', minValue: 0, maxValue: 0, unitCode: 'DAY' },
+          },
+        },
         priceSpecification: [
           { '@type': 'UnitPriceSpecification', name: 'Input tokens', price: '1.95', priceCurrency: 'USD', unitText: '1M tokens' },
           { '@type': 'UnitPriceSpecification', name: 'Output tokens', price: '9.75', priceCurrency: 'USD', unitText: '1M tokens' },
