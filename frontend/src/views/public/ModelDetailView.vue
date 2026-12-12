@@ -26,6 +26,17 @@
                 @focus="prefetchPath(catalogPath)"
               >{{ t('publicSite.modelPage.breadcrumbPricing') }}</RouterLink>
             </li>
+            <template v-if="matchedModel && providerHubPath">
+              <li aria-hidden="true" class="crumb-sep"><ChevronRight :size="14" /></li>
+              <li>
+                <RouterLink
+                  :to="providerHubPath"
+                  data-testid="model-detail-provider-hub-link"
+                  @pointerenter="prefetchPath(providerHubPath)"
+                  @focus="prefetchPath(providerHubPath)"
+                >{{ providerHubLabel }}</RouterLink>
+              </li>
+            </template>
             <li aria-hidden="true" class="crumb-sep"><ChevronRight :size="14" /></li>
             <li aria-current="page" class="crumb-current">
               {{ matchedModel?.name || requestedModelId }}
@@ -478,6 +489,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useOptionalPublicCacheStore } from '@/stores/publicCache'
 import type { GroupPlatform } from '@/types'
 import { platformLabel } from '@/utils/platformColors'
+import { providerHubDisplayName, providerPricingPath } from '@/utils/providerPricing'
 import {
   indexablePublicQuery,
   writePageHead,
@@ -522,6 +534,14 @@ const homePath = computed(() => localizedPublicPath('/home', locale.value))
 const catalogPath = computed(() => localizedPublicPath('/model-plaza', locale.value))
 const quickstartPath = computed(() => localizedPublicPath('/quickstart', locale.value))
 const apiDocsPath = computed(() => localizedPublicPath('/docs/api', locale.value))
+const providerHubPath = computed(() =>
+  matchedModel.value?.platform ? providerPricingPath(matchedModel.value.platform, locale.value) : ''
+)
+const providerHubLabel = computed(() =>
+  matchedModel.value?.platform
+    ? providerHubDisplayName(matchedModel.value.platform, platformLabel(matchedModel.value.platform))
+    : ''
+)
 
 function modelDetailPath(modelName: string) {
   return localizedPublicPath(`/models/${encodeURIComponent(modelName)}`, locale.value)

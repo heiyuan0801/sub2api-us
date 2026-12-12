@@ -163,6 +163,29 @@ describe('blogAPI', () => {
     })
   })
 
+  it('imports blog posts via POST /admin/blog/posts/import', async () => {
+    const payload = {
+      mode: 'upsert' as const,
+      publish: true,
+      auto_translate: true,
+      posts: [{ slug: 'openrouter-alternatives', title: 'OpenRouter Alternatives', markdown: '# Body' }],
+    }
+    const summary = {
+      mode: 'upsert',
+      total: 1,
+      created: 1,
+      updated: 0,
+      skipped: 0,
+      failed: 0,
+      published: 1,
+      translations_queued: 1,
+      results: [{ index: 0, slug: 'openrouter-alternatives', id: 12, action: 'created', published: true, translations_queued: true }],
+    }
+    postMock.mockResolvedValueOnce({ data: summary })
+    expect(await blogAPI.importPosts(payload)).toEqual(summary)
+    expect(postMock).toHaveBeenCalledWith('/admin/blog/posts/import', payload)
+  })
+
   it('validates slugs and classifies blog error helpers', () => {
     expect(isValidBlogSlug('hello-world-2026')).toBe(true)
     expect(isValidBlogSlug('Invalid_Slug')).toBe(false)

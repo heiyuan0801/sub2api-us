@@ -44,6 +44,20 @@ const routes: RouteRecordRaw[] = [
     redirect: (to) => ({ path: '/model-plaza', query: to.query, hash: to.hash })
   },
   {
+    path: '/pricing',
+    redirect: (to) => ({ path: '/model-plaza', query: to.query, hash: to.hash })
+  },
+  {
+    path: '/pricing/:provider',
+    name: 'ProviderPricing',
+    component: () => import('@/views/public/ProviderPricingView.vue'),
+    meta: {
+      requiresAuth: false,
+      title: 'Provider API Pricing',
+      titleKey: 'modelPlaza.title'
+    }
+  },
+  {
     path: '/models/:modelId(.+)',
     name: 'ModelDetail',
     component: () => import('@/views/public/ModelDetailView.vue'),

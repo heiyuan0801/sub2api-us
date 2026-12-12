@@ -129,6 +129,17 @@ func (r *blogRepository) Post(ctx context.Context, id int64) (*service.BlogPost,
 	return readBlogPost(ctx, r.db, id)
 }
 
+func (r *blogRepository) PostBySlug(ctx context.Context, slug string) (*service.BlogPost, error) {
+	normalized := strings.ToLower(strings.TrimSpace(slug))
+	if !service.ValidBlogSlug(normalized) {
+		return nil, service.ErrBlogNotFound
+	}
+	var b service.BlogPost
+	err := r.db.QueryRowContext(ctx, "SELECT "+blogAdminFields+",b.markdown"+blogAdminFrom+" WHERE b.slug=$1", normalized).
+		Scan(append(blogAdminFieldsTo(&b.BlogAdminSummary), &b.Markdown)...)
+	return &b, blogError(err)
+}
+
 // Serialize editorial writes across nodes so a slug reserved by a draft or
 // a still-live snapshot cannot be claimed by a second post.
 func (r *blogRepository) write(ctx context.Context, id, revision int64, change func(*sql.Tx, *service.BlogPost) error) error {

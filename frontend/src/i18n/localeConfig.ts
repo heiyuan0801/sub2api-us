@@ -27,8 +27,9 @@ export function matchBrowserLocale(language: string | null | undefined): LocaleC
 }
 
 export function localeHasPublicUrl(path: string): boolean {
-  return /^\/(?:home|model-plaza|model-market|models|quickstart|status|support|terms|privacy|refund-policy|legal\/tokushoho|docs(?:\/[a-z0-9-]+)?)\/?$/.test(path)
+  return /^\/(?:home|model-plaza|model-market|models|pricing|quickstart|status|support|terms|privacy|refund-policy|legal\/tokushoho|docs(?:\/[a-z0-9-]+)?)\/?$/.test(path)
     || /^\/models\/.+/.test(path)
+    || /^\/pricing\/[a-z0-9_-]+\/?$/i.test(path)
     || /^\/blog(?:\/(?:[\p{L}\p{N}-]|%[\da-f]{2})+)?\/?$/iu.test(path)
 }
 

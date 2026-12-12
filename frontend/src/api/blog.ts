@@ -66,6 +66,57 @@ export interface BlogInput {
   revision: number
 }
 
+export type BlogImportMode = 'upsert' | 'skip' | 'create_only'
+
+export interface BlogImportItem {
+  slug?: string
+  title?: string
+  description?: string
+  locale?: LocaleCode | string
+  cover_image?: string
+  markdown: string
+  publish?: boolean
+  auto_translate?: boolean
+}
+
+export interface BlogImportMarkdownFile {
+  filename?: string
+  content: string
+}
+
+export interface BlogImportRequest {
+  mode?: BlogImportMode
+  publish?: boolean
+  auto_translate?: boolean
+  posts?: BlogImportItem[]
+  markdown_files?: BlogImportMarkdownFile[]
+}
+
+export interface BlogImportItemResult {
+  index: number
+  slug: string
+  title?: string
+  id?: number
+  revision?: number
+  action: 'created' | 'updated' | 'skipped' | 'failed'
+  published?: boolean
+  translations_queued?: boolean
+  error?: string
+  translation_error?: string
+}
+
+export interface BlogImportSummary {
+  mode: BlogImportMode
+  total: number
+  created: number
+  updated: number
+  skipped: number
+  failed: number
+  published: number
+  translations_queued: number
+  results: BlogImportItemResult[]
+}
+
 export interface BlogPage<T> {
   items: T[]
   total: number
@@ -161,6 +212,9 @@ export const blogAPI = {
     (id ? apiClient.put<BlogPost>(adminPostUrl(id), input) : apiClient.post<BlogPost>(adminBase, input)).then(
       (r) => r.data
     ),
+
+  importPosts: (payload: BlogImportRequest) =>
+    apiClient.post<BlogImportSummary>(`${adminBase}/import`, payload).then((r) => r.data),
 
   setPublished: (id: number, revision: number, published: boolean) =>
     apiClient

@@ -47,6 +47,11 @@ export interface ModelProductSeo {
   priceSpecs?: ModelPriceSpecificationSeo[]
 }
 
+export interface ProviderPricingSeo {
+  providerName: string
+  models: { name: string; url: string }[]
+}
+
 interface PageHead {
   title: string
   headline?: string
@@ -63,6 +68,7 @@ interface PageHead {
   translated?: boolean
   alternates?: { lang: string; path: string }[]
   modelProduct?: ModelProductSeo
+  providerPricing?: ProviderPricingSeo
   noIndex?: boolean
 }
 
@@ -179,6 +185,7 @@ export function writePageHead({
   translated = false,
   alternates,
   modelProduct,
+  providerPricing,
   noIndex = false,
 }: PageHead) {
   document.title = title
@@ -250,6 +257,12 @@ export function writePageHead({
       name: title,
       description,
       ...(modelProduct ? { mainEntity: { '@id': `${url}#product` } } : {}),
+      ...(providerPricing
+        ? {
+            mainEntity: { '@id': `${url}#pricing-list` },
+            breadcrumb: { '@id': `${url}#breadcrumb` },
+          }
+        : {}),
       ...(type === 'BlogPosting'
         ? {
             headline: headline || title,
@@ -352,6 +365,33 @@ export function writePageHead({
             }
           : {}),
       })
+    }
+
+    if (providerPricing) {
+      const langSuffix = urlLocale && urlLocale !== DEFAULT_LOCALE ? `?lang=${encodeURIComponent(urlLocale)}` : ''
+      graph.push(
+        {
+          '@type': 'ItemList',
+          '@id': `${url}#pricing-list`,
+          name: `${providerPricing.providerName} API Models`,
+          numberOfItems: providerPricing.models.length,
+          itemListElement: providerPricing.models.map((item, idx) => ({
+            '@type': 'ListItem',
+            position: idx + 1,
+            name: `${item.name} API`,
+            url: item.url,
+          })),
+        },
+        {
+          '@type': 'BreadcrumbList',
+          '@id': `${url}#breadcrumb`,
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: siteName, item: `${origin}/home${langSuffix}` },
+            { '@type': 'ListItem', position: 2, name: 'AI Model Pricing', item: `${origin}/model-plaza${langSuffix}` },
+            { '@type': 'ListItem', position: 3, name: `${providerPricing.providerName} API Pricing`, item: url },
+          ],
+        },
+      )
     }
 
     if (path === '/home') {

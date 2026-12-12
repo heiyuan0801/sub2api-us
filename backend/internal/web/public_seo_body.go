@@ -118,18 +118,19 @@ func renderSafeMarkdownHTML(markdown string) string {
 }
 
 type seoBodyContext struct {
-	settings PublicSEOSettings
-	language seoLanguage
-	path     string
-	title    string
-	desc     string
-	models   []PublicModelCatalogEntry
-	model    *PublicModelCatalogEntry
-	blogPost *service.BlogPublication
-	blogList []service.BlogSummary
-	docPost  *service.DocPublication
-	docNav   *service.DocNavigation
-	docList  []service.DocSummary
+	settings        PublicSEOSettings
+	language        seoLanguage
+	path            string
+	title           string
+	desc            string
+	models          []PublicModelCatalogEntry
+	model           *PublicModelCatalogEntry
+	providerPricing *seoProviderPricingHub
+	blogPost        *service.BlogPublication
+	blogList        []service.BlogSummary
+	docPost         *service.DocPublication
+	docNav          *service.DocNavigation
+	docList         []service.DocSummary
 }
 
 func buildSEOSSRBody(ctx seoBodyContext) string {
@@ -138,6 +139,8 @@ func buildSEOSSRBody(ctx seoBodyContext) string {
 		return renderSEOHomeBody(ctx)
 	case ctx.path == seoMarketPath:
 		return renderSEOModelPlazaBody(ctx)
+	case strings.HasPrefix(ctx.path, seoPricingPrefix) && ctx.providerPricing != nil:
+		return renderSEOProviderPricingBody(ctx)
 	case strings.HasPrefix(ctx.path, seoModelsPrefix) && ctx.model != nil:
 		return renderSEOModelDetailBody(ctx)
 	case strings.HasPrefix(ctx.path, seoBlogPath+"/") && ctx.blogPost != nil:
@@ -430,6 +433,10 @@ func renderSEOModelDetailBody(ctx seoBodyContext) string {
 	b.WriteString(`<li><a href="` + html.EscapeString(seoHomePath+langSuffix) + `">` + html.EscapeString(labels.homeLabel) + `</a></li>`)
 	b.WriteString(`<li class="ssr-crumb-sep" aria-hidden="true">/</li>`)
 	b.WriteString(`<li><a href="` + html.EscapeString(seoMarketPath+langSuffix) + `">` + html.EscapeString(labels.pricingBreadcrumb) + `</a></li>`)
+	if providerSlug := seoNormalizeProviderSlug(m.Platform); providerSlug != "" {
+		b.WriteString(`<li class="ssr-crumb-sep" aria-hidden="true">/</li>`)
+		b.WriteString(`<li><a href="` + html.EscapeString(seoProviderPricingPath(providerSlug)+langSuffix) + `">` + html.EscapeString(seoProviderHubLabel(providerSlug)) + `</a></li>`)
+	}
 	b.WriteString(`<li class="ssr-crumb-sep" aria-hidden="true">/</li>`)
 	b.WriteString(`<li aria-current="page" class="ssr-crumb-current">` + html.EscapeString(m.Name) + `</li>`)
 	b.WriteString(`</ol></nav>`)
@@ -540,6 +547,10 @@ func renderSEOModelDetailBody(ctx seoBodyContext) string {
 	b.WriteString(`</section>`)
 
 	fmt.Fprintf(&b, `<nav class="ssr-shell-nav" aria-label="%s"><ul>`, html.EscapeString(c.navAriaLabel))
+	if providerSlug := seoNormalizeProviderSlug(m.Platform); providerSlug != "" {
+		pc := seoProviderPricingCopyFor(ctx.language.code)
+		writeNavLink(&b, seoProviderPricingPath(providerSlug)+langSuffix, fmt.Sprintf(pc.providerHubLinkFmt, seoProviderHubLabel(providerSlug)))
+	}
 	writeNavLink(&b, seoMarketPath+langSuffix, c.navAllModels)
 	writeNavLink(&b, seoQuickstartPath+langSuffix, c.navQuickstart)
 	writeNavLink(&b, "/register", c.navGetAPIKey)
@@ -1306,6 +1317,13 @@ func writeModelsPricingTable(b *strings.Builder, models []PublicModelCatalogEntr
 	colSavings := ssr.colSavings
 	if colSavings == "" {
 		colSavings = "Savings"
+	}
+	if hubs := seoAllProviderPricingHubs(models); len(hubs) > 0 {
+		b.WriteString(`<nav aria-label="Provider Pricing Hubs"><ul>`)
+		for _, hub := range hubs {
+			writeNavLink(b, seoProviderPricingPath(hub.Slug), hub.DisplayName+" API Pricing")
+		}
+		b.WriteString(`</ul></nav>`)
 	}
 	b.WriteString(`<table><thead><tr>`)
 	writeTag(b, "th", colModel)

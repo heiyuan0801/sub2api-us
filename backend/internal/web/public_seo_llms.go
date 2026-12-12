@@ -80,6 +80,18 @@ func (s *PublicSEO) LLMsTxt(w http.ResponseWriter, request *http.Request) {
 		catalog, err := s.publicModels(ctx, settings)
 		cancel()
 		if err == nil && len(catalog) > 0 {
+			if hubs := seoAllProviderPricingHubs(catalog); len(hubs) > 0 {
+				b.WriteString("## Provider Pricing Hubs\n\n")
+				for _, hub := range hubs {
+					line := fmt.Sprintf("- [%s API Pricing](%s) (%d models", hub.DisplayName, link(seoProviderPricingPath(hub.Slug)), hub.ModelCount)
+					if hub.MaxSavings > 0 {
+						line += fmt.Sprintf(", save up to %d%% vs official", hub.MaxSavings)
+					}
+					line += ")\n"
+					b.WriteString(line)
+				}
+				b.WriteByte('\n')
+			}
 			b.WriteString("## Public Models & Pricing\n\n")
 			for _, m := range catalog {
 				priceSummary := formatModelPricePair(m.InputPrice, m.OutputPrice, m.PerRequestPrice, m.BillingMode)
@@ -195,6 +207,18 @@ func (s *PublicSEO) LLMsFullTxt(w http.ResponseWriter, request *http.Request) {
 		catalog, err := s.publicModels(ctx, settings)
 		cancel()
 		if err == nil && len(catalog) > 0 {
+			if hubs := seoAllProviderPricingHubs(catalog); len(hubs) > 0 {
+				b.WriteString("## Provider Pricing Hubs\n\n")
+				for _, hub := range hubs {
+					line := fmt.Sprintf("- [%s API Pricing](%s) (%d models", hub.DisplayName, link(seoProviderPricingPath(hub.Slug)), hub.ModelCount)
+					if hub.MaxSavings > 0 {
+						line += fmt.Sprintf(", save up to %d%% vs official", hub.MaxSavings)
+					}
+					line += ")\n"
+					b.WriteString(line)
+				}
+				b.WriteByte('\n')
+			}
 			b.WriteString("## Public Models & Pricing\n\n")
 			b.WriteString("| Model ID | Provider | Official Price | Discounted Price | Cache Read / 1M | Savings | Details |\n")
 			b.WriteString("| --- | --- | --- | --- | --- | --- | --- |\n")

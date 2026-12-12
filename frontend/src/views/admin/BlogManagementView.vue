@@ -17,6 +17,12 @@
             </template>
             {{ t('blog.refresh') }}
           </AButton>
+          <AButton type="outline" :disabled="busy" data-testid="admin-blog-import" @click="importOpen = true">
+            <template #icon>
+              <Upload class="size-4" aria-hidden="true" />
+            </template>
+            {{ t('blog.import.button') }}
+          </AButton>
           <AButton type="primary" :disabled="busy" data-testid="admin-blog-new" @click="openNewPost">
             <template #icon>
               <Plus class="size-4" aria-hidden="true" />
@@ -305,6 +311,12 @@
       @changed="loadPosts"
     />
 
+    <BlogImportModal
+      v-if="importOpen"
+      @close="importOpen = false"
+      @imported="loadPosts"
+    />
+
     <BaseDialog
       :show="Boolean(confirmTarget)"
       :title="t(confirmTarget?.kind === 'withdraw' ? 'blog.confirmWithdrawTitle' : 'blog.confirmDeleteTitle')"
@@ -376,12 +388,13 @@ import ATable from '@arco-design/web-vue/es/table'
 import '@arco-design/web-vue/es/table/style/css.js'
 import ATag from '@arco-design/web-vue/es/tag'
 import '@arco-design/web-vue/es/tag/style/css.js'
-import { ArrowUpRight, Plus, RefreshCw, Trash2 } from '@lucide/vue'
+import { ArrowUpRight, Plus, RefreshCw, Trash2, Upload } from '@lucide/vue'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import Pagination from '@/components/common/Pagination.vue'
 import BaseDialog from '@/components/common/BaseDialog.vue'
 import BlogEditorModal from '@/components/admin/BlogEditorModal.vue'
+import BlogImportModal from '@/components/admin/BlogImportModal.vue'
 import {
   blogAPI,
   BLOG_ADMIN_PAGE_SIZE,
@@ -413,6 +426,7 @@ const conflict = ref(false)
 const editorOpen = ref(false)
 const editingPost = ref<BlogPost>()
 const editorKey = ref(0)
+const importOpen = ref(false)
 
 const confirmTarget = ref<{
   kind: 'withdraw' | 'delete'

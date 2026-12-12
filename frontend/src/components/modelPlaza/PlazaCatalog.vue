@@ -45,6 +45,24 @@
             <PlatformIcon :platform="platform as GroupPlatform" size="sm" />{{ platformLabel(platform) }}
           </button>
         </nav>
+        <div
+          v-if="!embedded && !loading && !error && platforms.length"
+          class="provider-hub-strip"
+          data-testid="provider-hub-links"
+        >
+          <span class="provider-hub-strip-label">{{ hubCopy.hubStripLabel }}:</span>
+          <RouterLink
+            v-for="platform in platforms"
+            :key="`hub-${platform}`"
+            :to="providerPricingPath(platform, locale)"
+            class="provider-hub-link"
+            @pointerenter="prefetchPath(providerPricingPath(platform, locale))"
+            @focus="prefetchPath(providerPricingPath(platform, locale))"
+          >
+            {{ providerHubDisplayName(platform, platformLabel(platform)) }}
+          </RouterLink>
+          <span class="provider-hub-verified" data-testid="catalog-verified-date">{{ hubCopy.verifiedBadge(verifiedDate) }}</span>
+        </div>
       </header>
 
       <div v-if="loading && !error" class="catalog-totals catalog-totals-skeleton" data-testid="catalog-totals-skeleton" aria-hidden="true">
@@ -299,7 +317,8 @@ import { BILLING_MODE_IMAGE, BILLING_MODE_TOKEN, BILLING_MODE_VIDEO } from '@/co
 import { localizedPublicPath } from '@/i18n/localeConfig'
 import type { ModelPlazaGroup, ModelPlazaResponse, PlazaModel } from '@/api/modelPlaza'
 import type { GroupPlatform } from '@/types'
-import { catalogPrices, groupRate, groupsForPlazaModel, modelRate, unitPriceSuffixKey } from './catalogPricing'
+import { catalogPrices, computeSavingsPercent, groupRate, groupsForPlazaModel, modelRate, unitPriceSuffixKey } from './catalogPricing'
+import { getProviderPricingCopy, providerHubDisplayName, providerPricingPath } from '@/utils/providerPricing'
 import PlazaPriceQuote from './PlazaPriceQuote.vue'
 
 const PlazaModelDetail = defineAsyncComponent(() => import('./PlazaModelDetail.vue'))
@@ -313,8 +332,13 @@ const { copyToClipboard } = useClipboard()
 const selectedPlatform = ref('all')
 const selectedMode = ref('all')
 const sortOrder = ref('default')
+const hubCopy = computed(() => getProviderPricingCopy(locale.value))
+const verifiedDate = computed(() => new Date().toISOString().slice(0, 10))
 const sortOptions = computed(() => [
   { value: 'default', label: t('publicSite.market.defaultSort') },
+  { value: 'price-input-asc', label: t('publicSite.market.byInputPrice') },
+  { value: 'price-output-asc', label: t('publicSite.market.byOutputPrice') },
+  { value: 'savings-desc', label: t('publicSite.market.bySavings') },
   { value: 'latest', label: t('publicSite.market.latest') },
   { value: 'name', label: t('publicSite.market.byName') },
 ])
@@ -434,6 +458,25 @@ const entries = computed<CatalogEntry[]>(() => {
     key: `${group.id}:${model.platform}:${model.name}`, group, model, prices: catalogPrices(model, group),
   })))
   if (sortOrder.value === 'name') rows.sort((a, b) => a.model.name.localeCompare(b.model.name))
+  if (sortOrder.value === 'price-input-asc') {
+    const val = (e: CatalogEntry) => (e.prices.mode === BILLING_MODE_TOKEN ? e.prices.input : e.prices.request) ?? Number.POSITIVE_INFINITY
+    rows.sort((a, b) => val(a) - val(b) || a.model.name.localeCompare(b.model.name))
+  }
+  if (sortOrder.value === 'price-output-asc') {
+    const val = (e: CatalogEntry) => (e.prices.mode === BILLING_MODE_TOKEN ? e.prices.output : e.prices.request) ?? Number.POSITIVE_INFINITY
+    rows.sort((a, b) => val(a) - val(b) || a.model.name.localeCompare(b.model.name))
+  }
+  if (sortOrder.value === 'savings-desc') {
+    const pct = (e: CatalogEntry) => {
+      if (e.prices.mode === BILLING_MODE_TOKEN) {
+        return computeSavingsPercent(e.model.official_pricing?.input_price ?? e.prices.base.input, e.prices.input)
+          ?? computeSavingsPercent(e.model.official_pricing?.output_price ?? e.prices.base.output, e.prices.output)
+          ?? -1
+      }
+      return computeSavingsPercent(e.prices.base.request, e.prices.request) ?? -1
+    }
+    rows.sort((a, b) => pct(b) - pct(a) || a.model.name.localeCompare(b.model.name))
+  }
   if (sortOrder.value === 'latest') {
     const order = (model: PlazaModel) => latestOrder.value.get(modelKey(model)) ?? Number.MAX_SAFE_INTEGER
     rows.sort((a, b) => order(a.model) - order(b.model))
@@ -613,6 +656,11 @@ onUnmounted(() => window.removeEventListener('keydown', onShortcut))
 .provider-navigation button:hover:not(:disabled) { background:var(--soft); }
 .provider-navigation button[aria-pressed="true"] { border-color:var(--accent); background:var(--accent-soft); color:var(--accent); }
 .provider-navigation button:disabled { opacity:.35; cursor:not-allowed; }
+.provider-hub-strip { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; margin-top:10px; font-size:12.5px; color:var(--muted); }
+.provider-hub-strip-label { font-weight:500; }
+.provider-hub-link { display:inline-flex; align-items:center; padding:2px 9px; border-radius:999px; border:1px solid var(--line); background:var(--surface); color:var(--accent); font-weight:500; text-decoration:none; transition:border-color 150ms,background-color 150ms; }
+.provider-hub-link:hover { border-color:var(--accent); background:var(--accent-soft); }
+.provider-hub-verified { margin-left:auto; font-size:12px; color:var(--muted); }
 .catalog-toolbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; padding:0 0 12px; }
 .market-sort-arco { width: 175px; }
 .market-sort-arco :deep(.arco-select-view-single) { min-height: 40px; border: 1px solid var(--line); border-radius: 22px; background: var(--surface); color: var(--ink); font-size: 13px; }

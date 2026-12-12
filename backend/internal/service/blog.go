@@ -88,6 +88,7 @@ type BlogRepository interface {
 	PublicSitemapEntries(context.Context) ([]BlogSitemapEntry, error)
 	AdminPosts(context.Context, pagination.PaginationParams) ([]BlogAdminSummary, int64, error)
 	Post(context.Context, int64) (*BlogPost, error)
+	PostBySlug(context.Context, string) (*BlogPost, error)
 	SavePost(context.Context, int64, BlogInput) (*BlogPost, error)
 	SetPublished(context.Context, int64, int64, bool) (*BlogPost, error)
 	DeletePost(context.Context, int64, int64) error

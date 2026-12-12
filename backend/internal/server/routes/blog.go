@@ -24,6 +24,7 @@ func registerAdminBlogRoutes(admin *gin.RouterGroup, h *handler.BlogHandler) {
 	posts := admin.Group("/blog/posts", docsNoStore)
 	posts.GET("", h.AdminList)
 	posts.POST("", h.SavePost)
+	posts.POST("/import", h.ImportPosts)
 	posts.GET("/:id", h.Post)
 	posts.GET("/:id/translations", h.Translations)
 	posts.POST("/:id/translations", h.QueueTranslations)
