@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 	"math"
+	"net/netip"
 	"strings"
 	"time"
 
@@ -11,6 +12,58 @@ import (
 	"github.com/Wei-Shaw/sub2api/ent/group"
 	"github.com/Wei-Shaw/sub2api/ent/trialcreditgrant"
 )
+
+type trialCreditClientIPContextKey struct{}
+
+// WithTrialCreditClientIP attaches the resolved client IP to ctx so trial credit grants
+// enforce one-grant-per-IP (IPv4 /32, IPv6 /64) anti-abuse deduplication.
+func WithTrialCreditClientIP(ctx context.Context, rawIP string) context.Context {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	trimmed := strings.TrimSpace(rawIP)
+	if trimmed == "" {
+		return ctx
+	}
+	return context.WithValue(ctx, trialCreditClientIPContextKey{}, trimmed)
+}
+
+// TrialCreditClientIPFromContext extracts the client IP previously attached with WithTrialCreditClientIP.
+func TrialCreditClientIPFromContext(ctx context.Context) string {
+	if ctx == nil {
+		return ""
+	}
+	if v, ok := ctx.Value(trialCreditClientIPContextKey{}).(string); ok {
+		return strings.TrimSpace(v)
+	}
+	return ""
+}
+
+// NormalizeTrialCreditIPBucket normalizes a client IP to its anti-abuse deduplication bucket:
+// IPv4 addresses keep their exact /32 representation (including unmapped ::ffff:a.b.c.d),
+// while IPv6 addresses collapse to their canonical /64 prefix to prevent rotation within a subnet.
+func NormalizeTrialCreditIPBucket(rawIP string) string {
+	trimmed := strings.TrimSpace(rawIP)
+	if trimmed == "" {
+		return ""
+	}
+	if idx := strings.IndexByte(trimmed, '%'); idx > 0 {
+		trimmed = trimmed[:idx]
+	}
+	addr, err := netip.ParseAddr(trimmed)
+	if err != nil {
+		return ""
+	}
+	addr = addr.Unmap()
+	if addr.Is4() {
+		return addr.String()
+	}
+	prefix, err := addr.Prefix(64)
+	if err != nil {
+		return addr.String()
+	}
+	return prefix.Masked().String()
+}
 
 const (
 	TrialCreditGrantTypeSignup    = "signup"
@@ -384,6 +437,22 @@ func (s *TrialCreditService) grantInTx(
 		return 0, nil
 	}
 
+	rawClientIP := TrialCreditClientIPFromContext(ctx)
+	if ipBucket := NormalizeTrialCreditIPBucket(rawClientIP); ipBucket != "" {
+		claimed, claimErr := claimTrialCreditIPBucketInTx(txCtx, tx, ipBucket, grantType, userID, rawClientIP)
+		if claimErr != nil {
+			return 0, claimErr
+		}
+		if !claimed {
+			slog.Info("trial_credit: skipped duplicate grant for IP bucket",
+				"user_id", userID,
+				"grant_type", grantType,
+				"ip_bucket", ipBucket,
+			)
+			return 0, nil
+		}
+	}
+
 	_, err = tx.TrialCreditGrant.Create().
 		SetUserID(userID).
 		SetGrantType(grantType).
@@ -447,6 +516,40 @@ func isMissingTrialCreditBalanceTableErr(err error) bool {
 	}
 	msg := strings.ToLower(err.Error())
 	return strings.Contains(msg, "no such table: user_trial_credit_balances")
+}
+
+func claimTrialCreditIPBucketInTx(ctx context.Context, tx *dbent.Tx, ipBucket, grantType string, userID int64, rawIP string) (bool, error) {
+	if tx == nil || ipBucket == "" || grantType == "" || userID <= 0 {
+		return true, nil
+	}
+	if len(rawIP) > 64 {
+		rawIP = rawIP[:64]
+	}
+	res, err := tx.Client().ExecContext(ctx, `
+		INSERT INTO trial_credit_ip_claims (ip_bucket, grant_type, user_id, raw_ip, created_at)
+		VALUES ($1, $2, $3, $4, $5)
+		ON CONFLICT (ip_bucket, grant_type) DO NOTHING
+	`, ipBucket, grantType, userID, rawIP, time.Now().UTC())
+	if err != nil {
+		if isMissingTrialCreditIPClaimTableErr(err) {
+			return true, nil
+		}
+		return false, err
+	}
+	affected, err := res.RowsAffected()
+	if err != nil {
+		return false, err
+	}
+	return affected > 0, nil
+}
+
+func isMissingTrialCreditIPClaimTableErr(err error) bool {
+	if err == nil {
+		return false
+	}
+	msg := strings.ToLower(err.Error())
+	return strings.Contains(msg, "no such table: trial_credit_ip_claims") ||
+		strings.Contains(msg, `relation "trial_credit_ip_claims" does not exist`)
 }
 
 func isTrialCreditUniqueConflict(err error) bool {

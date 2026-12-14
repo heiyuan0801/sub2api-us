@@ -1907,8 +1907,9 @@ func (h *AuthHandler) createPendingOAuthAccount(c *gin.Context, provider string)
 		return
 	}
 	if trialSvc := h.authService.TrialCreditService(); trialSvc != nil {
-		_, _ = trialSvc.GrantSignupBonusIfEligible(c.Request.Context(), user.ID, user.Email, true)
-		_, _ = trialSvc.GrantOAuthBonusIfEligible(c.Request.Context(), user.ID, session.ProviderType, session.ProviderSubject)
+		trialCtx := service.WithTrialCreditClientIP(c.Request.Context(), resolveRegistrationClientIP(c))
+		_, _ = trialSvc.GrantSignupBonusIfEligible(trialCtx, user.ID, user.Email, true)
+		_, _ = trialSvc.GrantOAuthBonusIfEligible(trialCtx, user.ID, session.ProviderType, session.ProviderSubject)
 	}
 
 	h.authService.ApplyOAuthSignupPromoCode(c.Request.Context(), user.ID, pendingOAuthPromoCode(session))

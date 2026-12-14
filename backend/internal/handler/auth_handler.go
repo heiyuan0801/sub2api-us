@@ -176,6 +176,16 @@ func (h *AuthHandler) isBackendModeEnabled(ctx context.Context) bool {
 	return h.settingSvc.IsBackendModeEnabled(ctx)
 }
 
+func resolveRegistrationClientIP(c *gin.Context) string {
+	if c == nil {
+		return ""
+	}
+	if resolved := ip.GetSecurityClientIP(c, false); resolved != "" {
+		return resolved
+	}
+	return ip.GetClientIP(c)
+}
+
 // Register handles user registration
 // POST /api/v1/auth/register
 func (h *AuthHandler) Register(c *gin.Context) {
@@ -185,15 +195,20 @@ func (h *AuthHandler) Register(c *gin.Context) {
 		return
 	}
 
+	clientIP := resolveRegistrationClientIP(c)
 	// 验证当前启用的验证码（邮箱验证码注册场景避免重复校验一次性票据）
 	proof := captchaProof(req.TurnstileToken, req.TencentCaptchaTicket, req.TencentCaptchaRandstr)
-	if err := h.authService.VerifyCaptchaForRegister(c.Request.Context(), proof, ip.GetClientIP(c), req.VerifyCode); err != nil {
+	if err := h.authService.VerifyCaptchaForRegister(c.Request.Context(), proof, clientIP, req.VerifyCode); err != nil {
 		response.ErrorFrom(c, err)
 		return
 	}
 
-	_, user, err := h.authService.RegisterWithVerification(
+	regCtx := service.WithTrialCreditClientIP(
 		service.WithRegistrationAttribution(c.Request.Context(), service.ParseRegistrationAttribution(req.RegistrationAttribution)),
+		clientIP,
+	)
+	_, user, err := h.authService.RegisterWithVerification(
+		regCtx,
 		req.Email,
 		req.Password,
 		req.VerifyCode,

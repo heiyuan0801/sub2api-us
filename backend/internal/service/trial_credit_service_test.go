@@ -354,3 +354,78 @@ func TestTrialCreditServiceRemainingBalanceAndAllowedGroups(t *testing.T) {
 	require.NoError(t, err)
 	require.InDelta(t, 0.2, remaining, 1e-9)
 }
+
+func TestNormalizeTrialCreditIPBucket(t *testing.T) {
+	require.Equal(t, "178.150.68.140", NormalizeTrialCreditIPBucket("178.150.68.140"))
+	require.Equal(t, "178.150.68.140", NormalizeTrialCreditIPBucket("::ffff:178.150.68.140"))
+	require.Equal(t, "2600:1f16:1aa0:fe00::/64", NormalizeTrialCreditIPBucket("2600:1f16:1aa0:fe00:3f50:a629:e434:c694"))
+	require.Equal(t, "2600:1f16:1aa0:fe00::/64", NormalizeTrialCreditIPBucket("2600:1f16:1aa0:fe00::1"))
+	require.Equal(t, "", NormalizeTrialCreditIPBucket(""))
+	require.Equal(t, "", NormalizeTrialCreditIPBucket("not-an-ip"))
+}
+
+func TestTrialCreditService_DeduplicatesGrantsPerIPAndIPv6Subnet(t *testing.T) {
+	t.Parallel()
+
+	client := newTrialCreditTestEntClient(t, "file:trial_credit_ip_dedup?mode=memory&cache=shared")
+	ctx := context.Background()
+
+	_, err := client.ExecContext(ctx, `
+		CREATE TABLE IF NOT EXISTS trial_credit_ip_claims (
+			ip_bucket  VARCHAR(64) NOT NULL,
+			grant_type VARCHAR(32) NOT NULL,
+			user_id    BIGINT NOT NULL,
+			raw_ip     VARCHAR(64) NOT NULL DEFAULT '',
+			created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+			PRIMARY KEY (ip_bucket, grant_type)
+		);
+	`)
+	require.NoError(t, err)
+
+	repo := &trialCreditTestSettingRepo{
+		values: map[string]string{
+			SettingKeyTrialCreditEnabled:              "true",
+			SettingKeyTrialCreditSignupAmount:         "2.0",
+			SettingKeyTrialCreditRequireEmailVerified: "false",
+			SettingKeyTrialCreditMaxPerUser:           "5.0",
+		},
+	}
+	settingSvc := NewSettingService(repo, &config.Config{})
+	svc := NewTrialCreditService(client, settingSvc, nil, nil)
+
+	createUser := func(email string) *dbent.User {
+		u, err := client.User.Create().SetEmail(email).SetPasswordHash("hash").SetBalance(0).Save(ctx)
+		require.NoError(t, err)
+		return u
+	}
+
+	// First signup from IPv4 receives $2.00
+	u1 := createUser("first@example.com")
+	g1, err := svc.GrantSignupBonusIfEligible(WithTrialCreditClientIP(ctx, "178.150.68.140"), u1.ID, u1.Email, true)
+	require.NoError(t, err)
+	require.InDelta(t, 2.0, g1, 1e-9)
+
+	// Second distinct user from the exact same IPv4 gets $0.00 (no error)
+	u2 := createUser("second@example.com")
+	g2, err := svc.GrantSignupBonusIfEligible(WithTrialCreditClientIP(ctx, "178.150.68.140"), u2.ID, u2.Email, true)
+	require.NoError(t, err)
+	require.Zero(t, g2)
+
+	// First signup from an IPv6 /64 receives $2.00
+	u3 := createUser("v6-a@example.com")
+	g3, err := svc.GrantSignupBonusIfEligible(WithTrialCreditClientIP(ctx, "2600:1f16:1aa0:fe00::1"), u3.ID, u3.Email, true)
+	require.NoError(t, err)
+	require.InDelta(t, 2.0, g3, 1e-9)
+
+	// Different address in the same IPv6 /64 subnet gets $0.00
+	u4 := createUser("v6-b@example.com")
+	g4, err := svc.GrantSignupBonusIfEligible(WithTrialCreditClientIP(ctx, "2600:1f16:1aa0:fe00:dead:beef::99"), u4.ID, u4.Email, true)
+	require.NoError(t, err)
+	require.Zero(t, g4)
+
+	// Different IP gets $2.00 normally
+	u5 := createUser("legit@example.com")
+	g5, err := svc.GrantSignupBonusIfEligible(WithTrialCreditClientIP(ctx, "8.8.8.8"), u5.ID, u5.Email, true)
+	require.NoError(t, err)
+	require.InDelta(t, 2.0, g5, 1e-9)
+}
