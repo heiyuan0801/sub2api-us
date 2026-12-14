@@ -16,9 +16,9 @@ import (
 	"golang.org/x/text/unicode/norm"
 )
 
-// Keep each request within the model's context window, including JSON and the output.
-const blogTranslationBatchBytes = 6 << 10
-const blogTranslationBatchSegments = 64
+// Keep each request compact so upstream LLM providers return quickly without timing out or truncating JSON.
+const blogTranslationBatchBytes = 3 << 10
+const blogTranslationBatchSegments = 32
 const maxTranslatedBlogBytes = 4 * MaxDocMarkdownBytes
 
 var blogCalloutMarker = regexp.MustCompile(`^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\](?:[ \t]+|$)`)

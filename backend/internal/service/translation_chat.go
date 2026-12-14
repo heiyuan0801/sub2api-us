@@ -1,11 +1,13 @@
 package service
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"io"
+	"log/slog"
 	"net/http"
 	"regexp"
 	"strings"
@@ -16,6 +18,7 @@ const (
 	bilibiliTranslationBaseURL = "https://index-translate.bilibili.com/v1"
 	bilibiliTranslationModel   = "Index-Translate-35B-A3B"
 	translationMaxResponse     = 512 << 10
+	translationMaxSSEBytes     = 4 << 20
 )
 
 var (
@@ -113,12 +116,12 @@ func newTranslationHTTPClient() *http.Client {
 		Transport: &http.Transport{
 			DialContext:           safeDialContext,
 			ForceAttemptHTTP2:     true,
-			TLSHandshakeTimeout:   5 * time.Second,
+			TLSHandshakeTimeout:   10 * time.Second,
 			IdleConnTimeout:       60 * time.Second,
-			ResponseHeaderTimeout: 75 * time.Second,
+			ResponseHeaderTimeout: 150 * time.Second,
 			MaxIdleConns:          8,
 		},
-		Timeout: 80 * time.Second,
+		Timeout: 180 * time.Second,
 		CheckRedirect: func(_ *http.Request, _ []*http.Request) error {
 			return http.ErrUseLastResponse
 		},
@@ -134,6 +137,7 @@ type translationChat struct {
 }
 
 func (chat translationChat) complete(ctx context.Context, prompt string, maxTokens int) (string, error) {
+	useStream := !chat.bilibili
 	payload := struct {
 		Model       string              `json:"model"`
 		Messages    []map[string]string `json:"messages"`
@@ -144,6 +148,7 @@ func (chat translationChat) complete(ctx context.Context, prompt string, maxToke
 	}{
 		Model:     chat.model,
 		Messages:  []map[string]string{{"role": "user", "content": prompt}},
+		Stream:    useStream,
 		MaxTokens: maxTokens,
 	}
 	if chat.bilibili {
@@ -159,6 +164,9 @@ func (chat translationChat) complete(ctx context.Context, prompt string, maxToke
 		return "", errTranslationRequest
 	}
 	req.Header.Set("Content-Type", "application/json")
+	if useStream {
+		req.Header.Set("Accept", "text/event-stream, application/json")
+	}
 	if chat.bilibili {
 		req.Header.Set("User-Agent", "Index-Translate-Client/1.0")
 	} else if chat.apiKey != "" {
@@ -167,21 +175,40 @@ func (chat translationChat) complete(ctx context.Context, prompt string, maxToke
 	res, err := chat.client.Do(req)
 	if err != nil {
 		if isTranslationTimeout(ctx, err) {
+			slog.Warn("Translation request timed out", "model", chat.model, "bilibili", chat.bilibili, "error", err)
 			return "", errTranslationTimeout
 		}
 		if errors.Is(err, context.Canceled) || errors.Is(ctx.Err(), context.Canceled) {
 			return "", context.Canceled
 		}
+		slog.Warn("Translation request failed", "model", chat.model, "bilibili", chat.bilibili, "error", err)
 		return "", errTranslationRequest
 	}
 	defer func() { _ = res.Body.Close() }()
 	if res.StatusCode == http.StatusTooManyRequests {
+		slog.Warn("Translation upstream rate limited", "model", chat.model, "status", res.StatusCode)
 		return "", errTranslationLimited
 	}
 	if res.StatusCode != http.StatusOK {
+		snippet, _ := io.ReadAll(io.LimitReader(res.Body, 512))
+		slog.Warn("Translation upstream returned non-200", "model", chat.model, "status", res.StatusCode, "body", strings.TrimSpace(string(snippet)))
 		return "", errTranslationRequest
 	}
-	raw, err := io.ReadAll(io.LimitReader(res.Body, translationMaxResponse+1))
+
+	contentType := strings.ToLower(res.Header.Get("Content-Type"))
+	if strings.Contains(contentType, "text/event-stream") {
+		rawContent, err := readTranslationSSE(ctx, res.Body)
+		if err != nil {
+			return "", err
+		}
+		content := extractTranslationJSON(rawContent)
+		if content == "" {
+			return "", errTranslationOutput
+		}
+		return content, nil
+	}
+
+	raw, err := io.ReadAll(io.LimitReader(res.Body, translationMaxSSEBytes+1))
 	if err != nil {
 		if isTranslationTimeout(ctx, err) {
 			return "", errTranslationTimeout
@@ -190,6 +217,18 @@ func (chat translationChat) complete(ctx context.Context, prompt string, maxToke
 			return "", context.Canceled
 		}
 		return "", errTranslationOutput
+	}
+	trimmed := bytes.TrimSpace(raw)
+	if bytes.HasPrefix(trimmed, []byte("data:")) || bytes.HasPrefix(trimmed, []byte(":")) || bytes.HasPrefix(trimmed, []byte("event:")) {
+		rawContent, err := readTranslationSSE(ctx, bytes.NewReader(raw))
+		if err != nil {
+			return "", err
+		}
+		content := extractTranslationJSON(rawContent)
+		if content == "" {
+			return "", errTranslationOutput
+		}
+		return content, nil
 	}
 	if len(raw) > translationMaxResponse {
 		return "", errTranslationOutput
@@ -211,4 +250,69 @@ func (chat translationChat) complete(ctx context.Context, prompt string, maxToke
 		return "", errTranslationOutput
 	}
 	return content, nil
+}
+
+func readTranslationSSE(ctx context.Context, body io.Reader) (string, error) {
+	limited := io.LimitReader(body, translationMaxSSEBytes+1)
+	scanner := bufio.NewScanner(limited)
+	scanner.Buffer(make([]byte, 0, 64<<10), 512<<10)
+
+	var content strings.Builder
+	var bytesRead int
+	for scanner.Scan() {
+		line := scanner.Text()
+		bytesRead += len(line) + 1
+		if bytesRead > translationMaxSSEBytes {
+			return "", errTranslationOutput
+		}
+		trimmed := strings.TrimSpace(line)
+		if trimmed == "" || strings.HasPrefix(trimmed, ":") || !strings.HasPrefix(trimmed, "data:") {
+			continue
+		}
+		data := strings.TrimSpace(strings.TrimPrefix(trimmed, "data:"))
+		if data == "" || data == "[DONE]" {
+			continue
+		}
+		var chunk struct {
+			Choices []struct {
+				FinishReason string `json:"finish_reason"`
+				Delta        struct {
+					Content string `json:"content"`
+				} `json:"delta"`
+				Message struct {
+					Content string `json:"content"`
+				} `json:"message"`
+			} `json:"choices"`
+		}
+		if err := json.Unmarshal([]byte(data), &chunk); err != nil {
+			continue
+		}
+		if len(chunk.Choices) == 0 {
+			continue
+		}
+		ch := chunk.Choices[0]
+		if ch.FinishReason == "length" || ch.FinishReason == "content_filter" {
+			return "", errTranslationOutput
+		}
+		piece := ch.Delta.Content
+		if piece == "" {
+			piece = ch.Message.Content
+		}
+		if piece != "" {
+			if content.Len()+len(piece) > translationMaxResponse {
+				return "", errTranslationOutput
+			}
+			content.WriteString(piece)
+		}
+	}
+	if err := scanner.Err(); err != nil {
+		if isTranslationTimeout(ctx, err) {
+			return "", errTranslationTimeout
+		}
+		if errors.Is(err, context.Canceled) || (ctx != nil && errors.Is(ctx.Err(), context.Canceled)) {
+			return "", context.Canceled
+		}
+		return "", errTranslationOutput
+	}
+	return content.String(), nil
 }

@@ -207,12 +207,17 @@ func (w *BlogTranslationWorker) translateNext(ctx context.Context) (bool, error)
 			return true, nil
 		case ctx.Err() != nil:
 			failure = "interrupted"
+		case errors.Is(err, errTranslationTimeout):
+			failure = "timeout"
 		case errors.Is(err, errTranslationLimited):
 			failure = "rate_limited"
 		case errors.Is(err, errTranslationOutput):
 			failure = "invalid_output"
 		case err != nil:
 			failure = "unavailable"
+		}
+		if failure != "" && failure != "interrupted" {
+			slog.Warn("Blog translation attempt failed", "post_id", job.PostID, "locale", job.Locale, "attempt", job.Attempts, "failure", failure, "error", err)
 		}
 	}
 
