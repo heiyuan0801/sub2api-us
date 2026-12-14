@@ -274,15 +274,37 @@ describe('HomeView compact mode', () => {
     expect(getPublicGroups).toHaveBeenCalledTimes(1)
   })
 
-  it('renders the top $5 signup promo banner on the default homepage and supports dismissal', async () => {
+  it('hides the top signup promo banner when signup trial credit is disabled or zero', async () => {
+    const wrapperDisabled = mountHome({
+      compact_home_enabled: false,
+      registration_enabled: true,
+      trial_credit_enabled: false,
+      trial_credit_signup_amount: 5,
+    })
+    await flushPromises()
+    expect(wrapperDisabled.find('[data-testid="home-signup-promo-banner"]').exists()).toBe(false)
+
+    const wrapperZero = mountHome({
+      compact_home_enabled: false,
+      registration_enabled: true,
+      trial_credit_enabled: true,
+      trial_credit_signup_amount: 0,
+    })
+    await flushPromises()
+    expect(wrapperZero.find('[data-testid="home-signup-promo-banner"]').exists()).toBe(false)
+  })
+
+  it('renders the top signup promo banner with the configured trial credit amount and supports dismissal', async () => {
     const wrapper = mountHome({
       compact_home_enabled: false,
       registration_enabled: true,
+      trial_credit_enabled: true,
+      trial_credit_signup_amount: 2.5,
     })
     await flushPromises()
 
     const banner = wrapper.get('[data-testid="home-signup-promo-banner"]')
-    expect(banner.text()).toContain('$5')
+    expect(banner.text()).toContain('$2.5')
     const cta = banner.findComponent(RouterLinkStub)
     expect(cta.props('to')).toBe('/register')
 
@@ -295,10 +317,13 @@ describe('HomeView compact mode', () => {
     const wrapper = mountHome({
       compact_home_enabled: false,
       registration_enabled: true,
+      trial_credit_enabled: true,
+      trial_credit_signup_amount: 5,
     })
     await flushPromises()
 
     const banner = wrapper.get('[data-testid="home-signup-promo-banner"]')
+    expect(banner.text()).toContain('$5')
     expect(banner.findComponent(RouterLinkStub).props('to')).toBe('/dashboard')
   })
 })

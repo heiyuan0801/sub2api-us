@@ -118,7 +118,7 @@
   <div v-else class="public-home min-h-screen bg-white text-zinc-950 dark:bg-[#09090b] dark:text-zinc-50">
     <!-- Top Signup Bonus Promo Bar -->
     <div
-      v-if="!promoBannerDismissed"
+      v-if="showSignupPromoBanner"
       role="region"
       :aria-label="landing.promoBannerLabel"
       data-testid="home-signup-promo-banner"
@@ -130,7 +130,7 @@
           <span>{{ landing.promoBadge }}</span>
         </span>
         <span class="font-medium text-zinc-100">
-          {{ landing.promoText }}
+          {{ promoBannerText }}
         </span>
         <RouterLink
           :to="promoActionPath"
@@ -139,7 +139,7 @@
           @pointerenter="prefetchPath(promoActionPath)"
           @focus="prefetchPath(promoActionPath)"
         >
-          <span>{{ isAuthenticated ? landing.promoCtaAuthenticated : landing.promoCta }}</span>
+          <span>{{ isAuthenticated ? landing.promoCtaAuthenticated : promoBannerCta }}</span>
           <ArrowRight :size="12" aria-hidden="true" />
         </RouterLink>
       </div>
@@ -391,6 +391,26 @@ const dashboardPath = computed(() => authStore.isAdmin ? '/admin/dashboard' : '/
 const registrationEnabled = computed(() => appStore.cachedPublicSettings?.registration_enabled === true)
 const startPath = computed(() => isAuthenticated.value ? dashboardPath.value : registrationEnabled.value ? '/register' : '/login')
 const promoBannerDismissed = ref(false)
+const signupTrialCreditAmount = computed(() => {
+  const settings = appStore.cachedPublicSettings
+  if (settings?.trial_credit_enabled !== true) return 0
+  const amount = Number(settings?.trial_credit_signup_amount ?? 0)
+  return Number.isFinite(amount) && amount > 0 ? amount : 0
+})
+const formattedSignupTrialAmount = computed(() => {
+  const amount = signupTrialCreditAmount.value
+  if (amount <= 0) return ''
+  return Number.isInteger(amount) ? String(amount) : amount.toFixed(2).replace(/\.?0+$/, '')
+})
+const showSignupPromoBanner = computed(
+  () => !promoBannerDismissed.value && signupTrialCreditAmount.value > 0,
+)
+const promoBannerText = computed(() =>
+  landing.value.promoText.replace(/\{amount\}/g, formattedSignupTrialAmount.value),
+)
+const promoBannerCta = computed(() =>
+  landing.value.promoCta.replace(/\{amount\}/g, formattedSignupTrialAmount.value),
+)
 const promoActionPath = computed(() =>
   isAuthenticated.value
     ? dashboardPath.value
