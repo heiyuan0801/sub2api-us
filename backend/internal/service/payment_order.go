@@ -200,7 +200,7 @@ func (s *PaymentService) createOrderInTx(ctx context.Context, req CreateOrderReq
 		return nil, err
 	}
 	firstRechargeBonus := 0.0
-	if req.OrderType == payment.OrderTypeBalance && cfg != nil && cfg.FirstRechargeBonusEnabled && cfg.FirstRechargeBonusAmount > 0 {
+	if req.OrderType == payment.OrderTypeBalance && IsFirstRechargeBonusConfigured(cfg) {
 		if paymentAuditDialect(tx.Client()) == dialect.Postgres {
 			if _, err := tx.Client().ExecContext(
 				ctx,
@@ -320,10 +320,10 @@ func (s *PaymentService) checkPendingLimit(ctx context.Context, tx *dbent.Tx, us
 	return nil
 }
 
-// IsFirstRechargeBonusEligible 检查用户当前是否具备首充固定赠金资格。
-// 条件：后台开启且赠金 > 0，用户无历史已支付/已完成/退款中或已退款的余额订单，且当前没有未过期且已占用首充赠金的待支付订单。
+// IsFirstRechargeBonusEligible 检查用户当前是否具备首充赠金资格。
+// 条件：后台开启且赠金配置有效，用户无历史已支付/已完成/退款中或已退款的余额订单，且当前没有未过期且已占用首充赠金的待支付订单。
 func (s *PaymentService) IsFirstRechargeBonusEligible(ctx context.Context, userID int64, cfg *PaymentConfig) (bool, error) {
-	if s == nil || s.entClient == nil || userID <= 0 || cfg == nil || !cfg.FirstRechargeBonusEnabled || cfg.FirstRechargeBonusAmount <= 0 {
+	if s == nil || s.entClient == nil || userID <= 0 || !IsFirstRechargeBonusConfigured(cfg) {
 		return false, nil
 	}
 	return checkFirstRechargeBonusEligibleWithClient(ctx, s.entClient, userID, time.Now(), 0)

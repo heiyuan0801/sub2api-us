@@ -85,8 +85,11 @@ export interface CheckoutInfoResponse {
   recharge_bonus_notice?: string
   /** 首充固定赠金配置与当前用户是否具备资格 */
   first_recharge_bonus_enabled?: boolean
+  first_recharge_bonus_mode?: 'fixed' | 'percent' | string
   first_recharge_bonus_min_amount?: number
+  first_recharge_bonus_max_amount?: number
   first_recharge_bonus_amount?: number
+  first_recharge_bonus_percent?: number
   first_recharge_bonus_eligible?: boolean
   help_text: string
   help_image_url: string

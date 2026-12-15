@@ -3,6 +3,7 @@ import type { RechargeBonusTier } from '@/types/payment'
 export type { RechargeBonusTier }
 
 export type RechargeBonusMode = 'bonus' | 'discount'
+export type FirstRechargeBonusMode = 'fixed' | 'percent'
 
 export const MAX_RECHARGE_BONUS_TIERS = 20
 export const MAX_RECHARGE_BONUS_PERCENT = 1000
@@ -12,8 +13,11 @@ export const DEFAULT_FIRST_RECHARGE_BONUS_MIN_AMOUNT = 1
 export interface FirstRechargeBonusOption {
   enabled?: boolean
   eligible?: boolean
+  mode?: FirstRechargeBonusMode | string
   minAmount?: number
+  maxAmount?: number
   amount?: number
+  percent?: number
 }
 
 const AMOUNT_EPSILON = 1e-9
@@ -41,8 +45,10 @@ export interface RechargeBonusQuote {
   base: number
   /** 免费额度（USD）：赠金模式为额外赠送（含首充赠金），折扣模式为未付费却到账的部分（含首充赠金） */
   bonus: number
-  /** 首充固定赠金（USD），已包含在 bonus 与 credited 中 */
+  /** 首充赠金（USD），已包含在 bonus 与 credited 中 */
   firstRechargeBonus: number
+  /** 首充按比例赠送时的命中百分比（仅 percent 模式且命中时 > 0） */
+  firstRechargeBonusPercent: number
   /** 到账总额（USD） */
   credited: number
   tier: RechargeBonusTier | null
@@ -62,8 +68,19 @@ export function normalizeRechargeBonusMode(raw: unknown): RechargeBonusMode {
   return String(raw ?? '').trim().toLowerCase() === 'discount' ? 'discount' : 'bonus'
 }
 
+export function normalizeFirstRechargeBonusMode(raw: unknown): FirstRechargeBonusMode {
+  return String(raw ?? '').trim().toLowerCase() === 'percent' ? 'percent' : 'fixed'
+}
+
 export function isRechargeBonusMinAmountValid(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0 && hasAtMostTwoDecimals(value)
+}
+
+export function isFirstRechargeBonusMaxAmountValid(maxAmount: unknown, minAmount: unknown): maxAmount is number {
+  if (!isRechargeBonusMinAmountValid(maxAmount)) return false
+  if (maxAmount === 0) return true
+  if (!isRechargeBonusMinAmountValid(minAmount)) return true
+  return maxAmount + AMOUNT_EPSILON >= minAmount
 }
 
 export function isFirstRechargeBonusAmountValid(value: unknown): value is number {
@@ -76,18 +93,40 @@ export function isFirstRechargeBonusAmountValid(value: unknown): value is number
   )
 }
 
+export function hasActiveFirstRechargeBonus(option?: FirstRechargeBonusOption | null): boolean {
+  if (!option || option.enabled !== true || option.eligible !== true) return false
+  const mode = normalizeFirstRechargeBonusMode(option.mode)
+  if (mode === 'percent') {
+    const pct = Number(option.percent ?? 0)
+    return Number.isFinite(pct) && pct > 0
+  }
+  const bonus = Number(option.amount ?? 0)
+  return Number.isFinite(bonus) && bonus > 0
+}
+
 export function calculateFirstRechargeBonus(
   paymentAmount: number,
   option?: FirstRechargeBonusOption | null,
+  multiplier = 1,
 ): number {
-  if (!option || option.enabled !== true || option.eligible !== true) return 0
+  if (!hasActiveFirstRechargeBonus(option) || !option) return 0
   if (!Number.isFinite(paymentAmount) || paymentAmount <= 0) return 0
-  const bonus = Number(option.amount ?? 0)
-  if (!Number.isFinite(bonus) || bonus <= 0) return 0
   const minAmount = Number(option.minAmount ?? 0)
   const threshold = Number.isFinite(minAmount) && minAmount > 0 ? minAmount : 0
   if (paymentAmount + AMOUNT_EPSILON < threshold) return 0
-  return roundRechargeAmount(bonus)
+  const maxAmount = Number(option.maxAmount ?? 0)
+  const upperBound = Number.isFinite(maxAmount) && maxAmount > 0 ? maxAmount : 0
+  if (upperBound > 0) {
+    if (upperBound + AMOUNT_EPSILON < threshold) return 0
+    if (paymentAmount - AMOUNT_EPSILON > upperBound) return 0
+  }
+  const mode = normalizeFirstRechargeBonusMode(option.mode)
+  if (mode === 'percent') {
+    const rate = Number.isFinite(multiplier) && multiplier > 0 ? multiplier : 1
+    const base = roundRechargeAmount(paymentAmount * rate)
+    return calculateRechargeBonus(base, Number(option.percent ?? 0))
+  }
+  return roundRechargeAmount(Number(option.amount ?? 0))
 }
 
 export function isRechargeBonusPercentValid(value: unknown): value is number {
@@ -201,7 +240,7 @@ export function quoteRechargeBonus(
   const rate = typeof opts.multiplier === 'number' && Number.isFinite(opts.multiplier) && opts.multiplier > 0 ? opts.multiplier : 1
   const digits = typeof opts.currencyDigits === 'number' && Number.isInteger(opts.currencyDigits) && opts.currencyDigits >= 0 ? opts.currencyDigits : 2
   const base = roundRechargeAmount(amount * rate)
-  const quote: RechargeBonusQuote = { mode, percent: 0, payBase: amount, base, bonus: 0, firstRechargeBonus: 0, credited: base, tier: null }
+  const quote: RechargeBonusQuote = { mode, percent: 0, payBase: amount, base, bonus: 0, firstRechargeBonus: 0, firstRechargeBonusPercent: 0, credited: base, tier: null }
   const tier = matchRechargeBonusTier(tiers, amount)
   if (tier && tier.bonus_percent > 0) {
     quote.tier = tier
@@ -224,9 +263,12 @@ export function quoteRechargeBonus(
       }
     }
   }
-  const firstBonus = calculateFirstRechargeBonus(amount, opts.firstRechargeBonus)
+  const firstBonus = calculateFirstRechargeBonus(amount, opts.firstRechargeBonus, rate)
   if (firstBonus > 0) {
     quote.firstRechargeBonus = firstBonus
+    if (normalizeFirstRechargeBonusMode(opts.firstRechargeBonus?.mode) === 'percent') {
+      quote.firstRechargeBonusPercent = Number(opts.firstRechargeBonus?.percent ?? 0) || 0
+    }
     quote.bonus = roundRechargeAmount(quote.bonus + firstBonus)
     quote.credited = roundRechargeAmount(quote.credited + firstBonus)
   }

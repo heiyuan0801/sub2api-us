@@ -107,4 +107,27 @@ describe('recharge bonus hints on quick amounts', () => {
     expect(hit5.get('[data-testid="quick-amount-bonus-badge"]').text()).toBe('+$2')
     expect(hit5.get('[data-testid="quick-amount-credited"]').text()).toContain('$7.00')
   })
+
+  it('first-recharge percent range bonus: shows +100% only for $1-$10 and hides badge above $10', () => {
+    const wrapper = mount(AmountInput, {
+      props: {
+        modelValue: null,
+        amounts: [1, 5, 10, 25],
+        firstRechargeBonus: { enabled: true, eligible: true, mode: 'percent', minAmount: 1, maxAmount: 10, percent: 100 },
+      },
+    })
+    const btn1 = wrapper.get('[data-testid="quick-amount-1"]')
+    const btn5 = wrapper.get('[data-testid="quick-amount-5"]')
+    const btn10 = wrapper.get('[data-testid="quick-amount-10"]')
+    const btn25 = wrapper.get('[data-testid="quick-amount-25"]')
+
+    expect(btn1.get('[data-testid="quick-amount-bonus-badge"]').text()).toBe('+100%')
+    expect(btn1.get('[data-testid="quick-amount-credited"]').text()).toContain('$2.00')
+    expect(btn5.get('[data-testid="quick-amount-bonus-badge"]').text()).toBe('+100%')
+    expect(btn5.get('[data-testid="quick-amount-credited"]').text()).toContain('$10.00')
+    expect(btn10.get('[data-testid="quick-amount-bonus-badge"]').text()).toBe('+100%')
+    expect(btn10.get('[data-testid="quick-amount-credited"]').text()).toContain('$20.00')
+    expect(btn25.find('[data-testid="quick-amount-bonus-badge"]').exists()).toBe(false)
+    expect(btn25.get('[data-testid="quick-amount-credited"]').text()).toContain('$25.00')
+  })
 })

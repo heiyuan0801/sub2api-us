@@ -76,6 +76,7 @@ import { useI18n } from 'vue-i18n'
 import type { RechargeBonusTier } from '@/types/payment'
 import {
   formatRechargeBonusNumber,
+  hasActiveFirstRechargeBonus as isFirstRechargeBonusActive,
   quoteRechargeBonus,
   type FirstRechargeBonusOption,
   type RechargeBonusMode,
@@ -121,12 +122,7 @@ const filteredAmounts = computed(() =>
   props.amounts.filter((a) => (props.min <= 0 || a >= props.min) && (props.max <= 0 || a <= props.max))
 )
 
-const hasActiveFirstRechargeBonus = computed(
-  () =>
-    props.firstRechargeBonus?.enabled === true &&
-    props.firstRechargeBonus?.eligible === true &&
-    Number(props.firstRechargeBonus?.amount ?? 0) > 0,
-)
+const hasActiveFirstRechargeBonus = computed(() => isFirstRechargeBonusActive(props.firstRechargeBonus))
 
 const showSecondLine = computed(() => props.bonusTiers.length > 0 || hasActiveFirstRechargeBonus.value)
 
@@ -153,7 +149,7 @@ function hasPromotion(amt: number): boolean {
   return quote.percent > 0 || quote.firstRechargeBonus > 0
 }
 
-// 价签文案：赠金「+20%」、折扣「20% OFF」、首充固定赠金「+$5」
+// 价签文案：赠金「+20%」、折扣「20% OFF」、首充按比例「+100%」、首充固定赠金「+$5」
 function badgeText(amt: number): string {
   const quote = quoteFor(amt)
   const parts: string[] = []
@@ -162,7 +158,11 @@ function badgeText(amt: number): string {
     parts.push(props.bonusMode === 'discount' ? `${percent}% OFF` : `+${percent}%`)
   }
   if (quote.firstRechargeBonus > 0) {
-    parts.push(`+$${formatRechargeBonusNumber(quote.firstRechargeBonus)}`)
+    if (quote.firstRechargeBonusPercent > 0) {
+      parts.push(`+${formatRechargeBonusNumber(quote.firstRechargeBonusPercent)}%`)
+    } else {
+      parts.push(`+$${formatRechargeBonusNumber(quote.firstRechargeBonus)}`)
+    }
   }
   return parts.join(' ')
 }

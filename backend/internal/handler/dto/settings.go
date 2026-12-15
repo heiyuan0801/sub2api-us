@@ -301,8 +301,11 @@ type SystemSettings struct {
 	PaymentRechargeBonusMode           string              `json:"payment_recharge_bonus_mode"`
 	PaymentRechargeBonusNotice         string              `json:"payment_recharge_bonus_notice"`
 	PaymentFirstRechargeBonusEnabled   bool                `json:"payment_first_recharge_bonus_enabled"`
+	PaymentFirstRechargeBonusMode      string              `json:"payment_first_recharge_bonus_mode"`
 	PaymentFirstRechargeBonusMinAmount float64             `json:"payment_first_recharge_bonus_min_amount"`
+	PaymentFirstRechargeBonusMaxAmount float64             `json:"payment_first_recharge_bonus_max_amount"`
 	PaymentFirstRechargeBonusAmount    float64             `json:"payment_first_recharge_bonus_amount"`
+	PaymentFirstRechargeBonusPercent   float64             `json:"payment_first_recharge_bonus_percent"`
 	PaymentLoadBalanceStrat    string              `json:"payment_load_balance_strategy"`
 	PaymentProductNamePrefix   string              `json:"payment_product_name_prefix"`
 	PaymentProductNameSuffix   string              `json:"payment_product_name_suffix"`

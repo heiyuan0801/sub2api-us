@@ -68,10 +68,13 @@ type PaymentConfig struct {
 	RechargeBonusMode string `json:"recharge_bonus_mode"`
 	// RechargeBonusNotice 充值页展示的 Markdown 活动文案；空表示不展示。
 	RechargeBonusNotice string `json:"recharge_bonus_notice"`
-	// FirstRechargeBonus* 首充固定赠金配置（首次余额充值 ≥ 阈值时额外赠送固定 USD）。
+	// FirstRechargeBonus* 首充赠金配置（首次余额充值处于 [min, max] 区间时按固定 USD 或比例赠送）。
 	FirstRechargeBonusEnabled   bool    `json:"first_recharge_bonus_enabled"`
+	FirstRechargeBonusMode      string  `json:"first_recharge_bonus_mode"`
 	FirstRechargeBonusMinAmount float64 `json:"first_recharge_bonus_min_amount"`
+	FirstRechargeBonusMaxAmount float64 `json:"first_recharge_bonus_max_amount"`
 	FirstRechargeBonusAmount    float64 `json:"first_recharge_bonus_amount"`
+	FirstRechargeBonusPercent   float64 `json:"first_recharge_bonus_percent"`
 	LoadBalanceStrategy         string  `json:"load_balance_strategy"`
 	ProductNamePrefix    string `json:"product_name_prefix"`
 	ProductNameSuffix    string `json:"product_name_suffix"`
@@ -110,8 +113,11 @@ type UpdatePaymentConfigRequest struct {
 	RechargeBonusMode           *string              `json:"recharge_bonus_mode"`
 	RechargeBonusNotice         *string              `json:"recharge_bonus_notice"`
 	FirstRechargeBonusEnabled   *bool                `json:"first_recharge_bonus_enabled"`
+	FirstRechargeBonusMode      *string              `json:"first_recharge_bonus_mode"`
 	FirstRechargeBonusMinAmount *float64             `json:"first_recharge_bonus_min_amount"`
+	FirstRechargeBonusMaxAmount *float64             `json:"first_recharge_bonus_max_amount"`
 	FirstRechargeBonusAmount    *float64             `json:"first_recharge_bonus_amount"`
+	FirstRechargeBonusPercent   *float64             `json:"first_recharge_bonus_percent"`
 	LoadBalanceStrategy         *string              `json:"load_balance_strategy"`
 	ProductNamePrefix   *string              `json:"product_name_prefix"`
 	ProductNameSuffix   *string              `json:"product_name_suffix"`
@@ -246,7 +252,7 @@ func (s *PaymentConfigService) GetPaymentConfig(ctx context.Context) (*PaymentCo
 		SettingDailyRechargeLimit, SettingOrderTimeoutMinutes, SettingMaxPendingOrders,
 		SettingEnabledPaymentTypes, SettingBalancePayDisabled, SettingBalanceRechargeMult, SettingSubscriptionUSDToCNYRate, SettingRechargeFeeRate, SettingLoadBalanceStrategy,
 		SettingRechargeBonusTiers, SettingRechargeBonusMode, SettingRechargeBonusNotice,
-		SettingFirstRechargeBonusEnabled, SettingFirstRechargeBonusMinAmount, SettingFirstRechargeBonusAmount,
+		SettingFirstRechargeBonusEnabled, SettingFirstRechargeBonusMode, SettingFirstRechargeBonusMinAmount, SettingFirstRechargeBonusMaxAmount, SettingFirstRechargeBonusAmount, SettingFirstRechargeBonusPercent,
 		SettingProductNamePrefix, SettingProductNameSuffix,
 		SettingHelpImageURL, SettingHelpText,
 		SettingCancelRateLimitOn, SettingCancelRateLimitMax,
@@ -281,7 +287,9 @@ func (s *PaymentConfigService) parsePaymentConfig(vals map[string]string) *Payme
 		RechargeBonusNotice:         vals[SettingRechargeBonusNotice],
 		FirstRechargeBonusEnabled:   vals[SettingFirstRechargeBonusEnabled] == "true",
 		FirstRechargeBonusMinAmount: pcParseFloat(vals[SettingFirstRechargeBonusMinAmount], defaultFirstRechargeBonusMinAmount),
+		FirstRechargeBonusMaxAmount: pcParseFloat(vals[SettingFirstRechargeBonusMaxAmount], 0),
 		FirstRechargeBonusAmount:    pcParseFloat(vals[SettingFirstRechargeBonusAmount], 0),
+		FirstRechargeBonusPercent:   pcParseFloat(vals[SettingFirstRechargeBonusPercent], 0),
 		LoadBalanceStrategy:         vals[SettingLoadBalanceStrategy],
 		ProductNamePrefix:         vals[SettingProductNamePrefix],
 		ProductNameSuffix:         vals[SettingProductNameSuffix],
@@ -298,6 +306,7 @@ func (s *PaymentConfigService) parsePaymentConfig(vals map[string]string) *Payme
 		AlipayMobilePrecreateDeepLink: vals[SettingAlipayMobilePrecreateDeepLink] == "true",
 	}
 	cfg.RechargeBonusMode, _ = NormalizeRechargeBonusMode(vals[SettingRechargeBonusMode])
+	cfg.FirstRechargeBonusMode, _ = NormalizeFirstRechargeBonusMode(vals[SettingFirstRechargeBonusMode])
 	cfg.AlipayMobilePrecreateDeepLink = pcEnvBoolOverride(
 		SettingAlipayMobilePrecreateDeepLink,
 		cfg.AlipayMobilePrecreateDeepLink,
@@ -391,7 +400,8 @@ func (s *PaymentConfigService) UpdatePaymentConfig(ctx context.Context, req Upda
 			return infraerrors.BadRequest("INVALID_RECHARGE_BONUS_NOTICE", err.Error())
 		}
 	}
-	if err := resolveFirstRechargeBonusUpdate(req); err != nil {
+	firstRechargeBonusModeValue, err := s.resolveFirstRechargeBonusUpdate(ctx, req)
+	if err != nil {
 		return err
 	}
 	m := make(map[string]string)
@@ -440,11 +450,20 @@ func (s *PaymentConfigService) UpdatePaymentConfig(ctx context.Context, req Upda
 	if req.FirstRechargeBonusEnabled != nil {
 		m[SettingFirstRechargeBonusEnabled] = formatBoolOrEmpty(req.FirstRechargeBonusEnabled)
 	}
+	if req.FirstRechargeBonusMode != nil {
+		m[SettingFirstRechargeBonusMode] = firstRechargeBonusModeValue
+	}
 	if req.FirstRechargeBonusMinAmount != nil {
 		m[SettingFirstRechargeBonusMinAmount] = formatNonNegativeFloat(req.FirstRechargeBonusMinAmount)
 	}
+	if req.FirstRechargeBonusMaxAmount != nil {
+		m[SettingFirstRechargeBonusMaxAmount] = formatNonNegativeFloat(req.FirstRechargeBonusMaxAmount)
+	}
 	if req.FirstRechargeBonusAmount != nil {
 		m[SettingFirstRechargeBonusAmount] = formatNonNegativeFloat(req.FirstRechargeBonusAmount)
+	}
+	if req.FirstRechargeBonusPercent != nil {
+		m[SettingFirstRechargeBonusPercent] = formatNonNegativeFloat(req.FirstRechargeBonusPercent)
 	}
 	if req.LoadBalanceStrategy != nil {
 		m[SettingLoadBalanceStrategy] = derefStr(req.LoadBalanceStrategy)

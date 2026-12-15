@@ -86,12 +86,7 @@
                   {{ t('payment.rechargeBonus.firstRechargeBadge') }}
                 </span>
                 <span class="font-medium">
-                  {{
-                    t('payment.rechargeBonus.firstRechargeBanner', {
-                      min: formatSelectedPaymentAmount(firstRechargeBonusOption.minAmount || 0),
-                      bonus: formatRechargeBonusNumber(firstRechargeBonusOption.amount || 0),
-                    })
-                  }}
+                  {{ firstRechargeBannerText }}
                 </span>
               </div>
               <AmountInput
@@ -149,7 +144,13 @@
                   <span class="font-medium tabular-nums text-red-600 dark:text-red-400">+${{ tierBonusAmount.toFixed(2) }}</span>
                 </div>
                 <div v-if="showFirstRechargeBonusRow" class="flex items-center justify-between gap-4" :class="{ 'border-t border-border pt-2.5': !showActualPay && !showBonusRow }" data-testid="first-recharge-bonus-row">
-                  <span class="text-muted-foreground">{{ t('payment.rechargeBonus.firstRechargeLabel') }}</span>
+                  <span class="text-muted-foreground">
+                    {{
+                      bonusQuote.firstRechargeBonusPercent > 0
+                        ? t('payment.rechargeBonus.firstRechargeLabelWithPercent', { percent: formatRechargeBonusNumber(bonusQuote.firstRechargeBonusPercent) })
+                        : t('payment.rechargeBonus.firstRechargeLabel')
+                    }}
+                  </span>
                   <span class="font-medium tabular-nums text-emerald-600 dark:text-emerald-400">+${{ bonusQuote.firstRechargeBonus.toFixed(2) }}</span>
                 </div>
                 <div v-if="showCreditedBalance" class="flex items-center justify-between gap-4" :class="{ 'border-t border-border pt-2.5': !showActualPay && !showBonusRow && !showFirstRechargeBonusRow }" data-testid="recharge-credited-row">
@@ -350,7 +351,7 @@ import { extractApiErrorMessage, extractI18nErrorMessage } from '@/utils/apiErro
 import { isMobileDevice } from '@/utils/device'
 import { hasPeakRate, formatPeakRateWindow, serverTimezoneLabel, type PeakRateFields } from '@/utils/peak-rate'
 import type { SubscriptionPlan, CheckoutInfoResponse, CreateOrderResult, OrderType } from '@/types/payment'
-import { formatBalanceRechargeMultiplier, formatRechargeBonusNumber, normalizeRechargeBonusMode, normalizeRechargeBonusTiers, quoteRechargeBonus, roundRechargeAmount, type FirstRechargeBonusOption } from '@/utils/rechargeBonus'
+import { formatBalanceRechargeMultiplier, formatRechargeBonusNumber, hasActiveFirstRechargeBonus, normalizeFirstRechargeBonusMode, normalizeRechargeBonusMode, normalizeRechargeBonusTiers, quoteRechargeBonus, roundRechargeAmount, type FirstRechargeBonusOption } from '@/utils/rechargeBonus'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import AmountInput from '@/components/payment/AmountInput.vue'
 import AutoTopUpCard from '@/components/payment/AutoTopUpCard.vue'
@@ -589,7 +590,7 @@ const checkout = ref<CheckoutInfoResponse>({
   methods: {}, global_min: 0, global_max: 0,
   plans: [], balance_disabled: false, balance_recharge_multiplier: 1, subscription_usd_to_cny_rate: 0, recharge_fee_rate: 0, help_text: '', help_image_url: '', stripe_publishable_key: '',
   recharge_bonus_tiers: [], recharge_bonus_mode: 'bonus', recharge_bonus_notice: '',
-  first_recharge_bonus_enabled: false, first_recharge_bonus_min_amount: 1, first_recharge_bonus_amount: 0, first_recharge_bonus_eligible: false,
+  first_recharge_bonus_enabled: false, first_recharge_bonus_mode: 'fixed', first_recharge_bonus_min_amount: 1, first_recharge_bonus_max_amount: 0, first_recharge_bonus_amount: 0, first_recharge_bonus_percent: 0, first_recharge_bonus_eligible: false,
 })
 
 const renderedHelpText = computed(() => DOMPurify.sanitize(
@@ -644,15 +645,29 @@ const rechargeBonusMode = computed(() => normalizeRechargeBonusMode(checkout.val
 const firstRechargeBonusOption = computed<FirstRechargeBonusOption>(() => ({
   enabled: checkout.value.first_recharge_bonus_enabled === true,
   eligible: checkout.value.first_recharge_bonus_eligible === true,
+  mode: normalizeFirstRechargeBonusMode(checkout.value.first_recharge_bonus_mode),
   minAmount: Number(checkout.value.first_recharge_bonus_min_amount ?? 0) || 0,
+  maxAmount: Number(checkout.value.first_recharge_bonus_max_amount ?? 0) || 0,
   amount: Number(checkout.value.first_recharge_bonus_amount ?? 0) || 0,
+  percent: Number(checkout.value.first_recharge_bonus_percent ?? 0) || 0,
 }))
-const showFirstRechargeBanner = computed(
-  () =>
-    firstRechargeBonusOption.value.enabled === true &&
-    firstRechargeBonusOption.value.eligible === true &&
-    Number(firstRechargeBonusOption.value.amount ?? 0) > 0,
-)
+const showFirstRechargeBanner = computed(() => hasActiveFirstRechargeBonus(firstRechargeBonusOption.value))
+const firstRechargeBannerText = computed(() => {
+  const opt = firstRechargeBonusOption.value
+  const minText = formatSelectedPaymentAmount(opt.minAmount || 0)
+  const maxAmt = Number(opt.maxAmount ?? 0) || 0
+  const maxText = formatSelectedPaymentAmount(maxAmt)
+  if (normalizeFirstRechargeBonusMode(opt.mode) === 'percent') {
+    const pctText = formatRechargeBonusNumber(opt.percent || 0)
+    return maxAmt > 0
+      ? t('payment.rechargeBonus.firstRechargeBannerPercentRange', { min: minText, max: maxText, percent: pctText })
+      : t('payment.rechargeBonus.firstRechargeBannerPercent', { min: minText, percent: pctText })
+  }
+  const bonusText = formatRechargeBonusNumber(opt.amount || 0)
+  return maxAmt > 0
+    ? t('payment.rechargeBonus.firstRechargeBannerRange', { min: minText, max: maxText, bonus: bonusText })
+    : t('payment.rechargeBonus.firstRechargeBanner', { min: minText, bonus: bonusText })
+})
 const quickRechargeAmounts = computed(() => {
   const base = [5, 10, 25, 50, 100, 250, 500]
   const minThreshold = Number(firstRechargeBonusOption.value.minAmount ?? 0)

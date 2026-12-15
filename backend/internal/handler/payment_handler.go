@@ -156,7 +156,7 @@ func (h *PaymentHandler) GetCheckoutInfo(c *gin.Context) {
 	}
 
 	firstRechargeBonusEligible := false
-	if h.paymentService != nil && cfg.FirstRechargeBonusEnabled && cfg.FirstRechargeBonusAmount > 0 {
+	if h.paymentService != nil && service.IsFirstRechargeBonusConfigured(cfg) {
 		firstRechargeBonusEligible, err = h.paymentService.IsFirstRechargeBonusEligible(ctx, subject.UserID, cfg)
 		if err != nil {
 			response.ErrorFrom(c, err)
@@ -177,8 +177,11 @@ func (h *PaymentHandler) GetCheckoutInfo(c *gin.Context) {
 		RechargeBonusMode:             cfg.RechargeBonusMode,
 		RechargeBonusNotice:           cfg.RechargeBonusNotice,
 		FirstRechargeBonusEnabled:     cfg.FirstRechargeBonusEnabled,
+		FirstRechargeBonusMode:        cfg.FirstRechargeBonusMode,
 		FirstRechargeBonusMinAmount:   cfg.FirstRechargeBonusMinAmount,
+		FirstRechargeBonusMaxAmount:   cfg.FirstRechargeBonusMaxAmount,
 		FirstRechargeBonusAmount:      cfg.FirstRechargeBonusAmount,
+		FirstRechargeBonusPercent:     cfg.FirstRechargeBonusPercent,
 		FirstRechargeBonusEligible:    firstRechargeBonusEligible,
 		HelpText:                      cfg.HelpText,
 		HelpImageURL:                  cfg.HelpImageURL,
@@ -201,8 +204,11 @@ type checkoutInfoResponse struct {
 	RechargeBonusMode             string                          `json:"recharge_bonus_mode"`
 	RechargeBonusNotice           string                          `json:"recharge_bonus_notice"`
 	FirstRechargeBonusEnabled     bool                            `json:"first_recharge_bonus_enabled"`
+	FirstRechargeBonusMode        string                          `json:"first_recharge_bonus_mode"`
 	FirstRechargeBonusMinAmount   float64                         `json:"first_recharge_bonus_min_amount"`
+	FirstRechargeBonusMaxAmount   float64                         `json:"first_recharge_bonus_max_amount"`
 	FirstRechargeBonusAmount      float64                         `json:"first_recharge_bonus_amount"`
+	FirstRechargeBonusPercent     float64                         `json:"first_recharge_bonus_percent"`
 	FirstRechargeBonusEligible    bool                            `json:"first_recharge_bonus_eligible"`
 	HelpText                      string                          `json:"help_text"`
 	HelpImageURL                  string                          `json:"help_image_url"`
