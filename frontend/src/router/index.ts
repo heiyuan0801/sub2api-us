@@ -58,6 +58,34 @@ const routes: RouteRecordRaw[] = [
     }
   },
   {
+    path: '/compare',
+    redirect: (to) => ({ path: '/compare/openrouter', query: to.query, hash: to.hash })
+  },
+  {
+    path: '/compare/:competitor',
+    name: 'CompareCompetitor',
+    component: () => import('@/views/public/CompareCompetitorView.vue'),
+    meta: {
+      requiresAuth: false,
+      title: 'AI API Gateway Comparison',
+      titleKey: 'modelPlaza.title'
+    }
+  },
+  {
+    path: '/guides',
+    redirect: (to) => ({ path: '/guides/codex', query: to.query, hash: to.hash })
+  },
+  {
+    path: '/guides/:tool',
+    name: 'ToolGuide',
+    component: () => import('@/views/public/ToolGuideView.vue'),
+    meta: {
+      requiresAuth: false,
+      title: 'AI Coding Tool API Setup Guide',
+      titleKey: 'publicPortal.quickstart.documentTitle'
+    }
+  },
+  {
     path: '/models/:modelId(.+)',
     name: 'ModelDetail',
     component: () => import('@/views/public/ModelDetailView.vue'),

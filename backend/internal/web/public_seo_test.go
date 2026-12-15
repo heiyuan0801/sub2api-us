@@ -376,8 +376,8 @@ func TestPublicSEODiscovery(t *testing.T) {
 		return settings, settingErr
 	}, "", docs, nil)
 
-	// Base localized static paths: /home + 7 portal pages + /docs = 9 paths.
-	const portalCount = 7
+	// Base localized static paths: /home + 7 portal pages + compare hubs + tool guides + /docs.
+	portalCount := 7 + len(seoCompareCompetitors) + len(seoToolGuides)
 	const docsArticleCount = 1 // /docs/getting-started (single-locale)
 
 	readSitemap := func(want int) string {

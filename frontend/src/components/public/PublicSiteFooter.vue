@@ -40,6 +40,15 @@
           <RouterLink v-if="showModels" :to="localizedPublicPath('/model-plaza', locale)">
             {{ t('publicSite.nav.models') }}
           </RouterLink>
+          <RouterLink v-if="showModels" :to="localizedPublicPath('/pricing/deepseek', locale)">
+            DeepSeek API Pricing
+          </RouterLink>
+          <RouterLink v-if="showModels" :to="localizedPublicPath('/pricing/claude-code', locale)">
+            Claude Code API Pricing
+          </RouterLink>
+          <RouterLink :to="localizedPublicPath('/compare/openrouter', locale)">
+            OpenRouter Alternatives
+          </RouterLink>
           <RouterLink to="/playground">{{ t('nav.playground') }}</RouterLink>
           <RouterLink to="/keys">{{ t('keys.title') }}</RouterLink>
           <RouterLink :to="dashboardTarget">{{ t('publicSite.nav.console') }}</RouterLink>
@@ -52,6 +61,12 @@
           <h2>{{ copy.developers }}</h2>
           <RouterLink :to="localizedPublicPath('/quickstart', locale)">
             {{ t('publicPortal.nav.quickstart') }}
+          </RouterLink>
+          <RouterLink :to="localizedPublicPath('/guides/codex', locale)">
+            Codex Custom API
+          </RouterLink>
+          <RouterLink :to="localizedPublicPath('/guides/opencode', locale)">
+            OpenCode Provider
           </RouterLink>
           <RouterLink :to="localizedPublicPath('/docs', locale)">
             {{ t('docs.title') }}

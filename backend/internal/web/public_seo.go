@@ -386,11 +386,15 @@ func (s *PublicSEO) PageMetadata(request *http.Request) (PageMetadata, bool) {
 	docsDetail := strings.HasPrefix(path, seoDocsPath+"/") && path != seoBatchImageDocPath
 	modelDetail := strings.HasPrefix(path, seoModelsPrefix)
 	providerPricing := strings.HasPrefix(path, seoPricingPrefix)
+	compareDetail := strings.HasPrefix(path, seoComparePrefix)
+	guideDetail := strings.HasPrefix(path, seoGuidesPrefix)
 	var blogPost *service.BlogPublication
 	var docPost *service.DocPublication
 	var matchedModel *PublicModelCatalogEntry
 	var matchedProvider *seoProviderPricingHub
-	if !validQuery && !blogDetail && !docsDetail && !modelDetail && !providerPricing {
+	var matchedCompare *seoComparePage
+	var matchedGuide *seoToolGuidePage
+	if !validQuery && !blogDetail && !docsDetail && !modelDetail && !providerPricing && !compareDetail && !guideDetail {
 		if !isKnownSPARoute(path) {
 			meta.Status = http.StatusNotFound
 		}
@@ -448,7 +452,7 @@ func (s *PublicSEO) PageMetadata(request *http.Request) (PageMetadata, bool) {
 		socialImage = "/blog-assets/default-cover.webp"
 		largeImage = true
 	default:
-		if !blogDetail && !docsDetail && !modelDetail && !providerPricing {
+		if !blogDetail && !docsDetail && !modelDetail && !providerPricing && !compareDetail && !guideDetail {
 			if !isKnownSPARoute(path) {
 				meta.Status = http.StatusNotFound
 			}
@@ -458,7 +462,43 @@ func (s *PublicSEO) PageMetadata(request *http.Request) (PageMetadata, bool) {
 		defer cancel()
 		var title, description string
 		var public bool
-		if providerPricing {
+		if compareDetail {
+			rawComp := strings.TrimPrefix(path, seoComparePrefix)
+			var catalog []PublicModelCatalogEntry
+			if settings.MarketPublic && s.models != nil {
+				if c, err := s.publicModels(ctx, settings); err == nil {
+					catalog = c
+				}
+			}
+			if compPage, ok := seoMatchCompareCompetitor(rawComp, catalog); ok {
+				matchedCompare = compPage
+				public = true
+				path = seoComparePath(compPage.Competitor.Slug)
+				translated = true
+				title, description = seoComparePageCopy(*compPage, language)
+			}
+			if !public {
+				meta.Status = http.StatusNotFound
+			}
+		} else if guideDetail {
+			rawGuide := strings.TrimPrefix(path, seoGuidesPrefix)
+			var catalog []PublicModelCatalogEntry
+			if settings.MarketPublic && s.models != nil {
+				if c, err := s.publicModels(ctx, settings); err == nil {
+					catalog = c
+				}
+			}
+			if guidePage, ok := seoMatchToolGuide(rawGuide, catalog); ok {
+				matchedGuide = guidePage
+				public = true
+				path = seoGuidePath(guidePage.Guide.Slug)
+				translated = true
+				title, description = seoGuidePageCopy(*guidePage, language)
+			}
+			if !public {
+				meta.Status = http.StatusNotFound
+			}
+		} else if providerPricing {
 			if !settings.MarketPublic || s.models == nil {
 				meta.Status = http.StatusNotFound
 				return meta, true
@@ -638,6 +678,8 @@ func (s *PublicSEO) PageMetadata(request *http.Request) (PageMetadata, bool) {
 		desc:            meta.Description,
 		model:           matchedModel,
 		providerPricing: matchedProvider,
+		comparePage:     matchedCompare,
+		toolGuide:       matchedGuide,
 		blogPost:        blogPost,
 		docPost:         docPost,
 	}
@@ -686,7 +728,7 @@ func (s *PublicSEO) PageMetadata(request *http.Request) (PageMetadata, bool) {
 	} else {
 		meta.Canonical = seoPageURL(settings.FrontendURL, path, variant)
 	}
-	meta.Structured = seoJSONLD(settings, language, path, meta, blogPost, matchedModel, matchedProvider)
+	meta.Structured = seoJSONLD(settings, language, path, meta, blogPost, matchedModel, matchedProvider, matchedCompare, matchedGuide)
 	return meta, true
 }
 
@@ -932,7 +974,7 @@ func seoPublisherLogo(siteURL, siteLogo, fallbackImage string) string {
 	return fallbackImage
 }
 
-func seoJSONLD(settings PublicSEOSettings, language seoLanguage, path string, meta PageMetadata, blogPost *service.BlogPublication, model *PublicModelCatalogEntry, providerPricing *seoProviderPricingHub) []byte {
+func seoJSONLD(settings PublicSEOSettings, language seoLanguage, path string, meta PageMetadata, blogPost *service.BlogPublication, model *PublicModelCatalogEntry, providerPricing *seoProviderPricingHub, comparePage *seoComparePage, toolGuide *seoToolGuidePage) []byte {
 	siteName := settings.SiteName
 	siteURL := settings.FrontendURL
 	siteID := siteURL + "/#website"
@@ -955,7 +997,7 @@ func seoJSONLD(settings PublicSEOSettings, language seoLanguage, path string, me
 		pageType = "CollectionPage"
 	case path == seoBlogPath:
 		pageType = "Blog"
-	case strings.HasPrefix(path, seoDocsPath+"/"):
+	case strings.HasPrefix(path, seoDocsPath+"/"), strings.HasPrefix(path, seoGuidesPrefix):
 		pageType = "TechArticle"
 	case strings.HasPrefix(path, seoBlogPath+"/"):
 		pageType = "BlogPosting"
@@ -1017,6 +1059,15 @@ func seoJSONLD(settings PublicSEOSettings, language seoLanguage, path string, me
 		page["mainEntity"] = map[string]string{"@id": meta.Canonical + "#pricing-list"}
 		page["breadcrumb"] = map[string]string{"@id": meta.Canonical + "#breadcrumb"}
 		graph = append(graph, seoProviderPricingJSONLD(settings, meta, *providerPricing)...)
+	}
+	if comparePage != nil {
+		page["breadcrumb"] = map[string]string{"@id": meta.Canonical + "#breadcrumb"}
+		graph = append(graph, seoCompareJSONLD(settings, meta, *comparePage)...)
+	}
+	if toolGuide != nil {
+		page["mainEntity"] = map[string]string{"@id": meta.Canonical + "#howto"}
+		page["breadcrumb"] = map[string]string{"@id": meta.Canonical + "#breadcrumb"}
+		graph = append(graph, seoGuideJSONLD(settings, meta, *toolGuide)...)
 	}
 	if path == seoHomePath {
 		website["publisher"] = map[string]string{"@id": orgID}
@@ -1110,6 +1161,8 @@ func (s *PublicSEO) Sitemap(w http.ResponseWriter, request *http.Request) {
 			seoRefundPolicyPath,
 			seoTokushohoPath,
 		)
+		paths = append(paths, seoAllComparePaths()...)
+		paths = append(paths, seoAllGuidePaths()...)
 		for _, path := range paths {
 			if path == seoHomePath && settings.CustomHome {
 				sitemap.Entries = append(sitemap.Entries, seoSitemapEntry{URL: settings.FrontendURL + path})

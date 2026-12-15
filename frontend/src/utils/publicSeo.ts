@@ -52,6 +52,16 @@ export interface ProviderPricingSeo {
   models: { name: string; url: string }[]
 }
 
+export interface PageFaqSeo {
+  q: string
+  a: string
+}
+
+export interface PageBreadcrumbSeo {
+  name: string
+  item: string
+}
+
 interface PageHead {
   title: string
   headline?: string
@@ -69,6 +79,8 @@ interface PageHead {
   alternates?: { lang: string; path: string }[]
   modelProduct?: ModelProductSeo
   providerPricing?: ProviderPricingSeo
+  faqItems?: PageFaqSeo[]
+  breadcrumbItems?: PageBreadcrumbSeo[]
   noIndex?: boolean
 }
 
@@ -186,6 +198,8 @@ export function writePageHead({
   alternates,
   modelProduct,
   providerPricing,
+  faqItems,
+  breadcrumbItems,
   noIndex = false,
 }: PageHead) {
   document.title = title
@@ -262,7 +276,11 @@ export function writePageHead({
             mainEntity: { '@id': `${url}#pricing-list` },
             breadcrumb: { '@id': `${url}#breadcrumb` },
           }
-        : {}),
+        : breadcrumbItems?.length
+          ? {
+              breadcrumb: { '@id': `${url}#breadcrumb` },
+            }
+          : {}),
       ...(type === 'BlogPosting'
         ? {
             headline: headline || title,
@@ -392,6 +410,31 @@ export function writePageHead({
           ],
         },
       )
+    } else if (breadcrumbItems?.length) {
+      graph.push({
+        '@type': 'BreadcrumbList',
+        '@id': `${url}#breadcrumb`,
+        itemListElement: breadcrumbItems.map((crumb, idx) => ({
+          '@type': 'ListItem',
+          position: idx + 1,
+          name: crumb.name,
+          item: crumb.item,
+        })),
+      })
+    }
+
+    if (faqItems?.length) {
+      graph.push({
+        '@type': 'FAQPage',
+        '@id': `${url}#faq`,
+        url,
+        ...(language ? { inLanguage: language.tag } : {}),
+        mainEntity: faqItems.map((item) => ({
+          '@type': 'Question',
+          name: item.q,
+          acceptedAnswer: { '@type': 'Answer', text: item.a },
+        })),
+      })
     }
 
     if (path === '/home') {

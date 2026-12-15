@@ -98,7 +98,7 @@
           <header class="provider-card provider-hero min-w-0 max-w-full">
             <div class="provider-hero-top min-w-0">
               <div class="provider-hero-brand">
-                <PlatformIcon :platform="canonicalSlug as GroupPlatform" size="lg" aria-hidden="true" />
+                <PlatformIcon :platform="catalogPlatform as GroupPlatform" size="lg" aria-hidden="true" />
               </div>
               <div class="provider-hero-copy min-w-0">
                 <div class="provider-badges">
@@ -111,7 +111,7 @@
                     {{ copy.verifiedBadge(verifiedDate) }}
                   </span>
                 </div>
-                <h1 class="provider-title">{{ copy.h1(providerDisplayName) }}</h1>
+                <h1 class="provider-title">{{ isClaudeCode ? claudeCodeCopy.h1 : copy.h1(providerDisplayName) }}</h1>
                 <p class="provider-subtitle">{{ seoDescription }}</p>
               </div>
             </div>
@@ -127,6 +127,50 @@
               </RouterLink>
             </div>
           </header>
+
+          <!-- Claude Code Subscription vs Pay-As-You-Go Comparison -->
+          <section
+            v-if="isClaudeCode"
+            class="provider-card min-w-0 max-w-full"
+            data-testid="claude-code-sub-vs-api"
+          >
+            <div class="section-header">
+              <h2>{{ claudeCodeCopy.subVsApiHeading }}</h2>
+              <p>{{ claudeCodeCopy.subVsApiSubtitle }}</p>
+            </div>
+            <div class="pricing-table-scroll w-full max-w-full overflow-x-auto">
+              <table class="pricing-table">
+                <thead>
+                  <tr>
+                    <th scope="col">{{ claudeCodeCopy.colPlan }}</th>
+                    <th scope="col">{{ claudeCodeCopy.colMonthly }}</th>
+                    <th scope="col">{{ claudeCodeCopy.colLimits }}</th>
+                    <th scope="col">{{ claudeCodeCopy.colBestFor }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="strong">{{ claudeCodeCopy.proPlan }}</td>
+                    <td class="muted">{{ claudeCodeCopy.proMonthly }}</td>
+                    <td class="muted">{{ claudeCodeCopy.proLimits }}</td>
+                    <td class="muted">{{ claudeCodeCopy.proBestFor }}</td>
+                  </tr>
+                  <tr>
+                    <td class="strong">{{ claudeCodeCopy.maxPlan }}</td>
+                    <td class="muted">{{ claudeCodeCopy.maxMonthly }}</td>
+                    <td class="muted">{{ claudeCodeCopy.maxLimits }}</td>
+                    <td class="muted">{{ claudeCodeCopy.maxBestFor }}</td>
+                  </tr>
+                  <tr class="claude-highlight-row">
+                    <td class="strong">{{ claudeCodeCopy.gatewayPlan }}</td>
+                    <td><span class="savings-pill">{{ claudeCodeCopy.gatewayMonthly(maxSavingsPercent) }}</span></td>
+                    <td class="strong">{{ claudeCodeCopy.gatewayLimits }}</td>
+                    <td class="strong">{{ claudeCodeCopy.gatewayBestFor }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
 
           <!-- Pricing Comparison Table -->
           <section class="provider-card min-w-0 max-w-full" data-testid="provider-pricing-table">
@@ -266,6 +310,9 @@
                     ${{ formatMoney(calcMonthlySavings) }} <small>({{ calcSavingsPct }}%)</small>
                   </strong>
                 </div>
+                <p v-if="isClaudeCode" class="claude-verdict-note" data-testid="claude-code-verdict">
+                  {{ claudeCodeVerdict }}
+                </p>
               </div>
             </div>
           </section>
@@ -277,6 +324,14 @@
               <p>{{ copy.setupSubtitle }}</p>
             </div>
             <div class="snippet-tabs" role="tablist">
+              <button
+                v-if="isClaudeCode || catalogPlatform === 'anthropic'"
+                type="button"
+                role="tab"
+                :aria-selected="setupTab === 'claude-code'"
+                :class="['snippet-tab', { active: setupTab === 'claude-code' }]"
+                @click="setupTab = 'claude-code'"
+              >{{ claudeCodeCopy.envTabLabel }}</button>
               <button
                 type="button"
                 role="tab"
@@ -294,7 +349,7 @@
             </div>
             <div class="code-box">
               <div class="code-box-head">
-                <span class="mono text-xs">{{ setupTab === 'curl' ? 'POST /v1/chat/completions' : 'openai_client.py' }}</span>
+                <span class="mono text-xs">{{ setupSnippetLabel }}</span>
                 <button type="button" class="copy-btn" @click="copyCode(activeSnippet)">
                   <Check v-if="copied" :size="14" aria-hidden="true" />
                   <Copy v-else :size="14" aria-hidden="true" />
@@ -302,6 +357,23 @@
                 </button>
               </div>
               <pre class="code-pre"><code>{{ activeSnippet }}</code></pre>
+            </div>
+          </section>
+
+          <!-- Claude Code FAQ -->
+          <section
+            v-if="isClaudeCode"
+            class="provider-card min-w-0 max-w-full"
+            data-testid="claude-code-faq"
+          >
+            <div class="section-header">
+              <h2>{{ claudeCodeCopy.faqHeading }}</h2>
+            </div>
+            <div class="faq-list">
+              <article v-for="item in claudeCodeCopy.faqs" :key="item.q" class="faq-item">
+                <h3>{{ item.q }}</h3>
+                <p>{{ item.a }}</p>
+              </article>
             </div>
           </section>
 
@@ -325,13 +397,43 @@
                 @focus="prefetchPath(providerPricingPath(hub.slug, locale))"
               >
                 <div class="hub-card-top">
-                  <PlatformIcon :platform="hub.slug as GroupPlatform" size="sm" aria-hidden="true" />
+                  <PlatformIcon :platform="providerCatalogPlatform(hub.slug) as GroupPlatform" size="sm" aria-hidden="true" />
                   <strong>{{ hub.displayName }}</strong>
                 </div>
                 <div class="hub-card-meta">
                   <span>{{ copy.modelsBadge(hub.modelCount) }}</span>
                   <span v-if="hub.maxSavings > 0" class="savings-pill">{{ copy.saveUpToBadge(hub.maxSavings) }}</span>
                 </div>
+              </RouterLink>
+            </div>
+          </section>
+
+          <!-- Cross-Links: Comparisons & Coding Tool Guides -->
+          <section class="provider-card min-w-0 max-w-full" data-testid="pricing-growth-crosslinks">
+            <div class="section-header">
+              <h2>{{ isZh ? '热门竞品替代与编程工具接入指南' : 'Comparisons & Coding Tool Setup Guides' }}</h2>
+            </div>
+            <div class="crosslinks-strip">
+              <RouterLink :to="comparePath('openrouter', locale)" class="crosslink-pill">
+                OpenRouter Alternatives
+              </RouterLink>
+              <RouterLink v-if="!isClaudeCode" :to="providerPricingPath('claude-code', locale)" class="crosslink-pill">
+                Claude Code API Pricing
+              </RouterLink>
+              <RouterLink :to="guidePath('claude-code', locale)" class="crosslink-pill">
+                Claude Code Custom API
+              </RouterLink>
+              <RouterLink :to="guidePath('codex', locale)" class="crosslink-pill">
+                Codex Custom API
+              </RouterLink>
+              <RouterLink :to="guidePath('opencode', locale)" class="crosslink-pill">
+                OpenCode API Provider
+              </RouterLink>
+              <RouterLink :to="guidePath('cline', locale)" class="crosslink-pill">
+                Cline Custom API
+              </RouterLink>
+              <RouterLink :to="guidePath('roo-code', locale)" class="crosslink-pill">
+                Roo Code Custom API
               </RouterLink>
             </div>
           </section>
@@ -371,11 +473,14 @@ import type { GroupPlatform } from '@/types'
 import { platformLabel } from '@/utils/platformColors'
 import { indexablePublicQuery, writePageHead } from '@/utils/publicSeo'
 import {
+  getClaudeCodePricingCopy,
   getProviderPricingCopy,
   normalizeProviderSlug,
+  providerCatalogPlatform,
   providerHubDisplayName,
   providerPricingPath,
 } from '@/utils/providerPricing'
+import { comparePath, guidePath, isChineseLocale } from '@/data/seoGrowthHubs'
 
 const { t, locale } = useI18n()
 const route = useRoute()
@@ -388,7 +493,7 @@ const initialCached = publicCache?.peekModelPlaza(locale.value) ?? null
 const data = ref<ModelPlazaResponse | null>(initialCached)
 const loading = ref(!initialCached)
 const loadFailed = ref(false)
-const setupTab = ref<'curl' | 'python'>('curl')
+const setupTab = ref<'claude-code' | 'curl' | 'python'>('curl')
 const copied = ref(false)
 let copyTimer: ReturnType<typeof setTimeout> | undefined
 let currentRequest: AbortController | undefined
@@ -402,6 +507,8 @@ const viewer = computed(() => (authStore.isAuthenticated ? authStore.user?.id ??
 const settings = computed(() => appStore.cachedPublicSettings)
 const siteName = computed(() => settings.value?.site_name || appStore.siteName.trim() || 'Sub2API')
 const copy = computed(() => getProviderPricingCopy(locale.value))
+const claudeCodeCopy = computed(() => getClaudeCodePricingCopy(locale.value))
+const isZh = computed(() => isChineseLocale(locale.value))
 const verifiedDate = computed(() => new Date().toISOString().slice(0, 10))
 
 const requestedSlug = computed(() => {
@@ -409,8 +516,23 @@ const requestedSlug = computed(() => {
   return Array.isArray(raw) ? raw.join('/') : typeof raw === 'string' ? raw.trim() : ''
 })
 const canonicalSlug = computed(() => normalizeProviderSlug(requestedSlug.value))
+const isClaudeCode = computed(() => canonicalSlug.value === 'claude-code')
+const catalogPlatform = computed(() => providerCatalogPlatform(canonicalSlug.value))
 const providerDisplayName = computed(() =>
-  providerHubDisplayName(canonicalSlug.value, canonicalSlug.value ? platformLabel(canonicalSlug.value) : '')
+  providerHubDisplayName(canonicalSlug.value, catalogPlatform.value ? platformLabel(catalogPlatform.value) : '')
+)
+
+watch(
+  isClaudeCode,
+  (active) => {
+    if (active) {
+      setupTab.value = 'claude-code'
+      calcCachePct.value = 70
+    } else if (setupTab.value === 'claude-code' && catalogPlatform.value !== 'anthropic') {
+      setupTab.value = 'curl'
+    }
+  },
+  { immediate: true },
 )
 
 const homePath = computed(() => localizedPublicPath('/home', locale.value))
@@ -442,11 +564,11 @@ interface ProviderModelRow {
 const groups = computed(() => (data.value?.groups ?? []).filter((g) => !g.is_exclusive))
 
 const providerModels = computed<ProviderModelRow[]>(() => {
-  if (!canonicalSlug.value || !groups.value.length) return []
+  if (!catalogPlatform.value || !groups.value.length) return []
   const bestByModel = new Map<string, ProviderModelRow>()
   for (const group of groups.value) {
     for (const model of group.models) {
-      if (normalizeProviderSlug(model.platform) !== canonicalSlug.value) continue
+      if (normalizeProviderSlug(model.platform) !== catalogPlatform.value) continue
       const prices = catalogPrices(model, group)
       const rate = modelRate(model, group)
       const isToken = prices.mode === BILLING_MODE_TOKEN
@@ -503,7 +625,10 @@ watch(
       return
     }
     if (!list.some((m) => m.name === calcModelName.value)) {
-      calcModelName.value = list[0].name
+      const preferred = isClaudeCode.value
+        ? list.find((m) => m.name === 'claude-sonnet-5-5') ?? list.find((m) => m.name.includes('sonnet'))
+        : undefined
+      calcModelName.value = preferred?.name ?? list[0].name
     }
   },
   { immediate: true },
@@ -563,6 +688,9 @@ const lowestInputPer1M = computed(() => {
 })
 
 const seoTitle = computed(() => {
+  if (isClaudeCode.value) {
+    return claudeCodeCopy.value.title(maxSavingsPercent.value)
+  }
   const p = providerDisplayName.value
   return maxSavingsPercent.value > 0
     ? copy.value.titleWithSavings(p, maxSavingsPercent.value)
@@ -570,11 +698,21 @@ const seoTitle = computed(() => {
 })
 
 const seoDescription = computed(() => {
+  if (isClaudeCode.value) {
+    return claudeCodeCopy.value.description(maxSavingsPercent.value, lowestInputPer1M.value)
+  }
   const p = providerDisplayName.value
   const count = providerModels.value.length
   return maxSavingsPercent.value > 0 && lowestInputPer1M.value
     ? copy.value.descWithSavings(p, count, maxSavingsPercent.value, lowestInputPer1M.value)
     : copy.value.descPlain(p, count)
+})
+
+const claudeCodeVerdict = computed(() => {
+  const cost = formatMoney(calcGatewayMonthly.value)
+  if (calcGatewayMonthly.value < 20) return claudeCodeCopy.value.verdictUnderPro(cost)
+  if (calcGatewayMonthly.value < 100) return claudeCodeCopy.value.verdictBetweenProAndMax(cost)
+  return claudeCodeCopy.value.verdictAboveMax(cost)
 })
 
 const otherProviders = computed(() => {
@@ -619,11 +757,35 @@ const gatewayOrigin = computed(() => {
   return buildGatewayUrl('').replace(/\/+$/, '')
 })
 
-const sampleModelName = computed(() => providerModels.value[0]?.name || 'model-id')
+const sampleModelName = computed(() => {
+  if (isClaudeCode.value) {
+    return providerModels.value.find((m) => m.name === 'claude-sonnet-5-5')?.name ?? providerModels.value[0]?.name ?? 'claude-sonnet-5-5'
+  }
+  return providerModels.value[0]?.name || 'model-id'
+})
+
+const setupSnippetLabel = computed(() => {
+  if (setupTab.value === 'claude-code') return 'macOS/Linux & Windows PowerShell'
+  if (setupTab.value === 'python') return 'openai_client.py'
+  return 'POST /v1/chat/completions'
+})
 
 const activeSnippet = computed(() => {
   const base = gatewayOrigin.value
   const model = sampleModelName.value
+  if (setupTab.value === 'claude-code') {
+    return `# macOS / Linux
+export ANTHROPIC_BASE_URL="${base}"
+export ANTHROPIC_AUTH_TOKEN="sk-your-openmo-api-key"
+export ANTHROPIC_MODEL="${model}"
+claude
+
+# Windows PowerShell
+$env:ANTHROPIC_BASE_URL="${base}"
+$env:ANTHROPIC_AUTH_TOKEN="sk-your-openmo-api-key"
+$env:ANTHROPIC_MODEL="${model}"
+claude`
+  }
   if (setupTab.value === 'python') {
     return `from openai import OpenAI
 
@@ -758,6 +920,7 @@ watch(
             url: `${origin}/models/${encodeURIComponent(m.name)}${langSuffix}`,
           })),
         },
+        faqItems: isClaudeCode.value ? claudeCodeCopy.value.faqs : undefined,
         noIndex: false,
       })
       return
@@ -1279,6 +1442,71 @@ onBeforeUnmount(() => {
 
 .provider-skeleton-bar {
   background: var(--detail-subtle);
+}
+
+.claude-highlight-row {
+  background: var(--detail-accent-soft);
+}
+
+.claude-verdict-note {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--detail-border);
+  background: var(--detail-subtle);
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--detail-ink);
+}
+
+.faq-list {
+  display: grid;
+  gap: 12px;
+}
+
+.faq-item {
+  padding: 14px 16px;
+  border: 1px solid var(--detail-border);
+  border-radius: 12px;
+  background: var(--detail-subtle);
+}
+
+.faq-item h3 {
+  margin: 0 0 6px;
+  font-size: 0.95rem;
+  font-weight: 650;
+}
+
+.faq-item p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--detail-muted);
+}
+
+.crosslinks-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.crosslink-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--detail-border);
+  background: var(--detail-subtle);
+  color: var(--detail-accent);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.crosslink-pill:hover {
+  border-color: var(--detail-accent);
+  background: var(--detail-accent-soft);
 }
 
 @media (max-width: 760px) {

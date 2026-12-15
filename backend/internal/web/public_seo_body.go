@@ -126,6 +126,8 @@ type seoBodyContext struct {
 	models          []PublicModelCatalogEntry
 	model           *PublicModelCatalogEntry
 	providerPricing *seoProviderPricingHub
+	comparePage     *seoComparePage
+	toolGuide       *seoToolGuidePage
 	blogPost        *service.BlogPublication
 	blogList        []service.BlogSummary
 	docPost         *service.DocPublication
@@ -141,6 +143,10 @@ func buildSEOSSRBody(ctx seoBodyContext) string {
 		return renderSEOModelPlazaBody(ctx)
 	case strings.HasPrefix(ctx.path, seoPricingPrefix) && ctx.providerPricing != nil:
 		return renderSEOProviderPricingBody(ctx)
+	case strings.HasPrefix(ctx.path, seoComparePrefix) && ctx.comparePage != nil:
+		return renderSEOCompareBody(ctx)
+	case strings.HasPrefix(ctx.path, seoGuidesPrefix) && ctx.toolGuide != nil:
+		return renderSEOToolGuideBody(ctx)
 	case strings.HasPrefix(ctx.path, seoModelsPrefix) && ctx.model != nil:
 		return renderSEOModelDetailBody(ctx)
 	case strings.HasPrefix(ctx.path, seoBlogPath+"/") && ctx.blogPost != nil:
@@ -1323,6 +1329,9 @@ func writeModelsPricingTable(b *strings.Builder, models []PublicModelCatalogEntr
 		for _, hub := range hubs {
 			writeNavLink(b, seoProviderPricingPath(hub.Slug), hub.DisplayName+" API Pricing")
 		}
+		writeNavLink(b, seoComparePath("openrouter"), "OpenRouter Alternatives")
+		writeNavLink(b, seoGuidePath("codex"), "Codex Custom API Guide")
+		writeNavLink(b, seoGuidePath("opencode"), "OpenCode API Provider Guide")
 		b.WriteString(`</ul></nav>`)
 	}
 	b.WriteString(`<table><thead><tr>`)

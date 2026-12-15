@@ -68,7 +68,14 @@ function updateDocumentHead() {
   const fallbackTitle = resolveRouteDocumentTitle(route, siteName, customMenuItems, {
     billingMode: resolveSiteBillingMode(settings),
   })
-  if (route.name === 'DocsArticle' || route.name === 'BlogArticle' || route.name === 'ModelDetail') {
+  if (
+    route.name === 'DocsArticle'
+    || route.name === 'BlogArticle'
+    || route.name === 'ModelDetail'
+    || route.name === 'ProviderPricing'
+    || route.name === 'CompareCompetitor'
+    || route.name === 'ToolGuide'
+  ) {
     // The server already resolves the public metadata on a direct visit. On client navigation
     // clear the old route's metadata while the article view loads the new publication.
     if (previousHeadPath && previousHeadPath !== route.path) {

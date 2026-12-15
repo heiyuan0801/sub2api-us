@@ -21,6 +21,7 @@ type seoProviderHubLink struct {
 type seoProviderPricingHub struct {
 	Slug           string
 	DisplayName    string
+	IsClaudeCode   bool
 	Models         []PublicModelCatalogEntry
 	MaxSavings     int
 	LowestInput    *float64
@@ -35,6 +36,8 @@ func seoNormalizeProviderSlug(raw string) string {
 	}
 	slug := strings.ToLower(strings.Trim(decoded, "/"))
 	switch slug {
+	case "claude-code", "claudecode":
+		return seoClaudeCodePricingKey
 	case "claude":
 		return "anthropic"
 	case "gpt":
@@ -64,6 +67,8 @@ func seoProviderPricingPath(platform string) string {
 
 func seoProviderHubLabel(platform string) string {
 	switch seoNormalizeProviderSlug(platform) {
+	case seoClaudeCodePricingKey:
+		return "Claude Code"
 	case "anthropic":
 		return "Anthropic Claude"
 	case "openai":
@@ -114,6 +119,14 @@ func seoAllProviderPricingHubs(catalog []PublicModelCatalogEntry) []seoProviderH
 	sort.Slice(out, func(i, j int) bool {
 		return out[i].Slug < out[j].Slug
 	})
+	if anth, ok := bySlug["anthropic"]; ok && anth.ModelCount > 0 {
+		out = append(out, seoProviderHubLink{
+			Slug:        seoClaudeCodePricingKey,
+			DisplayName: "Claude Code",
+			ModelCount:  anth.ModelCount,
+			MaxSavings:  anth.MaxSavings,
+		})
+	}
 	return out
 }
 
@@ -122,13 +135,19 @@ func seoBuildProviderPricingHub(catalog []PublicModelCatalogEntry, rawSlug strin
 	if target == "" || strings.Contains(target, "/") {
 		return nil, false
 	}
+	isClaudeCode := target == seoClaudeCodePricingKey
+	modelPlatform := target
+	if isClaudeCode {
+		modelPlatform = "anthropic"
+	}
 	var models []PublicModelCatalogEntry
 	hub := &seoProviderPricingHub{
-		Slug:        target,
-		DisplayName: seoProviderHubLabel(target),
+		Slug:         target,
+		DisplayName:  seoProviderHubLabel(target),
+		IsClaudeCode: isClaudeCode,
 	}
 	for _, m := range catalog {
-		if seoNormalizeProviderSlug(m.Platform) != target {
+		if seoNormalizeProviderSlug(m.Platform) != modelPlatform {
 			continue
 		}
 		models = append(models, m)
@@ -363,6 +382,9 @@ func seoProviderPricingCopyFor(langCode string) seoProviderPricingLocaleCopy {
 }
 
 func seoProviderPricingPageCopy(hub seoProviderPricingHub, lang seoLanguage) (string, string) {
+	if hub.IsClaudeCode {
+		return seoClaudeCodePricingPageCopy(hub, lang)
+	}
 	c := seoProviderPricingCopyFor(lang.code)
 	lowestIn := seoFormatUSDPer1M(hub.LowestInput)
 	var title, desc string
@@ -425,7 +447,37 @@ func seoProviderPricingJSONLD(settings PublicSEOSettings, meta PageMetadata, hub
 			},
 		},
 	}
-	return []any{itemList, breadcrumbs}
+	out := []any{itemList, breadcrumbs}
+	if hub.IsClaudeCode {
+		isZH := seoIsChineseLang(seoLangCodeFromSuffix(langSuffix))
+		var faqItems []seoGrowthFAQ
+		if isZH {
+			faqItems = []seoGrowthFAQ{
+				{Question: "Claude Code 按量 API 付费和官方 Pro ($20) / Max ($100–$200) 订阅哪个更划算？", Answer: "中轻度编程或结合提示词缓存时，按 OpenMo 0.3x 费率按量付费通常仅需 $5–$18/月，且无官方订阅 5 小时配额窗口锁死；高并发或突发大型重构也可随时无缝切换模型。"},
+				{Question: "如何将 Claude Code 切换到 OpenMo 自定义 API？", Answer: "在终端设置 ANTHROPIC_BASE_URL=https://openmo.dev 与 ANTHROPIC_AUTH_TOKEN=你的 OpenMo 密钥（注意不要带 /v1 后缀），直接运行 claude 即可生效。"},
+			}
+		} else {
+			faqItems = []seoGrowthFAQ{
+				{Question: "Is pay-as-you-go Claude Code API cheaper than Claude Pro ($20) or Max ($100–$200)?", Answer: "With native prompt caching and OpenMo's discounted gateway rates (up to 70% off official API pricing), light-to-moderate coding workloads often cost $5–$18/month with zero 5-hour session lockouts."},
+				{Question: "How do I connect Claude Code to OpenMo?", Answer: "Set ANTHROPIC_BASE_URL to https://openmo.dev (without /v1) and ANTHROPIC_AUTH_TOKEN to your OpenMo API key, then run claude as usual."},
+			}
+		}
+		entities := make([]map[string]any, 0, len(faqItems))
+		for _, f := range faqItems {
+			entities = append(entities, map[string]any{
+				"@type":          "Question",
+				"name":           f.Question,
+				"acceptedAnswer": map[string]any{"@type": "Answer", "text": f.Answer},
+			})
+		}
+		out = append(out, map[string]any{
+			"@type":      "FAQPage",
+			"@id":        meta.Canonical + "#faq",
+			"url":        meta.Canonical,
+			"mainEntity": entities,
+		})
+	}
+	return out
 }
 
 func seoLangSuffixFromCanonical(canonical string) string {
@@ -516,10 +568,35 @@ func renderSEOProviderPricingBody(ctx seoBodyContext) string {
 	b.WriteString(`</tbody></table></div>`)
 	b.WriteString(`</section>`)
 
+	if hub.IsClaudeCode {
+		b.WriteString(`<section class="ssr-model-card">`)
+		if seoIsChineseLang(ctx.language.code) {
+			writeTag(&b, "h2", "Claude Code 官方订阅 vs OpenMo 按量 API 计费对比")
+			b.WriteString(`<div class="ssr-table-scroll"><table><thead><tr><th>方案</th><th>月度费用</th><th>限额与特性</th></tr></thead><tbody>`)
+			b.WriteString(`<tr><td>Claude Pro 订阅</td><td>$20 / 月</td><td>固定 5 小时额度窗口，高峰期易触发限速</td></tr>`)
+			b.WriteString(`<tr><td>Claude Max 5x / 20x 订阅</td><td>$100 – $200 / 月</td><td>适合重度全天开发，但未用完配额月底清零</td></tr>`)
+			b.WriteString(`<tr><td>OpenMo 按量 API（官方 3 折）</td><td>按实际 Token 计费（$1 起充）</td><td>余额永不过期、保留原生提示词缓存、无 5 小时锁窗、支持团队预算</td></tr>`)
+			b.WriteString(`</tbody></table></div>`)
+		} else {
+			writeTag(&b, "h2", "Claude Code Subscriptions vs OpenMo Pay-As-You-Go API")
+			b.WriteString(`<div class="ssr-table-scroll"><table><thead><tr><th>Plan</th><th>Monthly Cost</th><th>Limits &amp; Billing Model</th></tr></thead><tbody>`)
+			b.WriteString(`<tr><td>Claude Pro</td><td>$20 / mo</td><td>Rolling 5-hour session cap; usage resets each billing cycle</td></tr>`)
+			b.WriteString(`<tr><td>Claude Max (5x / 20x)</td><td>$100 – $200 / mo</td><td>Higher rolling limits; fixed recurring cost even during light weeks</td></tr>`)
+			b.WriteString(`<tr><td>OpenMo Pay-As-You-Go API</td><td>Usage-based (from $1)</td><td>Discounted token rates + prompt caching, non-expiring USD balance, no 5-hour lockouts</td></tr>`)
+			b.WriteString(`</tbody></table></div>`)
+		}
+		b.WriteString(`</section>`)
+	}
+
 	sampleModel := hub.Models[0].Name
 	b.WriteString(`<section class="ssr-model-card">`)
 	writeTag(&b, "h2", mc.quickUsageHeading)
-	snippet := fmt.Sprintf("curl %s/v1/chat/completions \\\n  -H \"Authorization: Bearer $API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"model\":\"%s\",\"messages\":[{\"role\":\"user\",\"content\":\"Hello\"}]}'", origin, sampleModel)
+	var snippet string
+	if hub.IsClaudeCode {
+		snippet = fmt.Sprintf("export ANTHROPIC_BASE_URL=\"%s\"\nexport ANTHROPIC_AUTH_TOKEN=\"sk-your-openmo-api-key\"\nexport ANTHROPIC_MODEL=\"%s\"\nclaude", origin, sampleModel)
+	} else {
+		snippet = fmt.Sprintf("curl %s/v1/chat/completions \\\n  -H \"Authorization: Bearer $API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"model\":\"%s\",\"messages\":[{\"role\":\"user\",\"content\":\"Hello\"}]}'", origin, sampleModel)
+	}
 	b.WriteString(`<div class="ssr-code-scroll"><pre><code>`)
 	b.WriteString(html.EscapeString(snippet))
 	b.WriteString(`</code></pre></div>`)
@@ -542,6 +619,10 @@ func renderSEOProviderPricingBody(ctx seoBodyContext) string {
 	}
 
 	fmt.Fprintf(&b, `<nav class="ssr-shell-nav" aria-label="%s"><ul>`, html.EscapeString(mc.navAriaLabel))
+	writeNavLink(&b, seoComparePath("openrouter")+langSuffix, "OpenRouter Alternatives")
+	writeNavLink(&b, seoGuidePath("claude-code")+langSuffix, "Claude Code Custom API Guide")
+	writeNavLink(&b, seoGuidePath("codex")+langSuffix, "Codex Custom API Guide")
+	writeNavLink(&b, seoGuidePath("opencode")+langSuffix, "OpenCode API Provider Guide")
 	writeNavLink(&b, seoMarketPath+langSuffix, mc.navAllModels)
 	writeNavLink(&b, seoQuickstartPath+langSuffix, mc.navQuickstart)
 	writeNavLink(&b, "/register", mc.navGetAPIKey)

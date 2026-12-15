@@ -2,6 +2,8 @@ import { DEFAULT_LOCALE, isLocaleCode, localizedPublicPath, type LocaleCode } fr
 
 const PROVIDER_SLUG_ALIASES: Record<string, string> = {
   claude: 'anthropic',
+  'claude-code': 'claude-code',
+  claudecode: 'claude-code',
   gpt: 'openai',
   glm: 'zhipu',
   moonshot: 'kimi',
@@ -13,6 +15,7 @@ const PROVIDER_SLUG_ALIASES: Record<string, string> = {
 
 const PROVIDER_HUB_LABELS: Record<string, string> = {
   anthropic: 'Anthropic Claude',
+  'claude-code': 'Claude Code',
   openai: 'OpenAI',
   deepseek: 'DeepSeek',
   zhipu: 'Zhipu GLM',
@@ -27,6 +30,12 @@ export function normalizeProviderSlug(raw: string | undefined | null): string {
   const cleaned = (raw ?? '').trim().replace(/^\/+|\/+$/g, '').toLowerCase()
   if (!cleaned) return ''
   return PROVIDER_SLUG_ALIASES[cleaned] ?? cleaned
+}
+
+export function providerCatalogPlatform(slug: string | undefined | null): string {
+  const normalized = normalizeProviderSlug(slug)
+  if (normalized === 'claude-code') return 'anthropic'
+  return normalized
 }
 
 export function providerPricingPath(platform: string, locale?: string): string {
@@ -457,4 +466,131 @@ const COPY: Record<LocaleCode, ProviderPricingCopy> = {
 
 export function getProviderPricingCopy(locale: string): ProviderPricingCopy {
   return isLocaleCode(locale) ? COPY[locale] : COPY[DEFAULT_LOCALE]
+}
+
+export interface ClaudeCodePricingCopy {
+  title: (maxSavings: number) => string
+  description: (maxSavings: number, lowestIn: string) => string
+  h1: string
+  subVsApiHeading: string
+  subVsApiSubtitle: string
+  colPlan: string
+  colMonthly: string
+  colLimits: string
+  colBestFor: string
+  proPlan: string
+  proMonthly: string
+  proLimits: string
+  proBestFor: string
+  maxPlan: string
+  maxMonthly: string
+  maxLimits: string
+  maxBestFor: string
+  gatewayPlan: string
+  gatewayMonthly: (maxSavings: number) => string
+  gatewayLimits: string
+  gatewayBestFor: string
+  verdictUnderPro: (cost: string) => string
+  verdictBetweenProAndMax: (cost: string) => string
+  verdictAboveMax: (cost: string) => string
+  envTabLabel: string
+  faqHeading: string
+  faqs: { q: string; a: string }[]
+}
+
+const CLAUDE_CODE_COPY_EN: ClaudeCodePricingCopy = {
+  title: (s) => (s > 0 ? `Claude Code API Pricing — Pay-As-You-Go vs Pro/Max & Save up to ${s}%` : 'Claude Code API Pricing — Pay-As-You-Go vs Subscription'),
+  description: (s, low) =>
+    s > 0 && low
+      ? `Compare Claude Code API pricing vs Claude Pro ($20/mo) and Max ($100–$200/mo). Run Claude Sonnet & Opus via ANTHROPIC_BASE_URL at up to ${s}% off official rates (input from $${low}/1M) with native prompt caching.`
+      : 'Compare Claude Code pay-as-you-go API pricing vs Claude Pro and Max subscriptions with native prompt caching and ANTHROPIC_BASE_URL setup.',
+  h1: 'Claude Code API Pricing: Pay-As-You-Go vs Pro / Max Subscription',
+  subVsApiHeading: 'Subscription Plans vs Pay-As-You-Go API',
+  subVsApiSubtitle: 'Choose fixed monthly subscription quotas or pay strictly for tokens used — with zero 5-hour rolling lockouts.',
+  colPlan: 'Billing Mode',
+  colMonthly: 'Monthly Cost',
+  colLimits: 'Usage Caps & Caching',
+  colBestFor: 'Best For',
+  proPlan: 'Claude Pro (Official)',
+  proMonthly: '$20 / mo fixed',
+  proLimits: 'Strict 5-hour rolling session cap; no API key portability',
+  proBestFor: 'Light personal chat + occasional short terminal tasks',
+  maxPlan: 'Claude Max (Official)',
+  maxMonthly: '$100 – $200 / mo fixed',
+  maxLimits: 'Higher 5x–20x quota windows; still subject to weekly caps',
+  maxBestFor: 'Solo developers hitting heavy daily quota every month',
+  gatewayPlan: 'OpenMo Pay-As-You-Go API',
+  gatewayMonthly: (s) => (s > 0 ? `From $1 top-up (up to ${s}% off API)` : 'From $1 top-up (pay per token)'),
+  gatewayLimits: 'No 5-hour cap; native prompt caching; works across teams & CI',
+  gatewayBestFor: 'Bursty coding sessions, teams, CI/CD agents & budget control',
+  verdictUnderPro: (cost) => `At ~$${cost}/mo, OpenMo Pay-As-You-Go costs less than a $20/mo Claude Pro subscription with zero 5-hour caps.`,
+  verdictBetweenProAndMax: (cost) => `At ~$${cost}/mo, OpenMo Pay-As-You-Go stays well below Claude Max ($100–$200/mo) while removing Pro session lockouts.`,
+  verdictAboveMax: (cost) => `At ~$${cost}/mo, compare heavy steady usage vs Claude Max — or pair Sonnet/Haiku with DeepSeek V4.1 & GPT-6.3 to cut costs further.`,
+  envTabLabel: 'Claude Code Env',
+  faqHeading: 'Claude Code API Pricing FAQ',
+  faqs: [
+    {
+      q: 'Does Claude Code support custom API endpoints like OpenMo?',
+      a: 'Yes. Set ANTHROPIC_BASE_URL to your gateway root URL (without a trailing /v1) and ANTHROPIC_AUTH_TOKEN to your OpenMo API key before running claude.',
+    },
+    {
+      q: 'Does prompt caching still work with Claude Code on OpenMo?',
+      a: 'Yes. Claude Code automatically sends cache_control breakpoints on system prompts and repository context, and OpenMo bills cache-read tokens at the discounted group multiplier (currently 0.3x).',
+    },
+    {
+      q: 'Is pay-as-you-go API cheaper than Claude Pro ($20) or Claude Max ($100–$200)?',
+      a: 'For intermittent developers, teams sharing a budget, or engineers using high prompt cache hit rates (60%–85%), discounted pay-as-you-go API frequently beats $100–$200 Max plans while avoiding 5-hour rolling caps.',
+    },
+  ],
+}
+
+const CLAUDE_CODE_COPY_ZH: ClaudeCodePricingCopy = {
+  title: (s) => (s > 0 ? `Claude Code API 价格 — 按量付费 vs Pro/Max 订阅，最高省 ${s}%` : 'Claude Code API 价格 — 按量付费 vs 官方订阅对比'),
+  description: (s, low) =>
+    s > 0 && low
+      ? `对比 Claude Code 官方 Pro ($20/月) / Max ($100–$200/月) 订阅与按量 API 成本。通过 ANTHROPIC_BASE_URL 接入 OpenMo，享 Claude 官方最高省 ${s}%（输入低至 $${low}/1M），完整支持提示词缓存。`
+      : '对比 Claude Code 按量 API 与官方 Pro/Max 订阅成本，附 macOS/Linux 与 Windows PowerShell 环境变量一键配置。',
+  h1: 'Claude Code API 定价：按量付费 vs 官方 Pro / Max 订阅',
+  subVsApiHeading: '官方订阅套餐 vs OpenMo 按量付费 API',
+  subVsApiSubtitle: '告别 5 小时滚动限额锁死，用多少付多少，余额永不过期并完整保留原生提示词缓存。',
+  colPlan: '计费方案',
+  colMonthly: '月度花费',
+  colLimits: '额度限制与缓存',
+  colBestFor: '适用人群',
+  proPlan: 'Claude Pro（官方订阅）',
+  proMonthly: '固定 $20 / 月',
+  proLimits: '严格 5 小时窗口限流，无法共享给团队或 CI',
+  proBestFor: '轻度个人聊天与偶尔短时间终端辅助',
+  maxPlan: 'Claude Max（官方订阅）',
+  maxMonthly: '固定 $100 – $200 / 月',
+  maxLimits: '更高 5x–20x 窗口额度，仍有周度限额且闲置月照常扣费',
+  maxBestFor: '每天持续高强度写代码的个人重度用户',
+  gatewayPlan: 'OpenMo 按量付费 API',
+  gatewayMonthly: (s) => (s > 0 ? `$1 起按量直付（较官方 API 最高省 ${s}%）` : '$1 起按量直付（无月费）'),
+  gatewayLimits: '无 5 小时限流窗口、原生提示词缓存叠加折扣、支持团队与 CI',
+  gatewayBestFor: '按需突发编程、团队共享额度、多工具混用与预算可控场景',
+  verdictUnderPro: (cost) => `当前测算约 $${cost}/月，低于 $20/月 Claude Pro 订阅且无 5 小时限流。`,
+  verdictBetweenProAndMax: (cost) => `当前测算约 $${cost}/月，远低于 $100–$200/月 Claude Max 订阅，同时免去 Pro 限额中断。`,
+  verdictAboveMax: (cost) => `当前测算约 $${cost}/月，重度稳定月耗可对照 Max 方案，或将日常编辑切到 DeepSeek V4.1 / GPT-6.3 进一步降本。`,
+  envTabLabel: 'Claude Code 环境变量',
+  faqHeading: 'Claude Code API 定价常见问题',
+  faqs: [
+    {
+      q: 'Claude Code 如何配置 OpenMo 自定义 API 端点？',
+      a: '设置 ANTHROPIC_BASE_URL 为 OpenMo 根域名（末尾不带 /v1）并将 ANTHROPIC_AUTH_TOKEN 设为你的 OpenMo API Key 后运行 claude 即可。',
+    },
+    {
+      q: '通过 OpenMo 使用 Claude Code 还能触发提示词缓存吗？',
+      a: '可以。Claude Code 自动附加的缓存断点会透传到上游，缓存读取 Token 在官方低价基础上再叠 OpenMo 0.3x 分组折扣。',
+    },
+    {
+      q: '官方 Pro ($20) / Max ($100–$200) 和按量 API 哪个更划算？',
+      a: '在 70% 左右真实缓存命中率下，很多中重度开发者通过 OpenMo 3 折 API 的月账单远低于 $100 Max 订阅，且余额永不过期、不限 5 小时窗口。',
+    },
+  ],
+}
+
+export function getClaudeCodePricingCopy(locale: string): ClaudeCodePricingCopy {
+  if (locale === 'zh' || locale === 'zh-TW') return CLAUDE_CODE_COPY_ZH
+  return CLAUDE_CODE_COPY_EN
 }

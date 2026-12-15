@@ -72,6 +72,14 @@ func (s *PublicSEO) LLMsTxt(w http.ResponseWriter, request *http.Request) {
 	for _, tool := range seoQuickstartTools {
 		fmt.Fprintf(&b, "- **%s**: %s\n", tool.name, tool.summary)
 	}
+	b.WriteString("\n## Coding Tool Custom API Setup Guides\n\n")
+	for _, g := range seoToolGuides {
+		fmt.Fprintf(&b, "- [%s](%s): %s\n", g.PrimaryKeywordEN, link(seoGuidePath(g.Slug)), g.SummaryEN)
+	}
+	b.WriteString("\n## AI API Gateway Comparisons & Alternatives\n\n")
+	for _, c := range seoCompareCompetitors {
+		fmt.Fprintf(&b, "- [%s vs %s (%s Alternatives)](%s): %s\n", settings.SiteName, c.Name, c.Name, link(seoComparePath(c.Slug)), c.TaglineEN)
+	}
 	b.WriteString("\n")
 
 	// Privacy guard: only include public models when Model Plaza is enabled AND does not require auth.
@@ -200,6 +208,16 @@ func (s *PublicSEO) LLMsFullTxt(w http.ResponseWriter, request *http.Request) {
 	fmt.Fprintf(&b, "- **Compact Index**: [%s](%s)\n\n", link(seoLLMsPath), link(seoLLMsPath))
 
 	writeLLMsFullQuickstart(&b, origin)
+
+	b.WriteString("## Coding Tool Custom API Setup Guides\n\n")
+	for _, g := range seoToolGuides {
+		fmt.Fprintf(&b, "- [%s](%s): %s\n", g.PrimaryKeywordEN, link(seoGuidePath(g.Slug)), g.SummaryEN)
+	}
+	b.WriteString("\n## AI API Gateway Comparisons & Alternatives\n\n")
+	for _, c := range seoCompareCompetitors {
+		fmt.Fprintf(&b, "- [%s vs %s (%s Alternatives)](%s): %s\n", settings.SiteName, c.Name, c.Name, link(seoComparePath(c.Slug)), c.SummaryEN)
+	}
+	b.WriteString("\n")
 
 	// Privacy guard: only include public models when Model Plaza is enabled AND does not require auth.
 	if settings.MarketPublic && s.models != nil {

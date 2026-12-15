@@ -61,6 +61,38 @@
           >
             {{ providerHubDisplayName(platform, platformLabel(platform)) }}
           </RouterLink>
+          <RouterLink
+            :to="providerPricingPath('claude-code', locale)"
+            class="provider-hub-link"
+            @pointerenter="prefetchPath(providerPricingPath('claude-code', locale))"
+            @focus="prefetchPath(providerPricingPath('claude-code', locale))"
+          >
+            Claude Code
+          </RouterLink>
+          <RouterLink
+            :to="comparePath('openrouter', locale)"
+            class="provider-hub-link"
+            @pointerenter="prefetchPath(comparePath('openrouter', locale))"
+            @focus="prefetchPath(comparePath('openrouter', locale))"
+          >
+            vs OpenRouter
+          </RouterLink>
+          <RouterLink
+            :to="guidePath('codex', locale)"
+            class="provider-hub-link"
+            @pointerenter="prefetchPath(guidePath('codex', locale))"
+            @focus="prefetchPath(guidePath('codex', locale))"
+          >
+            Codex CLI
+          </RouterLink>
+          <RouterLink
+            :to="guidePath('opencode', locale)"
+            class="provider-hub-link"
+            @pointerenter="prefetchPath(guidePath('opencode', locale))"
+            @focus="prefetchPath(guidePath('opencode', locale))"
+          >
+            OpenCode
+          </RouterLink>
           <span class="provider-hub-verified" data-testid="catalog-verified-date">{{ hubCopy.verifiedBadge(verifiedDate) }}</span>
         </div>
       </header>
@@ -319,6 +351,7 @@ import type { ModelPlazaGroup, ModelPlazaResponse, PlazaModel } from '@/api/mode
 import type { GroupPlatform } from '@/types'
 import { catalogPrices, computeSavingsPercent, groupRate, groupsForPlazaModel, modelRate, unitPriceSuffixKey } from './catalogPricing'
 import { getProviderPricingCopy, providerHubDisplayName, providerPricingPath } from '@/utils/providerPricing'
+import { comparePath, guidePath } from '@/data/seoGrowthHubs'
 import PlazaPriceQuote from './PlazaPriceQuote.vue'
 
 const PlazaModelDetail = defineAsyncComponent(() => import('./PlazaModelDetail.vue'))
