@@ -6,6 +6,15 @@ export type RechargeBonusMode = 'bonus' | 'discount'
 
 export const MAX_RECHARGE_BONUS_TIERS = 20
 export const MAX_RECHARGE_BONUS_PERCENT = 1000
+export const MAX_FIRST_RECHARGE_BONUS_AMOUNT = 10000
+export const DEFAULT_FIRST_RECHARGE_BONUS_MIN_AMOUNT = 1
+
+export interface FirstRechargeBonusOption {
+  enabled?: boolean
+  eligible?: boolean
+  minAmount?: number
+  amount?: number
+}
 
 const AMOUNT_EPSILON = 1e-9
 
@@ -30,8 +39,10 @@ export interface RechargeBonusQuote {
   payBase: number
   /** 到账基数（输入金额 × 倍率，USD），不含赠送 */
   base: number
-  /** 免费额度（USD）：赠金模式为额外赠送，折扣模式为未付费却到账的部分 */
+  /** 免费额度（USD）：赠金模式为额外赠送（含首充赠金），折扣模式为未付费却到账的部分（含首充赠金） */
   bonus: number
+  /** 首充固定赠金（USD），已包含在 bonus 与 credited 中 */
+  firstRechargeBonus: number
   /** 到账总额（USD） */
   credited: number
   tier: RechargeBonusTier | null
@@ -53,6 +64,30 @@ export function normalizeRechargeBonusMode(raw: unknown): RechargeBonusMode {
 
 export function isRechargeBonusMinAmountValid(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0 && hasAtMostTwoDecimals(value)
+}
+
+export function isFirstRechargeBonusAmountValid(value: unknown): value is number {
+  return (
+    typeof value === 'number' &&
+    Number.isFinite(value) &&
+    value >= 0 &&
+    value <= MAX_FIRST_RECHARGE_BONUS_AMOUNT &&
+    hasAtMostTwoDecimals(value)
+  )
+}
+
+export function calculateFirstRechargeBonus(
+  paymentAmount: number,
+  option?: FirstRechargeBonusOption | null,
+): number {
+  if (!option || option.enabled !== true || option.eligible !== true) return 0
+  if (!Number.isFinite(paymentAmount) || paymentAmount <= 0) return 0
+  const bonus = Number(option.amount ?? 0)
+  if (!Number.isFinite(bonus) || bonus <= 0) return 0
+  const minAmount = Number(option.minAmount ?? 0)
+  const threshold = Number.isFinite(minAmount) && minAmount > 0 ? minAmount : 0
+  if (paymentAmount + AMOUNT_EPSILON < threshold) return 0
+  return roundRechargeAmount(bonus)
 }
 
 export function isRechargeBonusPercentValid(value: unknown): value is number {
@@ -149,10 +184,12 @@ export interface RechargeBonusQuoteOptions {
   mode?: RechargeBonusMode
   /** 支付币种小数位，折扣模式实付基数按此精度四舍五入 */
   currencyDigits?: number
+  /** 首充固定赠金配置（含当前用户资格）；满足阈值时叠加到 bonus 与 credited，不改变 payBase */
+  firstRechargeBonus?: FirstRechargeBonusOption | null
 }
 
 // 充值页报价：阈值按支付金额比较；赠金模式按到账基数加赠送，折扣模式按百分比减实付。
-// 与后端 quoteRechargeBonus 一致（含折扣 ≥ 100% 的 fail-safe）。
+// 与后端 quoteRechargeBonus + applyFirstRechargeBonus 一致（含折扣 ≥ 100% 的 fail-safe）。
 export function quoteRechargeBonus(
   tiers: RechargeBonusTier[],
   paymentAmount: number,
@@ -164,25 +201,35 @@ export function quoteRechargeBonus(
   const rate = typeof opts.multiplier === 'number' && Number.isFinite(opts.multiplier) && opts.multiplier > 0 ? opts.multiplier : 1
   const digits = typeof opts.currencyDigits === 'number' && Number.isInteger(opts.currencyDigits) && opts.currencyDigits >= 0 ? opts.currencyDigits : 2
   const base = roundRechargeAmount(amount * rate)
-  const quote: RechargeBonusQuote = { mode, percent: 0, payBase: amount, base, bonus: 0, credited: base, tier: null }
+  const quote: RechargeBonusQuote = { mode, percent: 0, payBase: amount, base, bonus: 0, firstRechargeBonus: 0, credited: base, tier: null }
   const tier = matchRechargeBonusTier(tiers, amount)
-  if (!tier || tier.bonus_percent <= 0) return quote
-  quote.tier = tier
-  if (mode === 'discount') {
-    if (tier.bonus_percent >= 100) return quote
-    const payBase = roundRechargeAmount((amount * (100 - tier.bonus_percent)) / 100, digits)
-    if (payBase <= 0 || payBase >= amount) return quote
-    const paidCredit = roundRechargeAmount(payBase * rate)
-    quote.payBase = payBase
-    quote.bonus = Math.max(0, roundRechargeAmount(base - paidCredit))
-    quote.percent = tier.bonus_percent
-    return quote
+  if (tier && tier.bonus_percent > 0) {
+    quote.tier = tier
+    if (mode === 'discount') {
+      if (tier.bonus_percent < 100) {
+        const payBase = roundRechargeAmount((amount * (100 - tier.bonus_percent)) / 100, digits)
+        if (payBase > 0 && payBase < amount) {
+          const paidCredit = roundRechargeAmount(payBase * rate)
+          quote.payBase = payBase
+          quote.bonus = Math.max(0, roundRechargeAmount(base - paidCredit))
+          quote.percent = tier.bonus_percent
+        }
+      }
+    } else {
+      const bonus = calculateRechargeBonus(base, tier.bonus_percent)
+      if (bonus > 0) {
+        quote.bonus = bonus
+        quote.credited = roundRechargeAmount(base + bonus)
+        quote.percent = tier.bonus_percent
+      }
+    }
   }
-  const bonus = calculateRechargeBonus(base, tier.bonus_percent)
-  if (bonus <= 0) return quote
-  quote.bonus = bonus
-  quote.credited = roundRechargeAmount(base + bonus)
-  quote.percent = tier.bonus_percent
+  const firstBonus = calculateFirstRechargeBonus(amount, opts.firstRechargeBonus)
+  if (firstBonus > 0) {
+    quote.firstRechargeBonus = firstBonus
+    quote.bonus = roundRechargeAmount(quote.bonus + firstBonus)
+    quote.credited = roundRechargeAmount(quote.credited + firstBonus)
+  }
   return quote
 }
 

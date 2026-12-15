@@ -76,13 +76,32 @@
                 data-testid="recharge-bonus-notice"
                 v-html="renderedBonusNotice"
               ></div>
+              <!-- 首充固定赠金提示（用户具备首充资格且后台已开启时展示） -->
+              <div
+                v-if="showFirstRechargeBanner"
+                class="mb-4 flex flex-wrap items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-50/80 px-3.5 py-2.5 text-xs sm:text-sm text-emerald-900 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-100"
+                data-testid="first-recharge-bonus-banner"
+              >
+                <span class="inline-flex shrink-0 items-center rounded-md bg-emerald-600/15 px-2 py-0.5 text-xs font-semibold text-emerald-700 dark:bg-emerald-400/20 dark:text-emerald-300">
+                  {{ t('payment.rechargeBonus.firstRechargeBadge') }}
+                </span>
+                <span class="font-medium">
+                  {{
+                    t('payment.rechargeBonus.firstRechargeBanner', {
+                      min: formatSelectedPaymentAmount(firstRechargeBonusOption.minAmount || 0),
+                      bonus: formatRechargeBonusNumber(firstRechargeBonusOption.amount || 0),
+                    })
+                  }}
+                </span>
+              </div>
               <AmountInput
                 v-model="amount"
-                :amounts="[5, 10, 25, 50, 100, 250, 500]"
+                :amounts="quickRechargeAmounts"
                 :min="globalMinAmount"
                 :max="globalMaxAmount"
                 :bonus-tiers="rechargeBonusTiers"
                 :bonus-mode="rechargeBonusMode"
+                :first-recharge-bonus="firstRechargeBonusOption"
                 :multiplier="balanceRechargeMultiplier"
                 :currency="selectedCurrency"
               />
@@ -127,11 +146,15 @@
                 </div>
                 <div v-if="showBonusRow" class="flex items-center justify-between gap-4" :class="{ 'border-t border-border pt-2.5': !showActualPay }" data-testid="recharge-bonus-row">
                   <span class="text-muted-foreground">{{ t('payment.rechargeBonus.amountLabelWithPercent', { percent: formatRechargeBonusNumber(bonusQuote.percent) }) }}</span>
-                  <span class="font-medium tabular-nums text-red-600 dark:text-red-400">+${{ bonusQuote.bonus.toFixed(2) }}</span>
+                  <span class="font-medium tabular-nums text-red-600 dark:text-red-400">+${{ tierBonusAmount.toFixed(2) }}</span>
                 </div>
-                <div v-if="showCreditedBalance" class="flex items-center justify-between gap-4" :class="{ 'border-t border-border pt-2.5': !showActualPay && !showBonusRow }" data-testid="recharge-credited-row">
+                <div v-if="showFirstRechargeBonusRow" class="flex items-center justify-between gap-4" :class="{ 'border-t border-border pt-2.5': !showActualPay && !showBonusRow }" data-testid="first-recharge-bonus-row">
+                  <span class="text-muted-foreground">{{ t('payment.rechargeBonus.firstRechargeLabel') }}</span>
+                  <span class="font-medium tabular-nums text-emerald-600 dark:text-emerald-400">+${{ bonusQuote.firstRechargeBonus.toFixed(2) }}</span>
+                </div>
+                <div v-if="showCreditedBalance" class="flex items-center justify-between gap-4" :class="{ 'border-t border-border pt-2.5': !showActualPay && !showBonusRow && !showFirstRechargeBonusRow }" data-testid="recharge-credited-row">
                   <span class="text-muted-foreground">{{ t('payment.creditedBalance') }}</span>
-                  <span class="tabular-nums" :class="bonusQuote.percent > 0 ? 'font-semibold text-foreground' : 'text-foreground'">${{ creditedAmount.toFixed(2) }}</span>
+                  <span class="tabular-nums" :class="bonusQuote.percent > 0 || bonusQuote.firstRechargeBonus > 0 ? 'font-semibold text-foreground' : 'text-foreground'">${{ creditedAmount.toFixed(2) }}</span>
                 </div>
                 <p v-if="balanceRechargeMultiplier !== 1" class="border-t border-border pt-2.5 text-xs text-muted-foreground">
                   {{ t('payment.rechargeRatePreview', { currency: selectedCurrency, usd: formatBalanceRechargeMultiplier(balanceRechargeMultiplier) }) }}
@@ -327,7 +350,7 @@ import { extractApiErrorMessage, extractI18nErrorMessage } from '@/utils/apiErro
 import { isMobileDevice } from '@/utils/device'
 import { hasPeakRate, formatPeakRateWindow, serverTimezoneLabel, type PeakRateFields } from '@/utils/peak-rate'
 import type { SubscriptionPlan, CheckoutInfoResponse, CreateOrderResult, OrderType } from '@/types/payment'
-import { formatBalanceRechargeMultiplier, formatRechargeBonusNumber, normalizeRechargeBonusMode, normalizeRechargeBonusTiers, quoteRechargeBonus } from '@/utils/rechargeBonus'
+import { formatBalanceRechargeMultiplier, formatRechargeBonusNumber, normalizeRechargeBonusMode, normalizeRechargeBonusTiers, quoteRechargeBonus, roundRechargeAmount, type FirstRechargeBonusOption } from '@/utils/rechargeBonus'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import AmountInput from '@/components/payment/AmountInput.vue'
 import AutoTopUpCard from '@/components/payment/AutoTopUpCard.vue'
@@ -566,6 +589,7 @@ const checkout = ref<CheckoutInfoResponse>({
   methods: {}, global_min: 0, global_max: 0,
   plans: [], balance_disabled: false, balance_recharge_multiplier: 1, subscription_usd_to_cny_rate: 0, recharge_fee_rate: 0, help_text: '', help_image_url: '', stripe_publishable_key: '',
   recharge_bonus_tiers: [], recharge_bonus_mode: 'bonus', recharge_bonus_notice: '',
+  first_recharge_bonus_enabled: false, first_recharge_bonus_min_amount: 1, first_recharge_bonus_amount: 0, first_recharge_bonus_eligible: false,
 })
 
 const renderedHelpText = computed(() => DOMPurify.sanitize(
@@ -617,6 +641,31 @@ const subscriptionUsdToCnyRate = computed(() => {
 })
 const rechargeBonusTiers = computed(() => normalizeRechargeBonusTiers(checkout.value.recharge_bonus_tiers))
 const rechargeBonusMode = computed(() => normalizeRechargeBonusMode(checkout.value.recharge_bonus_mode))
+const firstRechargeBonusOption = computed<FirstRechargeBonusOption>(() => ({
+  enabled: checkout.value.first_recharge_bonus_enabled === true,
+  eligible: checkout.value.first_recharge_bonus_eligible === true,
+  minAmount: Number(checkout.value.first_recharge_bonus_min_amount ?? 0) || 0,
+  amount: Number(checkout.value.first_recharge_bonus_amount ?? 0) || 0,
+}))
+const showFirstRechargeBanner = computed(
+  () =>
+    firstRechargeBonusOption.value.enabled === true &&
+    firstRechargeBonusOption.value.eligible === true &&
+    Number(firstRechargeBonusOption.value.amount ?? 0) > 0,
+)
+const quickRechargeAmounts = computed(() => {
+  const base = [5, 10, 25, 50, 100, 250, 500]
+  const minThreshold = Number(firstRechargeBonusOption.value.minAmount ?? 0)
+  if (
+    showFirstRechargeBanner.value &&
+    minThreshold > 0 &&
+    minThreshold <= 1 &&
+    (globalMinAmount.value <= 0 || globalMinAmount.value <= 1)
+  ) {
+    return [1, ...base]
+  }
+  return base
+})
 
 // Adaptive grid: center single card, 2-col for 2 plans, 3-col for 3+
 const planGridClass = computed(() => {
@@ -705,12 +754,21 @@ const bonusQuote = computed(() => quoteRechargeBonus(rechargeBonusTiers.value, v
   multiplier: balanceRechargeMultiplier.value,
   mode: rechargeBonusMode.value,
   currencyDigits: currencyFractionDigits(selectedCurrency.value),
+  firstRechargeBonus: firstRechargeBonusOption.value,
 }))
 const payBaseAmount = computed(() => bonusQuote.value.payBase)
 const discountAmount = computed(() => roundPaymentAmount(validAmount.value - payBaseAmount.value, selectedCurrency.value))
 const creditedAmount = computed(() => bonusQuote.value.credited)
-const showBonusRow = computed(() => bonusQuote.value.mode !== 'discount' && bonusQuote.value.bonus > 0)
-const showCreditedBalance = computed(() => balanceRechargeMultiplier.value !== 1 || bonusQuote.value.percent > 0)
+const tierBonusAmount = computed(() =>
+  bonusQuote.value.mode !== 'discount'
+    ? Math.max(0, roundRechargeAmount(bonusQuote.value.bonus - bonusQuote.value.firstRechargeBonus))
+    : 0
+)
+const showBonusRow = computed(() => tierBonusAmount.value > 0)
+const showFirstRechargeBonusRow = computed(() => bonusQuote.value.firstRechargeBonus > 0)
+const showCreditedBalance = computed(() =>
+  balanceRechargeMultiplier.value !== 1 || bonusQuote.value.percent > 0 || bonusQuote.value.firstRechargeBonus > 0
+)
 
 const methodOptions = computed<PaymentMethodOption[]>(() =>
   enabledMethods.value.map((type) => {

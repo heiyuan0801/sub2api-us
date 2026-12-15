@@ -764,3 +764,98 @@ func TestResendBroadcastService_BroadcastsCRUDComplianceFooterAndTestPreview(t *
 	require.NoError(t, err)
 	require.Equal(t, "[Test] Already Prefixed", testRes2.Subject)
 }
+
+func TestResendBroadcastService_AsyncSyncJobLifecycleConflictAndCancel(t *testing.T) {
+	gate := make(chan struct{})
+	firstEntered := make(chan struct{}, 1)
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch {
+		case r.Method == http.MethodGet && r.URL.Path == "/segments/seg_async":
+			_, _ = w.Write([]byte(`{"id":"seg_async","name":"Async Target","object":"segment"}`))
+		case r.Method == http.MethodGet && r.URL.Path == "/contacts":
+			_, _ = w.Write([]byte(`{"object":"list","data":[],"has_more":false}`))
+		case r.Method == http.MethodGet && r.URL.Path == "/segments/seg_async/contacts":
+			_, _ = w.Write([]byte(`{"object":"list","data":[],"has_more":false}`))
+		case r.Method == http.MethodPost && r.URL.Path == "/contacts":
+			select {
+			case firstEntered <- struct{}{}:
+			default:
+			}
+			select {
+			case <-gate:
+			case <-r.Context().Done():
+				return
+			}
+			w.WriteHeader(http.StatusCreated)
+			_, _ = w.Write([]byte(`{"object":"contact","id":"ct_async"}`))
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer srv.Close()
+
+	svc := newTestBroadcastService(
+		t,
+		map[string]string{
+			SettingKeyResendAPIKey: "re_async_test_key",
+		},
+		[]User{
+			{ID: 1, Email: "u1@example.com", Username: "User1", Status: StatusActive},
+			{ID: 2, Email: "u2@example.com", Username: "User2", Status: StatusActive},
+		},
+		nil,
+		srv,
+	)
+	svc.SetRateControlForTesting(0, 1, func(ctx context.Context, _ time.Duration) error { return ctx.Err() }, nil)
+
+	// Cancel the HTTP caller's ctx immediately after StartSyncContactsJob returns —
+	// the background job must keep running cleanly.
+	reqCtx, reqCancel := context.WithCancel(context.Background())
+	job, err := svc.StartSyncContactsJob(reqCtx, &SyncContactsRequest{
+		SegmentID:      "seg_async",
+		AudienceFilter: BroadcastAudienceAllActive,
+	})
+	reqCancel()
+	require.NoError(t, err)
+	require.Equal(t, SyncJobStatusRunning, job.Status)
+	require.Equal(t, 2, job.TotalMatched)
+
+	<-firstEntered
+
+	// Starting a second job while the first is running returns 409 conflict
+	_, err = svc.StartSyncContactsJob(context.Background(), &SyncContactsRequest{
+		SegmentID:      "seg_async",
+		AudienceFilter: BroadcastAudienceAllActive,
+	})
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "already running")
+
+	// Cancel running job
+	cancelled, err := svc.CancelSyncContactsJob(job.JobID)
+	require.NoError(t, err)
+	require.Equal(t, SyncJobStatusCancelled, cancelled.Status)
+
+	// Now a fresh job can start and complete to 100%
+	close(gate)
+	job2, err := svc.StartSyncContactsJob(context.Background(), &SyncContactsRequest{
+		SegmentID:      "seg_async",
+		AudienceFilter: BroadcastAudienceAllActive,
+	})
+	require.NoError(t, err)
+	deadline := time.Now().Add(3 * time.Second)
+	var finalJob *SyncContactsJob
+	for time.Now().Before(deadline) {
+		finalJob, err = svc.GetSyncContactsJob(job2.JobID)
+		require.NoError(t, err)
+		if finalJob.Status != SyncJobStatusRunning {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	require.NotNil(t, finalJob)
+	require.Equal(t, SyncJobStatusCompleted, finalJob.Status)
+	require.Equal(t, 2, finalJob.Processed)
+	require.Equal(t, 2, finalJob.Created)
+}

@@ -19,6 +19,7 @@ import (
 	"github.com/Wei-Shaw/sub2api/internal/payment"
 	infraerrors "github.com/Wei-Shaw/sub2api/internal/pkg/errors"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/servertiming"
+	"github.com/shopspring/decimal"
 )
 
 // ErrOrderNotFound is returned by HandlePaymentNotification when the webhook
@@ -441,6 +442,9 @@ func (s *PaymentService) doBalance(ctx context.Context, o *dbent.PaymentOrder, l
 		// Code already created and redeemed — just mark completed
 		return s.markCompleted(ctx, o, lease, "RECHARGE_SUCCESS")
 	case redeemActionCreate:
+		if err := s.reconcileFirstRechargeBonusBeforeFulfillment(ctx, o, lease); err != nil {
+			return err
+		}
 		rc := &RedeemCode{Code: o.RechargeCode, Type: RedeemTypeBalance, Value: o.Amount, Status: StatusUnused}
 		if err := s.redeemService.CreateCode(ctx, rc); err != nil {
 			return fmt.Errorf("create redeem code: %w", err)
@@ -455,6 +459,109 @@ func (s *PaymentService) doBalance(ctx context.Context, o *dbent.PaymentOrder, l
 		return err
 	}
 	return s.markCompleted(ctx, o, lease, "RECHARGE_SUCCESS")
+}
+
+// reconcileFirstRechargeBonusBeforeFulfillment 履约兜底防重：
+// 若订单携带首充固定赠金，但在履约前该用户已有另一笔余额订单完成/退款/正在履约首充赠金（例如过期旧单延迟回调），
+// 则在生成充值码前剥离本单重复的首充赠金并落库，确保同一用户严格最多领取一次首充赠金。
+func (s *PaymentService) reconcileFirstRechargeBonusBeforeFulfillment(ctx context.Context, o *dbent.PaymentOrder, lease *paymentFulfillmentLease) error {
+	if s == nil || s.entClient == nil || o == nil || o.OrderType != payment.OrderTypeBalance {
+		return nil
+	}
+	firstBonus := extractOrderFirstRechargeBonus(o.ProviderSnapshot)
+	if firstBonus <= 0 {
+		return nil
+	}
+	tx, err := s.entClient.Tx(ctx)
+	if err != nil {
+		return fmt.Errorf("begin first recharge reconciliation tx: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	if paymentAuditDialect(tx.Client()) == dialect.Postgres {
+		if _, err := tx.Client().ExecContext(
+			ctx,
+			`SELECT pg_advisory_xact_lock(hashtextextended('first_recharge_bonus_fulfill:' || $1::text, 0))`,
+			o.UserID,
+		); err != nil {
+			return fmt.Errorf("lock first recharge fulfillment for user %d: %w", o.UserID, err)
+		}
+	}
+
+	alreadyClaimed, err := tx.PaymentOrder.Query().Where(
+		paymentorder.UserIDEQ(o.UserID),
+		paymentorder.OrderTypeEQ(payment.OrderTypeBalance),
+		paymentorder.IDNEQ(o.ID),
+		paymentorder.StatusIn(
+			OrderStatusCompleted,
+			OrderStatusRefundRequested,
+			OrderStatusRefunding,
+			OrderStatusRefundPending,
+			OrderStatusPartiallyRefunded,
+			OrderStatusRefunded,
+			OrderStatusRefundFailed,
+		),
+	).Exist(ctx)
+	if err != nil {
+		return fmt.Errorf("check completed balance orders before fulfillment: %w", err)
+	}
+	if !alreadyClaimed {
+		otherRecharging, err := tx.PaymentOrder.Query().Where(
+			paymentorder.UserIDEQ(o.UserID),
+			paymentorder.OrderTypeEQ(payment.OrderTypeBalance),
+			paymentorder.IDNEQ(o.ID),
+			paymentorder.StatusEQ(OrderStatusRecharging),
+		).All(ctx)
+		if err != nil {
+			return fmt.Errorf("check concurrent recharging balance orders: %w", err)
+		}
+		for _, other := range otherRecharging {
+			if extractOrderFirstRechargeBonus(other.ProviderSnapshot) > 0 {
+				alreadyClaimed = true
+				break
+			}
+		}
+	}
+	if !alreadyClaimed {
+		return tx.Commit()
+	}
+
+	newAmount := decimal.NewFromFloat(o.Amount).Sub(decimal.NewFromFloat(firstBonus)).Round(2).InexactFloat64()
+	if newAmount < 0 {
+		newAmount = 0
+	}
+	newBonus := decimal.NewFromFloat(o.BonusAmount).Sub(decimal.NewFromFloat(firstBonus)).Round(2).InexactFloat64()
+	if newBonus < 0 {
+		newBonus = 0
+	}
+	updatedSnapshot := make(map[string]any, len(o.ProviderSnapshot)+1)
+	for k, v := range o.ProviderSnapshot {
+		updatedSnapshot[k] = v
+	}
+	updatedSnapshot[firstRechargeBonusSnapshotKey] = 0.0
+
+	upd := tx.PaymentOrder.UpdateOneID(o.ID).
+		SetAmount(newAmount).
+		SetBonusAmount(newBonus).
+		SetProviderSnapshot(updatedSnapshot)
+	if lease != nil {
+		upd = upd.SetUpdatedAt(lease.version)
+	}
+	if _, err := upd.Save(ctx); err != nil {
+		return fmt.Errorf("strip duplicate first recharge bonus on order %d: %w", o.ID, err)
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("commit first recharge reconciliation tx: %w", err)
+	}
+	o.Amount = newAmount
+	o.BonusAmount = newBonus
+	o.ProviderSnapshot = updatedSnapshot
+	s.writeAuditLog(ctx, o.ID, "FIRST_RECHARGE_BONUS_SKIPPED", "system", map[string]any{
+		"strippedBonus": firstBonus,
+		"adjustedAmount": newAmount,
+		"reason": "user already claimed or completed another balance recharge order",
+	})
+	return nil
 }
 
 func (s *PaymentService) markCompleted(ctx context.Context, o *dbent.PaymentOrder, lease *paymentFulfillmentLease, auditAction string) error {

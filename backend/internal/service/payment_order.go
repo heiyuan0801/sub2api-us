@@ -12,6 +12,8 @@ import (
 	"strings"
 	"time"
 
+	"entgo.io/ent/dialect"
+
 	dbent "github.com/Wei-Shaw/sub2api/ent"
 	"github.com/Wei-Shaw/sub2api/ent/paymentorder"
 	"github.com/Wei-Shaw/sub2api/ent/subscriptionplan"
@@ -197,6 +199,27 @@ func (s *PaymentService) createOrderInTx(ctx context.Context, req CreateOrderReq
 	if err := s.checkDailyLimit(ctx, tx, req.UserID, limitAmount, cfg.DailyLimit); err != nil {
 		return nil, err
 	}
+	firstRechargeBonus := 0.0
+	if req.OrderType == payment.OrderTypeBalance && cfg != nil && cfg.FirstRechargeBonusEnabled && cfg.FirstRechargeBonusAmount > 0 {
+		if paymentAuditDialect(tx.Client()) == dialect.Postgres {
+			if _, err := tx.Client().ExecContext(
+				ctx,
+				`SELECT pg_advisory_xact_lock(hashtextextended('first_recharge_bonus:' || $1::text, 0))`,
+				req.UserID,
+			); err != nil {
+				return nil, fmt.Errorf("lock first recharge bonus for user %d: %w", req.UserID, err)
+			}
+		}
+		eligible, err := checkFirstRechargeBonusEligibleWithClient(ctx, tx.Client(), req.UserID, time.Now(), 0)
+		if err != nil {
+			return nil, fmt.Errorf("check first recharge bonus eligibility: %w", err)
+		}
+		firstRechargeBonus = calculateFirstRechargeBonus(cfg, req.Amount, eligible)
+		if firstRechargeBonus > 0 {
+			bonusAmount = addRechargeBonus(bonusAmount, firstRechargeBonus)
+			orderAmount = addRechargeBonus(orderAmount, firstRechargeBonus)
+		}
+	}
 	tm := cfg.OrderTimeoutMin
 	if tm <= 0 {
 		tm = defaultOrderTimeoutMin
@@ -207,6 +230,12 @@ func (s *PaymentService) createOrderInTx(ctx context.Context, req CreateOrderReq
 		return nil, err
 	}
 	providerSnapshot := buildPaymentOrderProviderSnapshot(sel, req)
+	if firstRechargeBonus > 0 {
+		if providerSnapshot == nil {
+			providerSnapshot = map[string]any{}
+		}
+		providerSnapshot[firstRechargeBonusSnapshotKey] = firstRechargeBonus
+	}
 	selectedInstanceID := ""
 	selectedProviderKey := ""
 	if sel != nil {
@@ -289,6 +318,54 @@ func (s *PaymentService) checkPendingLimit(ctx context.Context, tx *dbent.Tx, us
 			WithMetadata(map[string]string{"max": strconv.Itoa(max)})
 	}
 	return nil
+}
+
+// IsFirstRechargeBonusEligible 检查用户当前是否具备首充固定赠金资格。
+// 条件：后台开启且赠金 > 0，用户无历史已支付/已完成/退款中或已退款的余额订单，且当前没有未过期且已占用首充赠金的待支付订单。
+func (s *PaymentService) IsFirstRechargeBonusEligible(ctx context.Context, userID int64, cfg *PaymentConfig) (bool, error) {
+	if s == nil || s.entClient == nil || userID <= 0 || cfg == nil || !cfg.FirstRechargeBonusEnabled || cfg.FirstRechargeBonusAmount <= 0 {
+		return false, nil
+	}
+	return checkFirstRechargeBonusEligibleWithClient(ctx, s.entClient, userID, time.Now(), 0)
+}
+
+func checkFirstRechargeBonusEligibleWithClient(ctx context.Context, client *dbent.Client, userID int64, now time.Time, excludeOrderID int64) (bool, error) {
+	if client == nil || userID <= 0 {
+		return false, nil
+	}
+	q := client.PaymentOrder.Query().Where(
+		paymentorder.UserIDEQ(userID),
+		paymentorder.OrderTypeEQ(payment.OrderTypeBalance),
+		paymentorder.StatusIn(firstRechargeBonusConsumingStatuses...),
+	)
+	if excludeOrderID > 0 {
+		q = q.Where(paymentorder.IDNEQ(excludeOrderID))
+	}
+	hasConsumed, err := q.Exist(ctx)
+	if err != nil {
+		return false, fmt.Errorf("check historical balance orders: %w", err)
+	}
+	if hasConsumed {
+		return false, nil
+	}
+	if excludeOrderID > 0 {
+		return true, nil
+	}
+	pendingOrders, err := client.PaymentOrder.Query().Where(
+		paymentorder.UserIDEQ(userID),
+		paymentorder.OrderTypeEQ(payment.OrderTypeBalance),
+		paymentorder.StatusEQ(OrderStatusPending),
+		paymentorder.ExpiresAtGT(now),
+	).All(ctx)
+	if err != nil {
+		return false, fmt.Errorf("check pending first recharge orders: %w", err)
+	}
+	for _, po := range pendingOrders {
+		if extractOrderFirstRechargeBonus(po.ProviderSnapshot) > 0 {
+			return false, nil
+		}
+	}
+	return true, nil
 }
 
 func buildPaymentOrderProviderSnapshot(sel *payment.InstanceSelection, req CreateOrderRequest) map[string]any {

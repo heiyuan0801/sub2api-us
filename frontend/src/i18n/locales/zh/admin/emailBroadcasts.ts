@@ -184,6 +184,14 @@ export default {
       errorsTitle: '部分同步错误（已脱敏）：',
       validationTarget: '请选择已有分群或填写新分群名称。',
       validationGroup: '请为“指定分组用户”筛选条件选择一个分组。',
+      statusRunning: '后台同步中',
+      statusCompleted: '已完成',
+      statusFailed: '同步失败',
+      statusCancelled: '已取消',
+      progressLabel: '已处理 {processed} / {total}',
+      cancelButton: '取消同步',
+      cancelling: '取消中...',
+      backgroundHint: '同步任务正在服务端后台异步执行，刷新或关闭页面也不会中断，稍后回来可继续查看进度。',
     },
     toasts: {
       loadFailed: '调用 Resend 广播接口失败',
@@ -195,6 +203,8 @@ export default {
       segmentCreated: '分群“{name}”已创建',
       segmentDeleted: '分群已删除',
       syncCompleted: '客户同步完成（新建 {created}，关联 {linked}）',
+      syncStarted: '后台联系人同步已启动（共匹配 {total} 位）',
+      syncCancelled: '联系人同步已取消',
     },
   },
 }

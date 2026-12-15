@@ -1801,7 +1801,15 @@ export default {
         },
         "errorsTitle": "部分同步錯誤（已去識別化）：",
         "validationTarget": "請選擇現有分群或輸入新分群名稱。",
-        "validationGroup": "請為「指定群組使用者」篩選條件選擇一個群組。"
+        "validationGroup": "請為「指定群組使用者」篩選條件選擇一個群組。",
+        "statusRunning": "背景同步中",
+        "statusCompleted": "已完成",
+        "statusFailed": "同步失敗",
+        "statusCancelled": "已取消",
+        "progressLabel": "已處理 {processed} / {total}",
+        "cancelButton": "取消同步",
+        "cancelling": "取消中...",
+        "backgroundHint": "同步工作正在伺服器背景非同步執行，重新整理或離開頁面不會中斷，稍後返回即可查看進度。"
       },
       "toasts": {
         "loadFailed": "呼叫 Resend 廣播 API 失敗",
@@ -1812,7 +1820,9 @@ export default {
         "testSent": "測試預覽已寄送至 {email}（ID: {id}）",
         "segmentCreated": "已建立分群「{name}」",
         "segmentDeleted": "分群已刪除",
-        "syncCompleted": "客戶同步完成（新建 {created}，關聯 {linked}）"
+        "syncCompleted": "客戶同步完成（新建 {created}，關聯 {linked}）",
+        "syncStarted": "背景聯絡人同步已啟動（共符合 {total} 位）",
+        "syncCancelled": "聯絡人同步已取消"
       }
     }
   },

@@ -25,6 +25,92 @@
     </div>
 
     <div class="space-y-4 p-4">
+      <!-- 首充固定赠金配置（每个账号限首单 1 次） -->
+      <div
+        class="rounded-xl border border-emerald-200/80 bg-emerald-50/50 p-3.5 dark:border-emerald-500/25 dark:bg-emerald-500/5"
+        data-testid="first-recharge-bonus-section"
+      >
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="min-w-0">
+            <h3 class="text-sm font-semibold text-gray-900 dark:text-white">
+              {{ t('admin.settings.payment.rechargeBonus.firstRechargeTitle') }}
+            </h3>
+            <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+              {{ t('admin.settings.payment.rechargeBonus.firstRechargeHint') }}
+            </p>
+          </div>
+          <label class="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-200">
+            <input
+              type="checkbox"
+              :checked="firstRechargeEnabled === true"
+              class="h-4 w-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500 dark:border-dark-500 dark:bg-dark-700"
+              data-testid="first-recharge-bonus-enabled"
+              @change="emit('update:firstRechargeEnabled', ($event.target as HTMLInputElement).checked)"
+            />
+            <span>{{ t('admin.settings.payment.rechargeBonus.firstRechargeEnableLabel') }}</span>
+          </label>
+        </div>
+
+        <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <label class="input-label">
+              {{ t('admin.settings.payment.rechargeBonus.firstRechargeMinAmountLabel') }}
+            </label>
+            <input
+              :value="firstRechargeMinAmount ?? 1"
+              type="number"
+              step="0.01"
+              min="0"
+              class="input py-2"
+              placeholder="1"
+              data-testid="first-recharge-bonus-min-input"
+              @input="onFirstRechargeMinInput"
+            />
+            <p
+              v-if="firstRechargeMinError"
+              class="mt-1 text-xs text-red-600 dark:text-red-400"
+              data-testid="first-recharge-bonus-min-error"
+            >
+              {{ t('admin.settings.payment.rechargeBonus.invalidMinAmount') }}
+            </p>
+          </div>
+          <div>
+            <label class="input-label">
+              {{ t('admin.settings.payment.rechargeBonus.firstRechargeBonusAmountLabel') }}
+            </label>
+            <div class="relative">
+              <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-xs font-medium text-gray-400">$</span>
+              <input
+                :value="firstRechargeAmount ?? 0"
+                type="number"
+                step="0.01"
+                min="0"
+                :max="MAX_FIRST_RECHARGE_BONUS_AMOUNT"
+                class="input py-2 pl-7"
+                placeholder="1"
+                data-testid="first-recharge-bonus-amount-input"
+                @input="onFirstRechargeAmountInput"
+              />
+            </div>
+            <p
+              v-if="firstRechargeBonusError"
+              class="mt-1 text-xs text-red-600 dark:text-red-400"
+              data-testid="first-recharge-bonus-amount-error"
+            >
+              {{ t('admin.settings.payment.rechargeBonus.firstRechargeInvalidBonus') }}
+            </p>
+          </div>
+        </div>
+
+        <p
+          v-if="firstRechargePreviewText"
+          class="mt-2.5 text-xs font-medium text-emerald-700 dark:text-emerald-300"
+          data-testid="first-recharge-bonus-preview"
+        >
+          {{ firstRechargePreviewText }}
+        </p>
+      </div>
+
       <!-- 模式：整条阶梯共用 -->
       <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
         <span class="text-sm font-medium text-gray-700 dark:text-gray-300">
@@ -181,11 +267,14 @@ import { useI18n } from 'vue-i18n'
 
 import Icon from '@/components/icons/Icon.vue'
 import {
+  DEFAULT_FIRST_RECHARGE_BONUS_MIN_AMOUNT,
+  MAX_FIRST_RECHARGE_BONUS_AMOUNT,
   MAX_RECHARGE_BONUS_PERCENT,
   MAX_RECHARGE_BONUS_TIERS,
   describeRechargeBonusIntervals,
   formatRechargeBonusNumber,
   isDuplicateRechargeBonusMinAmount,
+  isFirstRechargeBonusAmountValid,
   isRechargeBonusMinAmountValid,
   isRechargeBonusPercentValidForMode,
   normalizeRechargeBonusMode,
@@ -201,12 +290,18 @@ const props = defineProps<{
   modelValue?: RechargeBonusTierDraft[] | null
   mode?: RechargeBonusMode | string | null
   notice?: string | null
+  firstRechargeEnabled?: boolean | null
+  firstRechargeMinAmount?: number | null
+  firstRechargeAmount?: number | null
 }>()
 
 const emit = defineEmits<{
   (e: 'update:modelValue', value: RechargeBonusTierDraft[]): void
   (e: 'update:mode', value: RechargeBonusMode): void
   (e: 'update:notice', value: string): void
+  (e: 'update:firstRechargeEnabled', value: boolean): void
+  (e: 'update:firstRechargeMinAmount', value: number): void
+  (e: 'update:firstRechargeAmount', value: number): void
 }>()
 
 const tiers = computed(() => props.modelValue ?? [])
@@ -218,6 +313,39 @@ const modeOptions = computed<{ value: RechargeBonusMode; label: string }[]>(() =
 ])
 
 const intervals = computed(() => describeRechargeBonusIntervals(sanitizeRechargeBonusTiersForSubmit(tiers.value)))
+
+const firstRechargeMinError = computed(() => {
+  const v = props.firstRechargeMinAmount ?? DEFAULT_FIRST_RECHARGE_BONUS_MIN_AMOUNT
+  return !isRechargeBonusMinAmountValid(v)
+})
+
+const firstRechargeBonusError = computed(() => {
+  const v = props.firstRechargeAmount ?? 0
+  return !isFirstRechargeBonusAmountValid(v)
+})
+
+const firstRechargePreviewText = computed(() => {
+  if (props.firstRechargeEnabled !== true) return ''
+  const minAmt = props.firstRechargeMinAmount ?? DEFAULT_FIRST_RECHARGE_BONUS_MIN_AMOUNT
+  const bonusAmt = props.firstRechargeAmount ?? 0
+  if (!isRechargeBonusMinAmountValid(minAmt) || !isFirstRechargeBonusAmountValid(bonusAmt) || bonusAmt <= 0) {
+    return ''
+  }
+  return t('admin.settings.payment.rechargeBonus.firstRechargePreview', {
+    min: formatRechargeBonusNumber(minAmt),
+    bonus: formatRechargeBonusNumber(bonusAmt),
+  })
+})
+
+function onFirstRechargeMinInput(event: Event) {
+  const parsed = parseNumberInput(event)
+  emit('update:firstRechargeMinAmount', parsed === null ? 0 : parsed)
+}
+
+function onFirstRechargeAmountInput(event: Event) {
+  const parsed = parseNumberInput(event)
+  emit('update:firstRechargeAmount', parsed === null ? 0 : parsed)
+}
 
 function setMode(mode: RechargeBonusMode) {
   if (mode === currentMode.value) return

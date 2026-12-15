@@ -1801,7 +1801,15 @@ export default {
         },
         "errorsTitle": "일부 동기화 오류 (민감 정보 마스킹됨):",
         "validationTarget": "기존 세그먼트를 선택하거나 새 세그먼트 이름을 입력하세요.",
-        "validationGroup": "그룹 필터를 사용하려면 그룹을 선택하세요."
+        "validationGroup": "그룹 필터를 사용하려면 그룹을 선택하세요.",
+        "statusRunning": "백그라운드 동기화 중",
+        "statusCompleted": "완료됨",
+        "statusFailed": "실패",
+        "statusCancelled": "취소됨",
+        "progressLabel": "{processed} / {total} 처리됨",
+        "cancelButton": "동기화 취소",
+        "cancelling": "취소 중...",
+        "backgroundHint": "동기화는 서버 백그라운드에서 비동기로 실행됩니다. 페이지를 새로고침하거나 닫아도 중단되지 않으며 나중에 다시 확인할 수 있습니다."
       },
       "toasts": {
         "loadFailed": "Resend 브로드캐스트 API 호출에 실패했습니다",
@@ -1812,7 +1820,9 @@ export default {
         "testSent": "{email}(으)로 테스트 미리보기를 발송했습니다 (ID: {id})",
         "segmentCreated": "세그먼트 \"{name}\"이(가) 생성되었습니다",
         "segmentDeleted": "세그먼트가 삭제되었습니다",
-        "syncCompleted": "고객 동기화가 완료되었습니다 (신규 {created}, 연결 {linked})"
+        "syncCompleted": "고객 동기화가 완료되었습니다 (신규 {created}, 연결 {linked})",
+        "syncStarted": "백그라운드 연락처 동기화가 시작되었습니다 (일치 {total}명)",
+        "syncCancelled": "연락처 동기화가 취소되었습니다"
       }
     }
   },

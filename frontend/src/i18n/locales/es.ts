@@ -1814,6 +1814,14 @@ export default {
         errorsTitle: 'Errores parciales de sincronización (censurados):',
         validationTarget: 'Selecciona un segmento existente o escribe el nombre de uno nuevo.',
         validationGroup: 'Selecciona un grupo para el filtro por grupo.',
+        statusRunning: 'Sincronizando en segundo plano',
+        statusCompleted: 'Completado',
+        statusFailed: 'Fallido',
+        statusCancelled: 'Cancelado',
+        progressLabel: '{processed} / {total} procesados',
+        cancelButton: 'Cancelar sincronización',
+        cancelling: 'Cancelando...',
+        backgroundHint: 'La sincronización se ejecuta de forma asíncrona en segundo plano. Puedes recargar o salir de esta página sin interrumpirla.',
       },
       toasts: {
         loadFailed: 'Error al comunicarse con la API de difusiones de Resend',
@@ -1825,6 +1833,8 @@ export default {
         segmentCreated: 'Segmento «{name}» creado',
         segmentDeleted: 'Segmento eliminado',
         syncCompleted: 'Sincronización finalizada ({created} creados, {linked} vinculados)',
+        syncStarted: 'Sincronización en segundo plano iniciada ({total} coincidentes)',
+        syncCancelled: 'Sincronización de contactos cancelada',
       },
     }
   },

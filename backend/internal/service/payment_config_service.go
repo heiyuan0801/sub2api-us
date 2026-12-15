@@ -67,8 +67,12 @@ type PaymentConfig struct {
 	// RechargeBonusMode 阶梯模式：bonus（赠金）/ discount（折扣），已归一化。
 	RechargeBonusMode string `json:"recharge_bonus_mode"`
 	// RechargeBonusNotice 充值页展示的 Markdown 活动文案；空表示不展示。
-	RechargeBonusNotice  string `json:"recharge_bonus_notice"`
-	LoadBalanceStrategy  string `json:"load_balance_strategy"`
+	RechargeBonusNotice string `json:"recharge_bonus_notice"`
+	// FirstRechargeBonus* 首充固定赠金配置（首次余额充值 ≥ 阈值时额外赠送固定 USD）。
+	FirstRechargeBonusEnabled   bool    `json:"first_recharge_bonus_enabled"`
+	FirstRechargeBonusMinAmount float64 `json:"first_recharge_bonus_min_amount"`
+	FirstRechargeBonusAmount    float64 `json:"first_recharge_bonus_amount"`
+	LoadBalanceStrategy         string  `json:"load_balance_strategy"`
 	ProductNamePrefix    string `json:"product_name_prefix"`
 	ProductNameSuffix    string `json:"product_name_suffix"`
 	HelpImageURL         string `json:"help_image_url"`
@@ -102,10 +106,13 @@ type UpdatePaymentConfigRequest struct {
 	SubscriptionUSDToCNYRate  *float64 `json:"subscription_usd_to_cny_rate"`
 	RechargeFeeRate           *float64 `json:"recharge_fee_rate"`
 	// RechargeBonusTiers nil 表示不更新；空切片表示清空阶梯。
-	RechargeBonusTiers  *[]RechargeBonusTier `json:"recharge_bonus_tiers"`
-	RechargeBonusMode   *string              `json:"recharge_bonus_mode"`
-	RechargeBonusNotice *string              `json:"recharge_bonus_notice"`
-	LoadBalanceStrategy *string              `json:"load_balance_strategy"`
+	RechargeBonusTiers          *[]RechargeBonusTier `json:"recharge_bonus_tiers"`
+	RechargeBonusMode           *string              `json:"recharge_bonus_mode"`
+	RechargeBonusNotice         *string              `json:"recharge_bonus_notice"`
+	FirstRechargeBonusEnabled   *bool                `json:"first_recharge_bonus_enabled"`
+	FirstRechargeBonusMinAmount *float64             `json:"first_recharge_bonus_min_amount"`
+	FirstRechargeBonusAmount    *float64             `json:"first_recharge_bonus_amount"`
+	LoadBalanceStrategy         *string              `json:"load_balance_strategy"`
 	ProductNamePrefix   *string              `json:"product_name_prefix"`
 	ProductNameSuffix   *string              `json:"product_name_suffix"`
 	HelpImageURL        *string              `json:"help_image_url"`
@@ -239,6 +246,7 @@ func (s *PaymentConfigService) GetPaymentConfig(ctx context.Context) (*PaymentCo
 		SettingDailyRechargeLimit, SettingOrderTimeoutMinutes, SettingMaxPendingOrders,
 		SettingEnabledPaymentTypes, SettingBalancePayDisabled, SettingBalanceRechargeMult, SettingSubscriptionUSDToCNYRate, SettingRechargeFeeRate, SettingLoadBalanceStrategy,
 		SettingRechargeBonusTiers, SettingRechargeBonusMode, SettingRechargeBonusNotice,
+		SettingFirstRechargeBonusEnabled, SettingFirstRechargeBonusMinAmount, SettingFirstRechargeBonusAmount,
 		SettingProductNamePrefix, SettingProductNameSuffix,
 		SettingHelpImageURL, SettingHelpText,
 		SettingCancelRateLimitOn, SettingCancelRateLimitMax,
@@ -269,9 +277,12 @@ func (s *PaymentConfigService) parsePaymentConfig(vals map[string]string) *Payme
 		BalanceRechargeMultiplier: normalizeBalanceRechargeMultiplier(pcParseFloat(vals[SettingBalanceRechargeMult], defaultBalanceRechargeMultiplier)),
 		SubscriptionUSDToCNYRate:  normalizeSubscriptionUSDToCNYRate(pcParseFloat(vals[SettingSubscriptionUSDToCNYRate], 0)),
 		RechargeFeeRate:           pcParseFloat(vals[SettingRechargeFeeRate], 0),
-		RechargeBonusTiers:        parseRechargeBonusTiers(vals[SettingRechargeBonusTiers]),
-		RechargeBonusNotice:       vals[SettingRechargeBonusNotice],
-		LoadBalanceStrategy:       vals[SettingLoadBalanceStrategy],
+		RechargeBonusTiers:          parseRechargeBonusTiers(vals[SettingRechargeBonusTiers]),
+		RechargeBonusNotice:         vals[SettingRechargeBonusNotice],
+		FirstRechargeBonusEnabled:   vals[SettingFirstRechargeBonusEnabled] == "true",
+		FirstRechargeBonusMinAmount: pcParseFloat(vals[SettingFirstRechargeBonusMinAmount], defaultFirstRechargeBonusMinAmount),
+		FirstRechargeBonusAmount:    pcParseFloat(vals[SettingFirstRechargeBonusAmount], 0),
+		LoadBalanceStrategy:         vals[SettingLoadBalanceStrategy],
 		ProductNamePrefix:         vals[SettingProductNamePrefix],
 		ProductNameSuffix:         vals[SettingProductNameSuffix],
 		HelpImageURL:              vals[SettingHelpImageURL],
@@ -380,6 +391,9 @@ func (s *PaymentConfigService) UpdatePaymentConfig(ctx context.Context, req Upda
 			return infraerrors.BadRequest("INVALID_RECHARGE_BONUS_NOTICE", err.Error())
 		}
 	}
+	if err := resolveFirstRechargeBonusUpdate(req); err != nil {
+		return err
+	}
 	m := make(map[string]string)
 	if req.Enabled != nil {
 		m[SettingPaymentEnabled] = formatBoolOrEmpty(req.Enabled)
@@ -422,6 +436,15 @@ func (s *PaymentConfigService) UpdatePaymentConfig(ctx context.Context, req Upda
 	}
 	if req.RechargeBonusNotice != nil {
 		m[SettingRechargeBonusNotice] = strings.TrimSpace(*req.RechargeBonusNotice)
+	}
+	if req.FirstRechargeBonusEnabled != nil {
+		m[SettingFirstRechargeBonusEnabled] = formatBoolOrEmpty(req.FirstRechargeBonusEnabled)
+	}
+	if req.FirstRechargeBonusMinAmount != nil {
+		m[SettingFirstRechargeBonusMinAmount] = formatNonNegativeFloat(req.FirstRechargeBonusMinAmount)
+	}
+	if req.FirstRechargeBonusAmount != nil {
+		m[SettingFirstRechargeBonusAmount] = formatNonNegativeFloat(req.FirstRechargeBonusAmount)
 	}
 	if req.LoadBalanceStrategy != nil {
 		m[SettingLoadBalanceStrategy] = derefStr(req.LoadBalanceStrategy)

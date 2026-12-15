@@ -297,9 +297,12 @@ type SystemSettings struct {
 	PaymentSubscriptionUSDToCNYRate  float64  `json:"payment_subscription_usd_to_cny_rate"`
 	PaymentRechargeFeeRate           float64  `json:"payment_recharge_fee_rate"`
 	// 充值赠送阶梯与活动文案
-	PaymentRechargeBonusTiers  []RechargeBonusTier `json:"payment_recharge_bonus_tiers"`
-	PaymentRechargeBonusMode   string              `json:"payment_recharge_bonus_mode"`
-	PaymentRechargeBonusNotice string              `json:"payment_recharge_bonus_notice"`
+	PaymentRechargeBonusTiers          []RechargeBonusTier `json:"payment_recharge_bonus_tiers"`
+	PaymentRechargeBonusMode           string              `json:"payment_recharge_bonus_mode"`
+	PaymentRechargeBonusNotice         string              `json:"payment_recharge_bonus_notice"`
+	PaymentFirstRechargeBonusEnabled   bool                `json:"payment_first_recharge_bonus_enabled"`
+	PaymentFirstRechargeBonusMinAmount float64             `json:"payment_first_recharge_bonus_min_amount"`
+	PaymentFirstRechargeBonusAmount    float64             `json:"payment_first_recharge_bonus_amount"`
 	PaymentLoadBalanceStrat    string              `json:"payment_load_balance_strategy"`
 	PaymentProductNamePrefix   string              `json:"payment_product_name_prefix"`
 	PaymentProductNameSuffix   string              `json:"payment_product_name_suffix"`

@@ -1801,7 +1801,15 @@ export default {
         },
         "errorsTitle": "一部の同期エラー（機密情報マスク済み）：",
         "validationTarget": "既存のセグメントを選択するか、新しいセグメント名を入力してください。",
-        "validationGroup": "グループフィルターを使用する場合はグループを選択してください。"
+        "validationGroup": "グループフィルターを使用する場合はグループを選択してください。",
+        "statusRunning": "バックグラウンド同期中",
+        "statusCompleted": "完了",
+        "statusFailed": "失敗",
+        "statusCancelled": "キャンセル済み",
+        "progressLabel": "{processed} / {total} 件処理済み",
+        "cancelButton": "同期をキャンセル",
+        "cancelling": "キャンセル中...",
+        "backgroundHint": "同期はサーバーのバックグラウンドで非同期実行されます。ページを再読み込みまたは閉じても処理は継続されます。"
       },
       "toasts": {
         "loadFailed": "Resend ブロードキャスト API の呼び出しに失敗しました",
@@ -1812,7 +1820,9 @@ export default {
         "testSent": "{email} へテストプレビューを送信しました（ID: {id}）",
         "segmentCreated": "セグメント「{name}」を作成しました",
         "segmentDeleted": "セグメントを削除しました",
-        "syncCompleted": "顧客同期が完了しました（新規 {created}、既存紐付け {linked}）"
+        "syncCompleted": "顧客同期が完了しました（新規 {created}、既存紐付け {linked}）",
+        "syncStarted": "バックグラウンド連絡先同期を開始しました（対象 {total} 件）",
+        "syncCancelled": "連絡先同期をキャンセルしました"
       }
     }
   },

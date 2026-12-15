@@ -1814,6 +1814,14 @@ export default {
         errorsTitle: 'Erreurs partielles de synchronisation (masquées) :',
         validationTarget: 'Sélectionnez un segment existant ou saisissez le nom d’un nouveau segment.',
         validationGroup: 'Sélectionnez un groupe pour ce filtre.',
+        statusRunning: 'Synchronisation en arrière-plan',
+        statusCompleted: 'Terminé',
+        statusFailed: 'Échec',
+        statusCancelled: 'Annulé',
+        progressLabel: '{processed} / {total} traités',
+        cancelButton: 'Annuler la synchronisation',
+        cancelling: 'Annulation...',
+        backgroundHint: 'La synchronisation s’exécute de manière asynchrone en arrière-plan. Vous pouvez actualiser ou quitter cette page sans l’interrompre.',
       },
       toasts: {
         loadFailed: "Échec de l'appel à l'API Resend Broadcasts",
@@ -1825,6 +1833,8 @@ export default {
         segmentCreated: 'Segment « {name} » créé',
         segmentDeleted: 'Segment supprimé',
         syncCompleted: 'Synchronisation terminée ({created} créés, {linked} liés)',
+        syncStarted: 'Synchronisation en arrière-plan lancée ({total} correspondants)',
+        syncCancelled: 'Synchronisation des contacts annulée',
       },
     }
   },

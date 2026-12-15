@@ -155,6 +155,15 @@ func (h *PaymentHandler) GetCheckoutInfo(c *gin.Context) {
 		})
 	}
 
+	firstRechargeBonusEligible := false
+	if h.paymentService != nil && cfg.FirstRechargeBonusEnabled && cfg.FirstRechargeBonusAmount > 0 {
+		firstRechargeBonusEligible, err = h.paymentService.IsFirstRechargeBonusEligible(ctx, subject.UserID, cfg)
+		if err != nil {
+			response.ErrorFrom(c, err)
+			return
+		}
+	}
+
 	response.Success(c, checkoutInfoResponse{
 		Methods:                       limitsResp.Methods,
 		GlobalMin:                     limitsResp.GlobalMin,
@@ -167,6 +176,10 @@ func (h *PaymentHandler) GetCheckoutInfo(c *gin.Context) {
 		RechargeBonusTiers:            cfg.RechargeBonusTiers,
 		RechargeBonusMode:             cfg.RechargeBonusMode,
 		RechargeBonusNotice:           cfg.RechargeBonusNotice,
+		FirstRechargeBonusEnabled:     cfg.FirstRechargeBonusEnabled,
+		FirstRechargeBonusMinAmount:   cfg.FirstRechargeBonusMinAmount,
+		FirstRechargeBonusAmount:      cfg.FirstRechargeBonusAmount,
+		FirstRechargeBonusEligible:    firstRechargeBonusEligible,
 		HelpText:                      cfg.HelpText,
 		HelpImageURL:                  cfg.HelpImageURL,
 		StripePublishableKey:          cfg.StripePublishableKey,
@@ -187,6 +200,10 @@ type checkoutInfoResponse struct {
 	RechargeBonusTiers            []service.RechargeBonusTier     `json:"recharge_bonus_tiers"`
 	RechargeBonusMode             string                          `json:"recharge_bonus_mode"`
 	RechargeBonusNotice           string                          `json:"recharge_bonus_notice"`
+	FirstRechargeBonusEnabled     bool                            `json:"first_recharge_bonus_enabled"`
+	FirstRechargeBonusMinAmount   float64                         `json:"first_recharge_bonus_min_amount"`
+	FirstRechargeBonusAmount      float64                         `json:"first_recharge_bonus_amount"`
+	FirstRechargeBonusEligible    bool                            `json:"first_recharge_bonus_eligible"`
 	HelpText                      string                          `json:"help_text"`
 	HelpImageURL                  string                          `json:"help_image_url"`
 	StripePublishableKey          string                          `json:"stripe_publishable_key"`

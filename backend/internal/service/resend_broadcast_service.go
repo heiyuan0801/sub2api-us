@@ -2,6 +2,8 @@ package service
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	stdhtml "html"
@@ -10,6 +12,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -51,8 +54,19 @@ const (
 	broadcastDBUserPageSize        = 500
 	broadcastMaxSegmentNameLen     = 120
 	broadcastMaxFirstNameRunes     = 64
+	broadcastMaxAsyncSyncDuration  = 2 * time.Hour
+	broadcastMaxRetainedSyncJobs   = 20
 	broadcastComplianceFooterHTML  = `<hr style="border:none;border-top:1px solid #e5e7eb;margin:24px 0 12px;" /><p style="font-size:12px;color:#6b7280;text-align:center;margin:0;">You received this email because you have an account with us. <a href="{{{RESEND_UNSUBSCRIBE_URL}}}" style="color:#6b7280;text-decoration:underline;">Unsubscribe</a></p>`
 	broadcastComplianceFooterPlain = "\n\nUnsubscribe: " + ResendUnsubscribeURLToken
+
+	// SyncJobStatusRunning indicates an async contact sync job is executing in the background.
+	SyncJobStatusRunning = "running"
+	// SyncJobStatusCompleted indicates an async contact sync job finished cleanly.
+	SyncJobStatusCompleted = "completed"
+	// SyncJobStatusFailed indicates an async contact sync job terminated with an unrecoverable error.
+	SyncJobStatusFailed = "failed"
+	// SyncJobStatusCancelled indicates an async contact sync job was cancelled by an admin.
+	SyncJobStatusCancelled = "cancelled"
 )
 
 var (
@@ -147,6 +161,32 @@ type SyncContactsResult struct {
 	Errors                []string `json:"errors"`
 }
 
+// SyncContactsJob tracks an asynchronous background contact sync run and live progress.
+type SyncContactsJob struct {
+	JobID                 string   `json:"job_id"`
+	Status                string   `json:"status"`
+	SegmentID             string   `json:"segment_id"`
+	SegmentName           string   `json:"segment_name"`
+	AudienceFilter        string   `json:"audience_filter"`
+	TotalMatched          int      `json:"total_matched"`
+	Processed             int      `json:"processed"`
+	Created               int      `json:"created"`
+	LinkedExisting        int      `json:"linked_existing"`
+	PreservedUnsubscribed int      `json:"preserved_unsubscribed"`
+	SkippedInvalid        int      `json:"skipped_invalid"`
+	Failed                int      `json:"failed"`
+	Errors                []string `json:"errors"`
+	ErrorMessage          string   `json:"error_message,omitempty"`
+	ErrorReason           string   `json:"error_reason,omitempty"`
+	StartedAt             string   `json:"started_at"`
+	FinishedAt            string   `json:"finished_at,omitempty"`
+}
+
+type syncContactsJobEntry struct {
+	snapshot SyncContactsJob
+	cancel   context.CancelFunc
+}
+
 // BroadcastItem represents a Resend Broadcast returned by list/get/create.
 type BroadcastItem struct {
 	ID          string   `json:"id"`
@@ -220,15 +260,20 @@ type BroadcastTestSendResult struct {
 
 // ResendBroadcastService manages Resend Segments, Contacts synchronization, and Broadcasts.
 type ResendBroadcastService struct {
-	settingRepo SettingRepository
-	userRepo    UserRepository
-	userSubRepo UserSubscriptionRepository
-	httpClient  *http.Client
-	baseURL     *url.URL
-	sleepFn     func(ctx context.Context, d time.Duration) error
-	minInterval time.Duration
-	maxRetries  int
-	nowFn       func() time.Time
+	settingRepo     SettingRepository
+	userRepo        UserRepository
+	userSubRepo     UserSubscriptionRepository
+	httpClient      *http.Client
+	baseURL         *url.URL
+	sleepFn         func(ctx context.Context, d time.Duration) error
+	minInterval     time.Duration
+	maxRetries      int
+	nowFn           func() time.Time
+	syncMu          sync.RWMutex
+	syncJobs        map[string]*syncContactsJobEntry
+	syncJobOrder    []string
+	activeSyncJobID string
+	latestSyncJobID string
 }
 
 // NewResendBroadcastService creates a ResendBroadcastService with safe production defaults.
@@ -1047,9 +1092,36 @@ func (s *ResendBroadcastService) listSegmentContactEmails(
 	return inSegment, nil
 }
 
-// SyncContactsToSegment syncs matching Sub2API customers to a Resend Segment while strictly
-// preserving existing contacts' unsubscribed=true state.
-func (s *ResendBroadcastService) SyncContactsToSegment(ctx context.Context, req *SyncContactsRequest) (*SyncContactsResult, error) {
+type preparedSyncContacts struct {
+	client       *resend.Client
+	lastStatus   *atomic.Int32
+	apiKey       string
+	filter       string
+	segmentID    string
+	segmentName  string
+	isNewSegment bool
+	candidates   []syncCandidate
+}
+
+func generateSyncJobID() string {
+	var buf [8]byte
+	if _, err := rand.Read(buf[:]); err != nil {
+		return fmt.Sprintf("sync_%d", time.Now().UnixNano())
+	}
+	return "sync_" + hex.EncodeToString(buf[:])
+}
+
+func cloneSyncContactsJob(src SyncContactsJob) *SyncContactsJob {
+	cp := src
+	if src.Errors != nil {
+		cp.Errors = append([]string(nil), src.Errors...)
+	} else {
+		cp.Errors = []string{}
+	}
+	return &cp
+}
+
+func (s *ResendBroadcastService) prepareSyncContacts(ctx context.Context, req *SyncContactsRequest) (*preparedSyncContacts, error) {
 	if req == nil {
 		return nil, infraerrors.BadRequest("INVALID_SYNC_REQUEST", "request body is required")
 	}
@@ -1121,41 +1193,73 @@ func (s *ResendBroadcastService) SyncContactsToSegment(ctx context.Context, req 
 		candidates = candidates[:limit]
 	}
 
+	return &preparedSyncContacts{
+		client:       client,
+		lastStatus:   lastStatus,
+		apiKey:       cfg.APIKey,
+		filter:       filter,
+		segmentID:    segmentID,
+		segmentName:  segmentName,
+		isNewSegment: isNewSegment,
+		candidates:   candidates,
+	}, nil
+}
+
+func (s *ResendBroadcastService) executeSyncContactsCandidates(
+	ctx context.Context,
+	prep *preparedSyncContacts,
+	onProgress func(res *SyncContactsResult, processed int),
+) (*SyncContactsResult, error) {
 	result := &SyncContactsResult{
-		SegmentID:    segmentID,
-		SegmentName:  segmentName,
-		TotalMatched: len(candidates),
+		SegmentID:    prep.segmentID,
+		SegmentName:  prep.segmentName,
+		TotalMatched: len(prep.candidates),
 		Errors:       []string{},
 	}
-	if len(candidates) == 0 {
+	if len(prep.candidates) == 0 {
+		if onProgress != nil {
+			onProgress(result, 0)
+		}
 		return result, nil
 	}
 
 	// Preload global contacts so we never overwrite an existing contact's unsubscribed=true state.
-	existingByEmail, contactsTruncated, err := s.listAllGlobalContacts(ctx, client, lastStatus, cfg.APIKey)
+	existingByEmail, contactsTruncated, err := s.listAllGlobalContacts(ctx, prep.client, prep.lastStatus, prep.apiKey)
 	if err != nil {
-		return nil, err
+		return result, err
 	}
 
 	inSegment := make(map[string]bool)
-	if !isNewSegment {
-		inSegment, err = s.listSegmentContactEmails(ctx, client, lastStatus, cfg.APIKey, segmentID)
+	if !prep.isNewSegment {
+		inSegment, err = s.listSegmentContactEmails(ctx, prep.client, prep.lastStatus, prep.apiKey, prep.segmentID)
 		if err != nil {
-			return nil, err
+			return result, err
 		}
 	}
 
 	appendSyncError := func(email string, opErr error) {
 		result.Failed++
 		if len(result.Errors) < broadcastMaxSyncErrors {
-			safeErr := redactBroadcastErrorText(opErr.Error(), cfg.APIKey)
+			safeErr := redactBroadcastErrorText(opErr.Error(), prep.apiKey)
 			result.Errors = append(result.Errors, fmt.Sprintf("%s: %s", maskEmailForPreview(email), safeErr))
 		}
 	}
 
-	for _, c := range candidates {
+	processed := 0
+	reportProgress := func() {
+		processed++
+		if onProgress != nil {
+			onProgress(result, processed)
+		}
+	}
+
+	for _, c := range prep.candidates {
+		if err := ctx.Err(); err != nil {
+			return result, err
+		}
 		if !c.Valid {
 			result.SkippedInvalid++
+			reportProgress()
 			continue
 		}
 
@@ -1164,17 +1268,20 @@ func (s *ResendBroadcastService) SyncContactsToSegment(ctx context.Context, req 
 			if err := s.sleep(ctx, s.minInterval); err != nil {
 				return result, err
 			}
-			fetched, getErr := callResendWithRetry(ctx, s, lastStatus, cfg.APIKey, func() (resend.Contact, error) {
-				return client.Contacts.GetWithContext(ctx, &resend.GetContactOptions{Id: c.Email})
+			fetched, getErr := callResendWithRetry(ctx, s, prep.lastStatus, prep.apiKey, func() (resend.Contact, error) {
+				return prep.client.Contacts.GetWithContext(ctx, &resend.GetContactOptions{Id: c.Email})
 			})
 			if getErr == nil {
 				existing = fetched
 				found = true
 				existingByEmail[c.Email] = fetched
 			} else if errors.Is(getErr, ErrResendFullAccessKeyRequired) {
-				return nil, getErr
+				return result, getErr
+			} else if errors.Is(getErr, context.Canceled) || errors.Is(getErr, context.DeadlineExceeded) {
+				return result, getErr
 			} else if !infraerrors.IsNotFound(getErr) {
 				appendSyncError(c.Email, getErr)
+				reportProgress()
 				continue
 			}
 		}
@@ -1183,6 +1290,7 @@ func (s *ResendBroadcastService) SyncContactsToSegment(ctx context.Context, req 
 			// CRITICAL: Never overwrite an existing contact's unsubscribed=true state back to false.
 			if existing.Unsubscribed {
 				result.PreservedUnsubscribed++
+				reportProgress()
 				continue
 			}
 
@@ -1191,26 +1299,28 @@ func (s *ResendBroadcastService) SyncContactsToSegment(ctx context.Context, req 
 					return result, err
 				}
 				addReq := &resend.AddContactSegmentRequest{
-					SegmentId: segmentID,
+					SegmentId: prep.segmentID,
 				}
 				if strings.TrimSpace(existing.Id) != "" {
 					addReq.ContactId = existing.Id
 				} else {
 					addReq.Email = c.Email
 				}
-				_, addErr := callResendWithRetry(ctx, s, lastStatus, cfg.APIKey, func() (resend.AddContactSegmentResponse, error) {
-					return client.Contacts.Segments.AddWithContext(ctx, addReq)
+				_, addErr := callResendWithRetry(ctx, s, prep.lastStatus, prep.apiKey, func() (resend.AddContactSegmentResponse, error) {
+					return prep.client.Contacts.Segments.AddWithContext(ctx, addReq)
 				})
 				if addErr != nil {
-					if errors.Is(addErr, ErrResendFullAccessKeyRequired) {
-						return nil, addErr
+					if errors.Is(addErr, ErrResendFullAccessKeyRequired) || errors.Is(addErr, context.Canceled) || errors.Is(addErr, context.DeadlineExceeded) {
+						return result, addErr
 					}
 					appendSyncError(c.Email, addErr)
+					reportProgress()
 					continue
 				}
 				inSegment[c.Email] = true
 			}
 			result.LinkedExisting++
+			reportProgress()
 			continue
 		}
 
@@ -1220,16 +1330,17 @@ func (s *ResendBroadcastService) SyncContactsToSegment(ctx context.Context, req 
 		createReq := &resend.CreateContactRequest{
 			Email:     c.Email,
 			FirstName: c.FirstName,
-			Segments:  []resend.ContactSegmentRef{{Id: segmentID}},
+			Segments:  []resend.ContactSegmentRef{{Id: prep.segmentID}},
 		}
-		createdResp, createErr := callResendWithRetry(ctx, s, lastStatus, cfg.APIKey, func() (resend.CreateContactResponse, error) {
-			return client.Contacts.CreateWithContext(ctx, createReq)
+		createdResp, createErr := callResendWithRetry(ctx, s, prep.lastStatus, prep.apiKey, func() (resend.CreateContactResponse, error) {
+			return prep.client.Contacts.CreateWithContext(ctx, createReq)
 		})
 		if createErr != nil {
-			if errors.Is(createErr, ErrResendFullAccessKeyRequired) {
-				return nil, createErr
+			if errors.Is(createErr, ErrResendFullAccessKeyRequired) || errors.Is(createErr, context.Canceled) || errors.Is(createErr, context.DeadlineExceeded) {
+				return result, createErr
 			}
 			appendSyncError(c.Email, createErr)
+			reportProgress()
 			continue
 		}
 		existingByEmail[c.Email] = resend.Contact{
@@ -1240,9 +1351,255 @@ func (s *ResendBroadcastService) SyncContactsToSegment(ctx context.Context, req 
 		}
 		inSegment[c.Email] = true
 		result.Created++
+		reportProgress()
 	}
 
 	return result, nil
+}
+
+// SyncContactsToSegment syncs matching Sub2API customers to a Resend Segment synchronously while strictly
+// preserving existing contacts' unsubscribed=true state.
+func (s *ResendBroadcastService) SyncContactsToSegment(ctx context.Context, req *SyncContactsRequest) (*SyncContactsResult, error) {
+	prep, err := s.prepareSyncContacts(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	res, err := s.executeSyncContactsCandidates(ctx, prep, nil)
+	if err != nil {
+		if errors.Is(err, ErrResendFullAccessKeyRequired) {
+			return nil, err
+		}
+		if res != nil && (errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded)) {
+			return res, err
+		}
+		return nil, err
+	}
+	return res, nil
+}
+
+// StartSyncContactsJob validates inputs, resolves/creates the target segment, and launches
+// contact synchronization asynchronously in the background so reverse proxies (e.g. Cloudflare 100s timeout)
+// never interrupt large sync runs.
+func (s *ResendBroadcastService) StartSyncContactsJob(ctx context.Context, req *SyncContactsRequest) (*SyncContactsJob, error) {
+	s.syncMu.RLock()
+	activeID := s.activeSyncJobID
+	var activeRunning bool
+	if activeID != "" && s.syncJobs != nil {
+		if entry, ok := s.syncJobs[activeID]; ok && entry.snapshot.Status == SyncJobStatusRunning {
+			activeRunning = true
+		}
+	}
+	s.syncMu.RUnlock()
+	if activeRunning {
+		return nil, infraerrors.Conflict(
+			"SYNC_ALREADY_RUNNING",
+			"A contact sync job is already running. Wait for it to finish or cancel it first.",
+		).WithMetadata(map[string]string{"job_id": activeID})
+	}
+
+	prep, err := s.prepareSyncContacts(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+
+	nowStr := s.now().UTC().Format(time.RFC3339)
+	jobID := generateSyncJobID()
+	initial := SyncContactsJob{
+		JobID:          jobID,
+		Status:         SyncJobStatusRunning,
+		SegmentID:      prep.segmentID,
+		SegmentName:    prep.segmentName,
+		AudienceFilter: prep.filter,
+		TotalMatched:   len(prep.candidates),
+		Errors:         []string{},
+		StartedAt:      nowStr,
+	}
+
+	s.syncMu.Lock()
+	if s.activeSyncJobID != "" && s.syncJobs != nil {
+		if existing, ok := s.syncJobs[s.activeSyncJobID]; ok && existing.snapshot.Status == SyncJobStatusRunning {
+			conflictID := s.activeSyncJobID
+			s.syncMu.Unlock()
+			return nil, infraerrors.Conflict(
+				"SYNC_ALREADY_RUNNING",
+				"A contact sync job is already running. Wait for it to finish or cancel it first.",
+			).WithMetadata(map[string]string{"job_id": conflictID})
+		}
+	}
+	if s.syncJobs == nil {
+		s.syncJobs = make(map[string]*syncContactsJobEntry)
+	}
+	if len(prep.candidates) == 0 {
+		initial.Status = SyncJobStatusCompleted
+		initial.FinishedAt = nowStr
+		s.syncJobs[jobID] = &syncContactsJobEntry{snapshot: initial}
+		s.recordSyncJobLocked(jobID)
+		s.latestSyncJobID = jobID
+		s.syncMu.Unlock()
+		return cloneSyncContactsJob(initial), nil
+	}
+
+	jobCtx, cancel := context.WithTimeout(context.Background(), broadcastMaxAsyncSyncDuration)
+	s.syncJobs[jobID] = &syncContactsJobEntry{
+		snapshot: initial,
+		cancel:   cancel,
+	}
+	s.recordSyncJobLocked(jobID)
+	s.activeSyncJobID = jobID
+	s.latestSyncJobID = jobID
+	s.syncMu.Unlock()
+
+	go s.runAsyncSyncJob(jobCtx, cancel, jobID, prep)
+	return cloneSyncContactsJob(initial), nil
+}
+
+func (s *ResendBroadcastService) recordSyncJobLocked(jobID string) {
+	s.syncJobOrder = append(s.syncJobOrder, jobID)
+	for len(s.syncJobOrder) > broadcastMaxRetainedSyncJobs {
+		oldest := s.syncJobOrder[0]
+		if oldest == s.activeSyncJobID {
+			break
+		}
+		s.syncJobOrder = s.syncJobOrder[1:]
+		delete(s.syncJobs, oldest)
+	}
+}
+
+func (s *ResendBroadcastService) runAsyncSyncJob(
+	jobCtx context.Context,
+	cancel context.CancelFunc,
+	jobID string,
+	prep *preparedSyncContacts,
+) {
+	defer cancel()
+
+	res, err := s.executeSyncContactsCandidates(jobCtx, prep, func(partial *SyncContactsResult, processed int) {
+		s.syncMu.Lock()
+		if entry, ok := s.syncJobs[jobID]; ok {
+			entry.snapshot.Processed = processed
+			entry.snapshot.Created = partial.Created
+			entry.snapshot.LinkedExisting = partial.LinkedExisting
+			entry.snapshot.PreservedUnsubscribed = partial.PreservedUnsubscribed
+			entry.snapshot.SkippedInvalid = partial.SkippedInvalid
+			entry.snapshot.Failed = partial.Failed
+			entry.snapshot.Errors = append([]string(nil), partial.Errors...)
+		}
+		s.syncMu.Unlock()
+	})
+
+	finishedAt := s.now().UTC().Format(time.RFC3339)
+
+	s.syncMu.Lock()
+	defer s.syncMu.Unlock()
+	entry, ok := s.syncJobs[jobID]
+	if !ok {
+		return
+	}
+	if res != nil {
+		entry.snapshot.Created = res.Created
+		entry.snapshot.LinkedExisting = res.LinkedExisting
+		entry.snapshot.PreservedUnsubscribed = res.PreservedUnsubscribed
+		entry.snapshot.SkippedInvalid = res.SkippedInvalid
+		entry.snapshot.Failed = res.Failed
+		entry.snapshot.Errors = append([]string(nil), res.Errors...)
+	}
+	entry.snapshot.FinishedAt = finishedAt
+	entry.cancel = nil
+	if s.activeSyncJobID == jobID {
+		s.activeSyncJobID = ""
+	}
+
+	if err == nil {
+		if entry.snapshot.Status == SyncJobStatusRunning {
+			entry.snapshot.Status = SyncJobStatusCompleted
+		}
+		return
+	}
+	if errors.Is(err, context.Canceled) || entry.snapshot.Status == SyncJobStatusCancelled {
+		entry.snapshot.Status = SyncJobStatusCancelled
+		return
+	}
+	entry.snapshot.Status = SyncJobStatusFailed
+	entry.snapshot.ErrorMessage = redactBroadcastErrorText(err.Error(), prep.apiKey)
+	var appErr *infraerrors.ApplicationError
+	if errors.As(err, &appErr) {
+		entry.snapshot.ErrorReason = appErr.Reason
+		entry.snapshot.ErrorMessage = appErr.Message
+	}
+}
+
+// GetSyncContactsJob returns the snapshot of a specific background sync job by ID.
+func (s *ResendBroadcastService) GetSyncContactsJob(rawJobID string) (*SyncContactsJob, error) {
+	jobID, err := validateSafeResendResourceID(rawJobID, "job_id")
+	if err != nil {
+		return nil, err
+	}
+	s.syncMu.RLock()
+	defer s.syncMu.RUnlock()
+	if s.syncJobs == nil {
+		return nil, infraerrors.NotFound("SYNC_JOB_NOT_FOUND", "sync job not found")
+	}
+	entry, ok := s.syncJobs[jobID]
+	if !ok {
+		return nil, infraerrors.NotFound("SYNC_JOB_NOT_FOUND", "sync job not found")
+	}
+	return cloneSyncContactsJob(entry.snapshot), nil
+}
+
+// GetLatestSyncContactsJob returns the currently running sync job if one exists,
+// otherwise the most recent sync job, or nil when no job has run yet.
+func (s *ResendBroadcastService) GetLatestSyncContactsJob() *SyncContactsJob {
+	s.syncMu.RLock()
+	defer s.syncMu.RUnlock()
+	if s.syncJobs == nil {
+		return nil
+	}
+	if s.activeSyncJobID != "" {
+		if entry, ok := s.syncJobs[s.activeSyncJobID]; ok {
+			return cloneSyncContactsJob(entry.snapshot)
+		}
+	}
+	if s.latestSyncJobID != "" {
+		if entry, ok := s.syncJobs[s.latestSyncJobID]; ok {
+			return cloneSyncContactsJob(entry.snapshot)
+		}
+	}
+	return nil
+}
+
+// CancelSyncContactsJob requests cancellation of a running background sync job.
+func (s *ResendBroadcastService) CancelSyncContactsJob(rawJobID string) (*SyncContactsJob, error) {
+	jobID, err := validateSafeResendResourceID(rawJobID, "job_id")
+	if err != nil {
+		return nil, err
+	}
+	s.syncMu.Lock()
+	if s.syncJobs == nil {
+		s.syncMu.Unlock()
+		return nil, infraerrors.NotFound("SYNC_JOB_NOT_FOUND", "sync job not found")
+	}
+	entry, ok := s.syncJobs[jobID]
+	if !ok {
+		s.syncMu.Unlock()
+		return nil, infraerrors.NotFound("SYNC_JOB_NOT_FOUND", "sync job not found")
+	}
+	var cancelFn context.CancelFunc
+	if entry.snapshot.Status == SyncJobStatusRunning {
+		entry.snapshot.Status = SyncJobStatusCancelled
+		entry.snapshot.FinishedAt = s.now().UTC().Format(time.RFC3339)
+		cancelFn = entry.cancel
+		entry.cancel = nil
+		if s.activeSyncJobID == jobID {
+			s.activeSyncJobID = ""
+		}
+	}
+	snap := cloneSyncContactsJob(entry.snapshot)
+	s.syncMu.Unlock()
+
+	if cancelFn != nil {
+		cancelFn()
+	}
+	return snap, nil
 }
 
 func mapResendBroadcast(b resend.Broadcast) BroadcastItem {

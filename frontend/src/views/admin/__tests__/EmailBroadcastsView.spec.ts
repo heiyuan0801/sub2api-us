@@ -33,6 +33,9 @@ const {
   deleteSegment,
   previewSync,
   syncContacts,
+  getSyncStatus,
+  getSyncJob,
+  cancelSyncJob,
   listBroadcasts,
   getBroadcast,
   createBroadcast,
@@ -50,6 +53,9 @@ const {
   deleteSegment: vi.fn(),
   previewSync: vi.fn(),
   syncContacts: vi.fn(),
+  getSyncStatus: vi.fn(),
+  getSyncJob: vi.fn(),
+  cancelSyncJob: vi.fn(),
   listBroadcasts: vi.fn(),
   getBroadcast: vi.fn(),
   createBroadcast: vi.fn(),
@@ -78,6 +84,9 @@ vi.mock('@/api/admin', () => ({
       deleteSegment,
       previewSync,
       syncContacts,
+      getSyncStatus,
+      getSyncJob,
+      cancelSyncJob,
       listBroadcasts,
       getBroadcast,
       createBroadcast,
@@ -257,6 +266,7 @@ describe('EmailBroadcastsView', () => {
     getConfig.mockResolvedValue({ ...defaultConfig })
     listSegments.mockResolvedValue({ items: [...sampleSegments], has_more: false })
     listBroadcasts.mockResolvedValue({ items: [...sampleBroadcasts], has_more: false })
+    getSyncStatus.mockResolvedValue(null)
     getGroupsAll.mockResolvedValue([
       { id: 10, name: 'Pro Tier' },
       { id: 20, name: 'Enterprise' },
@@ -519,6 +529,100 @@ describe('EmailBroadcastsView', () => {
     expect(wrapper.find('[data-testid="metric-preserved-unsubscribed"]').text()).toBe('7')
     expect(wrapper.find('[data-testid="metric-skipped-invalid"]').text()).toBe('2')
     expect(wrapper.find('[data-testid="metric-failed"]').text()).toBe('1')
+  })
+
+  it('tracks async background contact sync progress via polling and supports cancellation', async () => {
+    vi.useFakeTimers()
+    try {
+      syncContacts.mockResolvedValueOnce({
+        job_id: 'sync_async_1',
+        status: 'running',
+        segment_id: 'seg_1',
+        segment_name: 'Active Customers',
+        total_matched: 100,
+        processed: 0,
+        created: 0,
+        linked_existing: 0,
+        preserved_unsubscribed: 0,
+        skipped_invalid: 0,
+        failed: 0,
+        errors: [],
+      })
+      getSyncJob.mockResolvedValueOnce({
+        job_id: 'sync_async_1',
+        status: 'completed',
+        segment_id: 'seg_1',
+        segment_name: 'Active Customers',
+        total_matched: 100,
+        processed: 100,
+        created: 92,
+        linked_existing: 8,
+        preserved_unsubscribed: 0,
+        skipped_invalid: 0,
+        failed: 0,
+        errors: [],
+      })
+
+      const wrapper = mountView()
+      await flushPromises()
+      await wrapper.find('[data-testid="tab-segments"]').trigger('click')
+      await flushPromises()
+      await wrapper.find('[data-testid="sync-segment-select"]').setValue('seg_1')
+
+      await wrapper.find('[data-testid="run-sync-btn"]').trigger('click')
+      await flushPromises()
+
+      expect(wrapper.find('[data-testid="sync-progress-box"]').exists()).toBe(true)
+      expect(wrapper.find('[data-testid="cancel-sync-btn"]').exists()).toBe(true)
+
+      await vi.advanceTimersByTimeAsync(2100)
+      await flushPromises()
+
+      expect(getSyncJob).toHaveBeenCalledWith('sync_async_1')
+      expect(wrapper.find('[data-testid="sync-progress-box"]').exists()).toBe(false)
+      expect(wrapper.find('[data-testid="metric-created"]').text()).toBe('92')
+      expect(wrapper.find('[data-testid="metric-linked-existing"]').text()).toBe('8')
+
+      // Start another async job and cancel it cleanly
+      syncContacts.mockResolvedValueOnce({
+        job_id: 'sync_async_2',
+        status: 'running',
+        segment_id: 'seg_1',
+        segment_name: 'Active Customers',
+        total_matched: 50,
+        processed: 10,
+        created: 10,
+        linked_existing: 0,
+        preserved_unsubscribed: 0,
+        skipped_invalid: 0,
+        failed: 0,
+        errors: [],
+      })
+      cancelSyncJob.mockResolvedValueOnce({
+        job_id: 'sync_async_2',
+        status: 'cancelled',
+        segment_id: 'seg_1',
+        segment_name: 'Active Customers',
+        total_matched: 50,
+        processed: 10,
+        created: 10,
+        linked_existing: 0,
+        preserved_unsubscribed: 0,
+        skipped_invalid: 0,
+        failed: 0,
+        errors: [],
+      })
+
+      await wrapper.find('[data-testid="run-sync-btn"]').trigger('click')
+      await flushPromises()
+      expect(wrapper.find('[data-testid="cancel-sync-btn"]').exists()).toBe(true)
+      await wrapper.find('[data-testid="cancel-sync-btn"]').trigger('click')
+      await flushPromises()
+      expect(cancelSyncJob).toHaveBeenCalledWith('sync_async_2')
+      expect(wrapper.find('[data-testid="sync-progress-box"]').exists()).toBe(false)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('generates branded starter templates with dynamic siteName/siteUrl, strict HTML escaping, and URL scheme filtering', () => {

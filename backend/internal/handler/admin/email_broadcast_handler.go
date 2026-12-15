@@ -115,7 +115,8 @@ func (h *EmailBroadcastHandler) PreviewSync(c *gin.Context) {
 	response.Success(c, res)
 }
 
-// SyncContacts syncs matching Sub2API customers to a Resend Segment.
+// SyncContacts starts an asynchronous background job to sync matching Sub2API customers
+// to a Resend Segment and returns the initial job snapshot immediately.
 // POST /api/v1/admin/email-broadcasts/sync
 func (h *EmailBroadcastHandler) SyncContacts(c *gin.Context) {
 	if h == nil || h.broadcastService == nil {
@@ -127,12 +128,56 @@ func (h *EmailBroadcastHandler) SyncContacts(c *gin.Context) {
 		response.BadRequest(c, "Invalid request: "+err.Error())
 		return
 	}
-	res, err := h.broadcastService.SyncContactsToSegment(c.Request.Context(), &req)
+	job, err := h.broadcastService.StartSyncContactsJob(c.Request.Context(), &req)
 	if err != nil {
 		response.ErrorFrom(c, err)
 		return
 	}
-	response.Success(c, res)
+	if job.Status == service.SyncJobStatusRunning {
+		response.Accepted(c, job)
+		return
+	}
+	response.Success(c, job)
+}
+
+// GetSyncStatus returns the currently running or most recent contact sync job, or null if none.
+// GET /api/v1/admin/email-broadcasts/sync/status
+func (h *EmailBroadcastHandler) GetSyncStatus(c *gin.Context) {
+	if h == nil || h.broadcastService == nil {
+		response.InternalError(c, "Email broadcast service unavailable")
+		return
+	}
+	response.Success(c, h.broadcastService.GetLatestSyncContactsJob())
+}
+
+// GetSyncJob returns the live progress/result of a specific contact sync job.
+// GET /api/v1/admin/email-broadcasts/sync/jobs/:job_id
+func (h *EmailBroadcastHandler) GetSyncJob(c *gin.Context) {
+	if h == nil || h.broadcastService == nil {
+		response.InternalError(c, "Email broadcast service unavailable")
+		return
+	}
+	job, err := h.broadcastService.GetSyncContactsJob(c.Param("job_id"))
+	if err != nil {
+		response.ErrorFrom(c, err)
+		return
+	}
+	response.Success(c, job)
+}
+
+// CancelSyncJob cancels a running contact sync job cleanly.
+// POST /api/v1/admin/email-broadcasts/sync/jobs/:job_id/cancel
+func (h *EmailBroadcastHandler) CancelSyncJob(c *gin.Context) {
+	if h == nil || h.broadcastService == nil {
+		response.InternalError(c, "Email broadcast service unavailable")
+		return
+	}
+	job, err := h.broadcastService.CancelSyncContactsJob(c.Param("job_id"))
+	if err != nil {
+		response.ErrorFrom(c, err)
+		return
+	}
+	response.Success(c, job)
 }
 
 // ListBroadcasts lists Resend Broadcasts.

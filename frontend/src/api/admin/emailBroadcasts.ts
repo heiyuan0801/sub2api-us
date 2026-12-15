@@ -62,16 +62,26 @@ export interface SyncContactsRequest {
   limit?: number
 }
 
+export type SyncContactsJobStatus = 'running' | 'completed' | 'failed' | 'cancelled'
+
 export interface SyncContactsResponse {
+  job_id?: string
+  status?: SyncContactsJobStatus
   segment_id: string
   segment_name: string
+  audience_filter?: EmailBroadcastAudienceFilter | string
   total_matched: number
+  processed?: number
   created: number
   linked_existing: number
   preserved_unsubscribed: number
   skipped_invalid: number
   failed: number
   errors: string[]
+  error_message?: string
+  error_reason?: string
+  started_at?: string
+  finished_at?: string
 }
 
 export interface EmailBroadcast {
@@ -203,8 +213,28 @@ export async function previewSync(
 export async function syncContacts(payload: SyncContactsRequest): Promise<SyncContactsResponse> {
   const { data } = await apiClient.post<SyncContactsResponse>(
     '/admin/email-broadcasts/sync',
-    payload,
-    { timeout: 300000 }
+    payload
+  )
+  return data
+}
+
+export async function getSyncStatus(): Promise<SyncContactsResponse | null> {
+  const { data } = await apiClient.get<SyncContactsResponse | null>(
+    '/admin/email-broadcasts/sync/status'
+  )
+  return data ?? null
+}
+
+export async function getSyncJob(jobId: string): Promise<SyncContactsResponse> {
+  const { data } = await apiClient.get<SyncContactsResponse>(
+    `/admin/email-broadcasts/sync/jobs/${encodeURIComponent(jobId)}`
+  )
+  return data
+}
+
+export async function cancelSyncJob(jobId: string): Promise<SyncContactsResponse> {
+  const { data } = await apiClient.post<SyncContactsResponse>(
+    `/admin/email-broadcasts/sync/jobs/${encodeURIComponent(jobId)}/cancel`
   )
   return data
 }
@@ -263,6 +293,9 @@ export const emailBroadcastsAPI = {
   deleteSegment,
   previewSync,
   syncContacts,
+  getSyncStatus,
+  getSyncJob,
+  cancelSyncJob,
   listBroadcasts,
   getBroadcast,
   createBroadcast,

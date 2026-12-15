@@ -686,17 +686,84 @@
               </div>
             </div>
 
-            <!-- Sync Result Summary -->
+            <!-- Sync Result Summary / Live Async Progress -->
             <div
               v-if="syncResult"
               data-testid="sync-result-summary"
               class="space-y-3 rounded-xl border border-border bg-muted/20 p-4"
             >
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <h4 class="text-sm font-semibold text-foreground">
-                  {{ t('admin.emailBroadcasts.sync.resultTitle', { segment: syncResult.segment_name || syncResult.segment_id }) }}
-                </h4>
-                <span class="font-mono text-xs text-muted-foreground">{{ syncResult.segment_id }}</span>
+                <div class="flex flex-wrap items-center gap-2">
+                  <h4 class="text-sm font-semibold text-foreground">
+                    {{ t('admin.emailBroadcasts.sync.resultTitle', { segment: syncResult.segment_name || syncResult.segment_id }) }}
+                  </h4>
+                  <span
+                    v-if="syncResult.status"
+                    data-testid="sync-job-status-badge"
+                    class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium"
+                    :class="syncStatusBadgeClass"
+                  >
+                    <RefreshCw
+                      v-if="syncResult.status === 'running'"
+                      :size="11"
+                      class="animate-spin"
+                      aria-hidden="true"
+                    />
+                    <span>{{ syncStatusLabel }}</span>
+                  </span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button
+                    v-if="syncResult.status === 'running' && syncResult.job_id"
+                    type="button"
+                    class="btn btn-secondary h-7 px-2.5 text-xs"
+                    data-testid="cancel-sync-btn"
+                    :disabled="cancellingSync"
+                    @click="handleCancelSync"
+                  >
+                    {{ cancellingSync
+                      ? t('admin.emailBroadcasts.sync.cancelling')
+                      : t('admin.emailBroadcasts.sync.cancelButton') }}
+                  </button>
+                  <span class="font-mono text-xs text-muted-foreground">{{ syncResult.segment_id }}</span>
+                </div>
+              </div>
+
+              <!-- Async Progress Bar -->
+              <div
+                v-if="syncResult.status === 'running'"
+                data-testid="sync-progress-box"
+                class="space-y-1.5 rounded-lg border border-sky-500/25 bg-sky-500/5 p-3"
+              >
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-medium text-sky-700 dark:text-sky-300" data-testid="sync-progress-text">
+                    {{
+                      t('admin.emailBroadcasts.sync.progressLabel', {
+                        processed: syncResult.processed ?? 0,
+                        total: syncResult.total_matched,
+                      })
+                    }}
+                  </span>
+                  <span class="font-mono text-xs text-muted-foreground">{{ syncProgressPercent }}%</span>
+                </div>
+                <div class="h-2 w-full overflow-hidden rounded-full bg-muted">
+                  <div
+                    class="h-full rounded-full bg-sky-500 transition-all duration-300"
+                    :style="{ width: `${syncProgressPercent}%` }"
+                  />
+                </div>
+                <p class="text-[11px] text-muted-foreground">
+                  {{ t('admin.emailBroadcasts.sync.backgroundHint') }}
+                </p>
+              </div>
+
+              <!-- Fatal Job Error Banner -->
+              <div
+                v-if="syncResult.status === 'failed' && syncResult.error_message"
+                data-testid="sync-job-error"
+                class="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-xs text-destructive"
+              >
+                {{ syncResult.error_message }}
               </div>
 
               <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
@@ -1341,7 +1408,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   AlertTriangle,
@@ -1550,7 +1617,7 @@ async function refreshAll(): Promise<void> {
   fullAccessKeyRequired.value = false
   await loadConfig()
   if (config.value?.resend_configured) {
-    await Promise.all([loadSegments(), loadBroadcasts()])
+    await Promise.all([loadSegments(), loadBroadcasts(), loadSyncStatus()])
   } else {
     segments.value = []
     broadcasts.value = []
@@ -1969,8 +2036,144 @@ const syncForm = reactive<{
 
 const previewingSync = ref(false)
 const syncingContacts = ref(false)
+const cancellingSync = ref(false)
 const syncPreview = ref<SyncContactsPreviewResponse | null>(null)
 const syncResult = ref<SyncContactsResponse | null>(null)
+
+const SYNC_POLL_INTERVAL_MS = 2000
+let syncPollTimer: ReturnType<typeof setTimeout> | null = null
+let activePollingJobId = ''
+let isComponentUnmounted = false
+
+const syncProgressPercent = computed(() => {
+  const total = syncResult.value?.total_matched ?? 0
+  const processed = syncResult.value?.processed ?? 0
+  if (total <= 0) return 0
+  return Math.min(100, Math.max(0, Math.round((processed / total) * 100)))
+})
+
+const syncStatusLabel = computed(() => {
+  switch (syncResult.value?.status) {
+    case 'running':
+      return t('admin.emailBroadcasts.sync.statusRunning')
+    case 'completed':
+      return t('admin.emailBroadcasts.sync.statusCompleted')
+    case 'failed':
+      return t('admin.emailBroadcasts.sync.statusFailed')
+    case 'cancelled':
+      return t('admin.emailBroadcasts.sync.statusCancelled')
+    default:
+      return ''
+  }
+})
+
+const syncStatusBadgeClass = computed(() => {
+  switch (syncResult.value?.status) {
+    case 'running':
+      return 'bg-sky-500/15 text-sky-700 dark:text-sky-300'
+    case 'completed':
+      return 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+    case 'failed':
+      return 'bg-destructive/15 text-destructive'
+    case 'cancelled':
+      return 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
+    default:
+      return 'bg-muted text-muted-foreground'
+  }
+})
+
+function stopSyncPolling(): void {
+  if (syncPollTimer !== null) {
+    clearTimeout(syncPollTimer)
+    syncPollTimer = null
+  }
+  activePollingJobId = ''
+}
+
+function finalizeSyncJobUI(job: SyncContactsResponse, notify: boolean): void {
+  stopSyncPolling()
+  syncResult.value = job
+  syncingContacts.value = false
+  cancellingSync.value = false
+  if (job.error_reason === 'RESEND_FULL_ACCESS_KEY_REQUIRED') {
+    fullAccessKeyRequired.value = true
+  }
+  if (!notify) return
+  if (job.status === 'completed' || !job.status) {
+    appStore.showSuccess(
+      t('admin.emailBroadcasts.toasts.syncCompleted', {
+        created: job.created,
+        linked: job.linked_existing,
+      })
+    )
+  } else if (job.status === 'cancelled') {
+    appStore.showSuccess(t('admin.emailBroadcasts.toasts.syncCancelled'))
+  } else if (job.status === 'failed') {
+    appStore.showError(job.error_message || t('admin.emailBroadcasts.toasts.loadFailed'))
+  }
+}
+
+function scheduleSyncPoll(jobId: string): void {
+  if (isComponentUnmounted || !jobId) return
+  stopSyncPolling()
+  activePollingJobId = jobId
+  syncPollTimer = setTimeout(async () => {
+    if (isComponentUnmounted || activePollingJobId !== jobId) return
+    try {
+      const getJob = adminAPI.emailBroadcasts.getSyncJob
+      if (typeof getJob !== 'function') {
+        stopSyncPolling()
+        syncingContacts.value = false
+        return
+      }
+      const updated = await getJob(jobId)
+      if (isComponentUnmounted || activePollingJobId !== jobId) return
+      syncResult.value = updated
+      if (updated.status === 'running') {
+        scheduleSyncPoll(jobId)
+      } else {
+        finalizeSyncJobUI(updated, true)
+      }
+    } catch {
+      // Transient network errors shouldn't break polling for a live background job; retry next tick.
+      if (!isComponentUnmounted && activePollingJobId === jobId) {
+        scheduleSyncPoll(jobId)
+      }
+    }
+  }, SYNC_POLL_INTERVAL_MS)
+}
+
+async function loadSyncStatus(): Promise<void> {
+  const getStatus = adminAPI.emailBroadcasts.getSyncStatus
+  if (typeof getStatus !== 'function') return
+  try {
+    const job = await getStatus()
+    if (!job || isComponentUnmounted) return
+    syncResult.value = job
+    if (job.status === 'running' && job.job_id) {
+      syncingContacts.value = true
+      scheduleSyncPoll(job.job_id)
+    } else {
+      syncingContacts.value = false
+    }
+  } catch {
+    // Non-fatal on initial load
+  }
+}
+
+async function handleCancelSync(): Promise<void> {
+  const jobId = syncResult.value?.job_id
+  const cancelJob = adminAPI.emailBroadcasts.cancelSyncJob
+  if (!jobId || typeof cancelJob !== 'function') return
+  cancellingSync.value = true
+  try {
+    const updated = await cancelJob(jobId)
+    finalizeSyncJobUI(updated, true)
+  } catch (error) {
+    cancellingSync.value = false
+    handleApiError(error, 'admin.emailBroadcasts.toasts.loadFailed')
+  }
+}
 
 function handleAudienceFilterChange(): void {
   syncPreview.value = null
@@ -2035,24 +2238,32 @@ async function handleRunSync(): Promise<void> {
     const res = await adminAPI.emailBroadcasts.syncContacts(payload)
     syncResult.value = res
     fullAccessKeyRequired.value = false
-    appStore.showSuccess(
-      t('admin.emailBroadcasts.toasts.syncCompleted', {
-        created: res.created,
-        linked: res.linked_existing,
-      })
-    )
     if (syncForm.createNewSegment) {
       syncForm.createSegmentName = ''
       syncForm.createNewSegment = false
       syncForm.segmentId = res.segment_id
       await loadSegments()
     }
+    if (res.status === 'running' && res.job_id) {
+      appStore.showSuccess(
+        t('admin.emailBroadcasts.toasts.syncStarted', {
+          total: res.total_matched,
+        })
+      )
+      scheduleSyncPoll(res.job_id)
+      return
+    }
+    finalizeSyncJobUI(res, true)
   } catch (error) {
-    handleApiError(error, 'admin.emailBroadcasts.toasts.loadFailed')
-  } finally {
     syncingContacts.value = false
+    handleApiError(error, 'admin.emailBroadcasts.toasts.loadFailed')
   }
 }
+
+onBeforeUnmount(() => {
+  isComponentUnmounted = true
+  stopSyncPolling()
+})
 
 onMounted(() => {
   if (!appStore.publicSettingsLoaded && typeof appStore.fetchPublicSettings === 'function') {

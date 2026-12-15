@@ -83,6 +83,11 @@ export interface CheckoutInfoResponse {
   recharge_bonus_mode?: string
   /** 充值页金额区顶部的 Markdown 活动文案；空 = 不展示 */
   recharge_bonus_notice?: string
+  /** 首充固定赠金配置与当前用户是否具备资格 */
+  first_recharge_bonus_enabled?: boolean
+  first_recharge_bonus_min_amount?: number
+  first_recharge_bonus_amount?: number
+  first_recharge_bonus_eligible?: boolean
   help_text: string
   help_image_url: string
   stripe_publishable_key: string

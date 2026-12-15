@@ -1814,6 +1814,14 @@ export default {
         errorsTitle: 'Teilweise Synchronisierungsfehler (bereinigt):',
         validationTarget: 'Bitte wählen Sie ein vorhandenes Segment oder geben Sie einen neuen Segmentnamen ein.',
         validationGroup: 'Bitte wählen Sie eine Gruppe für den Gruppenfilter aus.',
+        statusRunning: 'Synchronisierung im Hintergrund',
+        statusCompleted: 'Abgeschlossen',
+        statusFailed: 'Fehlgeschlagen',
+        statusCancelled: 'Abgebrochen',
+        progressLabel: '{processed} / {total} verarbeitet',
+        cancelButton: 'Synchronisierung abbrechen',
+        cancelling: 'Wird abgebrochen...',
+        backgroundHint: 'Die Synchronisierung läuft asynchron im Hintergrund. Sie können die Seite gefahrlos neu laden oder verlassen und später zurückkehren.',
       },
       toasts: {
         loadFailed: 'Kommunikation mit der Resend-Broadcasts-API fehlgeschlagen',
@@ -1825,6 +1833,8 @@ export default {
         segmentCreated: 'Segment „{name}“ erstellt',
         segmentDeleted: 'Segment gelöscht',
         syncCompleted: 'Kundensynchronisierung abgeschlossen ({created} erstellt, {linked} verknüpft)',
+        syncStarted: 'Hintergrund-Kontaktsynchronisierung gestartet ({total} Treffer)',
+        syncCancelled: 'Kontaktsynchronisierung abgebrochen',
       },
     }
   },

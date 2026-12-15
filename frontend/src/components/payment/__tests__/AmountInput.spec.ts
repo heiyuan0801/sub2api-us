@@ -89,4 +89,22 @@ describe('recharge bonus hints on quick amounts', () => {
     // 500 × (1 − 30%) = 350
     expect(hit.get('[data-testid="quick-amount-credited"]').text()).toContain('350.00')
   })
+
+  it('first-recharge fixed bonus: renders +$amount badge and credited total for qualifying amounts', () => {
+    const wrapper = mount(AmountInput, {
+      props: {
+        modelValue: null,
+        amounts: [0.5, 1, 5],
+        firstRechargeBonus: { enabled: true, eligible: true, minAmount: 1, amount: 2 },
+      },
+    })
+    const below = wrapper.get('[data-testid="quick-amount-0.5"]')
+    const hit1 = wrapper.get('[data-testid="quick-amount-1"]')
+    const hit5 = wrapper.get('[data-testid="quick-amount-5"]')
+    expect(below.find('[data-testid="quick-amount-bonus-badge"]').exists()).toBe(false)
+    expect(hit1.get('[data-testid="quick-amount-bonus-badge"]').text()).toBe('+$2')
+    expect(hit1.get('[data-testid="quick-amount-credited"]').text()).toContain('$3.00')
+    expect(hit5.get('[data-testid="quick-amount-bonus-badge"]').text()).toBe('+$2')
+    expect(hit5.get('[data-testid="quick-amount-credited"]').text()).toContain('$7.00')
+  })
 })

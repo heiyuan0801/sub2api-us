@@ -206,8 +206,39 @@ func TestEmailBroadcastHandler_AllRoutesAndAdminAuth(t *testing.T) {
 		"segment_id":      "seg_1",
 		"audience_filter": "all_active",
 	}, true)
-	require.Equal(t, http.StatusOK, rec.Code)
-	require.Contains(t, rec.Body.String(), `"created":1`)
+	require.Equal(t, http.StatusAccepted, rec.Code)
+	var startEnv struct {
+		Data service.SyncContactsJob `json:"data"`
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &startEnv))
+	require.NotEmpty(t, startEnv.Data.JobID)
+	require.Equal(t, "seg_1", startEnv.Data.SegmentID)
+	require.Equal(t, 1, startEnv.Data.TotalMatched)
+
+	// Poll async sync job until completed
+	var polled service.SyncContactsJob
+	deadline := time.Now().Add(3 * time.Second)
+	for time.Now().Before(deadline) {
+		statusRec := doBroadcastRequest(t, router, http.MethodGet, "/api/v1/admin/email-broadcasts/sync/jobs/"+startEnv.Data.JobID, nil, true)
+		require.Equal(t, http.StatusOK, statusRec.Code)
+		var pollEnv struct {
+			Data service.SyncContactsJob `json:"data"`
+		}
+		require.NoError(t, json.Unmarshal(statusRec.Body.Bytes(), &pollEnv))
+		polled = pollEnv.Data
+		if polled.Status != service.SyncJobStatusRunning {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	require.Equal(t, service.SyncJobStatusCompleted, polled.Status)
+	require.Equal(t, 1, polled.Created)
+	require.Equal(t, 1, polled.Processed)
+
+	// Latest sync status endpoint returns the completed job
+	latestRec := doBroadcastRequest(t, router, http.MethodGet, "/api/v1/admin/email-broadcasts/sync/status", nil, true)
+	require.Equal(t, http.StatusOK, latestRec.Code)
+	require.Contains(t, latestRec.Body.String(), startEnv.Data.JobID)
 
 	// 5. Broadcasts CRUD + Send + Test Preview
 	rec = doBroadcastRequest(t, router, http.MethodGet, "/api/v1/admin/email-broadcasts", nil, true)

@@ -184,6 +184,14 @@ export default {
       errorsTitle: 'Partial sync errors (redacted):',
       validationTarget: 'Please select an existing segment or enter a new segment name.',
       validationGroup: 'Please select a group for the group audience filter.',
+      statusRunning: 'Syncing in background',
+      statusCompleted: 'Completed',
+      statusFailed: 'Failed',
+      statusCancelled: 'Cancelled',
+      progressLabel: '{processed} / {total} processed',
+      cancelButton: 'Cancel Sync',
+      cancelling: 'Cancelling...',
+      backgroundHint: 'Sync runs asynchronously in the background. You can safely refresh or leave this page and return later.',
     },
     toasts: {
       loadFailed: 'Failed to communicate with Resend Broadcasts API',
@@ -195,6 +203,8 @@ export default {
       segmentCreated: 'Segment "{name}" created',
       segmentDeleted: 'Segment deleted',
       syncCompleted: 'Customer sync finished ({created} created, {linked} linked)',
+      syncStarted: 'Background contact sync started ({total} matched)',
+      syncCancelled: 'Contact sync cancelled',
     },
   },
 }
