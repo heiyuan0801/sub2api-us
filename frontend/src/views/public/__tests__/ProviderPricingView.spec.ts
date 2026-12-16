@@ -127,6 +127,7 @@ async function mountAt(path: string) {
       { path: '/pricing/:provider', name: 'ProviderPricing', component: ProviderPricingView },
       { path: '/compare/:competitor', name: 'CompareCompetitor', component: { template: '<div />' } },
       { path: '/guides/:tool', name: 'ToolGuide', component: { template: '<div />' } },
+      { path: '/blog/:slug', name: 'BlogArticle', component: { template: '<div />' } },
       { path: '/models/:modelId(.+)', name: 'ModelDetail', component: { template: '<div />' } },
       { path: '/model-plaza', name: 'ModelPlaza', component: { template: '<div />' } },
       { path: '/home', name: 'Home', component: { template: '<div />' } },

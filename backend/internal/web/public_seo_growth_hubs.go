@@ -103,7 +103,8 @@ var seoCompareCompetitors = []seoCompareCompetitor{
 			{Feature: "Pricing vs Official List Rates", OpenMo: "Discounted (typically 0.2x–0.4x on major models; 0.3x Claude, 0.2x GPT, 0.31x DeepSeek)", Competitor: "Official list rates (+ credit purchase platform fee)"},
 			{Feature: "OpenAI & Anthropic Native Protocols", OpenMo: "Native /v1/chat/completions, /v1/responses, and /v1/messages with prompt caching", Competitor: "OpenAI-compatible primary API; Anthropic bridge available"},
 			{Feature: "Coding Agents (Claude Code, Codex, OpenCode, Cline)", OpenMo: "First-class setup guides and verified base URLs", Competitor: "Supported via OpenAI-compatible config"},
-			{Feature: "Zero Data Retention (ZDR)", OpenMo: "No prompt or completion training retention by gateway", Competitor: "Configurable per provider with ZDR filter"},
+			{Feature: "Zero Data Retention (ZDR LLM)", OpenMo: "Gateway-wide ZDR by default — no prompt or completion storage or training", Competitor: "Configurable per provider with ZDR filter"},
+			{Feature: "EU / GDPR Team Readiness", OpenMo: "Minimal billing metadata only, downloadable PDF receipts, scoped keys & spend caps", Competitor: "Multi-vendor routing requires auditing upstream sub-processors"},
 			{Feature: "Billing & Payments", OpenMo: "1:1 USD pay-as-you-go, Card / Alipay / WeChat Pay (China billing), PDF receipts", Competitor: "USD credits via Card / Crypto (platform fee applies)"},
 			{Feature: "First Top-Up Offer", OpenMo: "Configurable first top-up bonus (live promo shown on billing page)", Competitor: "Free rate-limited community models only"},
 		},
@@ -122,6 +123,10 @@ var seoCompareCompetitors = []seoCompareCompetitor{
 				Question: "Does OpenMo keep prompt caching discounts for Claude and DeepSeek?",
 				Answer:   "Yes. Cache read tokens are billed at the discounted gateway multiplier on top of official cache-read pricing, which makes long-context coding agents like Claude Code and Cline substantially cheaper.",
 			},
+			{
+				Question: "Is OpenMo a good OpenRouter EU alternative for GDPR-conscious teams?",
+				Answer:   "Yes for teams needing gateway-wide Zero Data Retention (ZDR LLM), GDPR data minimization (only token counts, latency, and billing metadata are logged), downloadable PDF receipts, and 30%–80% lower frontier API costs without top-up fees.",
+			},
 		},
 		FAQsZH: []seoGrowthFAQ{
 			{
@@ -135,6 +140,10 @@ var seoCompareCompetitors = []seoCompareCompetitor{
 			{
 				Question: "迁移后 Claude 和 DeepSeek 的提示词缓存（Prompt Caching）还生效吗？",
 				Answer:   "完全生效。缓存读取 Token 同样叠加网关折扣倍率计费，在 Claude Code、Cline、Roo Code 等长上下文编程场景下能进一步大幅降低成本。",
+			},
+			{
+				Question: "欧洲或注重 GDPR / ZDR 的团队可以用 OpenMo 替代 OpenRouter 吗？",
+				Answer:   "可以。OpenMo 默认全网关执行零数据留存（ZDR LLM），仅记录计费所需的 Token 数量与延迟元数据，支持按订单下载 PDF 收据和团队成员预算上限。",
 			},
 		},
 	},

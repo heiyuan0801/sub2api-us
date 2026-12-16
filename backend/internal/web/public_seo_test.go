@@ -191,9 +191,9 @@ func TestPublicSEOPageMetadata(t *testing.T) {
 		status                       int
 		alternateCount               int
 	}{
-		{"/home", "Unified AI API Gateway for Claude, GPT & Gemini · Example", "/home", "en", false, 0, allAlternates},
+		{"/home", "Unified AI API Gateway — Claude, GPT-6 & DeepSeek · Example", "/home", "en", false, 0, allAlternates},
 		{"/home?lang=zh-TW", "統一 AI API 閘道 — Claude、GPT、Gemini 介面 · Example", "/home?lang=zh-TW", "zh-Hant", false, 0, allAlternates},
-		{"/model-plaza?lang=en", "AI Model Pricing & API Comparison · Example", "/model-plaza", "en", false, 0, allAlternates},
+		{"/model-plaza?lang=en", "Unified AI API Pricing & Cheap LLM Comparison · Example", "/model-plaza", "en", false, 0, allAlternates},
 		{"/model-market?lang=ja", "AIモデル料金比較・API価格 · Example", "/model-plaza?lang=ja", "ja", false, 0, allAlternates},
 		{"/model-plaza?lang=de", "KI-Modellpreise & API-Preisvergleich · Example", "/model-plaza?lang=de", "de", false, 0, allAlternates},
 		{"/quickstart", "Quickstart Guide — Claude Code, Cursor & Codex CLI · Example", "/quickstart", "en", false, 0, allAlternates},
@@ -201,7 +201,7 @@ func TestPublicSEOPageMetadata(t *testing.T) {
 		{"/status", "Service Status · Example", "/status", "en", false, 0, allAlternates},
 		{"/support?lang=de", "Support & Hilfe-Center · Example", "/support?lang=de", "de", false, 0, allAlternates},
 		{"/terms", "Customer Terms & Agreements · Example", "/terms", "en", false, 0, allAlternates},
-		{"/privacy", "Privacy & Zero Data Retention Policy · Example", "/privacy", "en", false, 0, allAlternates},
+		{"/privacy", "ZDR LLM Privacy Policy — Zero Data Retention AI API · Example", "/privacy", "en", false, 0, allAlternates},
 		{"/refund-policy", "Refund Policy · Example", "/refund-policy", "en", false, 0, allAlternates},
 		{"/legal/tokushoho", "Specified Commercial Transactions Act Disclosure · Example", "/legal/tokushoho", "en", false, 0, allAlternates},
 		{"/legal/tokushoho?lang=ja", "特定商取引法に基づく表記 · Example", "/legal/tokushoho?lang=ja", "ja", false, 0, allAlternates},
@@ -856,7 +856,7 @@ func TestPublicSEOSSRBodyAndXSSSafety(t *testing.T) {
 	require.False(t, plazaMeta.NoIndex)
 	require.Contains(t, plazaMeta.BodyHTML, `<main data-ssr-seo="true" data-ssr-shell="model-plaza">`)
 	require.Contains(t, plazaMeta.BodyHTML, `<h1>Model Market</h1>`)
-	require.Contains(t, plazaMeta.BodyHTML, `<p>Compare input, output, and cache token prices for public AI models. Sign in to see which models and rates are available to your account.</p>`)
+	require.Contains(t, plazaMeta.BodyHTML, `<p>Compare live unified AI API input, output, and cache token prices across public models — transparent 1:1 USD pay-as-you-go rates, real-time discounts, and Zero Data Retention.</p>`)
 	require.Contains(t, plazaMeta.BodyHTML, `href="/models/claude-sonnet-4-5"`)
 	assertNoXSS(t, plazaMeta.BodyHTML)
 
@@ -1405,13 +1405,13 @@ func TestModelPlazaSEODescriptionAndSSRShellLocalization(t *testing.T) {
 	}{
 		{
 			code:     "en",
-			desc:     "Compare input, output, and cache token prices for public AI models. Sign in to see which models and rates are available to your account.",
+			desc:     "Compare live unified AI API input, output, and cache token prices across public models — transparent 1:1 USD pay-as-you-go rates, real-time discounts, and Zero Data Retention.",
 			heading:  "Model Market",
 			subtitle: "Compare models and pricing across available groups.",
 		},
 		{
 			code:     "zh",
-			desc:     "对比公开 AI 模型的输入、输出和缓存 Token 价格。登录后可查看账户所属分组的可用模型和费率。",
+			desc:     "实时对比公开模型的统一 AI API 输入、输出与缓存 Token 单价，公开透明 1:1 美元按量计费与折扣倍率。",
 			heading:  "模型市场",
 			subtitle: "按分组对比模型与计费，找到适合业务的选择。",
 		},

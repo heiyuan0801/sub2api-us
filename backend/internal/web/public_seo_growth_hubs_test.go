@@ -137,4 +137,9 @@ func TestPublicSEOGrowthHubs(t *testing.T) {
 	require.Contains(t, llms, "https://openmo.dev/guides/codex")
 	require.Contains(t, llms, "https://openmo.dev/guides/opencode")
 	require.Contains(t, llms, "https://openmo.dev/pricing/claude-code")
+
+	// 6. EU/GDPR ZDR comparison content is present on /compare/openrouter & Vietnamese detection works.
+	require.Contains(t, compMeta.BodyHTML, "EU / GDPR")
+	require.True(t, seoHasVietnameseChars("API DeepSeek Giá Rẻ (2026): Giảm Đến 80%"))
+	require.False(t, seoHasVietnameseChars("DeepSeek API Pricing Guide (2026)"))
 }

@@ -287,8 +287,8 @@ describe('public page SEO', () => {
 
   it('maintains 100% SSR/CSR parity for /model-plaza meta, social card, and JSON-LD descriptions across all 9 locales', () => {
     const expectedDescriptions: Record<string, string> = {
-      en: 'Compare input, output, and cache token prices for public AI models. Sign in to see which models and rates are available to your account.',
-      zh: '对比公开 AI 模型的输入、输出和缓存 Token 价格。登录后可查看账户所属分组的可用模型和费率。',
+      en: 'Compare live unified AI API input, output, and cache token prices across public models — transparent 1:1 USD pay-as-you-go rates, real-time discounts, and Zero Data Retention.',
+      zh: '实时对比公开模型的统一 AI API 输入、输出与缓存 Token 单价，公开透明 1:1 美元按量计费与折扣倍率。',
       'zh-TW': '對比公開 AI 模型的輸入、輸出與快取 Token 價格。登入後可查看帳戶所屬群組的可用模型與費率。',
       ja: '公開 AI モデルの入力・出力・キャッシュトークン単価を比較できます。ログインするとアカウントのグループで利用可能なモデルとレートを確認できます。',
       ko: '공개 AI 모델의 입력·출력·캐시 토큰 요금을 비교하세요. 로그인하면 계정에 배정된 그룹의 사용 가능한 모델과 요율을 확인할 수 있습니다.',

@@ -53,8 +53,8 @@ type seoLanguage struct {
 var seoLanguages = []seoLanguage{
 	{
 		code: "en", tag: "en", openGraph: "en_US",
-		home:         seoText{"Unified AI API Gateway for Claude, GPT & Gemini", "Access Claude, GPT, and Gemini via one OpenAI & Anthropic compatible API. Works with Claude Code, Cursor & Codex CLI at discounted pricing with Zero Data Retention."},
-		market:       seoText{"AI Model Pricing & API Comparison", "Compare input, output, and cache token prices for public AI models. Sign in to see which models and rates are available to your account."},
+		home:         seoText{"Unified AI API Gateway — Claude, GPT-6 & DeepSeek", "Unified AI API for Claude, GPT-6, DeepSeek, GLM, Kimi & MiniMax — save 30%–80% vs official rates with Zero Data Retention (ZDR LLM) and native Claude Code & Codex CLI support."},
+		market:       seoText{"Unified AI API Pricing & Cheap LLM Comparison", "Compare live unified AI API input, output, and cache token prices across public models — transparent 1:1 USD pay-as-you-go rates, real-time discounts, and Zero Data Retention."},
 		marketShell:  seoMarketShellCopy{"Model Market", "Compare models and pricing across available groups.", "API docs"},
 		ssr: seoSSRCopy{
 			capabilitiesHeading: "Key Capabilities",
@@ -73,7 +73,7 @@ var seoLanguages = []seoLanguage{
 		status:       seoText{"Service Status", "Check live API gateway availability, ingress readiness, and latency status across inference endpoints."},
 		support:      seoText{"Support & Help Center", "Get technical and billing assistance with Request ID troubleshooting, documentation links, and support channels."},
 		terms:        seoText{"Customer Terms & Agreements", "Review customer terms of service, acceptable use policies, and legal agreements governing API gateway usage."},
-		privacy:      seoText{"Privacy & Zero Data Retention Policy", "Learn how we protect developer privacy with strict Zero Data Retention for API prompts and completions, minimal billing logs, and GDPR controls."},
+		privacy:      seoText{"ZDR LLM Privacy Policy — Zero Data Retention AI API", "Zero Data Retention (ZDR) LLM API policy: prompts and completions are never stored or used for model training, with minimal billing metadata and GDPR controls."},
 		refundPolicy: seoText{"Refund Policy", "Transparent rules for refunding unused prepaid API credits, self-service refund requests, eligibility criteria, and processing timelines."},
 		tokushoho:    seoText{"Specified Commercial Transactions Act Disclosure", "Statutory commercial disclosure (Tokushoho) for customers in Japan covering operator details, pricing, payment methods, delivery, and refunds."},
 		faq: []seoFAQItem{
@@ -85,8 +85,8 @@ var seoLanguages = []seoLanguage{
 	},
 	{
 		code: "zh", tag: "zh-Hans", openGraph: "zh_CN",
-		home:         seoText{"统一 AI API 网关 — Claude、GPT、Gemini 接口", "通过统一 OpenAI 与 Anthropic 兼容 API 调用 Claude、GPT、Gemini 等主流模型，支持 Claude Code、Cursor 与 Codex CLI，低于官方定价且坚持零数据留存。"},
-		market:       seoText{"AI 模型价格与 API 定价对比", "对比公开 AI 模型的输入、输出和缓存 Token 价格。登录后可查看账户所属分组的可用模型和费率。"},
+		home:         seoText{"统一 AI API 网关 — Claude、GPT-6 与 DeepSeek 折扣接口", "一个统一 AI API 接入 Claude、GPT-6、DeepSeek、GLM、Kimi 与 MiniMax，支持 Claude Code、Codex CLI 与 OpenCode，较官方低至 2–4 折且坚持零数据留存（ZDR LLM）。"},
+		market:       seoText{"统一 AI API 模型定价与低价大模型价格对比", "实时对比公开模型的统一 AI API 输入、输出与缓存 Token 单价，公开透明 1:1 美元按量计费与折扣倍率。"},
 		marketShell:  seoMarketShellCopy{"模型市场", "按分组对比模型与计费，找到适合业务的选择。", "API 文档"},
 		ssr: seoSSRCopy{
 			capabilitiesHeading: "核心能力",
@@ -105,7 +105,7 @@ var seoLanguages = []seoLanguage{
 		status:       seoText{"服务状态", "实时查看 AI API 网关可用性、入口就绪探针状态及推理端点响应延迟。"},
 		support:      seoText{"技术支持与帮助中心", "通过 Request ID 排查、文档指引与工单或社区支持渠道获取技术与账单帮助。"},
 		terms:        seoText{"客户条款与协议", "查阅适用于本 AI API 网关的服务条款、合规使用规范及客户法律协议。"},
-		privacy:      seoText{"隐私与零数据留存政策", "了解我们如何通过严格的零数据留存（Zero Data Retention）保护 API 提示词与输出隐私、仅记录必要计费元数据并支持 GDPR 数据权利。"},
+		privacy:      seoText{"ZDR LLM 零数据留存与隐私政策", "严格的零数据留存（ZDR LLM）API 政策：不保存或用于训练任何提示词与模型输出，仅记录必要计费元数据并支持 GDPR 数据权利。"},
 		refundPolicy: seoText{"退款政策", "透明说明未使用预付 API 额度的退款规则、自助退款流程、适用条件与原路退回到账时效。"},
 		tokushoho:    seoText{"基于特定商业交易法的公示", "面向日本客户的特定商业交易法法定信息公示，涵盖运营方信息、定价、支付方式、交付时间与退款政策。"},
 		faq: []seoFAQItem{

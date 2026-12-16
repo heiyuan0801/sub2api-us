@@ -200,10 +200,10 @@ func renderSEOHomeBody(ctx seoBodyContext) string {
 	writeTag(&b, "h2", capHeading)
 	b.WriteString(`<ul>`)
 	benefits := []string{
-		"Unified OpenAI, Anthropic, and Gemini compatible API gateway for Claude, GPT, and Gemini models",
+		"Unified AI API gateway for Claude, GPT-6, DeepSeek, GLM, Kimi, MiniMax, and Gemini via OpenAI & Anthropic compatible endpoints",
 		"Drop-in support for Claude Code, Cursor, Codex CLI, Cline / Roo Code, OpenCode, and official SDKs",
-		"Discounted per-million-token pricing vs official APIs with transparent per-request usage accounting",
-		"Strict Zero Data Retention (ZDR) — API prompts and completions are never stored or used for training",
+		"Discounted per-million-token pricing (30%–80% off official APIs) with transparent 1:1 USD pay-as-you-go billing",
+		"Strict Zero Data Retention (ZDR LLM) — API prompts and completions are never stored or used for training",
 	}
 	for _, item := range benefits {
 		writeTag(&b, "li", item)

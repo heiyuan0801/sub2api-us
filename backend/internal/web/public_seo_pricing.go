@@ -619,6 +619,10 @@ func renderSEOProviderPricingBody(ctx seoBodyContext) string {
 	}
 
 	fmt.Fprintf(&b, `<nav class="ssr-shell-nav" aria-label="%s"><ul>`, html.EscapeString(mc.navAriaLabel))
+	if hub.Slug == "deepseek" {
+		writeNavLink(&b, "/blog/cheapest-deepseek-api-providers-2026", "Cheapest DeepSeek API Comparison")
+		writeNavLink(&b, "/blog/how-to-buy-deepseek-api-credits", "How to Buy DeepSeek API Credits")
+	}
 	writeNavLink(&b, seoComparePath("openrouter")+langSuffix, "OpenRouter Alternatives")
 	writeNavLink(&b, seoGuidePath("claude-code")+langSuffix, "Claude Code Custom API Guide")
 	writeNavLink(&b, seoGuidePath("codex")+langSuffix, "Codex Custom API Guide")

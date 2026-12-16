@@ -33,7 +33,7 @@ func TestPublicSEOPricingAndMultilingualSSRParity(t *testing.T) {
 			target:      "/model-plaza",
 			wantLang:    "en",
 			wantOGLoc:   "en_US",
-			wantDesc:    "Compare input, output, and cache token prices for public AI models. Sign in to see which models and rates are available to your account.",
+			wantDesc:    "Compare live unified AI API input, output, and cache token prices across public models — transparent 1:1 USD pay-as-you-go rates, real-time discounts, and Zero Data Retention.",
 			wantHeading: "Model Market",
 		},
 		{
@@ -41,7 +41,7 @@ func TestPublicSEOPricingAndMultilingualSSRParity(t *testing.T) {
 			target:      "/model-market",
 			wantLang:    "en",
 			wantOGLoc:   "en_US",
-			wantDesc:    "Compare input, output, and cache token prices for public AI models. Sign in to see which models and rates are available to your account.",
+			wantDesc:    "Compare live unified AI API input, output, and cache token prices across public models — transparent 1:1 USD pay-as-you-go rates, real-time discounts, and Zero Data Retention.",
 			wantHeading: "Model Market",
 		},
 		{
@@ -49,7 +49,7 @@ func TestPublicSEOPricingAndMultilingualSSRParity(t *testing.T) {
 			target:      "/model-plaza?lang=zh",
 			wantLang:    "zh-Hans",
 			wantOGLoc:   "zh_CN",
-			wantDesc:    "对比公开 AI 模型的输入、输出和缓存 Token 价格。登录后可查看账户所属分组的可用模型和费率。",
+			wantDesc:    "实时对比公开模型的统一 AI API 输入、输出与缓存 Token 单价，公开透明 1:1 美元按量计费与折扣倍率。",
 			wantHeading: "模型市场",
 		},
 		{
@@ -57,7 +57,7 @@ func TestPublicSEOPricingAndMultilingualSSRParity(t *testing.T) {
 			target:      "/model-market?lang=zh",
 			wantLang:    "zh-Hans",
 			wantOGLoc:   "zh_CN",
-			wantDesc:    "对比公开 AI 模型的输入、输出和缓存 Token 价格。登录后可查看账户所属分组的可用模型和费率。",
+			wantDesc:    "实时对比公开模型的统一 AI API 输入、输出与缓存 Token 单价，公开透明 1:1 美元按量计费与折扣倍率。",
 			wantHeading: "模型市场",
 		},
 		{

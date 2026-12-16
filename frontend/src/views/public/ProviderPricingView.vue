@@ -414,6 +414,20 @@
               <h2>{{ isZh ? '热门竞品替代与编程工具接入指南' : 'Comparisons & Coding Tool Setup Guides' }}</h2>
             </div>
             <div class="crosslinks-strip">
+              <RouterLink
+                v-if="canonicalSlug === 'deepseek'"
+                to="/blog/cheapest-deepseek-api-providers-2026"
+                class="crosslink-pill"
+              >
+                {{ isZh ? '最便宜 DeepSeek API 对比' : 'Cheapest DeepSeek API Comparison' }}
+              </RouterLink>
+              <RouterLink
+                v-if="canonicalSlug === 'deepseek'"
+                to="/blog/how-to-buy-deepseek-api-credits"
+                class="crosslink-pill"
+              >
+                {{ isZh ? 'DeepSeek API 充值购买教程' : 'How to Buy DeepSeek API Credits' }}
+              </RouterLink>
               <RouterLink :to="comparePath('openrouter', locale)" class="crosslink-pill">
                 OpenRouter Alternatives
               </RouterLink>

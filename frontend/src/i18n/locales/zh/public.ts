@@ -11,12 +11,12 @@ import blog from './blog'
 export default {
   seo: {
     home: {
-      title: '统一 AI API 网关 — Claude、GPT、Gemini 接口',
-      description: '通过统一 OpenAI 与 Anthropic 兼容 API 调用 Claude、GPT、Gemini 等主流模型，支持 Claude Code、Cursor 与 Codex CLI，低于官方定价且坚持零数据留存。',
+      title: '统一 AI API 网关 — Claude、GPT-6 与 DeepSeek 折扣接口',
+      description: '一个统一 AI API 接入 Claude、GPT-6、DeepSeek、GLM、Kimi 与 MiniMax，支持 Claude Code、Codex CLI 与 OpenCode，较官方低至 2–4 折且坚持零数据留存（ZDR LLM）。',
     },
     market: {
-      title: 'AI 模型价格与 API 定价对比',
-      description: '对比公开 AI 模型的输入、输出和缓存 Token 价格。登录后可查看账户所属分组的可用模型和费率。',
+      title: '统一 AI API 模型定价与低价大模型价格对比',
+      description: '实时对比公开模型的统一 AI API 输入、输出与缓存 Token 单价，公开透明 1:1 美元按量计费与折扣倍率。',
     },
     docs: {
       title: 'API 文档',
@@ -39,8 +39,8 @@ export default {
       description: '查阅适用于本 AI API 网关的服务条款、合规使用规范及客户法律协议。',
     },
     privacy: {
-      title: '隐私与零数据留存政策',
-      description: '了解我们如何通过严格的零数据留存（Zero Data Retention）保护 API 提示词与输出隐私、仅记录必要计费元数据并支持 GDPR 数据权利。',
+      title: 'ZDR LLM 零数据留存与隐私政策',
+      description: '严格的零数据留存（ZDR LLM）API 政策：不保存或用于训练任何提示词与模型输出，仅记录必要计费元数据并支持 GDPR 数据权利。',
     },
     refundPolicy: {
       title: '退款政策',

@@ -170,6 +170,16 @@
 
       <div class="mt-8 flex flex-wrap gap-3">
         <Button as-child variant="outline" size="sm">
+          <RouterLink to="/blog/zero-data-retention-llm-api-guide">
+            ZDR LLM API Guide
+          </RouterLink>
+        </Button>
+        <Button as-child variant="outline" size="sm">
+          <RouterLink :to="localizedPublicPath('/compare/openrouter', locale)">
+            OpenRouter EU Alternative
+          </RouterLink>
+        </Button>
+        <Button as-child variant="outline" size="sm">
           <RouterLink :to="localizedPublicPath('/refund-policy', locale)">
             {{ t('publicPortal.nav.refundPolicy') }}
           </RouterLink>

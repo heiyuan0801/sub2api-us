@@ -105,12 +105,20 @@ export const COMPARE_COMPETITORS: CompareCompetitorSpec[] = [
         competitorZh: '通过 OpenAI 兼容模式接入',
       },
       {
-        feature: 'Zero Data Retention (ZDR)',
-        featureZh: '零数据留存隐私保障',
-        openmo: 'No prompt or completion training retention by gateway',
-        openmoZh: '网关不留存或用于训练任何提示词与代码上下文',
+        feature: 'Zero Data Retention (ZDR LLM)',
+        featureZh: '零数据留存（ZDR LLM）隐私保障',
+        openmo: 'Gateway-wide ZDR by default — no prompt or completion storage or training',
+        openmoZh: '全网关默认零数据留存，不留存或用于训练任何提示词与代码上下文',
         competitor: 'Configurable per provider via ZDR filter',
         competitorZh: '需按上游供应商手动勾选 ZDR 过滤',
+      },
+      {
+        feature: 'EU / GDPR Team Readiness',
+        featureZh: '欧洲 / GDPR 团队合规就绪',
+        openmo: 'Minimal billing metadata only, downloadable PDF receipts, scoped keys & spend caps',
+        openmoZh: '仅记录必要计费元数据，提供 PDF 收据、分组独立密钥与成员预算上限',
+        competitor: 'Multi-vendor routing requires auditing upstream sub-processors',
+        competitorZh: '多供应商聚合需逐一核查上游数据处理方',
       },
       {
         feature: 'Payments & Receipts',
@@ -136,6 +144,10 @@ export const COMPARE_COMPETITORS: CompareCompetitorSpec[] = [
         q: 'Does OpenMo preserve prompt caching savings for Claude and DeepSeek?',
         a: 'Yes. Prompt cache-read tokens are billed at the discounted gateway multiplier on top of official cache-read rates, cutting long-context coding-agent costs dramatically.',
       },
+      {
+        q: 'Is OpenMo a good OpenRouter EU alternative for GDPR-conscious teams?',
+        a: 'Yes for teams wanting gateway-wide Zero Data Retention (ZDR LLM), GDPR data minimization (only token counts, latency, and billing metadata are logged), downloadable PDF receipts, and 30%–80% lower API costs without credit top-up fees.',
+      },
     ],
     faqsZh: [
       {
@@ -149,6 +161,10 @@ export const COMPARE_COMPETITORS: CompareCompetitorSpec[] = [
       {
         q: '迁移后 Claude 和 DeepSeek 的提示词缓存还能生效吗？',
         a: '可以。缓存读取 Token 同样叠加网关折扣倍率计费，在 Claude Code、Cline、Roo Code 等长对话代码场景下可节省大量输入费用。',
+      },
+      {
+        q: '欧洲或注重 GDPR / ZDR 的团队适合用 OpenMo 替代 OpenRouter 吗？',
+        a: '非常适合。OpenMo 全网关默认执行零数据留存（ZDR LLM），仅记录计费所需的最少元数据，支持每单 PDF 收据和团队成员限额。',
       },
     ],
   },

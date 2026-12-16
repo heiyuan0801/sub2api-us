@@ -636,6 +636,8 @@ func (s *PublicSEO) PageMetadata(request *http.Request) (PageMetadata, bool) {
 		if lang, ok := seoLanguageForCode(blogPost.Locale); ok {
 			language = lang
 			meta.Language, meta.OpenGraph.Locale = lang.tag, lang.openGraph
+		} else if strings.TrimSpace(blogPost.Locale) == "" && seoHasVietnameseChars(blogPost.Title+" "+blogPost.Description) {
+			meta.Language, meta.OpenGraph.Locale = "vi", "vi_VN"
 		}
 	}
 	if docsDetail {
@@ -1308,4 +1310,22 @@ func (s *PublicSEO) Robots(w http.ResponseWriter, request *http.Request) {
 	if loaded && !settings.BackendMode && settings.FrontendURL != "" {
 		_, _ = fmt.Fprintf(w, "Sitemap: %s/sitemap.xml\n", settings.FrontendURL)
 	}
+}
+
+// seoHasVietnameseChars detects Vietnamese-specific diacritic runes (đ/ă/ơ/ư and
+// stacked Vietnamese tone combinations) for standalone non-localized blog posts.
+func seoHasVietnameseChars(text string) bool {
+	hits := 0
+	for _, r := range text {
+		switch {
+		case r == 'đ' || r == 'Đ' || r == 'ă' || r == 'Ă' || r == 'ơ' || r == 'Ơ' || r == 'ư' || r == 'Ư':
+			hits++
+		case r >= 0x1EA0 && r <= 0x1EF9: // Latin Extended Additional (Vietnamese stacked vowels)
+			hits++
+		}
+		if hits >= 2 {
+			return true
+		}
+	}
+	return false
 }
