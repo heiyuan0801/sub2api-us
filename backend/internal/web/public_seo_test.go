@@ -1680,3 +1680,9 @@ func TestPublicSEOMultilingualDocsAndLocalizedModelGroupSSR(t *testing.T) {
 	require.Contains(t, modelJA.BodyHTML, `<td>スタンダード回線</td>`)
 	require.NotContains(t, modelJA.BodyHTML, `<td>标准通道</td>`)
 }
+
+func TestFestivalKnownSPARoutes(t *testing.T) {
+	for _, route := range []string{"/christmas", "/festival", "/admin/festival", "/admin/festival/preview"} {
+		require.True(t, isKnownSPARoute(route), "expected %s to be a known SPA route", route)
+	}
+}

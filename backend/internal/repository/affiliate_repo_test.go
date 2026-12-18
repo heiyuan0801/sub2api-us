@@ -33,12 +33,15 @@ func TestAffiliateRecordQueriesUseLedgerAuditFields(t *testing.T) {
 func TestAffiliateRebateRecordsQueryKeepsNonOrderAccruals(t *testing.T) {
 	source, err := os.ReadFile("affiliate_repo.go")
 	require.NoError(t, err)
-	content := string(source)
+	_, rest, ok := strings.Cut(string(source), "func (r *affiliateRepository) ListAffiliateRebateRecords(")
+	require.True(t, ok)
+	content, _, ok := strings.Cut(rest, "func (r *affiliateRepository) ListAffiliateTransferRecords(")
+	require.True(t, ok)
 
 	require.Contains(t, content, "LEFT JOIN payment_orders po ON po.id = ual.source_order_id")
-	require.Contains(t, content, "LEFT JOIN users invitee ON invitee.id = ual.source_user_id")
+	require.Contains(t, content, "LEFT JOIN users invitee ON invitee.id = CASE WHEN ual.operation_id LIKE 'invite:%:invitee' THEN ual.user_id ELSE ual.source_user_id END")
 	require.NotContains(t, content, "\nJOIN payment_orders po ON po.id = ual.source_order_id")
-	require.NotContains(t, content, "\nJOIN users invitee ON invitee.id = ual.source_user_id")
+	require.NotContains(t, content, "\nJOIN users invitee ON invitee.id =")
 	require.NotContains(t, content, "AND ual.source_order_id IS NOT NULL")
 }
 

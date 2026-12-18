@@ -1,4 +1,6 @@
 // Public-facing Korean. Untranslated admin screens fall back to English.
+import festival from './festival/ko'
+
 export default {
   "publicSite": {
     "nav": {
@@ -1846,5 +1848,6 @@ export default {
     "methods": {
       "waffo": "Waffo Pancake"
     }
-  }
+  },
+  festival
 }

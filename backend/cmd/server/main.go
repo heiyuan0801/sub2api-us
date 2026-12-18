@@ -177,6 +177,8 @@ func runMainServer() error {
 		log.Fatalf("Failed to initialize application: %v", err)
 	}
 	defer app.Cleanup()
+	stopFestival := app.Rewards.StartFestivalWorker()
+	defer stopFestival()
 	clusterCtx, stopCluster := context.WithCancel(context.Background())
 	clusterStopped := make(chan struct{})
 	if cfg.Cluster.Enabled {

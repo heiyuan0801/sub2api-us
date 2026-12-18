@@ -34,7 +34,7 @@ func (s *PaymentService) CreateOrder(ctx context.Context, req CreateOrderRequest
 	if normalized := NormalizeVisibleMethod(req.PaymentType); normalized != "" {
 		req.PaymentType = normalized
 	}
-	cfg, err := s.configService.GetPaymentConfig(ctx)
+	cfg, err := s.configService.GetCheckoutConfig(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("get payment config: %w", err)
 	}
@@ -74,6 +74,15 @@ func (s *PaymentService) CreateOrder(ctx context.Context, req CreateOrderRequest
 		limitAmount = plan.Price
 	} else if req.OrderType == payment.OrderTypeBalance {
 		// 阈值按支付金额命中。赠金模式：到账 = 基数 + 赠送；折扣模式：到账 = 基数，实付基数按折扣减少。
+		if req.WithoutFestival && cfg.festival != nil {
+			if festivalCents(quoteRechargeBonus(cfg, req.Amount, methodCurrency).Bonus) <= cfg.festival.Available {
+				return nil, ErrFestivalChanged
+			}
+			cfg, err = s.configService.GetPaymentConfig(ctx)
+			if err != nil {
+				return nil, err
+			}
+		}
 		quote := quoteRechargeBonus(cfg, req.Amount, methodCurrency)
 		limitAmount = quote.PayBase
 		bonusAmount = quote.Bonus
@@ -283,6 +292,11 @@ func (s *PaymentService) createOrderInTx(ctx context.Context, req CreateOrderReq
 	order, err = tx.PaymentOrder.UpdateOneID(order.ID).SetRechargeCode(code).Save(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("set recharge code: %w", err)
+	}
+	if cfg.festival != nil && req.OrderType == payment.OrderTypeBalance && bonusAmount > 0 {
+		if err := cfg.festival.Reserve(ctx, tx.Client(), FestivalGrant{Kind: "topup", UserID: req.UserID, Amount: festivalCents(bonusAmount), OrderID: &order.ID, Source: strconv.FormatInt(order.ID, 10)}); err != nil {
+			return nil, err
+		}
 	}
 	if err := tx.Commit(); err != nil {
 		return nil, fmt.Errorf("commit order transaction: %w", err)

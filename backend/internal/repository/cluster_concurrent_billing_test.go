@@ -49,9 +49,26 @@ func TestClusterConcurrentBillingPostgres(t *testing.T) {
 	require.NoError(t, err)
 	_, err = db.Exec(`CREATE TABLE users(id bigint primary key,balance numeric(20,10),deleted_at timestamptz,updated_at timestamptz);INSERT INTO users VALUES(1,100,NULL,NOW());CREATE TABLE usage_billing_dedup(id bigserial,request_id text,api_key_id bigint,request_fingerprint text,UNIQUE(request_id,api_key_id));CREATE TABLE usage_billing_dedup_archive(request_id text,api_key_id bigint,request_fingerprint text);CREATE TABLE usage_logs(id bigserial,request_id text,api_key_id bigint,actual_cost numeric(20,10));`)
 	require.NoError(t, err)
-	rewardMigration, err := migrations.FS.ReadFile("251_spend_reward_activities.sql")
+	// Billing joins the active festival even when no event is configured.
+	// Load its real migrations against the minimal dependencies of this schema.
+	_, err = db.Exec(`CREATE TABLE settings(key text PRIMARY KEY, value text);
+		CREATE TABLE payment_orders(id bigint PRIMARY KEY, status text, amount numeric,
+			refund_amount numeric, paid_at timestamptz);`)
 	require.NoError(t, err)
-	_, err = db.Exec(string(rewardMigration))
+	for _, filename := range []string{
+		"251_spend_reward_activities.sql",
+		"271_trial_credit_grants.sql",
+		"274_trial_credit_balances.sql",
+		"276_festival_campaign.sql",
+		"277_festival_operations.sql",
+		"278_festival_social.sql",
+	} {
+		migration, err := migrations.FS.ReadFile(filename)
+		require.NoError(t, err)
+		_, err = db.Exec(string(migration))
+		require.NoError(t, err)
+	}
+	_, err = db.Exec(`INSERT INTO user_trial_credit_balances(user_id, remaining_balance) VALUES (1, 5)`)
 	require.NoError(t, err)
 	rewardConfig := service.DefaultRewardActivityConfig()
 	rewardConfig.CheckIn.Enabled = true
@@ -145,4 +162,24 @@ func TestClusterConcurrentBillingPostgres(t *testing.T) {
 	cmd.RequestFingerprint = "different"
 	_, err = repos[1].Apply(ctx, &cmd)
 	require.ErrorIs(t, err, service.ErrUsageBillingRequestConflict)
+
+	// A replay on a second node must neither debit twice nor also accrue
+	// ordinary check-in spend when a festival is active.
+	_, err = db.Exec(`INSERT INTO settings(key,value) VALUES ('festival_campaign',
+		jsonb_build_object('key','winter','enabled',true,'starts_at',now()-interval '1 hour',
+			'ends_at',now()+interval '1 hour','activities','{"check_in":{"enabled":true}}'::jsonb)::text)`)
+	require.NoError(t, err)
+	for i, repo := range repos {
+		debit := service.UsageBillingCommand{RequestID: "winter", APIKeyID: 2, UserID: 1, AccountID: 3, BalanceCost: 0.25}
+		debit.Normalize()
+		result, err := repo.Apply(ctx, &debit)
+		require.NoError(t, err)
+		require.Equal(t, i == 0, result.Applied)
+	}
+	require.NoError(t, db.QueryRow(`SELECT amount FROM festival_spend WHERE campaign_key='winter' AND user_id=1`).Scan(&activitySpend))
+	require.Equal(t, 0.25, activitySpend)
+	require.NoError(t, db.QueryRow(`SELECT amount FROM reward_activity_spend WHERE user_id=1`).Scan(&activitySpend))
+	require.Equal(t, 2.50, activitySpend)
+	require.NoError(t, db.QueryRow(`SELECT balance::text FROM users WHERE id=1`).Scan(&balance))
+	require.Equal(t, "97.2500000000", balance)
 }

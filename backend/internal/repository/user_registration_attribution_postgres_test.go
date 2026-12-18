@@ -82,12 +82,12 @@ func TestRegistrationSourcePostgres(t *testing.T) {
 	require.Zero(t, first.Balance)
 
 	affiliates := NewAffiliateRepository(client, db)
-	_, err = affiliates.BindInviter(ctx, first.ID, first.ID)
+	_, err = affiliates.BindInviter(ctx, first.ID, first.ID, service.AffiliateAccrual{})
 	require.ErrorIs(t, err, service.ErrAffiliateCodeInvalid)
-	bound, err := affiliates.BindInviter(ctx, first.ID, older.ID)
+	bound, err := affiliates.BindInviter(ctx, first.ID, older.ID, service.AffiliateAccrual{})
 	require.NoError(t, err)
 	require.True(t, bound)
-	bound, err = affiliates.BindInviter(ctx, first.ID, older.ID)
+	bound, err = affiliates.BindInviter(ctx, first.ID, older.ID, service.AffiliateAccrual{})
 	require.NoError(t, err)
 	require.False(t, bound)
 

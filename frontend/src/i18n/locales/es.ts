@@ -1,4 +1,6 @@
 // Public-facing Spanish. Untranslated admin screens fall back to English.
+import festival from './festival/es'
+
 export default {
   publicSite: {
     nav: {
@@ -1858,5 +1860,6 @@ export default {
     methods: {
       waffo: 'Waffo Pancake'
     }
-  }
+  },
+  festival
 }

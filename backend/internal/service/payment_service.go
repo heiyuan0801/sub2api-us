@@ -69,6 +69,7 @@ func generateRandomString(n int) string {
 }
 
 type CreateOrderRequest struct {
+	WithoutFestival bool `json:"without_festival"`
 	UserID          int64
 	Amount          float64
 	PaymentType     string

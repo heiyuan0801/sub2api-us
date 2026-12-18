@@ -454,6 +454,13 @@ const routes: RouteRecordRaw[] = [
     }
   },
   {
+    path: '/christmas',
+    alias: '/festival',
+    name: 'Festival',
+    component: () => import('@/views/FestivalView.vue'),
+    meta: { requiresAuth: false, title: 'Christmas & Holiday Event', titleKey: 'festival.pageTitle' },
+  },
+  {
     path: '/reward-activities',
     name: 'RewardActivities',
     component: () => import('@/views/user/RewardActivitiesView.vue'),
@@ -885,6 +892,18 @@ const routes: RouteRecordRaw[] = [
       titleKey: 'blog.adminTitle',
       descriptionKey: 'blog.adminDescription'
     }
+  },
+  {
+    path: '/admin/festival/preview',
+    name: 'AdminFestivalPreview',
+    component: () => import('@/views/FestivalView.vue'),
+    meta: { requiresAdmin: true, requiresAuth: true, title: 'Holiday Event Preview', titleKey: 'festival.adminPreviewTitle' },
+  },
+  {
+    path: '/admin/festival',
+    name: 'AdminFestival',
+    component: () => import('@/views/admin/FestivalView.vue'),
+    meta: { requiresAdmin: true, requiresAuth: true, title: 'Holiday Events', titleKey: 'admin.festival.title' },
   },
   {
     path: '/admin/reward-activities',

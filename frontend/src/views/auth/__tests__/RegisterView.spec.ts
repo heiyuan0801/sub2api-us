@@ -40,9 +40,10 @@ const publicSettings = {
   google_oauth_enabled: false
 }
 
+const festivalQuery = vi.hoisted(() => ({} as Record<string,string>))
 vi.mock('vue-router', () => ({
   useRouter: () => ({ push: pushMock }),
-  useRoute: () => ({ query: {} })
+  useRoute: () => ({ query: festivalQuery })
 }))
 
 vi.mock('vue-i18n', () => ({
@@ -102,6 +103,7 @@ describe('RegisterView', () => {
     registerMock.mockReset()
     showErrorMock.mockReset()
     pushMock.mockReset()
+    for (const key of Object.keys(festivalQuery)) delete festivalQuery[key]
     verifyActionMock.mockReset()
     appStoreMock.cachedPublicSettings = null
     sessionStorage.removeItem('register_data')
@@ -180,6 +182,23 @@ describe('RegisterView', () => {
       invitation_code: undefined
     })
     expect(pushMock).toHaveBeenCalledWith('/dashboard')
+  })
+
+  it.each([true,false])('returns to a shared activity after registration (email verification %s)',async verify=>{
+    const code='7db44be4-8733-4725-8083-f836562c7d6d'
+    Object.assign(festivalQuery,{festival:'demo',boost:code})
+    getPublicSettingsMock.mockResolvedValueOnce({...publicSettings,turnstile_enabled:false,email_verify_enabled:verify})
+    const wrapper=mountRegister()
+    await flushPromises()
+    await wrapper.get('#email').setValue('user@example.com')
+    await wrapper.get('#password').setValue('secret-123')
+    await wrapper.get('#confirmPassword').setValue('secret-123')
+    await wrapper.get('form').trigger('submit.prevent')
+    await flushPromises()
+    const url='/festival?key=demo&boost='+code
+    if(verify) expect(JSON.parse(sessionStorage.getItem('register_data')!).pending_redirect).toBe(url)
+    else expect(pushMock).toHaveBeenCalledWith(url)
+    wrapper.unmount()
   })
 
   it('requires matching confirmation before storing only the registration fields for email verification', async () => {

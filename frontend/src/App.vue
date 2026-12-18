@@ -24,6 +24,7 @@ import { isLocaleCode } from '@/i18n/localeConfig'
 import { indexablePublicQuery, localizedSeoCopy, publicRouteSeo, writePageHead } from '@/utils/publicSeo'
 import { DEFAULT_BLOG_COVER } from '@/utils/blogMedia'
 
+const FestivalPromo = defineAsyncComponent(() => import('@/components/festival/FestivalPromo.vue'))
 const AdminComplianceDialog = defineAsyncComponent(
   () => import('@/components/admin/AdminComplianceDialog.vue')
 )
@@ -151,6 +152,10 @@ function onAdminComplianceRequired(event: Event) {
 
 // 订阅功能开关（opt-out）。关闭后不再预加载/轮询订阅接口；开关在登录后才到达时补启动，反向则清空。
 const subscriptionFeatureEnabled = computed(() => isFeatureFlagEnabled(FeatureFlags.subscription))
+// Keep campaign overlays out of onboarding, payment, embedded and admin flows.
+const promoRoutes = new Set(['/', '/home', '/dashboard', '/keys', '/usage', '/monitor', '/subscriptions',
+  '/affiliate', '/profile', '/redeem', '/model-plaza', '/notifications'])
+const showFestivalPromo = computed(() => promoRoutes.has(route.path) && route.query?.embedded !== '1')
 const showAnnouncementPopup = computed(
   () => authStore.isAuthenticated && Boolean(announcementStore.currentPopup)
 )
@@ -263,6 +268,7 @@ onMounted(async () => {
 <template>
   <AConfigProvider :locale="arcoLocale">
     <NavigationProgress />
+    <FestivalPromo v-if="showFestivalPromo && !showAnnouncementPopup && !showAdminComplianceDialog" />
     <RouterView />
     <Toast />
     <AnnouncementPopup v-if="showAnnouncementPopup" />

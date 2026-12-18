@@ -64,7 +64,9 @@
           @sort="handleSort"
         >
           <template #cell-inviter="{ row }">
+            <span v-if="!row.inviter_id" class="text-muted-foreground">-</span>
             <UserCell
+              v-else
               :id="row.inviter_id"
               :email="row.inviter_email"
               :username="row.inviter_username"
@@ -128,6 +130,12 @@
           </template>
           <template #cell-rebate_amount="{ row }">
             <AmountText :value="row.rebate_amount" strong />
+            <div v-if="row.reward_kind" class="mt-1 flex items-center gap-1 whitespace-nowrap text-xs">
+              <span class="text-muted-foreground">{{ t('affiliate.rewards.' + row.reward_kind) }}</span>
+              <span :class="row.recipient === 'invitee' ? 'badge badge-success' : 'badge badge-primary'">
+                {{ t('affiliate.rewards.' + row.recipient) }}
+              </span>
+            </div>
           </template>
           <template #cell-action="{ row }">
             <span :class="['badge whitespace-nowrap', row.action === 'withdraw' ? 'badge-warning' : 'badge-primary']">

@@ -61,6 +61,25 @@ describe('AffiliateView', () => {
     })
   })
 
+  it('shows enabled awards and the first qualifying top-up rule without a zero-rate promise', async () => {
+    getAffiliateDetail.mockResolvedValueOnce({
+      aff_code: affiliateCode, aff_count: 0, aff_quota: 0, aff_frozen_quota: 0,
+      aff_history_quota: 0, effective_rebate_rate_percent: 0, invitees: [],
+      fixed_rewards: {
+        signup: { inviter: 0, invitee: 1.25 },
+        recharge: { inviter: 2.5, invitee: 0 },
+        min_recharge: 5, every_recharge: false,
+      },
+    })
+    const wrapper = mount(AffiliateView, {
+      global: { stubs: { AppLayout: { template: '<main><slot /></main>' }, Icon: true } },
+    })
+    await flushPromises()
+    expect(wrapper.text()).toContain('affiliate.rewards.first')
+    expect(wrapper.text()).not.toContain('affiliate.tips.line2')
+    expect(wrapper.findAll('dd').map(x => x.text())).toEqual(['+$1.25', '+$2.50'])
+  })
+
   it('stacks long values and copy controls on mobile while retaining desktop rows', async () => {
     const wrapper = mount(AffiliateView, {
       global: {

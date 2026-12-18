@@ -4,6 +4,9 @@
       data-testid="profile-shell"
       class="mx-auto max-w-[950px] space-y-6"
     >
+      <div v-if="badges.length" class="flex flex-wrap gap-2">
+        <span v-for="(badge,i) in badges" :key="i" class="rounded-full bg-amber-100 px-3 py-1.5 text-sm font-semibold text-amber-900">★ {{ badge }}</span>
+      </div>
       <ProfileInfoCard
         :user="user"
         :google-enabled="googleOAuthEnabled"
@@ -56,6 +59,7 @@
 </template>
 
 <script setup lang="ts">
+import { getBadges } from '@/api/festival'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Icon } from '@/components/icons'
@@ -74,6 +78,7 @@ import { useAuthStore } from '@/stores/auth'
 const { t } = useI18n()
 const appStore = useAppStore()
 const authStore = useAuthStore()
+const badges=ref<string[]>([])
 const user = computed(() => authStore.user)
 
 const contactInfo = ref('')
@@ -91,6 +96,7 @@ const oidcOAuthProviderName = ref('OIDC')
 const passkeyEnabled = ref(false)
 
 onMounted(async () => {
+  void getBadges().then(items=>{badges.value=items || []}).catch(()=>{})
   const profileRefresh = authStore.refreshUser().catch((error) => {
     console.error('Failed to refresh profile:', error)
   })

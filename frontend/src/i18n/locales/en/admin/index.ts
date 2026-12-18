@@ -8,6 +8,7 @@ import audit from './audit'
 import promptAudit from './promptAudit'
 import plugins from './plugins'
 import emailBroadcasts from './emailBroadcasts'
+import festival from './festival'
 
 export default {
   ...overview,
@@ -20,4 +21,5 @@ export default {
   ...promptAudit,
   ...plugins,
   ...emailBroadcasts,
+  ...festival,
 }

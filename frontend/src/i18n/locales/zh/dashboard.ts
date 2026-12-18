@@ -721,7 +721,22 @@ export default {
   },
 
   affiliate: {
-    title: '邀请返利',
+    rewards: {
+      signup: '好友注册奖励',
+      recharge: '好友充值奖励',
+      rate: '比例返利',
+      inviter: '邀请人',
+      invitee: '受邀好友',
+      first: '仅首次达标',
+      every: '每次达标',
+      signupHint: '好友通过邀请链接或邀请码完成新用户注册',
+      minPaid: '单笔在线充值实充 ≥ {amount}，不含赠金',
+      creditHint: '奖励发至双方各自的返利账户，可转入余额。',
+      freeze: '奖励冻结 {hours} 小时。',
+      duration: '好友注册后 {days} 天内充值有效。',
+      cap: '每位好友为邀请人带来的奖励和返利合计上限为 {amount}。'
+    },
+    title: '邀请好友',
     description: '邀请新用户注册，并将返利额度转入账户余额',
     yourCode: '我的邀请码',
     inviteLink: '邀请链接',
@@ -762,8 +777,8 @@ export default {
       title: '使用说明',
       line1: '将邀请码或邀请链接分享给新用户。',
       line2: '被邀请用户充值后，你可获得 {rate} 的返利额度。',
-      line3: '返利额度可随时转入账户余额。',
-      line4: '新产生的返利需要经过冻结期后才能提现。'
+      line3: '可用的返利额度可转入账户余额。',
+      line4: '冻结中的奖励到期后自动转为可用额度。'
     }
   },
 

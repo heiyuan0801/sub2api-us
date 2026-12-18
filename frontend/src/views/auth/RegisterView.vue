@@ -1244,6 +1244,13 @@ async function handleRegister(): Promise<void> {
 
   try {
     const registrationAttribution = buildRegistrationAttribution(source.value, sourceNote.value)
+    // Only allow a local festival link, never a caller-supplied redirect URL.
+    const campaign = route.query.festival
+    const game = route.query.boost ? 'boost' : 'cut'
+    const code = route.query[game]
+    const festival = typeof campaign === 'string' && /^[a-z0-9][a-z0-9-]{0,47}$/.test(campaign)
+      && typeof code === 'string' && /^[a-f0-9-]{36}$/.test(code)
+      ? '/festival?key=' + campaign + '&' + game + '=' + code : ''
     const affCode = formData.aff_code.trim() || loadAffiliateReferralCode()
     if (affCode) {
       formData.aff_code = affCode
@@ -1264,6 +1271,7 @@ async function handleRegister(): Promise<void> {
           promo_code: formData.promo_code || undefined,
           ...(registrationAttribution ? { registration_attribution: registrationAttribution } : {}),
           invitation_code: formData.invitation_code || undefined,
+          ...(festival ? { pending_redirect: festival } : {}),
           ...(affCode ? { aff_code: affCode } : {})
         })
       )
@@ -1292,8 +1300,7 @@ async function handleRegister(): Promise<void> {
     // Show success toast
     appStore.showSuccess(t('auth.accountCreatedSuccess', { siteName: siteName.value }))
 
-    // Redirect to dashboard
-    await router.push('/dashboard')
+    await router.push(festival || '/dashboard')
   } catch (error: unknown) {
     // Handle registration error
     errorMessage.value = buildRegistrationErrorMessage(error, t('auth.registrationFailed'))

@@ -189,7 +189,23 @@ export interface AffiliateInvitee {
   total_rebate: number
 }
 
+export interface AffiliateRewardPair {
+  inviter: number
+  invitee: number
+}
+
+export interface AffiliateFixedRewards {
+  signup: AffiliateRewardPair
+  recharge: AffiliateRewardPair
+  min_recharge: number
+  every_recharge: boolean
+}
+
 export interface UserAffiliateDetail {
+  fixed_rewards?: AffiliateFixedRewards
+  freeze_hours?: number
+  duration_days?: number
+  per_invitee_cap?: number
   user_id: number
   aff_code: string
   inviter_id?: number | null

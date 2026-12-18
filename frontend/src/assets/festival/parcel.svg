@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 210" fill="none">
+ <defs>
+  <linearGradient id="box" x2=".3" y2="1"><stop stop-color="#ad201b"/><stop offset=".38" stop-color="#f95437"/><stop offset="1" stop-color="#d13024"/></linearGradient>
+  <linearGradient id="lid" x2=".9" y2=".2"><stop stop-color="#ff9874"/><stop offset=".35" stop-color="#ff644a"/><stop offset="1" stop-color="#e83229"/></linearGradient>
+  <linearGradient id="bow" x2=".6" y2=".8"><stop stop-color="#fff1a3"/><stop offset=".42" stop-color="#ffd464"/><stop offset=".7" stop-color="#f59b21"/><stop offset="1" stop-color="#ffdf74"/></linearGradient>
+  <path id="star" fill="#efae37" d="M0-12Q1-1 10 0Q1 1 0 12Q-1 1-10 0Q-1-1 0-12"/>
+ </defs>
+ <ellipse cx="104" cy="184" rx="84" ry="11" fill="#673a13" opacity=".09"/>
+ <g transform="rotate(-8 110 120)">
+  <path fill="url(#box)" d="M34 85h116v99H43q-9 0-9-9Z"/>
+  <path fill="#a92420" d="M150 85l35-12v90q0 6-7 9l-28 12Z"/>
+  <path fill="#ec9c30" d="M163 87l11-5v92l-11 5Z"/>
+  <path fill="url(#bow)" d="M78 93h25v91H78Z"/>
+  <path fill="#ff8366" d="m27 73 42-13h113l-27 14Z"/>
+  <path fill="#ffc659" d="m78 74 37-14h21l-34 15Z"/>
+  <rect x="26" y="73" width="130" height="31" rx="5" fill="url(#lid)"/>
+  <path fill="#be2520" d="m155 73 30-13q6-2 6 4v19q0 5-6 8l-30 13Z"/>
+  <path fill="#f6ab32" d="m170 67 11-5v31l-11 5Z"/>
+  <path stroke="#ffad8d" stroke-width="2" d="M31 75h120" opacity=".75"/>
+  <rect x="76" y="73" width="29" height="31" rx="2" fill="url(#bow)"/>
+  <path fill="url(#bow)" fill-rule="evenodd" d="M97 68C49 71 33 40 51 24 71 8 94 39 103 60ZM91 59C71 32 57 32 56 39 55 47 69 54 91 59Z"/>
+  <path fill="url(#bow)" fill-rule="evenodd" d="M102 68C139 74 179 46 159 22 142 3 114 31 98 56Zm9-11C136 23 151 32 148 39Q144 51 111 57Z"/>
+  <path d="M101 61Q141 56 153 115l-19-6-7 16Q128 80 97 68M100 59Q65 43 45 92l15-5 5 14Q72 73 100 66" fill="url(#bow)"/>
+  <rect x="87" y="47" width="27" height="24" rx="9" transform="rotate(10 100 60)" fill="url(#bow)"/>
+  <path stroke="#ff9076" stroke-width="2" d="M37 108v66q0 6 6 6h26"/>
+ </g>
+ <use href="#star" x="22" y="61"/><use href="#star" x="190" y="32"/><use href="#star" transform="translate(209 97) scale(.6)"/>
+ <use href="#star" transform="translate(18 146) scale(.8)"/>
+ <circle cx="34" cy="35" r="3" fill="#dd3523"/><circle cx="185" cy="49" r="3" fill="#257358"/>
+</svg>

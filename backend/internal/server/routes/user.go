@@ -91,6 +91,10 @@ func RegisterUserRoutes(
 		}
 
 		if h.RewardActivity != nil {
+			v1.GET("/festival", h.RewardActivity.PublicFestival)
+			authenticated.GET("/festival/me", h.RewardActivity.MyFestival)
+			authenticated.GET("/festival/progress", h.RewardActivity.FestivalUser)
+			authenticated.POST("/festival/actions", h.RewardActivity.FestivalActions)
 			rewards := authenticated.Group("/reward-activities")
 			rewards.GET("", h.RewardActivity.Status)
 			rewards.POST("/check-in", h.RewardActivity.CheckIn)

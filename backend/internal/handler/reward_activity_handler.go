@@ -88,13 +88,14 @@ func (h *RewardActivityHandler) claim(c *gin.Context, kind string) {
 		return
 	}
 	var input struct {
+		Revision  string `json:"festival_revision"`
 		RequestID string `json:"request_id" binding:"required"`
 	}
 	if err := c.ShouldBindJSON(&input); err != nil {
 		response.BadRequest(c, "A request ID is required")
 		return
 	}
-	claim, err := h.service.Claim(c.Request.Context(), subject.UserID, kind, input.RequestID)
+	claim, err := h.service.Claim(service.WithFestivalRevision(c.Request.Context(), input.Revision), subject.UserID, kind, input.RequestID)
 	if !response.ErrorFrom(c, err) {
 		response.Success(c, claim)
 	}

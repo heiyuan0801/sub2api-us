@@ -63,6 +63,8 @@ export interface AffiliateRebateRecord {
   order_amount: number | null
   pay_amount: number | null
   rebate_amount: number
+  reward_kind?: 'signup' | 'recharge' | 'rate'
+  recipient?: 'inviter' | 'invitee'
   payment_type: string
   order_status: string
   created_at: string

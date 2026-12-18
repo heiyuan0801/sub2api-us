@@ -85,13 +85,17 @@ type AffiliateInvitee struct {
 }
 
 type AffiliateDetail struct {
-	UserID          int64   `json:"user_id"`
-	AffCode         string  `json:"aff_code"`
-	InviterID       *int64  `json:"inviter_id,omitempty"`
-	AffCount        int     `json:"aff_count"`
-	AffQuota        float64 `json:"aff_quota"`
-	AffFrozenQuota  float64 `json:"aff_frozen_quota"`
-	AffHistoryQuota float64 `json:"aff_history_quota"`
+	FixedRewards    AffiliateFixedRewards `json:"fixed_rewards"`
+	FreezeHours     int                   `json:"freeze_hours"`
+	DurationDays    int                   `json:"duration_days"`
+	PerInviteeCap   float64               `json:"per_invitee_cap"`
+	UserID          int64                 `json:"user_id"`
+	AffCode         string                `json:"aff_code"`
+	InviterID       *int64                `json:"inviter_id,omitempty"`
+	AffCount        int                   `json:"aff_count"`
+	AffQuota        float64               `json:"aff_quota"`
+	AffFrozenQuota  float64               `json:"aff_frozen_quota"`
+	AffHistoryQuota float64               `json:"aff_history_quota"`
 	// EffectiveRebateRatePercent 是当前用户作为邀请人时实际生效的返利比例：
 	// 优先用户自己的专属比例（aff_rebate_rate_percent），否则回退到全局比例。
 	// 用于在用户的 /affiliate 页面直观展示「分享后能拿到多少」。
@@ -102,9 +106,8 @@ type AffiliateDetail struct {
 type AffiliateRepository interface {
 	EnsureUserAffiliate(ctx context.Context, userID int64) (*AffiliateSummary, error)
 	GetAffiliateByCode(ctx context.Context, code string) (*AffiliateSummary, error)
-	BindInviter(ctx context.Context, userID, inviterID int64) (bool, error)
-	AccrueQuota(ctx context.Context, inviterID, inviteeUserID int64, amount float64, freezeHours int, sourceOrderID *int64) (bool, error)
-	GetAccruedRebateFromInvitee(ctx context.Context, inviterID, inviteeUserID int64) (float64, error)
+	BindInviter(ctx context.Context, userID, inviterID int64, signup AffiliateAccrual) (bool, error)
+	AccrueQuota(ctx context.Context, inviterID, inviteeUserID int64, grant AffiliateAccrual) (float64, error)
 	ThawFrozenQuota(ctx context.Context, userID int64) (float64, error)
 	TransferQuotaToBalance(ctx context.Context, userID int64) (float64, float64, error)
 	WithdrawQuota(ctx context.Context, userID int64, amount float64, operationID string) (*AffiliateWithdrawResult, error)
@@ -162,10 +165,11 @@ type AffiliateInviteRecord struct {
 	CreatedAt       time.Time `json:"created_at"`
 }
 
-// AffiliateRebateRecord 是一笔返利入账流水。非订单来源（兑换码、管理员充值）
-// 的流水没有订单信息，OrderID/OrderAmount/PayAmount 为 nil；被邀请人账号被删除时
-// InviteeID 为 nil。
+// AffiliateRebateRecord 按邀请关系展示，Recipient 标识实际收款人。注册等非订单
+// 奖励的订单字段为空。来源账户被删除后，InviteeID 为空或 InviterID 为 0。
 type AffiliateRebateRecord struct {
+	RewardKind      string    `json:"reward_kind"`
+	Recipient       string    `json:"recipient"`
 	OrderID         *int64    `json:"order_id"`
 	OutTradeNo      string    `json:"out_trade_no"`
 	InviterID       int64     `json:"inviter_id"`
@@ -277,7 +281,7 @@ func (s *AffiliateService) GetAffiliateDetail(ctx context.Context, userID int64)
 	if err != nil {
 		return nil, err
 	}
-	return &AffiliateDetail{
+	detail := &AffiliateDetail{
 		UserID:                     summary.UserID,
 		AffCode:                    summary.AffCode,
 		InviterID:                  summary.InviterID,
@@ -287,7 +291,25 @@ func (s *AffiliateService) GetAffiliateDetail(ctx context.Context, userID int64)
 		AffHistoryQuota:            summary.AffHistoryQuota,
 		EffectiveRebateRatePercent: s.resolveRebateRatePercent(ctx, summary),
 		Invitees:                   invitees,
-	}, nil
+	}
+	if s.IsEnabled(ctx) {
+		detail.FixedRewards, err = s.settingService.affiliateRewards(ctx)
+		if err != nil {
+			return nil, err
+		}
+		campaign, err := s.settingService.festivalInvite(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if campaign != nil {
+			detail.FixedRewards = campaign.Rewards
+			detail.EffectiveRebateRatePercent = 0
+		}
+		detail.FreezeHours = s.settingService.GetAffiliateRebateFreezeHours(ctx)
+		detail.DurationDays = s.settingService.GetAffiliateRebateDurationDays(ctx)
+		detail.PerInviteeCap = s.settingService.GetAffiliateRebatePerInviteeCap(ctx)
+	}
+	return detail, nil
 }
 
 func (s *AffiliateService) BindInviterByCode(ctx context.Context, userID int64, rawCode string) error {
@@ -325,7 +347,29 @@ func (s *AffiliateService) BindInviterByCode(ctx context.Context, userID int64, 
 		return ErrAffiliateCodeInvalid
 	}
 
-	bound, err := s.repo.BindInviter(ctx, userID, inviterSummary.UserID)
+	rewards, err := s.settingService.affiliateRewards(ctx)
+	if err != nil {
+		return err
+	}
+	var campaign *FestivalConfig
+	if s.settingService != nil {
+		campaign, err = loadFestivalFor(ctx, s.settingService.settingRepo, true)
+		if err != nil {
+			return err
+		}
+		if campaign != nil && !campaign.Invite {
+			campaign = nil
+		}
+	}
+	if campaign != nil {
+		rewards = campaign.Rewards
+	}
+	signup := AffiliateAccrual{Fixed: rewards.Signup, Festival: campaign}
+	if signup.Fixed != (AffiliateRewardPair{}) {
+		signup.FreezeHours = s.settingService.GetAffiliateRebateFreezeHours(ctx)
+		signup.PerInviteeCap = s.settingService.GetAffiliateRebatePerInviteeCap(ctx)
+	}
+	bound, err := s.repo.BindInviter(ctx, userID, inviterSummary.UserID, signup)
 	if err != nil {
 		return err
 	}
@@ -336,10 +380,10 @@ func (s *AffiliateService) BindInviterByCode(ctx context.Context, userID int64, 
 }
 
 func (s *AffiliateService) AccrueInviteRebate(ctx context.Context, inviteeUserID int64, baseRechargeAmount float64) (float64, error) {
-	return s.AccrueInviteRebateForOrder(ctx, inviteeUserID, baseRechargeAmount, nil)
+	return s.AccrueInviteRebateForOrder(ctx, inviteeUserID, baseRechargeAmount, nil, false)
 }
 
-func (s *AffiliateService) AccrueInviteRebateForOrder(ctx context.Context, inviteeUserID int64, baseRechargeAmount float64, sourceOrderID *int64) (float64, error) {
+func (s *AffiliateService) AccrueInviteRebateForOrder(ctx context.Context, inviteeUserID int64, baseRechargeAmount float64, sourceOrderID *int64, balanceOrder bool) (float64, error) {
 	if s == nil || s.repo == nil {
 		return 0, nil
 	}
@@ -355,7 +399,7 @@ func (s *AffiliateService) AccrueInviteRebateForOrder(ctx context.Context, invit
 	if err != nil {
 		return 0, err
 	}
-	if inviteeSummary.InviterID == nil || *inviteeSummary.InviterID <= 0 {
+	if inviteeSummary.InviterID == nil || *inviteeSummary.InviterID <= 0 || *inviteeSummary.InviterID == inviteeUserID {
 		return 0, nil
 	}
 
@@ -375,39 +419,33 @@ func (s *AffiliateService) AccrueInviteRebateForOrder(ctx context.Context, invit
 
 	rebateRatePercent := s.resolveRebateRatePercent(ctx, inviterSummary)
 	rebate := roundTo(baseRechargeAmount*(rebateRatePercent/100), 8)
-	if rebate <= 0 {
-		return 0, nil
-	}
-
-	// 单人上限检查：精确截断到剩余额度
-	if s.settingService != nil {
-		if perInviteeCap := s.settingService.GetAffiliateRebatePerInviteeCap(ctx); perInviteeCap > 0 {
-			existing, err := s.repo.GetAccruedRebateFromInvitee(ctx, *inviteeSummary.InviterID, inviteeUserID)
-			if err != nil {
-				return 0, err
-			}
-			if existing >= perInviteeCap {
-				return 0, nil
-			}
-			if remaining := perInviteeCap - existing; rebate > remaining {
-				rebate = roundTo(remaining, 8)
-			}
-		}
-	}
-
-	var freezeHours int
-	if s.settingService != nil {
-		freezeHours = s.settingService.GetAffiliateRebateFreezeHours(ctx)
-	}
-
-	applied, err := s.repo.AccrueQuota(ctx, *inviteeSummary.InviterID, inviteeUserID, rebate, freezeHours, sourceOrderID)
+	campaign, err := s.settingService.festivalInvite(ctx)
 	if err != nil {
 		return 0, err
 	}
-	if !applied {
+	if campaign != nil {
+		rebate = 0
+	}
+	grant := AffiliateAccrual{Rebate: rebate, OrderID: sourceOrderID, Festival: campaign}
+	if balanceOrder && sourceOrderID != nil && *sourceOrderID > 0 {
+		rewards, err := s.settingService.affiliateRewards(ctx)
+		if err != nil {
+			return 0, err
+		}
+		if campaign != nil {
+			rewards = campaign.Rewards
+		}
+		if baseRechargeAmount >= rewards.MinRecharge {
+			grant.Fixed = rewards.Recharge
+			grant.EveryRecharge = rewards.EveryRecharge
+		}
+	}
+	if rebate <= 0 && grant.Fixed == (AffiliateRewardPair{}) {
 		return 0, nil
 	}
-	return rebate, nil
+	grant.FreezeHours = s.settingService.GetAffiliateRebateFreezeHours(ctx)
+	grant.PerInviteeCap = s.settingService.GetAffiliateRebatePerInviteeCap(ctx)
+	return s.repo.AccrueQuota(ctx, *inviteeSummary.InviterID, inviteeUserID, grant)
 }
 
 // resolveRebateRatePercent returns the inviter's exclusive rate when set,

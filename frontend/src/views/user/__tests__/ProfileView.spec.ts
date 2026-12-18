@@ -15,6 +15,8 @@ const {
   }
 }))
 
+vi.mock('@/api/festival', () => ({ getBadges: async () => ['圣诞星收藏家'] }))
+
 vi.mock('@/stores/auth', () => ({
   useAuthStore: () => authState
 }))
@@ -112,6 +114,7 @@ describe('ProfileView', () => {
 
     await flushPromises()
 
+    expect(wrapper.text()).toContain('圣诞星收藏家')
     expect(wrapper.findAll('.stat-card')).toHaveLength(0)
     expect(wrapper.get('[data-testid="profile-shell"]').exists()).toBe(true)
     const infoCard = wrapper.get('[data-testid="profile-info-card"]')

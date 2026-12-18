@@ -7,6 +7,7 @@ import publicPortal from './publicPortal'
 import publicShared from './publicShared'
 import docs from './docs'
 import blog from './blog'
+import festival from './festival'
 
 export default {
   seo: {
@@ -60,6 +61,7 @@ export default {
   publicPortal,
   docs,
   blog,
+  festival,
   // 公开页脚 / 模型广场在延迟加载 console/admin 词条前引用的最小跨命名空间文案。
   keys: {
     title: 'API 密钥',

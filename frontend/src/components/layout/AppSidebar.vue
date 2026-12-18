@@ -402,6 +402,7 @@ import {
   FileSearch,
   FileText,
   Gauge,
+  Gift,
   Globe,
   History,
   Image,
@@ -440,6 +441,7 @@ import '@arco-design/web-vue/es/tooltip/style/css.js'
 const ADoption = ADropdown.Option
 import { useAdminSettingsStore, useAppStore, useAuthStore, useOnboardingStore } from '@/stores'
 import { useThemeStore } from '@/stores/theme'
+import { getFestival } from '@/api/festival'
 import VersionBadge from '@/components/common/VersionBadge.vue'
 import Icon from '@/components/icons/Icon.vue'
 import { sanitizeSvg } from '@/utils/sanitize'
@@ -524,6 +526,17 @@ const groupExpandOverrides = ref<Map<string, boolean>>(new Map())
 const personalSectionOverride = ref<boolean | null>(null)
 
 // Site settings from appStore (cached, no flicker)
+const festivalSummary = ref<{ title: string; state: 'paused' | 'warmup' | 'limited' } | null>(null)
+const festivalTitle = computed(() => {
+  if (!festivalSummary.value) return ''
+  const suffix =
+    festivalSummary.value.state === 'paused'
+      ? t('festival.nav.paused')
+      : festivalSummary.value.state === 'warmup'
+        ? t('festival.nav.warmup')
+        : t('festival.nav.limited')
+  return `${festivalSummary.value.title} · ${suffix}`
+})
 const siteName = computed(() => appStore.siteName)
 const siteLogo = computed(() => sanitizeUrl(appStore.siteLogo || '', { allowRelative: true, allowDataUrl: true }))
 const siteVersion = computed(() => appStore.siteVersion)
@@ -583,6 +596,7 @@ function buildSelfNavItems(withDashboard: boolean): NavItem[] {
     { path: '/subscriptions', label: t('nav.mySubscriptions'), icon: CreditCard, hideInSimpleMode: true, featureFlag: flagSubscription, group: 'billing' },
     { path: '/purchase', label: purchaseNavLabel.value, icon: Wallet, hideInSimpleMode: true, featureFlag: flagPayment, group: 'billing' },
     { path: '/orders', label: t('nav.myOrders'), icon: Receipt, hideInSimpleMode: true, featureFlag: flagPayment, group: 'billing' },
+    { path: '/festival', label: festivalTitle.value, icon: Gift, featureFlag: () => !!festivalTitle.value, hideInSimpleMode: true, group: 'billing' },
     { path: '/reward-activities', label: t('rewards.title'), icon: Sparkles, hideInSimpleMode: true, group: 'billing' },
     { path: '/redeem', label: t('nav.redeem'), icon: Ticket, hideInSimpleMode: true, group: 'billing' },
     { path: '/affiliate', label: t('nav.affiliate'), icon: Share2, hideInSimpleMode: true, featureFlag: flagAffiliate, group: 'billing' },
@@ -710,6 +724,7 @@ const adminNavGroups = computed((): NavSection[] => {
     },
     { path: '/admin/redeem', label: t('nav.redeemCodes'), icon: Ticket, hideInSimpleMode: true },
     { path: '/admin/promo-codes', label: t('nav.promoCodes'), icon: BadgePercent, hideInSimpleMode: true },
+    { path: '/admin/festival', label: t('festival.nav.admin'), icon: Gift, hideInSimpleMode: true },
     { path: '/admin/reward-activities', label: t('rewards.adminTitle'), icon: Sparkles, hideInSimpleMode: true },
     {
       path: '/admin/affiliates',
@@ -900,6 +915,14 @@ watch(
 )
 
 onMounted(() => {
+  void getFestival().then(data => {
+    if (data && Date.parse(data.now) < Date.parse(data.config.ends_at)) {
+      festivalSummary.value = {
+        title: data.config.title,
+        state: data.config.paused ? 'paused' : Date.parse(data.now) < Date.parse(data.config.starts_at) ? 'warmup' : 'limited',
+      }
+    }
+  }).catch(() => { /* optional campaign */ })
   window.addEventListener('keydown', closeMobileOnEscape)
   void refreshBatchImageAccess()
   if (isAdmin.value) {

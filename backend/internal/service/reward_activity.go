@@ -38,7 +38,7 @@ type RewardCheckInConfig struct {
 type RewardPrize struct {
 	Name        string `json:"name"`
 	RewardCents int64  `json:"reward_cents"`
-	Weight      int64  `json:"weight"`
+	Weight      int64  `json:"weight,omitempty"`
 }
 
 type RewardWheelConfig struct {
@@ -172,6 +172,9 @@ func (s RewardActivityStatus) PickReward(kind string) (RewardActivityClaim, int6
 }
 
 type RewardActivityRepository interface {
+	FestivalOperations
+	Festival(context.Context, int64) (*FestivalView, error)
+	SaveFestival(context.Context, FestivalConfig) error
 	GetConfig(context.Context) (RewardActivityConfig, error)
 	SaveConfig(context.Context, RewardActivityConfig) error
 	Status(context.Context, int64) (*RewardActivityStatus, error)
@@ -222,6 +225,10 @@ func (s *RewardActivityService) Claim(ctx context.Context, userID int64, kind, r
 	}
 
 	// Commit precedes invalidation. Replaying the request also repairs stale cache entries.
+	s.invalidateRewardBalance(ctx, userID)
+	return claim, nil
+}
+func (s *RewardActivityService) invalidateRewardBalance(ctx context.Context, userID int64) {
 	cacheCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 	defer cancel()
 	if s.billingCache != nil {
@@ -232,5 +239,4 @@ func (s *RewardActivityService) Claim(ctx context.Context, userID int64, kind, r
 	if s.authCache != nil {
 		s.authCache.InvalidateAuthCacheByUserID(cacheCtx, userID)
 	}
-	return claim, nil
 }

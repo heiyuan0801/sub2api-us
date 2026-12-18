@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 
 	"github.com/Wei-Shaw/sub2api/internal/service"
 	"github.com/google/uuid"
@@ -17,7 +18,7 @@ const recordRewardActivitySpend = `
 		INSERT INTO reward_activity_spend (user_id, spend_day, amount)
 		SELECT user_id, (clock_timestamp() AT TIME ZONE 'Asia/Shanghai')::date, amount
 		FROM charged
-		WHERE amount > 0 AND EXISTS (
+		WHERE amount > 0 AND NOT EXISTS(SELECT 1 FROM active_festival) AND EXISTS (
 			SELECT 1 FROM reward_activity_config WHERE id = 1
 			  AND (config #>> '{check_in,enabled}' = 'true' OR config #>> '{wheel,enabled}' = 'true')
 		)
@@ -26,6 +27,15 @@ const recordRewardActivitySpend = `
 		    amount = CASE WHEN reward_activity_spend.spend_day = EXCLUDED.spend_day
 		                  THEN reward_activity_spend.amount + EXCLUDED.amount ELSE EXCLUDED.amount END
 		WHERE reward_activity_spend.spend_day <= EXCLUDED.spend_day
+    ), festival_charge AS (
+        INSERT INTO festival_spend (campaign_key,user_id,spend_day,amount)
+        SELECT campaign_key,user_id,(clock_timestamp() AT TIME ZONE 'Asia/Shanghai')::date,amount
+        FROM charged CROSS JOIN active_festival
+        WHERE amount>0 AND (cfg #>> '{activities,check_in,enabled}'='true' OR cfg #>> '{activities,wheel,enabled}'='true')
+        ON CONFLICT (campaign_key,user_id) DO UPDATE
+        SET spend_day=EXCLUDED.spend_day,
+            amount=CASE WHEN festival_spend.spend_day=EXCLUDED.spend_day THEN festival_spend.amount+EXCLUDED.amount ELSE EXCLUDED.amount END
+        WHERE festival_spend.spend_day<=EXCLUDED.spend_day
 	)
 `
 
@@ -75,20 +85,23 @@ func (r *rewardActivityRepository) SaveConfig(ctx context.Context, cfg service.R
 	return err
 }
 
-func rewardActivityProgress(ctx context.Context, tx *sql.Tx, userID int64, cfg service.RewardActivityConfig) (*service.RewardActivityStatus, error) {
+func rewardActivityProgress(ctx context.Context, tx *sql.Tx, userID int64, cfg service.RewardActivityConfig, campaign string) (*service.RewardActivityStatus, error) {
 	status := &service.RewardActivityStatus{Config: cfg}
 	err := tx.QueryRowContext(ctx, `
 		WITH day AS (SELECT (statement_timestamp() AT TIME ZONE 'Asia/Shanghai')::date AS value)
 		SELECT to_char(day.value, 'YYYY-MM-DD'),
-		       COALESCE((SELECT LEAST(floor(amount * 100), 9007199254740991)::bigint
-		                 FROM reward_activity_spend WHERE user_id = $1 AND spend_day = day.value), 0),
-		       COUNT(claim.id) FILTER (WHERE claim.kind = 'check_in') > 0,
-		       COUNT(claim.id) FILTER (WHERE claim.kind = 'wheel'),
+		       LEAST(COALESCE(floor((CASE WHEN $2::text='' THEN
+                    (SELECT amount FROM reward_activity_spend WHERE user_id=$1 AND spend_day=day.value)
+                 ELSE
+                    (SELECT amount FROM festival_spend WHERE user_id=$1 AND spend_day=day.value AND campaign_key=$2)
+                 END)*100),0),9007199254740991)::bigint,
+               COUNT(claim.id) FILTER (WHERE claim.kind = 'check_in') > 0,
+		       COUNT(claim.id) FILTER (WHERE claim.kind = 'wheel' AND claim.consumed_cents>0),
 		       COALESCE(SUM(claim.consumed_cents) FILTER (WHERE claim.kind = 'wheel'), 0)
 		FROM day
-		LEFT JOIN reward_activity_claims claim ON claim.user_id = $1 AND claim.activity_day = day.value
+		LEFT JOIN reward_activity_claims claim ON claim.user_id = $1 AND claim.activity_day = day.value AND claim.campaign_key=$2
 		GROUP BY day.value
-	`, userID).Scan(&status.Day, &status.SpentCents, &status.CheckedIn, &status.DrawsUsed, &status.DrawSpendUsedCents)
+	`, userID, campaign).Scan(&status.Day, &status.SpentCents, &status.CheckedIn, &status.DrawsUsed, &status.DrawSpendUsedCents)
 	if err != nil {
 		return nil, err
 	}
@@ -102,15 +115,15 @@ func (r *rewardActivityRepository) Status(ctx context.Context, userID int64) (*s
 		return nil, err
 	}
 	defer func() { _ = tx.Rollback() }()
-	cfg, err := readRewardActivityConfig(tx.QueryRowContext(ctx, "SELECT config FROM reward_activity_config WHERE id = 1"))
+	cfg, festival, err := effectiveRewardConfig(ctx, tx, false)
 	if err != nil {
 		return nil, err
 	}
-	status, err := rewardActivityProgress(ctx, tx, userID, cfg)
+	status, err := rewardActivityProgress(ctx, tx, userID, cfg, festival.CampaignKey())
 	if err != nil {
 		return nil, err
 	}
-	status.History, err = listRewardActivityClaims(ctx, tx, "WHERE user_id = $1 ORDER BY id DESC LIMIT 20", userID)
+	status.History, err = listRewardActivityClaims(ctx, tx, "WHERE user_id = $1 AND campaign_key=$2 ORDER BY id DESC LIMIT 20", userID, festival.CampaignKey())
 	if err != nil {
 		return nil, err
 	}
@@ -148,24 +161,47 @@ func (r *rewardActivityRepository) Claim(ctx context.Context, userID int64, kind
 		return nil, err
 	}
 
-	cfg, err := readRewardActivityConfig(tx.QueryRowContext(ctx, "SELECT config FROM reward_activity_config WHERE id = 1 FOR SHARE"))
+	cfg, festival, err := effectiveRewardConfig(ctx, tx, true)
 	if err != nil {
 		return nil, err
 	}
-	status, err := rewardActivityProgress(ctx, tx, userID, cfg)
+	status, err := rewardActivityProgress(ctx, tx, userID, cfg, festival.CampaignKey())
 	if err != nil {
 		return nil, err
+	}
+	if festival != nil {
+		if festival.Paused {
+			return nil, service.ErrFestivalPaused
+		}
+		if kind == "wheel" && cfg.Wheel.Enabled && status.DrawsAvailable == 0 {
+			res, e := tx.ExecContext(ctx, `INSERT INTO festival_events(campaign_key,user_id,kind,source)
+   SELECT $1,$2,'draw_used',$3 WHERE (SELECT `+festivalDraws+` FROM festival_events WHERE campaign_key=$1 AND user_id=$2)>0 ON CONFLICT DO NOTHING`, festival.Key, userID, requestID)
+			if e != nil {
+				return nil, e
+			}
+			if n, _ := res.RowsAffected(); n > 0 {
+				status.DrawsAvailable = 1
+				status.DrawsUsed = 0
+				status.Config.Wheel.ThresholdCents = 0
+			}
+		}
+		if err = festivalBadge(ctx, tx, festival, userID); err != nil {
+			return nil, err
+		}
 	}
 	claim, consumed, err := status.PickReward(kind)
 	if err != nil {
 		return nil, err
 	}
 
+	if err = festival.Reserve(ctx, tx, service.FestivalGrant{Kind: kind, Source: fmt.Sprintf("%d:%s", userID, requestID), UserID: userID, Amount: claim.RewardCents}); err != nil {
+		return nil, err
+	}
 	err = scanRewardActivityClaim(tx.QueryRowContext(ctx, `
-		INSERT INTO reward_activity_claims (user_id, request_id, activity_day, kind, reward_cents, consumed_cents, prize_index, prize_name)
-		VALUES ($1, $2, $3::date, $4, $5, $6, $7, $8)
+		INSERT INTO reward_activity_claims (user_id, request_id, activity_day, kind, reward_cents, consumed_cents, prize_index, prize_name,campaign_key)
+		VALUES ($1, $2, $3::date, $4, $5, $6, $7, $8,$9)
 		RETURNING `+rewardActivityClaimFields,
-		userID, requestID, claim.Day, kind, claim.RewardCents, consumed, claim.PrizeIndex, claim.PrizeName), &claim)
+		userID, requestID, claim.Day, kind, claim.RewardCents, consumed, claim.PrizeIndex, claim.PrizeName, festival.CampaignKey()), &claim)
 	if err != nil {
 		return nil, err
 	}

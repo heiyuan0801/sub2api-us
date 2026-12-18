@@ -6,6 +6,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"math"
 	"strings"
 	"time"
 
@@ -39,6 +40,7 @@ LEFT JOIN (
     SELECT user_id, COUNT(DISTINCT source_user_id)::integer AS rebated_invitee_count
     FROM user_affiliate_ledger
     WHERE action = 'accrue' AND source_user_id IS NOT NULL
+      AND COALESCE(operation_id, '') NOT LIKE 'invite:%:invitee'
     GROUP BY user_id
 ) rebated ON rebated.user_id = ua.user_id
 LEFT JOIN (
@@ -76,7 +78,7 @@ func (r *affiliateRepository) GetAffiliateByCode(ctx context.Context, code strin
 	return queryAffiliateByCode(ctx, client, code)
 }
 
-func (r *affiliateRepository) BindInviter(ctx context.Context, userID, inviterID int64) (bool, error) {
+func (r *affiliateRepository) BindInviter(ctx context.Context, userID, inviterID int64, signup service.AffiliateAccrual) (bool, error) {
 	if userID == inviterID {
 		return false, service.ErrAffiliateCodeInvalid
 	}
@@ -108,6 +110,12 @@ func (r *affiliateRepository) BindInviter(ctx context.Context, userID, inviterID
 		); err != nil {
 			return fmt.Errorf("increment inviter aff_count: %w", err)
 		}
+		if signup.PerInviteeCap > 0 {
+			signup.Fixed.Inviter = math.Min(signup.Fixed.Inviter, signup.PerInviteeCap)
+		}
+		if _, err = creditAffiliatePair(txCtx, txClient, inviterID, userID, signup, fmt.Sprintf("invite:signup:%d", userID)); err != nil {
+			return err
+		}
 		bound = true
 		return nil
 	})
@@ -117,70 +125,151 @@ func (r *affiliateRepository) BindInviter(ctx context.Context, userID, inviterID
 	return bound, nil
 }
 
-func (r *affiliateRepository) AccrueQuota(ctx context.Context, inviterID, inviteeUserID int64, amount float64, freezeHours int, sourceOrderID *int64) (bool, error) {
-	if amount <= 0 {
-		return false, nil
+func (r *affiliateRepository) AccrueQuota(ctx context.Context, inviterID, inviteeUserID int64, grant service.AffiliateAccrual) (float64, error) {
+	if inviterID == inviteeUserID {
+		return 0, service.ErrAffiliateCodeInvalid
 	}
-
-	var applied bool
-	err := r.withTx(ctx, func(txCtx context.Context, txClient *dbent.Client) error {
-		// freezeHours > 0: add to frozen quota; == 0: add to available quota directly
-		var updateSQL string
-		if freezeHours > 0 {
-			updateSQL = "UPDATE user_affiliates SET aff_frozen_quota = aff_frozen_quota + $1, aff_history_quota = aff_history_quota + $1, updated_at = NOW() WHERE user_id = $2"
-		} else {
-			updateSQL = "UPDATE user_affiliates SET aff_quota = aff_quota + $1, aff_history_quota = aff_history_quota + $1, updated_at = NOW() WHERE user_id = $2"
+	if grant.OrderID == nil || *grant.OrderID <= 0 {
+		grant.Fixed = service.AffiliateRewardPair{}
+	}
+	var applied float64
+	err := r.withTx(ctx, func(txCtx context.Context, client *dbent.Client) error {
+		// Different orders from one friend may settle simultaneously. Lock before
+		// reading history so first-only eligibility and the cap see the last commit.
+		if grant.PerInviteeCap > 0 || (grant.Fixed != (service.AffiliateRewardPair{}) && !grant.EveryRecharge) {
+			if _, err := client.ExecContext(txCtx, "SELECT user_id FROM user_affiliates WHERE user_id=$1 FOR UPDATE", inviteeUserID); err != nil {
+				return fmt.Errorf("lock affiliate for rewards: %w", err)
+			}
+			accrued, received, err := affiliateRewardHistory(txCtx, client, inviterID, inviteeUserID)
+			if err != nil {
+				return err
+			}
+			if !grant.EveryRecharge && received {
+				grant.Fixed = service.AffiliateRewardPair{}
+			}
+			if grant.PerInviteeCap > 0 {
+				// Fixed amount first. The friend's own award is not inviter revenue.
+				remaining := math.Max(0, math.Round((grant.PerInviteeCap-accrued)*1e8)/1e8)
+				grant.Fixed.Inviter = math.Min(grant.Fixed.Inviter, remaining)
+				grant.Rebate = math.Min(grant.Rebate, math.Round((remaining-grant.Fixed.Inviter)*1e8)/1e8)
+			}
 		}
-		res, err := txClient.ExecContext(txCtx, updateSQL, amount, inviterID)
+		var prefix string
+		var rateID any
+		if grant.OrderID != nil {
+			prefix = fmt.Sprintf("invite:recharge:%d", *grant.OrderID)
+			rateID = fmt.Sprintf("invite:rate:%d", *grant.OrderID)
+		}
+		fixed, err := creditAffiliatePair(txCtx, client, inviterID, inviteeUserID, grant, prefix)
 		if err != nil {
 			return err
 		}
-		affected, _ := res.RowsAffected()
-		if affected == 0 {
-			applied = false
-			return nil
+		rate, err := creditAffiliate(txCtx, client, inviterID, inviteeUserID, grant.Rebate, grant, rateID)
+		if err != nil {
+			return err
 		}
-
-		if freezeHours > 0 {
-			if _, err = txClient.ExecContext(txCtx, `
-INSERT INTO user_affiliate_ledger (user_id, action, amount, source_user_id, source_order_id, frozen_until, created_at, updated_at)
-VALUES ($1, 'accrue', $2, $3, $4, NOW() + make_interval(hours => $5), NOW(), NOW())`,
-				inviterID, amount, inviteeUserID, nullableInt64Arg(sourceOrderID), freezeHours); err != nil {
-				return fmt.Errorf("insert affiliate accrue ledger: %w", err)
-			}
-		} else {
-			if _, err = txClient.ExecContext(txCtx, `
-INSERT INTO user_affiliate_ledger (user_id, action, amount, source_user_id, source_order_id, created_at, updated_at)
-VALUES ($1, 'accrue', $2, $3, $4, NOW(), NOW())`, inviterID, amount, inviteeUserID, nullableInt64Arg(sourceOrderID)); err != nil {
-				return fmt.Errorf("insert affiliate accrue ledger: %w", err)
-			}
-		}
-
-		applied = true
+		applied = math.Round((fixed+rate)*1e8) / 1e8
 		return nil
 	})
 	if err != nil {
-		return false, err
+		return 0, err
 	}
 	return applied, nil
 }
 
-func (r *affiliateRepository) GetAccruedRebateFromInvitee(ctx context.Context, inviterID, inviteeUserID int64) (float64, error) {
-	client := clientFromContext(ctx, r.client)
-	rows, err := client.QueryContext(ctx,
-		`SELECT COALESCE(SUM(amount), 0)::double precision FROM user_affiliate_ledger WHERE user_id = $1 AND source_user_id = $2 AND action = 'accrue'`,
-		inviterID, inviteeUserID)
+func affiliateRewardHistory(ctx context.Context, client *dbent.Client, inviterID, inviteeID int64) (float64, bool, error) {
+	rows, err := client.QueryContext(ctx, `
+SELECT COALESCE(SUM(amount) FILTER (WHERE user_id=$1), 0)::double precision,
+       COALESCE(bool_or(operation_id LIKE 'invite:recharge:%'),false)
+FROM user_affiliate_ledger
+WHERE action='accrue' AND ((user_id=$1 AND source_user_id=$2) OR (user_id=$2 AND source_user_id=$1))`, inviterID, inviteeID)
 	if err != nil {
-		return 0, fmt.Errorf("query accrued rebate from invitee: %w", err)
+		return 0, false, fmt.Errorf("query affiliate rewards: %w", err)
 	}
 	defer func() { _ = rows.Close() }()
-	var total float64
-	if rows.Next() {
-		if err := rows.Scan(&total); err != nil {
+	var accrued float64
+	var received bool
+	if !rows.Next() {
+		if err := rows.Err(); err != nil {
+			return 0, false, err
+		}
+		return 0, false, sql.ErrNoRows
+	}
+	if err := rows.Scan(&accrued, &received); err != nil {
+		return 0, false, err
+	}
+	return accrued, received, rows.Close()
+}
+
+// Both legs share the binding or fulfillment transaction. source_user_id is the
+// other party. Suffixes preserve the direction even if one user is later deleted.
+func creditAffiliatePair(ctx context.Context, client *dbent.Client, inviterID, inviteeID int64, grant service.AffiliateAccrual, prefix string) (float64, error) {
+	if grant.Festival != nil {
+		if grant.Festival.Paused {
+			return 0, nil
+		}
+		allowed, err := festivalInviteAllowed(ctx, client, grant.Festival, inviterID, inviteeID, grant.OrderID == nil)
+		if err != nil || !allowed {
+			return 0, err
+		}
+		kind := "signup"
+		if grant.OrderID != nil {
+			kind = "invite"
+		}
+		grant.Fixed.Inviter = math.Floor(grant.Fixed.Inviter*100+1e-7) / 100
+		err = grant.Festival.Reserve(ctx, client, service.FestivalGrant{Kind: kind, Source: prefix, UserID: inviterID, FriendID: inviteeID, Amount: int64(math.Round(grant.Fixed.Inviter * 100)), FriendAmount: int64(math.Round(grant.Fixed.Invitee * 100)), OrderID: grant.OrderID})
+		// Exhaustion must not roll back a registration or paid order.
+		if errors.Is(err, service.ErrFestivalBudget) {
+			return 0, nil
+		}
+		if err != nil {
 			return 0, err
 		}
 	}
-	return total, rows.Close()
+	friend, err := creditAffiliate(ctx, client, inviteeID, inviterID, grant.Fixed.Invitee, grant, prefix+":invitee")
+	if err != nil {
+		return 0, err
+	}
+	owner, err := creditAffiliate(ctx, client, inviterID, inviteeID, grant.Fixed.Inviter, grant, prefix+":inviter")
+	if err != nil {
+		return 0, err
+	}
+	return friend + owner, nil
+}
+
+func creditAffiliate(ctx context.Context, client *dbent.Client, userID, sourceID int64, amount float64, grant service.AffiliateAccrual, operationID any) (float64, error) {
+	if amount <= 0 {
+		return 0, nil
+	}
+	// The existing unique operation_id index also covers concurrent retries.
+	res, err := client.ExecContext(ctx, `
+INSERT INTO user_affiliate_ledger(user_id,action,amount,source_user_id,source_order_id,frozen_until,operation_id,created_at,updated_at)
+VALUES ($1,'accrue',$2,$3,$4,CASE WHEN $5::integer > 0 THEN NOW()+make_interval(hours => $5::integer) END,$6,NOW(),NOW())
+ON CONFLICT (operation_id) WHERE operation_id IS NOT NULL DO NOTHING`, userID, amount, sourceID, nullableInt64Arg(grant.OrderID), grant.FreezeHours, operationID)
+	if err != nil {
+		return 0, fmt.Errorf("insert affiliate accrue ledger: %w", err)
+	}
+	n, err := res.RowsAffected()
+	if err != nil || n == 0 {
+		return 0, err
+	}
+	res, err = client.ExecContext(ctx, `
+UPDATE user_affiliates SET
+    aff_quota=aff_quota+CASE WHEN $3::integer <= 0 THEN $1::numeric ELSE 0 END,
+    aff_frozen_quota=aff_frozen_quota+CASE WHEN $3::integer > 0 THEN $1::numeric ELSE 0 END,
+    aff_history_quota=aff_history_quota+$1::numeric,updated_at=NOW()
+WHERE user_id=$2`, amount, userID, grant.FreezeHours)
+	if err != nil {
+		return 0, fmt.Errorf("credit affiliate quota: %w", err)
+	}
+	n, err = res.RowsAffected()
+	if err != nil {
+		return 0, err
+	}
+	if n != 1 {
+		return 0, service.ErrAffiliateProfileNotFound
+	}
+	return amount, nil
 }
 
 func (r *affiliateRepository) ThawFrozenQuota(ctx context.Context, userID int64) (float64, error) {
@@ -634,12 +723,12 @@ func (r *affiliateRepository) ListAffiliateRebateRecords(ctx context.Context, fi
 		"inviter.email", "inviter.username", "invitee.email", "invitee.username",
 		"po.id::text", "po.out_trade_no", "po.payment_type", "po.status",
 	})
-	// 返利记录列出全部 accrue 流水：非订单来源的流水没有订单，被邀请人账号
-	// 删除后 source_user_id 为 NULL，这两类行都保留。
+	// 按实际邀请关系展示双方。好友本人获奖时，流水收款人是好友，来源是邀请人。
+	// 非订单来源、来源账号已删除的流水仍保留。
 	baseJoin := `
 FROM user_affiliate_ledger ual
-JOIN users inviter ON inviter.id = ual.user_id
-LEFT JOIN users invitee ON invitee.id = ual.source_user_id
+LEFT JOIN users inviter ON inviter.id = CASE WHEN ual.operation_id LIKE 'invite:%:invitee' THEN ual.source_user_id ELSE ual.user_id END
+LEFT JOIN users invitee ON invitee.id = CASE WHEN ual.operation_id LIKE 'invite:%:invitee' THEN ual.user_id ELSE ual.source_user_id END
 LEFT JOIN payment_orders po ON po.id = ual.source_order_id
 WHERE ual.action = 'accrue'`
 	if where != "" {
@@ -666,15 +755,18 @@ WHERE ual.action = 'accrue'`
 	rows, err := client.QueryContext(ctx, `
 SELECT po.id,
        COALESCE(po.out_trade_no, ''),
-       ual.user_id,
+       COALESCE(inviter.id, 0),
        COALESCE(inviter.email, ''),
        COALESCE(inviter.username, ''),
-       ual.source_user_id,
+       invitee.id,
        COALESCE(invitee.email, ''),
        COALESCE(invitee.username, ''),
        po.amount::double precision,
        po.pay_amount::double precision,
        ual.amount::double precision,
+       CASE WHEN ual.operation_id LIKE 'invite:signup:%' THEN 'signup'
+            WHEN ual.operation_id LIKE 'invite:recharge:%' THEN 'recharge' ELSE 'rate' END,
+       CASE WHEN ual.operation_id LIKE 'invite:%:invitee' THEN 'invitee' ELSE 'inviter' END,
        COALESCE(po.payment_type, ''),
        COALESCE(po.status, ''),
        ual.created_at
@@ -705,6 +797,8 @@ LIMIT $`+fmt.Sprint(len(args)-1)+` OFFSET $`+fmt.Sprint(len(args)), args...)
 			&orderAmount,
 			&payAmount,
 			&item.RebateAmount,
+			&item.RewardKind,
+			&item.Recipient,
 			&item.PaymentType,
 			&item.OrderStatus,
 			&item.CreatedAt,

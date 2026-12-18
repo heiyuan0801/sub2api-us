@@ -7913,6 +7913,61 @@
             </div>
 
             <div v-if="form.affiliate_enabled" class="space-y-6">
+              <section class="space-y-4 rounded-xl border border-border p-4 sm:p-5">
+                <div>
+                  <h3 class="text-sm font-semibold text-foreground">
+                    {{ t('admin.settings.features.affiliate.fixedTitle') }}
+                  </h3>
+                  <p class="mt-1 text-xs leading-5 text-muted-foreground">
+                    {{ t('admin.settings.features.affiliate.fixedHint') }}
+                  </p>
+                </div>
+                <fieldset
+                  v-for="event in (['signup', 'recharge'] as const)"
+                  :key="event"
+                  class="border-t border-border pt-3"
+                >
+                  <legend class="pr-2 text-sm font-medium text-foreground">
+                    {{ t('affiliate.rewards.' + event) }}
+                  </legend>
+                  <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <label v-for="role in (['inviter', 'invitee'] as const)" :key="role">
+                      <span class="input-label">{{ t('affiliate.rewards.' + role) }} (USD)</span>
+                      <input
+                        v-model.number="form.affiliate_fixed_rewards[event][role]"
+                        :name="'affiliate-' + event + '-' + role"
+                        type="number" inputmode="decimal" class="input tabular-nums"
+                        min="0" max="1000000" step="0.01" placeholder="0.00"
+                      />
+                    </label>
+                  </div>
+                </fieldset>
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <label>
+                    <span class="input-label">{{ t('admin.settings.features.affiliate.minRecharge') }} (USD)</span>
+                    <input
+                      v-model.number="form.affiliate_fixed_rewards.min_recharge"
+                      name="affiliate-min-recharge" type="number" inputmode="decimal"
+                      class="input tabular-nums" min="0" max="1000000" step="0.01" placeholder="0.00"
+                    />
+                  </label>
+                  <label>
+                    <span class="input-label">{{ t('admin.settings.features.affiliate.frequency') }}</span>
+                    <select v-model="form.affiliate_fixed_rewards.every_recharge" class="input" name="affiliate-frequency">
+                      <option :value="false">{{ t('affiliate.rewards.first') }}</option>
+                      <option :value="true">{{ t('affiliate.rewards.every') }}</option>
+                    </select>
+                  </label>
+                </div>
+                <p class="text-xs leading-5 text-muted-foreground">{{ t('admin.settings.features.affiliate.rechargeHint') }}</p>
+                <p
+                  v-if="form.affiliate_fixed_rewards.every_recharge && (form.affiliate_fixed_rewards.recharge.inviter > 0 || form.affiliate_fixed_rewards.recharge.invitee > 0)"
+                  class="rounded-lg bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
+                >
+                  {{ t('admin.settings.features.affiliate.repeatWarning') }}
+                </p>
+              </section>
+
               <div class="flex items-center justify-between">
                 <div>
                   <label class="text-sm font-medium text-gray-700 dark:text-gray-300">
@@ -10465,6 +10520,12 @@ const form = reactive<SettingsForm>({
   affiliate_rebate_freeze_hours: 0,
   affiliate_rebate_duration_days: 0,
   affiliate_rebate_per_invitee_cap: 0,
+  affiliate_fixed_rewards: {
+    signup: { inviter: 0, invitee: 0 },
+    recharge: { inviter: 0, invitee: 0 },
+    min_recharge: 0,
+    every_recharge: false,
+  },
   affiliate_admin_recharge_enabled: false,
   default_concurrency: 1,
   default_subscriptions: [],
@@ -12106,6 +12167,18 @@ const siteBillingModeHint = computed(() =>
 async function saveSettings() {
   saving.value = true;
   try {
+    const rewards = form.affiliate_fixed_rewards;
+    const fixedRewards = {
+      signup: { inviter: Number(rewards.signup.inviter), invitee: Number(rewards.signup.invitee) },
+      recharge: { inviter: Number(rewards.recharge.inviter), invitee: Number(rewards.recharge.invitee) },
+      min_recharge: Number(rewards.min_recharge),
+      every_recharge: rewards.every_recharge,
+    };
+    if ([...Object.values(fixedRewards.signup), ...Object.values(fixedRewards.recharge), fixedRewards.min_recharge]
+      .some((v) => !Number.isFinite(v) || v < 0 || v > 1000000 || Math.round(v * 100) / 100 !== v)) {
+      appStore.showError(t("admin.settings.features.affiliate.invalidReward"));
+      return;
+    }
     const normalizedTableDefaultPageSize = Math.floor(
       Number(form.table_default_page_size),
     );
@@ -12295,6 +12368,7 @@ async function saveSettings() {
       ),
       affiliate_rebate_freeze_hours: Math.max(0, Math.min(720, Number(form.affiliate_rebate_freeze_hours) || 0)),
       affiliate_rebate_duration_days: Math.max(0, Math.min(3650, Math.floor(Number(form.affiliate_rebate_duration_days) || 0))),
+      affiliate_fixed_rewards: fixedRewards,
       affiliate_rebate_per_invitee_cap: Math.max(0, Number(form.affiliate_rebate_per_invitee_cap) || 0),
       affiliate_admin_recharge_enabled: form.affiliate_admin_recharge_enabled,
       default_concurrency: form.default_concurrency,

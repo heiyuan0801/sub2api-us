@@ -81,6 +81,18 @@ describe('AdminAffiliateRecordsTable', () => {
     localStorage.clear()
   })
 
+  it('identifies the actual recipient on a signup ledger row', async () => {
+    listRebateRecords.mockResolvedValue(page([{
+      inviter_id: 1, invitee_id: 2, rebate_amount: 1.5, recipient: 'invitee', reward_kind: 'signup',
+      created_at: '2026-09-17T08:00:00Z',
+    }]))
+    const wrapper = mountTable('rebates')
+    await flushPromises()
+    const cell = wrapper.get('[data-test="cell-rebate_amount"]')
+    expect(cell.text()).toContain('affiliate.rewards.signup')
+    expect(cell.text()).toContain('affiliate.rewards.invitee')
+  })
+
   it('renders non-order rebate accruals with empty order fields', async () => {
     listRebateRecords.mockResolvedValue(page([
       {

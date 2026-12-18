@@ -56,9 +56,9 @@ export async function getRewardActivityStatus(): Promise<RewardActivityStatus> {
   return data
 }
 
-export async function claimReward(kind: RewardActivityKind, requestId: string): Promise<RewardActivityClaim> {
+export async function claimReward(kind: RewardActivityKind, requestId: string, revision?: string): Promise<RewardActivityClaim> {
   const action = kind === 'check_in' ? 'check-in' : 'draw'
-  const { data } = await apiClient.post<RewardActivityClaim>(`/reward-activities/${action}`, { request_id: requestId })
+  const { data } = await apiClient.post<RewardActivityClaim>(`/reward-activities/${action}`, { request_id: requestId, festival_revision: revision })
   return data
 }
 

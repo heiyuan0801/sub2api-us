@@ -50,6 +50,7 @@ const (
 
 // PaymentConfig holds the payment system configuration.
 type PaymentConfig struct {
+	festival                  *FestivalConfig
 	Enabled                   bool     `json:"enabled"`
 	MinAmount                 float64  `json:"min_amount"`
 	MaxAmount                 float64  `json:"max_amount"`

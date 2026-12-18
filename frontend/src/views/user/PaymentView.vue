@@ -417,6 +417,7 @@ const previewImage = ref('')
 const paymentPhase = ref<'select' | 'paying'>('select')
 
 interface CreateOrderOptions {
+  withoutFestival?: boolean
   openid?: string
   wechatResumeToken?: string
   paymentType?: string
@@ -962,6 +963,7 @@ async function createOrder(orderAmount: number, orderType: OrderType, planId?: n
       forceQRCode: !!(checkout.value.alipay_force_qrcode && normalizeVisibleMethod(requestType) === 'alipay'),
       mobilePrecreateDeepLink: checkout.value.alipay_mobile_precreate_deep_link === true,
     })
+    if (options.withoutFestival) Object.assign(payload, { without_festival: true })
     if (options.openid) {
       payload.openid = options.openid
     }
@@ -1096,6 +1098,10 @@ async function createOrder(orderAmount: number, orderType: OrderType, planId?: n
     }
   } catch (err: unknown) {
     const apiErr = err as Record<string, unknown>
+    if (orderType === 'balance' && !options.withoutFestival && apiErr.reason === 'FESTIVAL_BUDGET' &&
+      window.confirm(t('festival.payment.budgetFallbackConfirm'))) {
+      return await createOrder(orderAmount, orderType, planId, { ...options, withoutFestival: true })
+    }
     if (apiErr.reason === 'TOO_MANY_PENDING') {
       const metadata = apiErr.metadata as Record<string, unknown> | undefined
       errorMessage.value = t('payment.errors.tooManyPending', { max: metadata?.max || '' })

@@ -7,6 +7,7 @@ import publicPortal from './publicPortal'
 import publicShared from './publicShared'
 import docs from './docs'
 import blog from './blog'
+import festival from './festival'
 
 export default {
   seo: {
@@ -60,6 +61,7 @@ export default {
   publicPortal,
   docs,
   blog,
+  festival,
   // Minimal cross-namespace keys referenced by public footer / model plaza components
   // before the lazy console/admin locale chunk loads.
   keys: {

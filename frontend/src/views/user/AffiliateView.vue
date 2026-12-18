@@ -124,14 +124,48 @@
             </div>
           </div>
 
+          <section v-if="rewardEvents.length && detail.fixed_rewards" class="mt-5 space-y-3">
+            <div class="grid gap-3" :class="{ 'sm:grid-cols-2': rewardEvents.length === 2 }">
+              <article
+                v-for="event in rewardEvents" :key="event"
+                class="rounded-xl border border-border/80 p-4"
+              >
+                <h4 class="text-sm font-semibold text-foreground">{{ t('affiliate.rewards.' + event) }}</h4>
+                <p class="mt-1 text-xs leading-5 text-muted-foreground">
+                  <template v-if="event === 'signup'">{{ t('affiliate.rewards.signupHint') }}</template>
+                  <template v-else>
+                    {{ t(detail.fixed_rewards.every_recharge ? 'affiliate.rewards.every' : 'affiliate.rewards.first') }}
+                    · {{ t('affiliate.rewards.minPaid', { amount: formatCurrency(detail.fixed_rewards.min_recharge) }) }}
+                  </template>
+                </p>
+                <dl class="mt-3 flex flex-wrap gap-x-8 gap-y-2">
+                  <template v-for="role in (['inviter', 'invitee'] as const)" :key="role">
+                    <div v-if="detail.fixed_rewards[event][role] > 0">
+                      <dt class="text-xs text-muted-foreground">{{ t('affiliate.rewards.' + role) }}</dt>
+                      <dd class="mt-1 text-lg font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
+                        +{{ formatCurrency(detail.fixed_rewards[event][role]) }}
+                      </dd>
+                    </div>
+                  </template>
+                </dl>
+              </article>
+            </div>
+            <p class="text-xs leading-5 text-muted-foreground">
+              {{ t('affiliate.rewards.creditHint') }}
+              <template v-if="detail.freeze_hours">{{ t('affiliate.rewards.freeze', { hours: detail.freeze_hours }) }}</template>
+              <template v-if="detail.duration_days">{{ t('affiliate.rewards.duration', { days: detail.duration_days }) }}</template>
+              <template v-if="detail.per_invitee_cap">{{ t('affiliate.rewards.cap', { amount: formatCurrency(detail.per_invitee_cap) }) }}</template>
+            </p>
+          </section>
+
           <div class="mt-5 rounded-xl border border-border/80 bg-muted/40 p-4">
             <p class="text-sm font-semibold text-foreground">{{ t('affiliate.tips.title') }}</p>
-            <ul class="mt-2 space-y-1 text-sm text-muted-foreground">
-              <li>1. {{ t('affiliate.tips.line1') }}</li>
-              <li>2. {{ t('affiliate.tips.line2', { rate: `${formattedRebateRate}%` }) }}</li>
-              <li>3. {{ t('affiliate.tips.line3') }}</li>
-              <li v-if="detail.aff_frozen_quota > 0">4. {{ t('affiliate.tips.line4') }}</li>
-            </ul>
+            <ol class="mt-2 list-inside list-decimal space-y-1 text-sm text-muted-foreground">
+              <li>{{ t('affiliate.tips.line1') }}</li>
+              <li v-if="detail.effective_rebate_rate_percent > 0">{{ t('affiliate.tips.line2', { rate: formattedRebateRate + '%' }) }}</li>
+              <li>{{ t('affiliate.tips.line3') }}</li>
+              <li v-if="detail.aff_frozen_quota > 0">{{ t('affiliate.tips.line4') }}</li>
+            </ol>
           </div>
         </div>
 
@@ -226,6 +260,13 @@ const { copyToClipboard } = useClipboard()
 const loading = ref(true)
 const transferring = ref(false)
 const detail = ref<UserAffiliateDetail | null>(null)
+
+const rewardEvents = computed(() => {
+  const fixed = detail.value?.fixed_rewards
+  return (['signup', 'recharge'] as const).filter(
+    (event) => fixed && (fixed[event].inviter > 0 || fixed[event].invitee > 0),
+  )
+})
 
 const inviteLink = computed(() => {
   if (!detail.value) return ''

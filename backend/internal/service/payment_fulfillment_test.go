@@ -89,6 +89,7 @@ func (p paymentFulfillmentTestProvider) Refund(ctx context.Context, req payment.
 }
 
 type paymentFulfillmentAffiliateAccrueCall struct {
+	grant         AffiliateAccrual
 	inviterID     int64
 	inviteeUserID int64
 	amount        float64
@@ -119,28 +120,26 @@ func (r *paymentFulfillmentAffiliateRepoStub) GetAffiliateByCode(context.Context
 	panic("unexpected GetAffiliateByCode call")
 }
 
-func (r *paymentFulfillmentAffiliateRepoStub) BindInviter(context.Context, int64, int64) (bool, error) {
+func (r *paymentFulfillmentAffiliateRepoStub) BindInviter(context.Context, int64, int64, AffiliateAccrual) (bool, error) {
 	panic("unexpected BindInviter call")
 }
 
-func (r *paymentFulfillmentAffiliateRepoStub) AccrueQuota(_ context.Context, inviterID, inviteeUserID int64, amount float64, freezeHours int, sourceOrderID *int64) (bool, error) {
+func (r *paymentFulfillmentAffiliateRepoStub) AccrueQuota(_ context.Context, inviterID, inviteeUserID int64, grant AffiliateAccrual) (float64, error) {
+	amount, freezeHours, sourceOrderID := grant.Rebate+grant.Fixed.Inviter+grant.Fixed.Invitee, grant.FreezeHours, grant.OrderID
 	var sourceCopy *int64
 	if sourceOrderID != nil {
 		v := *sourceOrderID
 		sourceCopy = &v
 	}
 	r.accrueCalls = append(r.accrueCalls, paymentFulfillmentAffiliateAccrueCall{
+		grant:         grant,
 		inviterID:     inviterID,
 		inviteeUserID: inviteeUserID,
 		amount:        amount,
 		freezeHours:   freezeHours,
 		sourceOrderID: sourceCopy,
 	})
-	return true, nil
-}
-
-func (r *paymentFulfillmentAffiliateRepoStub) GetAccruedRebateFromInvitee(context.Context, int64, int64) (float64, error) {
-	return 0, nil
+	return amount, nil
 }
 
 func (r *paymentFulfillmentAffiliateRepoStub) ThawFrozenQuota(context.Context, int64) (float64, error) {
@@ -1133,6 +1132,50 @@ func assertPaymentSubscriptionExpiry(t *testing.T, repo *subscriptionUserSubRepo
 	sub, err := repo.GetByUserIDAndGroupID(context.Background(), order.UserID, *order.SubscriptionGroupID)
 	require.NoError(t, err)
 	require.True(t, sub.ExpiresAt.Equal(expected), "subscription expiry changed from %s to %s", expected, sub.ExpiresAt)
+}
+
+func TestAffiliateFixedRewardsPaidBalanceOnly(t *testing.T) {
+	for _, tc := range []struct {
+		name, kind          string
+		amount, bonus, want float64
+	}{
+		{"paid amount below threshold", payment.OrderTypeBalance, 12, 2.01, 0},
+		{"qualifies exactly", payment.OrderTypeBalance, 12, 2, 3.5},
+		{"subscription excluded", payment.OrderTypeSubscription, 15, 0, 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx := context.Background()
+			client := newPaymentConfigServiceTestClient(t)
+			ensurePaymentAuditOrderActionUniqueIndex(t, ctx, client)
+			order := createPaymentFulfillmentSubscriptionOrder(t, ctx, client, OrderStatusPaid, time.Now())
+			order.OrderType, order.Amount, order.BonusAmount = tc.kind, tc.amount, tc.bonus
+			inviter := order.UserID + 1
+			repo := &paymentFulfillmentAffiliateRepoStub{inviteeSummary: &AffiliateSummary{UserID: order.UserID, InviterID: &inviter, CreatedAt: time.Now()}}
+			ss := NewSettingService(&paymentFulfillmentSettingRepoStub{values: map[string]string{
+				SettingKeyAffiliateEnabled:      "true",
+				SettingKeyAffiliateRebateRate:   "0",
+				SettingKeyAffiliateFixedRewards: `{"recharge":{"inviter":1.5,"invitee":2},"min_recharge":10,"every_recharge":true}`,
+			}}, nil)
+			svc := &PaymentService{entClient: client, affiliateService: NewAffiliateService(repo, ss, nil, nil)}
+			// Manual credits / plain redemption do not qualify.
+			paid, err := svc.affiliateService.AccrueInviteRebate(ctx, order.UserID, 20)
+			require.NoError(t, err)
+			require.Zero(t, paid)
+			for range 2 {
+				require.NoError(t, svc.applyAffiliateRebateForOrder(ctx, order))
+			}
+			if tc.want == 0 {
+				require.Empty(t, repo.accrueCalls)
+				return
+			}
+			require.Len(t, repo.accrueCalls, 1)
+			call := repo.accrueCalls[0]
+			require.Equal(t, tc.want, call.amount)
+			require.Equal(t, AffiliateRewardPair{Inviter: 1.5, Invitee: 2}, call.grant.Fixed)
+			require.True(t, call.grant.EveryRecharge)
+			require.Equal(t, order.ID, *call.grant.OrderID)
+		})
+	}
 }
 
 func TestExecuteSubscriptionFulfillmentAppliesAffiliateRebate(t *testing.T) {

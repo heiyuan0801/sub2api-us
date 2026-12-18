@@ -65,7 +65,7 @@ func oauthRegistrationContext(c *gin.Context, pending *dbent.PendingAuthSession,
 		raw = pendingSessionStringValue(pending.LocalFlowState, oauthRegistrationAttributionKey)
 	}
 	attribution := mergeOAuthRegistrationAttribution(service.ParseRegistrationAttribution([]byte(raw)), service.ParseRegistrationAttribution(submitted))
-	return service.WithTrialCreditClientIP(service.WithRegistrationAttribution(c.Request.Context(), attribution), resolveRegistrationClientIP(c))
+	return service.WithTrialCreditClientIP(service.WithRegistrationAttribution(service.WithFestivalContext(c.Request.Context(), service.FestivalSignal{Device: c.GetHeader("X-Festival-Device")}), attribution), resolveRegistrationClientIP(c))
 }
 
 func mergeOAuthRegistrationAttribution(attribution, selected service.RegistrationAttribution) service.RegistrationAttribution {

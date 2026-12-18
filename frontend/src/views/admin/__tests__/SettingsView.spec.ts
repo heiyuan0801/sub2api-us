@@ -1239,6 +1239,39 @@ describe("admin SettingsView payment visible method controls", () => {
     expect(payload).not.toHaveProperty("payment_visible_method_wxpay_enabled");
   });
 
+  it("edits both rewards per event and saves a boolean top-up policy", async () => {
+    getSettings.mockResolvedValueOnce({
+      ...baseSettingsResponse,
+      affiliate_enabled: true,
+      affiliate_fixed_rewards: {
+        signup: { inviter: 1, invitee: 2 },
+        recharge: { inviter: 3, invitee: 4 },
+        min_recharge: 5,
+        every_recharge: false,
+      },
+    });
+    const wrapper = mountView();
+    await flushPromises();
+    const signup = wrapper.get<HTMLInputElement>('[name="affiliate-signup-inviter"]');
+    expect(signup.element.value).toBe("1");
+    await signup.setValue("1.25");
+    await wrapper.get('[name="affiliate-signup-invitee"]').setValue("0");
+    await wrapper.get('[name="affiliate-recharge-inviter"]').setValue("3.25");
+    await wrapper.get('[name="affiliate-recharge-invitee"]').setValue("4.5");
+    await wrapper.get('[name="affiliate-min-recharge"]').setValue("10");
+    await wrapper.get('[name="affiliate-frequency"]').setValue("true");
+    await wrapper.find("form").trigger("submit.prevent");
+    await flushPromises();
+    expect(updateSettings).toHaveBeenCalledWith(expect.objectContaining({
+      affiliate_fixed_rewards: {
+        signup: { inviter: 1.25, invitee: 0 },
+        recharge: { inviter: 3.25, invitee: 4.5 },
+        min_recharge: 10,
+        every_recharge: true,
+      },
+    }));
+  });
+
   it("submits the admin recharge affiliate rebate setting", async () => {
     getSettings.mockResolvedValueOnce({
       ...baseSettingsResponse,

@@ -716,7 +716,22 @@ export default {
   },
 
   affiliate: {
-    title: 'Affiliate Rebates',
+    rewards: {
+      signup: 'Signup bonus',
+      recharge: 'Top-up bonus',
+      rate: 'Percentage rebate',
+      inviter: 'Inviter',
+      invitee: 'Invited friend',
+      first: 'First qualifying top-up only',
+      every: 'Every qualifying top-up',
+      signupHint: 'A new friend signs up with your link or code',
+      minPaid: 'Online balance top-up ≥ {amount} excluding bonuses',
+      creditHint: 'Both parties can transfer rewards from their affiliate accounts to their balances.',
+      freeze: 'Rewards unlock after {hours} hours.',
+      duration: 'Top-ups qualify within {days} days of signup.',
+      cap: 'The inviter can earn up to {amount} per friend including rebates.'
+    },
+    title: 'Invite Friends',
     description: 'Invite new users and convert your rebate quota into account balance',
     yourCode: 'Your Affiliate Code',
     inviteLink: 'Invite Link',
@@ -757,7 +772,7 @@ export default {
       title: 'How It Works',
       line1: 'Share your affiliate code or invite link with new users.',
       line2: 'When invitees recharge, you receive {rate} of the recharge as rebate quota.',
-      line3: 'Transfer rebate quota to balance at any time.',
+      line3: 'Transfer available rewards to your account balance.',
       line4: 'Newly earned rebates may have a waiting period before they can be transferred.'
     }
   },

@@ -208,7 +208,7 @@ func (h *AuthHandler) Register(c *gin.Context) {
 		clientIP,
 	)
 	_, user, err := h.authService.RegisterWithVerification(
-		regCtx,
+		service.WithFestivalContext(regCtx, service.FestivalSignal{Device: c.GetHeader("X-Festival-Device")}),
 		req.Email,
 		req.Password,
 		req.VerifyCode,

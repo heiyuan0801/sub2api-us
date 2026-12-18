@@ -49,6 +49,13 @@ apiClient.interceptors.request.use(
     // Attach locale for backend translations
     if (config.headers) {
       config.headers['Accept-Language'] = getLocale()
+      if (config.url?.startsWith('/auth/register') || config.url?.startsWith('/auth/oauth/') || (config.url?.startsWith('/festival') && (config.params?.visit || config.url === '/festival/actions'))) {
+        try {
+          const id = localStorage.getItem('festival-device') || crypto.randomUUID()
+          localStorage.setItem('festival-device', id)
+          config.headers['X-Festival-Device'] = id
+        } catch { /* Some browsers disable storage. Registration still works. */ }
+      }
     }
 
     // Attach timezone for all GET requests (backend may use it for default date ranges)
