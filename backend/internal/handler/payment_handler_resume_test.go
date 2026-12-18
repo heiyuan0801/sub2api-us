@@ -15,6 +15,7 @@ import (
 	dbent "github.com/Wei-Shaw/sub2api/ent"
 	"github.com/Wei-Shaw/sub2api/ent/enttest"
 	"github.com/Wei-Shaw/sub2api/internal/payment"
+	"github.com/Wei-Shaw/sub2api/internal/pkg/ip"
 	"github.com/Wei-Shaw/sub2api/internal/service"
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
@@ -369,4 +370,50 @@ func TestVerifyOrderPublicRejectsBlankOutTradeNo(t *testing.T) {
 	require.NoError(t, json.Unmarshal(recorder.Body.Bytes(), &resp))
 	require.Equal(t, http.StatusBadRequest, resp.Code)
 	require.Equal(t, "INVALID_OUT_TRADE_NO", resp.Reason)
+}
+
+func TestResolvePaymentOrderClientIP(t *testing.T) {
+	t.Parallel()
+	gin.SetMode(gin.TestMode)
+
+	t.Run("honors forwarded headers when forwarded IP trust is enabled", func(t *testing.T) {
+		recorder := httptest.NewRecorder()
+		ctx, engine := gin.CreateTestContext(recorder)
+		require.NoError(t, engine.SetTrustedProxies(nil))
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/payment/orders", nil)
+		req.RemoteAddr = "40.160.60.163:43210"
+		req.Header.Set("CF-Connecting-IP", "187.53.90.131")
+		req.Header.Set("X-Forwarded-For", "187.53.90.131, 40.160.60.163")
+		ctx.Request = req
+		ip.SetForwardedIPSettings(ctx, true, nil)
+
+		require.Equal(t, "187.53.90.131", resolvePaymentOrderClientIP(ctx))
+	})
+
+	t.Run("honors custom forwarded IP headers when configured", func(t *testing.T) {
+		recorder := httptest.NewRecorder()
+		ctx, engine := gin.CreateTestContext(recorder)
+		require.NoError(t, engine.SetTrustedProxies(nil))
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/payment/orders", nil)
+		req.RemoteAddr = "40.160.60.163:43210"
+		req.Header.Set("X-Cdn-Ip", "203.0.113.88")
+		req.Header.Set("CF-Connecting-IP", "198.51.100.22")
+		ctx.Request = req
+		ip.SetForwardedIPSettings(ctx, true, []string{"X-Cdn-Ip"})
+
+		require.Equal(t, "203.0.113.88", resolvePaymentOrderClientIP(ctx))
+	})
+
+	t.Run("falls back to trusted proxy chain when forwarded IP trust is disabled", func(t *testing.T) {
+		recorder := httptest.NewRecorder()
+		ctx, engine := gin.CreateTestContext(recorder)
+		require.NoError(t, engine.SetTrustedProxies(nil))
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/payment/orders", nil)
+		req.RemoteAddr = "40.160.60.163:43210"
+		req.Header.Set("CF-Connecting-IP", "187.53.90.131")
+		ctx.Request = req
+		ip.SetForwardedIPSettings(ctx, false, nil)
+
+		require.Equal(t, "40.160.60.163", resolvePaymentOrderClientIP(ctx))
+	})
 }
