@@ -27,6 +27,7 @@ export interface EmailBroadcastConfig {
   broadcast_reply_to: string
   using_dedicated_broadcast_from: boolean
   transactional_from_email: string
+  marketing_unsubscribed_count?: number
 }
 
 export interface EmailBroadcastSegment {
@@ -150,6 +151,64 @@ export interface SendBroadcastTestResponse {
   from: string
   to: string
   subject: string
+}
+
+export interface DirectBatchPreviewRequest {
+  audience_filter: EmailBroadcastAudienceFilter
+  group_id?: number
+  days?: number
+  limit?: number
+}
+
+export interface DirectBatchPreviewResponse {
+  total_matched: number
+  eligible_recipients: number
+  skipped_unsubscribed: number
+  skipped_invalid: number
+  batch_count: number
+  batch_size: number
+  sample_emails: string[]
+  unsubscribed_total: number
+}
+
+export interface DirectBatchSendRequest {
+  name?: string
+  audience_filter: EmailBroadcastAudienceFilter
+  group_id?: number
+  days?: number
+  limit?: number
+  subject: string
+  preview_text?: string
+  html: string
+  text?: string
+  from_email?: string
+  from_name?: string
+  reply_to?: string
+}
+
+export interface DirectBatchJob {
+  job_id: string
+  status: SyncContactsJobStatus
+  name: string
+  subject: string
+  audience_filter: EmailBroadcastAudienceFilter | string
+  total_matched: number
+  processed: number
+  sent: number
+  failed: number
+  skipped_unsubscribed: number
+  skipped_invalid: number
+  batches_total: number
+  batches_completed: number
+  errors: string[]
+  error_message?: string
+  error_reason?: string
+  started_at: string
+  finished_at?: string
+}
+
+export interface DirectBatchJobListResponse {
+  items: DirectBatchJob[]
 }
 
 export const RESEND_FULL_ACCESS_KEY_REQUIRED_CODE = 'RESEND_FULL_ACCESS_KEY_REQUIRED'
@@ -286,6 +345,54 @@ export async function sendTestPreview(
   return data
 }
 
+export async function previewDirectBatch(
+  payload: DirectBatchPreviewRequest
+): Promise<DirectBatchPreviewResponse> {
+  const { data } = await apiClient.post<DirectBatchPreviewResponse>(
+    '/admin/email-broadcasts/direct/preview',
+    payload
+  )
+  return data
+}
+
+export async function startDirectBatch(
+  payload: DirectBatchSendRequest
+): Promise<DirectBatchJob> {
+  const { data } = await apiClient.post<DirectBatchJob>(
+    '/admin/email-broadcasts/direct/send',
+    payload
+  )
+  return data
+}
+
+export async function getDirectBatchStatus(): Promise<DirectBatchJob | null> {
+  const { data } = await apiClient.get<DirectBatchJob | null>(
+    '/admin/email-broadcasts/direct/status'
+  )
+  return data ?? null
+}
+
+export async function listDirectBatchJobs(): Promise<DirectBatchJobListResponse> {
+  const { data } = await apiClient.get<DirectBatchJobListResponse>(
+    '/admin/email-broadcasts/direct/jobs'
+  )
+  return data
+}
+
+export async function getDirectBatchJob(jobId: string): Promise<DirectBatchJob> {
+  const { data } = await apiClient.get<DirectBatchJob>(
+    `/admin/email-broadcasts/direct/jobs/${encodeURIComponent(jobId)}`
+  )
+  return data
+}
+
+export async function cancelDirectBatchJob(jobId: string): Promise<DirectBatchJob> {
+  const { data } = await apiClient.post<DirectBatchJob>(
+    `/admin/email-broadcasts/direct/jobs/${encodeURIComponent(jobId)}/cancel`
+  )
+  return data
+}
+
 export const emailBroadcastsAPI = {
   getConfig,
   listSegments,
@@ -302,6 +409,12 @@ export const emailBroadcastsAPI = {
   sendBroadcast,
   deleteBroadcast,
   sendTestPreview,
+  previewDirectBatch,
+  startDirectBatch,
+  getDirectBatchStatus,
+  listDirectBatchJobs,
+  getDirectBatchJob,
+  cancelDirectBatchJob,
   isResendFullAccessKeyError,
   extractBroadcastErrorMessage,
 }

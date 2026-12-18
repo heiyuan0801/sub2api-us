@@ -68,6 +68,16 @@
             </div>
           </template>
 
+          <template v-if="config.marketing_unsubscribed_count !== undefined">
+            <span class="text-border">·</span>
+            <span
+              data-testid="marketing-unsubscribed-badge"
+              class="inline-flex items-center gap-1 rounded-full border border-border bg-muted/50 px-2.5 py-0.5 font-medium text-muted-foreground"
+            >
+              {{ t('admin.emailBroadcasts.status.unsubscribedBadge', { count: config.marketing_unsubscribed_count }) }}
+            </span>
+          </template>
+
           <template v-if="config.resend_configured">
             <span
               v-if="config.using_dedicated_broadcast_from"
@@ -165,6 +175,36 @@
             <span>{{ t('admin.emailBroadcasts.tabs.broadcasts') }}</span>
             <span class="rounded-full bg-muted px-2 py-0.5 text-xs tabular-nums text-muted-foreground">
               {{ broadcasts.length }}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            :aria-selected="activeTab === 'directBatch'"
+            data-testid="tab-direct-batch"
+            class="inline-flex items-center gap-2 border-b-2 pb-3 text-sm font-medium transition-colors"
+            :class="
+              activeTab === 'directBatch'
+                ? 'border-primary text-primary'
+                : 'border-transparent text-muted-foreground hover:border-border hover:text-foreground'
+            "
+            @click="switchToDirectBatchTab"
+          >
+            <Zap :size="15" aria-hidden="true" />
+            <span>{{ t('admin.emailBroadcasts.tabs.directBatch') }}</span>
+            <span
+              v-if="directBatchJob?.status === 'running'"
+              class="inline-flex items-center gap-1 rounded-full bg-sky-500/15 px-2 py-0.5 text-[11px] font-medium text-sky-700 dark:text-sky-300"
+            >
+              <RefreshCw :size="10" class="animate-spin" aria-hidden="true" />
+              {{ directBatchProgressPercent }}%
+            </span>
+            <span
+              v-else-if="directBatchJobs.length > 0"
+              class="rounded-full bg-muted px-2 py-0.5 text-xs tabular-nums text-muted-foreground"
+            >
+              {{ directBatchJobs.length }}
             </span>
           </button>
 
@@ -358,7 +398,633 @@
         </div>
       </section>
 
-      <!-- ==================== TAB 2: SEGMENTS & CUSTOMER SYNC ==================== -->
+      <!-- ==================== TAB 2: DIRECT BATCH SEND (NO CONTACTS LIMIT) ==================== -->
+      <section v-else-if="activeTab === 'directBatch'" data-testid="direct-batch-section" class="space-y-6">
+        <!-- Zero-Contacts Info Banner -->
+        <div class="flex items-start gap-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-5 py-4 text-sm text-emerald-950 dark:text-emerald-200">
+          <Zap :size="18" class="mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+          <div class="space-y-1">
+            <p class="font-semibold">{{ t('admin.emailBroadcasts.directBatch.bannerTitle') }}</p>
+            <p class="text-xs leading-5 opacity-90">
+              {{ t('admin.emailBroadcasts.directBatch.bannerDesc') }}
+            </p>
+          </div>
+        </div>
+
+        <!-- Live / Latest Direct Batch Job Progress Card -->
+        <div
+          v-if="directBatchJob"
+          data-testid="direct-batch-progress-card"
+          class="space-y-4 rounded-2xl border border-border/80 bg-card p-5 shadow-sm"
+        >
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <h3 class="text-base font-semibold text-foreground">
+                {{ t('admin.emailBroadcasts.directBatch.progressTitle') }}
+              </h3>
+              <span
+                data-testid="direct-batch-status-badge"
+                class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium"
+                :class="directBatchStatusBadgeClass(directBatchJob.status)"
+              >
+                <RefreshCw
+                  v-if="directBatchJob.status === 'running'"
+                  :size="11"
+                  class="animate-spin"
+                  aria-hidden="true"
+                />
+                <span>{{ directBatchStatusLabel(directBatchJob.status) }}</span>
+              </span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button
+                v-if="directBatchJob.status === 'running'"
+                type="button"
+                class="btn btn-secondary h-8 px-3 text-xs"
+                data-testid="cancel-direct-batch-btn"
+                :disabled="cancellingDirectBatch"
+                @click="handleCancelDirectBatch"
+              >
+                {{
+                  cancellingDirectBatch
+                    ? t('admin.emailBroadcasts.directBatch.cancelling')
+                    : t('admin.emailBroadcasts.directBatch.cancelButton')
+                }}
+              </button>
+              <span class="font-mono text-xs text-muted-foreground">{{ directBatchJob.job_id }}</span>
+            </div>
+          </div>
+
+          <div class="text-xs text-muted-foreground">
+            <span class="font-medium text-foreground">{{ directBatchJob.name || directBatchJob.subject }}</span>
+            <span class="mx-1.5">·</span>
+            <span>{{ directBatchJob.subject }}</span>
+          </div>
+
+          <!-- Progress Bar -->
+          <div class="space-y-1.5 rounded-xl border border-sky-500/25 bg-sky-500/5 p-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span class="font-medium text-sky-700 dark:text-sky-300" data-testid="direct-batch-progress-text">
+                {{
+                  t('admin.emailBroadcasts.sync.progressLabel', {
+                    processed: directBatchJob.processed,
+                    total: directBatchJob.total_matched,
+                  })
+                }}
+                ·
+                {{
+                  t('admin.emailBroadcasts.directBatch.progressBatches', {
+                    completed: directBatchJob.batches_completed,
+                    total: directBatchJob.batches_total,
+                  })
+                }}
+              </span>
+              <span class="font-mono text-xs font-semibold text-foreground">{{ directBatchProgressPercent }}%</span>
+            </div>
+            <div class="h-2.5 w-full overflow-hidden rounded-full bg-muted">
+              <div
+                class="h-full rounded-full transition-all duration-300"
+                :class="directBatchJob.status === 'failed' ? 'bg-destructive' : directBatchJob.status === 'completed' ? 'bg-emerald-500' : 'bg-sky-500'"
+                :style="{ width: `${directBatchProgressPercent}%` }"
+              />
+            </div>
+            <p v-if="directBatchJob.status === 'running'" class="text-[11px] text-muted-foreground">
+              {{ t('admin.emailBroadcasts.directBatch.backgroundHint') }}
+            </p>
+          </div>
+
+          <!-- Fatal Error Banner -->
+          <div
+            v-if="directBatchJob.status === 'failed' && directBatchJob.error_message"
+            data-testid="direct-batch-error-banner"
+            class="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-xs text-destructive"
+          >
+            {{ directBatchJob.error_message }}
+          </div>
+
+          <!-- Metrics -->
+          <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+            <div class="rounded-lg border border-border/70 bg-background p-2.5">
+              <div class="text-[11px] text-muted-foreground">{{ t('admin.emailBroadcasts.directBatch.metrics.totalMatched') }}</div>
+              <div class="mt-0.5 text-lg font-semibold tabular-nums text-foreground" data-testid="direct-metric-total">
+                {{ directBatchJob.total_matched }}
+              </div>
+            </div>
+            <div class="rounded-lg border border-border/70 bg-background p-2.5">
+              <div class="text-[11px] text-muted-foreground">{{ t('admin.emailBroadcasts.directBatch.metrics.sent') }}</div>
+              <div class="mt-0.5 text-lg font-semibold tabular-nums text-emerald-600 dark:text-emerald-400" data-testid="direct-metric-sent">
+                {{ directBatchJob.sent }}
+              </div>
+            </div>
+            <div class="rounded-lg border border-border/70 bg-background p-2.5">
+              <div class="text-[11px] text-muted-foreground">{{ t('admin.emailBroadcasts.directBatch.metrics.failed') }}</div>
+              <div
+                class="mt-0.5 text-lg font-semibold tabular-nums"
+                :class="directBatchJob.failed > 0 ? 'text-destructive' : 'text-muted-foreground'"
+                data-testid="direct-metric-failed"
+              >
+                {{ directBatchJob.failed }}
+              </div>
+            </div>
+            <div class="rounded-lg border border-border/70 bg-background p-2.5">
+              <div class="text-[11px] text-muted-foreground">{{ t('admin.emailBroadcasts.directBatch.metrics.skippedUnsubscribed') }}</div>
+              <div class="mt-0.5 text-lg font-semibold tabular-nums text-amber-600 dark:text-amber-400">
+                {{ directBatchJob.skipped_unsubscribed }}
+              </div>
+            </div>
+            <div class="rounded-lg border border-border/70 bg-background p-2.5">
+              <div class="text-[11px] text-muted-foreground">{{ t('admin.emailBroadcasts.directBatch.metrics.skippedInvalid') }}</div>
+              <div class="mt-0.5 text-lg font-semibold tabular-nums text-muted-foreground">
+                {{ directBatchJob.skipped_invalid }}
+              </div>
+            </div>
+            <div class="rounded-lg border border-border/70 bg-background p-2.5">
+              <div class="text-[11px] text-muted-foreground">{{ t('admin.emailBroadcasts.directBatch.metrics.batches') }}</div>
+              <div class="mt-0.5 text-lg font-semibold tabular-nums text-sky-600 dark:text-sky-400">
+                {{ directBatchJob.batches_completed }} / {{ directBatchJob.batches_total }}
+              </div>
+            </div>
+          </div>
+
+          <div
+            v-if="directBatchJob.errors && directBatchJob.errors.length > 0"
+            class="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-xs text-destructive"
+          >
+            <p class="font-medium">{{ t('admin.emailBroadcasts.directBatch.errorsTitle') }}</p>
+            <ul class="mt-1 list-disc space-y-0.5 pl-4 font-mono">
+              <li v-for="(errMsg, idx) in directBatchJob.errors" :key="idx">{{ errMsg }}</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Step 1: Audience Filter + Preview -->
+        <div class="rounded-2xl border border-border/80 bg-card shadow-sm">
+          <div class="border-b border-border/70 px-5 py-4">
+            <h3 class="text-base font-semibold text-foreground">
+              {{ t('admin.emailBroadcasts.directBatch.audienceTitle') }}
+            </h3>
+            <p class="mt-1 text-xs text-muted-foreground">
+              {{ t('admin.emailBroadcasts.directBatch.audienceDesc') }}
+            </p>
+          </div>
+          <div class="space-y-4 p-5">
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+              <div>
+                <label class="mb-1.5 block text-sm font-medium text-foreground">
+                  {{ t('admin.emailBroadcasts.sync.audienceFilterLabel') }}
+                </label>
+                <select
+                  v-model="directForm.audienceFilter"
+                  data-testid="direct-audience-filter-select"
+                  class="input"
+                  @change="handleDirectAudienceFilterChange"
+                >
+                  <option value="all_active">{{ t('admin.emailBroadcasts.sync.filters.all_active') }}</option>
+                  <option value="positive_balance">{{ t('admin.emailBroadcasts.sync.filters.positive_balance') }}</option>
+                  <option value="group">{{ t('admin.emailBroadcasts.sync.filters.group') }}</option>
+                  <option value="recent_active">{{ t('admin.emailBroadcasts.sync.filters.recent_active') }}</option>
+                </select>
+              </div>
+
+              <div v-if="directForm.audienceFilter === 'group'">
+                <label class="mb-1.5 block text-sm font-medium text-foreground">
+                  {{ t('admin.emailBroadcasts.sync.groupLabel') }}
+                </label>
+                <select
+                  v-model.number="directForm.groupId"
+                  data-testid="direct-group-select"
+                  class="input"
+                  :disabled="loadingGroups"
+                >
+                  <option :value="0">{{ t('admin.emailBroadcasts.sync.groupPlaceholder') }}</option>
+                  <option v-for="group in groups" :key="group.id" :value="group.id">
+                    {{ group.name }} (#{{ group.id }})
+                  </option>
+                </select>
+              </div>
+
+              <div v-else-if="directForm.audienceFilter === 'recent_active'">
+                <label class="mb-1.5 block text-sm font-medium text-foreground">
+                  {{ t('admin.emailBroadcasts.sync.daysLabel') }}
+                </label>
+                <div class="flex items-center gap-2">
+                  <input
+                    v-model.number="directForm.days"
+                    type="number"
+                    min="1"
+                    max="365"
+                    data-testid="direct-days-input"
+                    class="input w-24"
+                  />
+                  <span class="text-xs text-muted-foreground">{{ t('admin.emailBroadcasts.sync.daysUnit') }}</span>
+                </div>
+              </div>
+
+              <div>
+                <label class="mb-1.5 block text-sm font-medium text-foreground">
+                  {{ t('admin.emailBroadcasts.directBatch.limitLabel') }}
+                </label>
+                <input
+                  v-model.number="directForm.limit"
+                  type="number"
+                  min="1"
+                  max="50000"
+                  data-testid="direct-limit-input"
+                  class="input"
+                />
+                <p class="mt-1 text-xs text-muted-foreground">
+                  {{ t('admin.emailBroadcasts.directBatch.limitHint') }}
+                </p>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                class="btn btn-secondary h-9 px-3.5 text-sm"
+                data-testid="preview-direct-batch-btn"
+                :disabled="previewingDirectBatch"
+                @click="handlePreviewDirectBatch"
+              >
+                <Eye :size="15" aria-hidden="true" />
+                <span>
+                  {{
+                    previewingDirectBatch
+                      ? t('admin.emailBroadcasts.directBatch.previewing')
+                      : t('admin.emailBroadcasts.directBatch.previewButton')
+                  }}
+                </span>
+              </button>
+            </div>
+
+            <div
+              v-if="directBatchPreview"
+              data-testid="direct-batch-preview-result"
+              class="space-y-3 rounded-xl border border-border bg-muted/30 p-4"
+            >
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <p class="text-sm font-semibold text-foreground">
+                  {{
+                    t('admin.emailBroadcasts.directBatch.previewSummary', {
+                      eligible: directBatchPreview.eligible_recipients,
+                      batches: directBatchPreview.batch_count,
+                      batchSize: directBatchPreview.batch_size,
+                    })
+                  }}
+                </p>
+                <div class="flex flex-wrap items-center gap-2 text-xs">
+                  <span class="rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 font-medium text-amber-800 dark:text-amber-300">
+                    {{ t('admin.emailBroadcasts.directBatch.previewSkippedUnsub', { count: directBatchPreview.skipped_unsubscribed }) }}
+                  </span>
+                  <span
+                    v-if="directBatchPreview.skipped_invalid > 0"
+                    class="rounded-full border border-border bg-background px-2.5 py-0.5 text-muted-foreground"
+                  >
+                    {{ t('admin.emailBroadcasts.directBatch.previewSkippedInvalid', { count: directBatchPreview.skipped_invalid }) }}
+                  </span>
+                </div>
+              </div>
+
+              <div v-if="directBatchPreview.sample_emails.length > 0" class="space-y-1">
+                <p class="text-xs font-medium text-muted-foreground">
+                  {{ t('admin.emailBroadcasts.sync.previewSampleLabel') }}
+                </p>
+                <div class="flex flex-wrap gap-1.5">
+                  <span
+                    v-for="sample in directBatchPreview.sample_emails"
+                    :key="sample"
+                    class="rounded-md border border-border bg-background px-2 py-0.5 font-mono text-xs text-foreground"
+                  >
+                    {{ sample }}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 2: Direct Batch Email Composer -->
+        <div class="rounded-2xl border border-border/80 bg-card shadow-sm">
+          <div class="border-b border-border/70 px-5 py-4">
+            <h3 class="text-base font-semibold text-foreground">
+              {{ t('admin.emailBroadcasts.directBatch.composerTitle') }}
+            </h3>
+            <p class="mt-1 text-xs text-muted-foreground">
+              {{ t('admin.emailBroadcasts.directBatch.composerDesc') }}
+            </p>
+          </div>
+          <div class="space-y-5 p-5">
+            <!-- Quick Starter Templates -->
+            <div class="space-y-2">
+              <label class="block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                {{ t('admin.emailBroadcasts.composer.starterTemplates') }}
+              </label>
+              <div class="flex flex-wrap gap-2">
+                <button
+                  v-for="tpl in starterTemplates"
+                  :key="tpl.id"
+                  type="button"
+                  :data-testid="`direct-template-btn-${tpl.id}`"
+                  class="inline-flex items-center gap-1.5 rounded-lg border border-border bg-muted/40 px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-primary/50 hover:bg-primary/5 hover:text-primary"
+                  @click="applyDirectStarterTemplate(tpl)"
+                >
+                  <Sparkles :size="13" aria-hidden="true" />
+                  <span>{{ starterTemplateLabel(tpl.id) }}</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+              <div>
+                <label class="mb-1.5 block text-sm font-medium text-foreground">
+                  {{ t('admin.emailBroadcasts.composer.nameLabel') }}
+                </label>
+                <input
+                  v-model="directForm.name"
+                  type="text"
+                  data-testid="direct-name-input"
+                  class="input"
+                  :placeholder="t('admin.emailBroadcasts.composer.namePlaceholder')"
+                />
+              </div>
+              <div>
+                <label class="mb-1.5 block text-sm font-medium text-foreground">
+                  {{ t('admin.emailBroadcasts.composer.subjectLabel') }} *
+                </label>
+                <input
+                  v-model="directForm.subject"
+                  type="text"
+                  data-testid="direct-subject-input"
+                  class="input"
+                  :placeholder="t('admin.emailBroadcasts.composer.subjectPlaceholder')"
+                />
+              </div>
+              <div>
+                <label class="mb-1.5 block text-sm font-medium text-foreground">
+                  {{ t('admin.emailBroadcasts.composer.previewTextLabel') }}
+                </label>
+                <input
+                  v-model="directForm.preview_text"
+                  type="text"
+                  data-testid="direct-preview-text-input"
+                  class="input"
+                  :placeholder="t('admin.emailBroadcasts.composer.previewTextPlaceholder')"
+                />
+              </div>
+            </div>
+
+            <!-- Optional Sender Overrides -->
+            <div class="rounded-xl border border-border/80 bg-muted/20 p-3.5">
+              <button
+                type="button"
+                class="flex w-full items-center justify-between text-left text-xs font-semibold text-foreground"
+                @click="showDirectSenderOverrides = !showDirectSenderOverrides"
+              >
+                <span>{{ t('admin.emailBroadcasts.composer.senderOverridesToggle') }}</span>
+                <ChevronDown
+                  :size="15"
+                  class="transition-transform"
+                  :class="showDirectSenderOverrides ? 'rotate-180' : ''"
+                  aria-hidden="true"
+                />
+              </button>
+              <div v-if="showDirectSenderOverrides" class="mt-3 grid grid-cols-1 gap-3 md:grid-cols-3">
+                <div>
+                  <label class="mb-1 block text-xs font-medium text-muted-foreground">
+                    {{ t('admin.emailBroadcasts.composer.fromEmailLabel') }}
+                  </label>
+                  <input
+                    v-model="directForm.from_email"
+                    type="email"
+                    class="input text-xs"
+                    :placeholder="config?.broadcast_from_email || ''"
+                  />
+                </div>
+                <div>
+                  <label class="mb-1 block text-xs font-medium text-muted-foreground">
+                    {{ t('admin.emailBroadcasts.composer.fromNameLabel') }}
+                  </label>
+                  <input
+                    v-model="directForm.from_name"
+                    type="text"
+                    class="input text-xs"
+                    :placeholder="config?.broadcast_from_name || ''"
+                  />
+                </div>
+                <div>
+                  <label class="mb-1 block text-xs font-medium text-muted-foreground">
+                    {{ t('admin.emailBroadcasts.composer.replyToLabel') }}
+                  </label>
+                  <input
+                    v-model="directForm.reply_to"
+                    type="email"
+                    class="input text-xs"
+                    :placeholder="config?.broadcast_reply_to || ''"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <!-- HTML Editor + Sandboxed Live Preview -->
+            <div class="space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <label class="text-sm font-medium text-foreground">
+                  {{ t('admin.emailBroadcasts.composer.htmlContentLabel') }} *
+                </label>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-xs text-muted-foreground">
+                    {{ t('admin.emailBroadcasts.composer.mergeTagsLabel') }}:
+                  </span>
+                  <button
+                    type="button"
+                    class="rounded-md border border-border bg-muted/50 px-2 py-0.5 font-mono text-[11px] text-foreground transition-colors hover:border-primary hover:text-primary"
+                    @click="insertDirectMergeTag(MERGE_TAG_FIRST_NAME)"
+                  >
+                    {{ MERGE_TAG_FIRST_NAME }}
+                  </button>
+                  <button
+                    type="button"
+                    class="rounded-md border border-border bg-muted/50 px-2 py-0.5 font-mono text-[11px] text-foreground transition-colors hover:border-primary hover:text-primary"
+                    @click="insertDirectMergeTag(MERGE_TAG_UNSUBSCRIBE_URL)"
+                  >
+                    {{ MERGE_TAG_UNSUBSCRIBE_URL }}
+                  </button>
+                  <div class="inline-flex rounded-lg border border-border bg-muted/40 p-0.5 text-xs">
+                    <button
+                      type="button"
+                      class="rounded-md px-2 py-0.5 font-medium"
+                      :class="directViewMode === 'split' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground'"
+                      @click="directViewMode = 'split'"
+                    >
+                      {{ t('admin.emailBroadcasts.composer.viewSplit') }}
+                    </button>
+                    <button
+                      type="button"
+                      class="rounded-md px-2 py-0.5 font-medium"
+                      :class="directViewMode === 'html' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground'"
+                      @click="directViewMode = 'html'"
+                    >
+                      {{ t('admin.emailBroadcasts.composer.viewHtml') }}
+                    </button>
+                    <button
+                      type="button"
+                      class="rounded-md px-2 py-0.5 font-medium"
+                      :class="directViewMode === 'preview' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground'"
+                      @click="directViewMode = 'preview'"
+                    >
+                      {{ t('admin.emailBroadcasts.composer.viewPreview') }}
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div
+                class="grid gap-4"
+                :class="directViewMode === 'split' ? 'grid-cols-1 lg:grid-cols-2' : 'grid-cols-1'"
+              >
+                <div v-show="directViewMode !== 'preview'">
+                  <textarea
+                    ref="directHtmlTextareaRef"
+                    v-model="directForm.html"
+                    rows="14"
+                    data-testid="direct-html-textarea"
+                    class="input h-[340px] resize-y font-mono text-xs leading-5"
+                    :placeholder="t('admin.emailBroadcasts.composer.htmlPlaceholder')"
+                  />
+                </div>
+                <div
+                  v-show="directViewMode !== 'html'"
+                  class="flex h-[340px] flex-col overflow-hidden rounded-xl border border-border bg-white"
+                >
+                  <div class="flex items-center justify-between border-b border-border bg-muted/40 px-3 py-1.5 text-xs font-medium text-muted-foreground">
+                    <span>{{ t('admin.emailBroadcasts.composer.previewHeading') }}</span>
+                    <span class="truncate pl-2 font-normal">{{ directForm.subject }}</span>
+                  </div>
+                  <iframe
+                    data-testid="direct-preview-iframe"
+                    sandbox=""
+                    :srcdoc="directPreviewHtml"
+                    :title="t('admin.emailBroadcasts.composer.previewHeading')"
+                    class="h-full w-full flex-1 border-0 bg-white"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <!-- Inline Test Send + Launch Direct Batch -->
+            <div class="flex flex-col gap-3 rounded-xl border border-border/80 bg-muted/20 p-3.5 lg:flex-row lg:items-end lg:justify-between">
+              <div class="flex flex-1 flex-col gap-2 sm:flex-row sm:items-end">
+                <div class="flex-1">
+                  <label class="mb-1 block text-xs font-medium text-foreground">
+                    {{ t('admin.emailBroadcasts.composer.testPreviewLabel') }}
+                  </label>
+                  <input
+                    v-model="directTestEmail"
+                    type="email"
+                    data-testid="direct-test-email-input"
+                    class="input text-sm"
+                    :placeholder="t('admin.emailBroadcasts.composer.testPreviewPlaceholder')"
+                  />
+                </div>
+                <button
+                  type="button"
+                  class="btn btn-secondary h-9 shrink-0 px-3.5 text-sm"
+                  data-testid="direct-send-test-btn"
+                  :disabled="sendingDirectTest || !directTestEmail.trim()"
+                  @click="handleSendDirectTestPreview"
+                >
+                  <Mail :size="14" aria-hidden="true" />
+                  <span>
+                    {{
+                      sendingDirectTest
+                        ? t('admin.emailBroadcasts.composer.sendingTest')
+                        : t('admin.emailBroadcasts.composer.sendTestPreview')
+                    }}
+                  </span>
+                </button>
+              </div>
+
+              <button
+                type="button"
+                class="btn btn-primary h-9 shrink-0 px-5 text-sm"
+                data-testid="launch-direct-batch-btn"
+                :disabled="
+                  launchingDirectBatch ||
+                  directBatchJob?.status === 'running' ||
+                  (config !== null && !config.resend_configured)
+                "
+                @click="promptConfirmDirectBatch"
+              >
+                <Zap :size="15" aria-hidden="true" />
+                <span>
+                  {{
+                    launchingDirectBatch
+                      ? t('admin.emailBroadcasts.directBatch.launching')
+                      : t('admin.emailBroadcasts.directBatch.launchButton')
+                  }}
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recent Direct Batch Runs Table -->
+        <div class="overflow-hidden rounded-2xl border border-border/80 bg-card shadow-sm">
+          <div class="border-b border-border/70 px-5 py-4">
+            <h3 class="text-base font-semibold text-foreground">
+              {{ t('admin.emailBroadcasts.directBatch.historyTitle') }}
+            </h3>
+          </div>
+          <div
+            v-if="directBatchJobs.length === 0"
+            class="px-5 py-8 text-center text-xs text-muted-foreground"
+          >
+            {{ t('admin.emailBroadcasts.directBatch.historyEmpty') }}
+          </div>
+          <div v-else class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-border text-sm">
+              <thead class="bg-muted/40 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                <tr>
+                  <th class="px-4 py-3">{{ t('admin.emailBroadcasts.directBatch.historyColumns.campaign') }}</th>
+                  <th class="px-4 py-3">{{ t('admin.emailBroadcasts.directBatch.historyColumns.audience') }}</th>
+                  <th class="px-4 py-3">{{ t('admin.emailBroadcasts.directBatch.historyColumns.progress') }}</th>
+                  <th class="px-4 py-3">{{ t('admin.emailBroadcasts.directBatch.historyColumns.status') }}</th>
+                  <th class="px-4 py-3">{{ t('admin.emailBroadcasts.directBatch.historyColumns.startedAt') }}</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border/70">
+                <tr v-for="job in directBatchJobs" :key="job.job_id" class="hover:bg-muted/20">
+                  <td class="px-4 py-3 align-top">
+                    <div class="font-medium text-foreground">{{ job.name || job.subject }}</div>
+                    <div class="mt-0.5 text-xs text-muted-foreground">{{ job.subject }}</div>
+                  </td>
+                  <td class="px-4 py-3 align-top text-xs text-muted-foreground">
+                    {{ audienceFilterLabel(job.audience_filter) }}
+                  </td>
+                  <td class="whitespace-nowrap px-4 py-3 align-top text-xs tabular-nums">
+                    <span class="font-semibold text-emerald-600 dark:text-emerald-400">{{ job.sent }}</span>
+                    <span class="text-muted-foreground"> / {{ job.total_matched }}</span>
+                    <span v-if="job.failed > 0" class="ml-1.5 text-destructive">({{ job.failed }} err)</span>
+                  </td>
+                  <td class="px-4 py-3 align-top">
+                    <span
+                      class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium"
+                      :class="directBatchStatusBadgeClass(job.status)"
+                    >
+                      {{ directBatchStatusLabel(job.status) }}
+                    </span>
+                  </td>
+                  <td class="whitespace-nowrap px-4 py-3 align-top text-xs tabular-nums text-muted-foreground">
+                    {{ formatTimestamp(job.started_at) }}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: SEGMENTS & CUSTOMER SYNC ==================== -->
       <section v-else class="grid grid-cols-1 gap-6 xl:grid-cols-12">
         <!-- Segments Panel -->
         <div class="rounded-2xl border border-border/80 bg-card shadow-sm xl:col-span-5">
@@ -1385,6 +2051,68 @@
       </template>
     </BaseDialog>
 
+    <!-- ==================== CONFIRM DIRECT BATCH SEND MODAL ==================== -->
+    <BaseDialog
+      :show="confirmDirectBatchModal.show"
+      :title="t('admin.emailBroadcasts.directBatch.confirmTitle')"
+      width="narrow"
+      @close="confirmDirectBatchModal.show = false"
+    >
+      <div class="space-y-3 text-sm" data-testid="confirm-direct-batch-modal">
+        <p class="text-muted-foreground">
+          {{ t('admin.emailBroadcasts.directBatch.confirmMessage') }}
+        </p>
+        <div class="space-y-1.5 rounded-xl border border-border bg-muted/30 p-3 text-xs">
+          <div>
+            <span class="font-medium text-muted-foreground">
+              {{ t('admin.emailBroadcasts.directBatch.confirmAudienceLabel') }}:
+            </span>
+            <span class="ml-1 font-semibold text-foreground">
+              {{ audienceFilterLabel(directForm.audienceFilter) }}
+            </span>
+          </div>
+          <div v-if="directBatchPreview">
+            <span class="font-medium text-muted-foreground">
+              {{ t('admin.emailBroadcasts.directBatch.confirmEstimatedLabel') }}:
+            </span>
+            <span class="ml-1 font-semibold text-foreground">
+              {{ directBatchPreview.eligible_recipients }} ({{ directBatchPreview.batch_count }} × {{ directBatchPreview.batch_size }})
+            </span>
+          </div>
+          <div>
+            <span class="font-medium text-muted-foreground">
+              {{ t('admin.emailBroadcasts.directBatch.confirmSubjectLabel') }}:
+            </span>
+            <span class="ml-1 font-semibold text-foreground">
+              {{ directForm.subject.trim() }}
+            </span>
+          </div>
+        </div>
+      </div>
+      <template #footer>
+        <div class="flex justify-end gap-2">
+          <button
+            type="button"
+            class="btn btn-secondary"
+            :disabled="launchingDirectBatch"
+            @click="confirmDirectBatchModal.show = false"
+          >
+            {{ t('common.cancel') }}
+          </button>
+          <button
+            type="button"
+            class="btn btn-primary"
+            data-testid="confirm-direct-batch-submit-btn"
+            :disabled="launchingDirectBatch"
+            @click="executeDirectBatchSend"
+          >
+            <Zap :size="14" aria-hidden="true" />
+            <span>{{ t('admin.emailBroadcasts.directBatch.confirmButton') }}</span>
+          </button>
+        </div>
+      </template>
+    </BaseDialog>
+
     <!-- ==================== CONFIRM DELETE BROADCAST ==================== -->
     <ConfirmDialog
       :show="deleteBroadcastModal.show"
@@ -1428,6 +2156,7 @@ import {
   Sparkles,
   Trash2,
   Users,
+  Zap,
 } from '@lucide/vue'
 
 import { adminAPI } from '@/api/admin'
@@ -1435,6 +2164,9 @@ import {
   extractBroadcastErrorMessage,
   isResendFullAccessKeyError,
   type CreateEmailBroadcastRequest,
+  type DirectBatchJob,
+  type DirectBatchPreviewResponse,
+  type DirectBatchSendRequest,
   type EmailBroadcast,
   type EmailBroadcastAudienceFilter,
   type EmailBroadcastConfig,
@@ -1466,7 +2198,7 @@ const { t } = useI18n()
 const appStore = useAppStore()
 
 // Page tabs & global readiness state
-const activeTab = ref<'broadcasts' | 'segments'>('broadcasts')
+const activeTab = ref<'broadcasts' | 'directBatch' | 'segments'>('broadcasts')
 const config = ref<EmailBroadcastConfig | null>(null)
 const fullAccessKeyRequired = ref(false)
 
@@ -1617,11 +2349,26 @@ async function refreshAll(): Promise<void> {
   fullAccessKeyRequired.value = false
   await loadConfig()
   if (config.value?.resend_configured) {
-    await Promise.all([loadSegments(), loadBroadcasts(), loadSyncStatus()])
+    await Promise.all([
+      loadSegments(),
+      loadBroadcasts(),
+      loadSyncStatus(),
+      loadDirectBatchStatus(),
+      loadDirectBatchJobs(),
+    ])
   } else {
     segments.value = []
     broadcasts.value = []
   }
+}
+
+function switchToDirectBatchTab(): void {
+  activeTab.value = 'directBatch'
+  if (directForm.audienceFilter === 'group') {
+    void loadGroups()
+  }
+  void loadDirectBatchStatus()
+  void loadDirectBatchJobs()
 }
 
 function switchToSegmentsTab(): void {
@@ -2260,9 +3007,355 @@ async function handleRunSync(): Promise<void> {
   }
 }
 
+// ==================== DIRECT BATCH SEND (NO CONTACTS LIMIT) ====================
+const directForm = reactive<{
+  audienceFilter: EmailBroadcastAudienceFilter
+  groupId: number
+  days: number
+  limit: number
+  name: string
+  subject: string
+  preview_text: string
+  from_email: string
+  from_name: string
+  reply_to: string
+  html: string
+}>({
+  audienceFilter: 'all_active',
+  groupId: 0,
+  days: 30,
+  limit: 5000,
+  name: '',
+  subject: '',
+  preview_text: '',
+  from_email: '',
+  from_name: '',
+  reply_to: '',
+  html: '',
+})
+
+const showDirectSenderOverrides = ref(false)
+const directViewMode = ref<'split' | 'html' | 'preview'>('split')
+const directHtmlTextareaRef = ref<HTMLTextAreaElement | null>(null)
+const directTestEmail = ref('')
+const sendingDirectTest = ref(false)
+const previewingDirectBatch = ref(false)
+const launchingDirectBatch = ref(false)
+const cancellingDirectBatch = ref(false)
+const directBatchPreview = ref<DirectBatchPreviewResponse | null>(null)
+const directBatchJob = ref<DirectBatchJob | null>(null)
+const directBatchJobs = ref<DirectBatchJob[]>([])
+const confirmDirectBatchModal = reactive({ show: false })
+
+let directBatchPollTimer: ReturnType<typeof setTimeout> | null = null
+let activeDirectBatchPollingJobId = ''
+
+const directPreviewHtml = computed(() => renderBroadcastPreviewHtml(directForm.html))
+
+const directBatchProgressPercent = computed(() => {
+  const total = directBatchJob.value?.total_matched ?? 0
+  const processed = directBatchJob.value?.processed ?? 0
+  if (total <= 0) return directBatchJob.value?.status === 'completed' ? 100 : 0
+  return Math.min(100, Math.max(0, Math.round((processed / total) * 100)))
+})
+
+function audienceFilterLabel(filter: string): string {
+  switch (filter) {
+    case 'all_active':
+      return t('admin.emailBroadcasts.sync.filters.all_active')
+    case 'positive_balance':
+      return t('admin.emailBroadcasts.sync.filters.positive_balance')
+    case 'group':
+      return t('admin.emailBroadcasts.sync.filters.group')
+    case 'recent_active':
+      return t('admin.emailBroadcasts.sync.filters.recent_active')
+    default:
+      return filter || '-'
+  }
+}
+
+function directBatchStatusLabel(status: string): string {
+  switch (status) {
+    case 'running':
+      return t('admin.emailBroadcasts.directBatch.statusRunning')
+    case 'completed':
+      return t('admin.emailBroadcasts.directBatch.statusCompleted')
+    case 'failed':
+      return t('admin.emailBroadcasts.directBatch.statusFailed')
+    case 'cancelled':
+      return t('admin.emailBroadcasts.directBatch.statusCancelled')
+    default:
+      return status || '-'
+  }
+}
+
+function directBatchStatusBadgeClass(status: string): string {
+  switch (status) {
+    case 'running':
+      return 'bg-sky-500/15 text-sky-700 dark:text-sky-300'
+    case 'completed':
+      return 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+    case 'failed':
+      return 'bg-destructive/15 text-destructive'
+    case 'cancelled':
+      return 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
+    default:
+      return 'bg-muted text-muted-foreground'
+  }
+}
+
+function stopDirectBatchPolling(): void {
+  if (directBatchPollTimer !== null) {
+    clearTimeout(directBatchPollTimer)
+    directBatchPollTimer = null
+  }
+  activeDirectBatchPollingJobId = ''
+}
+
+function finalizeDirectBatchUI(job: DirectBatchJob, notify: boolean): void {
+  stopDirectBatchPolling()
+  directBatchJob.value = job
+  launchingDirectBatch.value = false
+  cancellingDirectBatch.value = false
+  void loadDirectBatchJobs()
+  void loadConfig()
+  if (!notify) return
+  if (job.status === 'completed') {
+    if (job.total_matched === 0) {
+      appStore.showError(t('admin.emailBroadcasts.toasts.directBatchEmpty'))
+    } else {
+      appStore.showSuccess(
+        t('admin.emailBroadcasts.toasts.directBatchCompleted', {
+          sent: job.sent,
+          failed: job.failed,
+        })
+      )
+    }
+  } else if (job.status === 'cancelled') {
+    appStore.showSuccess(t('admin.emailBroadcasts.toasts.directBatchCancelled'))
+  } else if (job.status === 'failed') {
+    appStore.showError(job.error_message || t('admin.emailBroadcasts.toasts.loadFailed'))
+  }
+}
+
+function scheduleDirectBatchPoll(jobId: string): void {
+  if (isComponentUnmounted || !jobId) return
+  stopDirectBatchPolling()
+  activeDirectBatchPollingJobId = jobId
+  directBatchPollTimer = setTimeout(async () => {
+    if (isComponentUnmounted || activeDirectBatchPollingJobId !== jobId) return
+    try {
+      const getJob = adminAPI.emailBroadcasts.getDirectBatchJob
+      if (typeof getJob !== 'function') {
+        stopDirectBatchPolling()
+        return
+      }
+      const updated = await getJob(jobId)
+      if (isComponentUnmounted || activeDirectBatchPollingJobId !== jobId) return
+      directBatchJob.value = updated
+      if (updated.status === 'running') {
+        scheduleDirectBatchPoll(jobId)
+      } else {
+        finalizeDirectBatchUI(updated, true)
+      }
+    } catch {
+      if (!isComponentUnmounted && activeDirectBatchPollingJobId === jobId) {
+        scheduleDirectBatchPoll(jobId)
+      }
+    }
+  }, SYNC_POLL_INTERVAL_MS)
+}
+
+async function loadDirectBatchStatus(): Promise<void> {
+  const getStatus = adminAPI.emailBroadcasts.getDirectBatchStatus
+  if (typeof getStatus !== 'function') return
+  try {
+    const job = await getStatus()
+    if (!job || isComponentUnmounted) return
+    directBatchJob.value = job
+    if (job.status === 'running' && job.job_id) {
+      scheduleDirectBatchPoll(job.job_id)
+    }
+  } catch {
+    // Non-fatal on initial load
+  }
+}
+
+async function loadDirectBatchJobs(): Promise<void> {
+  const listJobs = adminAPI.emailBroadcasts.listDirectBatchJobs
+  if (typeof listJobs !== 'function') return
+  try {
+    const res = await listJobs()
+    if (!isComponentUnmounted) {
+      directBatchJobs.value = Array.isArray(res?.items) ? res.items : []
+    }
+  } catch {
+    // Non-fatal on initial load
+  }
+}
+
+function handleDirectAudienceFilterChange(): void {
+  directBatchPreview.value = null
+  if (directForm.audienceFilter === 'group') {
+    void loadGroups()
+  }
+}
+
+function applyDirectStarterTemplate(template: BroadcastStarterTemplate): void {
+  if (!directForm.name.trim()) {
+    directForm.name = template.name
+  }
+  directForm.subject = template.subject
+  directForm.preview_text = template.previewText
+  directForm.html = template.html
+}
+
+function insertDirectMergeTag(tag: string): void {
+  const el = directHtmlTextareaRef.value
+  if (el && typeof el.selectionStart === 'number' && typeof el.selectionEnd === 'number') {
+    const start = el.selectionStart
+    const end = el.selectionEnd
+    const current = directForm.html
+    directForm.html = current.slice(0, start) + tag + current.slice(end)
+    void nextTick(() => {
+      el.focus()
+      const cursor = start + tag.length
+      el.setSelectionRange(cursor, cursor)
+    })
+  } else {
+    directForm.html = directForm.html ? `${directForm.html}${tag}` : tag
+  }
+}
+
+async function handlePreviewDirectBatch(): Promise<void> {
+  if (directForm.audienceFilter === 'group' && (!directForm.groupId || directForm.groupId <= 0)) {
+    appStore.showError(t('admin.emailBroadcasts.sync.validationGroup'))
+    return
+  }
+  const previewFn = adminAPI.emailBroadcasts.previewDirectBatch
+  if (typeof previewFn !== 'function') return
+  previewingDirectBatch.value = true
+  try {
+    directBatchPreview.value = await previewFn({
+      audience_filter: directForm.audienceFilter,
+      group_id: directForm.audienceFilter === 'group' ? directForm.groupId : undefined,
+      days: directForm.audienceFilter === 'recent_active' ? directForm.days : undefined,
+      limit: Math.min(50000, Math.max(1, Number(directForm.limit) || 5000)),
+    })
+  } catch (error) {
+    handleApiError(error, 'admin.emailBroadcasts.toasts.loadFailed')
+  } finally {
+    previewingDirectBatch.value = false
+  }
+}
+
+async function handleSendDirectTestPreview(): Promise<void> {
+  const toEmail = directTestEmail.value.trim()
+  if (!toEmail) {
+    appStore.showError(t('admin.emailBroadcasts.composer.validationTestEmail'))
+    return
+  }
+  if (!directForm.subject.trim() || !directForm.html.trim()) {
+    appStore.showError(t('admin.emailBroadcasts.directBatch.validationRequired'))
+    return
+  }
+  sendingDirectTest.value = true
+  try {
+    const res = await adminAPI.emailBroadcasts.sendTestPreview({
+      to_email: toEmail,
+      subject: directForm.subject.trim(),
+      preview_text: directForm.preview_text.trim() || undefined,
+      html: directForm.html,
+      from_email: directForm.from_email.trim() || undefined,
+      from_name: directForm.from_name.trim() || undefined,
+      reply_to: directForm.reply_to.trim() || undefined,
+    })
+    appStore.showSuccess(
+      t('admin.emailBroadcasts.toasts.testSent', {
+        email: res.to || toEmail,
+        id: res.email_id || '-',
+      })
+    )
+  } catch (error) {
+    handleApiError(error, 'admin.emailBroadcasts.toasts.loadFailed')
+  } finally {
+    sendingDirectTest.value = false
+  }
+}
+
+function promptConfirmDirectBatch(): void {
+  if (directForm.audienceFilter === 'group' && (!directForm.groupId || directForm.groupId <= 0)) {
+    appStore.showError(t('admin.emailBroadcasts.sync.validationGroup'))
+    return
+  }
+  if (!directForm.subject.trim() || !directForm.html.trim()) {
+    appStore.showError(t('admin.emailBroadcasts.directBatch.validationRequired'))
+    return
+  }
+  confirmDirectBatchModal.show = true
+}
+
+async function executeDirectBatchSend(): Promise<void> {
+  const startFn = adminAPI.emailBroadcasts.startDirectBatch
+  if (typeof startFn !== 'function') return
+  const payload: DirectBatchSendRequest = {
+    audience_filter: directForm.audienceFilter,
+    limit: Math.min(50000, Math.max(1, Number(directForm.limit) || 5000)),
+    subject: directForm.subject.trim(),
+    html: directForm.html,
+  }
+  if (directForm.name.trim()) payload.name = directForm.name.trim()
+  if (directForm.preview_text.trim()) payload.preview_text = directForm.preview_text.trim()
+  if (directForm.from_email.trim()) payload.from_email = directForm.from_email.trim()
+  if (directForm.from_name.trim()) payload.from_name = directForm.from_name.trim()
+  if (directForm.reply_to.trim()) payload.reply_to = directForm.reply_to.trim()
+  if (directForm.audienceFilter === 'group') payload.group_id = directForm.groupId
+  if (directForm.audienceFilter === 'recent_active') {
+    payload.days = Math.min(365, Math.max(1, Number(directForm.days) || 30))
+  }
+
+  launchingDirectBatch.value = true
+  try {
+    const job = await startFn(payload)
+    confirmDirectBatchModal.show = false
+    directBatchJob.value = job
+    if (job.status === 'running' && job.job_id) {
+      launchingDirectBatch.value = false
+      appStore.showSuccess(
+        t('admin.emailBroadcasts.toasts.directBatchStarted', {
+          total: job.total_matched,
+          batches: job.batches_total,
+        })
+      )
+      scheduleDirectBatchPoll(job.job_id)
+      void loadDirectBatchJobs()
+      return
+    }
+    finalizeDirectBatchUI(job, true)
+  } catch (error) {
+    launchingDirectBatch.value = false
+    handleApiError(error, 'admin.emailBroadcasts.toasts.loadFailed')
+  }
+}
+
+async function handleCancelDirectBatch(): Promise<void> {
+  const jobId = directBatchJob.value?.job_id
+  const cancelFn = adminAPI.emailBroadcasts.cancelDirectBatchJob
+  if (!jobId || typeof cancelFn !== 'function') return
+  cancellingDirectBatch.value = true
+  try {
+    const updated = await cancelFn(jobId)
+    finalizeDirectBatchUI(updated, true)
+  } catch (error) {
+    cancellingDirectBatch.value = false
+    handleApiError(error, 'admin.emailBroadcasts.toasts.loadFailed')
+  }
+}
+
 onBeforeUnmount(() => {
   isComponentUnmounted = true
   stopSyncPolling()
+  stopDirectBatchPolling()
 })
 
 onMounted(() => {

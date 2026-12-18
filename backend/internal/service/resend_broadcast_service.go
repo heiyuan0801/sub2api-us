@@ -95,13 +95,14 @@ var (
 
 // BroadcastConfigStatus describes Resend Broadcasts readiness and resolved sender isolation settings.
 type BroadcastConfigStatus struct {
-	ResendConfigured           bool   `json:"resend_configured"`
-	EmailProvider              string `json:"email_provider"`
-	BroadcastFromEmail         string `json:"broadcast_from_email"`
-	BroadcastFromName          string `json:"broadcast_from_name"`
-	BroadcastReplyTo           string `json:"broadcast_reply_to"`
-	UsingDedicatedBroadcastFrom bool  `json:"using_dedicated_broadcast_from"`
-	TransactionalFromEmail     string `json:"transactional_from_email"`
+	ResendConfigured            bool   `json:"resend_configured"`
+	EmailProvider               string `json:"email_provider"`
+	BroadcastFromEmail          string `json:"broadcast_from_email"`
+	BroadcastFromName           string `json:"broadcast_from_name"`
+	BroadcastReplyTo            string `json:"broadcast_reply_to"`
+	UsingDedicatedBroadcastFrom bool   `json:"using_dedicated_broadcast_from"`
+	TransactionalFromEmail      string `json:"transactional_from_email"`
+	MarketingUnsubscribedCount  int64  `json:"marketing_unsubscribed_count"`
 }
 
 // BroadcastSegment represents a Resend Segment.
@@ -260,20 +261,27 @@ type BroadcastTestSendResult struct {
 
 // ResendBroadcastService manages Resend Segments, Contacts synchronization, and Broadcasts.
 type ResendBroadcastService struct {
-	settingRepo     SettingRepository
-	userRepo        UserRepository
-	userSubRepo     UserSubscriptionRepository
-	httpClient      *http.Client
-	baseURL         *url.URL
-	sleepFn         func(ctx context.Context, d time.Duration) error
-	minInterval     time.Duration
-	maxRetries      int
-	nowFn           func() time.Time
-	syncMu          sync.RWMutex
-	syncJobs        map[string]*syncContactsJobEntry
-	syncJobOrder    []string
-	activeSyncJobID string
-	latestSyncJobID string
+	settingRepo         SettingRepository
+	userRepo            UserRepository
+	userSubRepo         UserSubscriptionRepository
+	unsubscribeRepo     MarketingUnsubscribeRepository
+	httpClient          *http.Client
+	baseURL             *url.URL
+	sleepFn             func(ctx context.Context, d time.Duration) error
+	minInterval         time.Duration
+	maxRetries          int
+	nowFn               func() time.Time
+	syncMu              sync.RWMutex
+	syncJobs            map[string]*syncContactsJobEntry
+	syncJobOrder        []string
+	activeSyncJobID     string
+	latestSyncJobID     string
+	batchMu             sync.RWMutex
+	batchJobs           map[string]*directBatchJobEntry
+	batchJobOrder       []string
+	activeBatchJobID    string
+	latestBatchJobID    string
+	fallbackUnsubSecret string
 }
 
 // NewResendBroadcastService creates a ResendBroadcastService with safe production defaults.
@@ -383,14 +391,15 @@ func (t *statusCapturingTransport) RoundTrip(req *http.Request) (*http.Response,
 }
 
 type broadcastSenderSettings struct {
-	APIKey                     string
-	EmailProvider              string
-	TransactionalFromEmail     string
-	DedicatedBroadcastFrom     string
-	BroadcastFromEmail         string
-	BroadcastFromName          string
-	BroadcastReplyTo           string
+	APIKey                      string
+	EmailProvider               string
+	TransactionalFromEmail      string
+	DedicatedBroadcastFrom      string
+	BroadcastFromEmail          string
+	BroadcastFromName           string
+	BroadcastReplyTo            string
 	UsingDedicatedBroadcastFrom bool
+	PublicBaseURL               string
 }
 
 func (s *ResendBroadcastService) loadSettings(ctx context.Context) (*broadcastSenderSettings, error) {
@@ -409,6 +418,8 @@ func (s *ResendBroadcastService) loadSettings(ctx context.Context) (*broadcastSe
 		SettingKeySMTPFrom,
 		SettingKeySMTPFromName,
 		SettingKeySiteName,
+		SettingKeyFrontendURL,
+		SettingKeyAPIBaseURL,
 	}
 	values, err := s.settingRepo.GetMultiple(ctx, keys)
 	if err != nil {
@@ -427,16 +438,18 @@ func (s *ResendBroadcastService) loadSettings(ctx context.Context) (*broadcastSe
 		values[SettingKeyResendBroadcastReplyTo],
 		values[SettingKeyResendReplyTo],
 	)
+	publicBaseURL := strings.TrimRight(firstNonEmpty(values[SettingKeyFrontendURL], values[SettingKeyAPIBaseURL]), "/")
 
 	return &broadcastSenderSettings{
-		APIKey:                     strings.TrimSpace(values[SettingKeyResendAPIKey]),
-		EmailProvider:              normalizeStoredEmailProvider(values[SettingKeyEmailProvider]),
-		TransactionalFromEmail:     transactionalFrom,
-		DedicatedBroadcastFrom:     dedicatedBroadcastFrom,
-		BroadcastFromEmail:         broadcastFromEmail,
-		BroadcastFromName:          broadcastFromName,
-		BroadcastReplyTo:           broadcastReplyTo,
+		APIKey:                      strings.TrimSpace(values[SettingKeyResendAPIKey]),
+		EmailProvider:               normalizeStoredEmailProvider(values[SettingKeyEmailProvider]),
+		TransactionalFromEmail:      transactionalFrom,
+		DedicatedBroadcastFrom:      dedicatedBroadcastFrom,
+		BroadcastFromEmail:          broadcastFromEmail,
+		BroadcastFromName:           broadcastFromName,
+		BroadcastReplyTo:            broadcastReplyTo,
 		UsingDedicatedBroadcastFrom: dedicatedBroadcastFrom != "" && !strings.EqualFold(dedicatedBroadcastFrom, transactionalFrom),
+		PublicBaseURL:               publicBaseURL,
 	}, nil
 }
 
@@ -628,14 +641,21 @@ func (s *ResendBroadcastService) GetConfig(ctx context.Context) (*BroadcastConfi
 	if err != nil {
 		return nil, err
 	}
+	var unsubscribedCount int64
+	if s.unsubscribeRepo != nil {
+		if cnt, cntErr := s.unsubscribeRepo.Count(ctx); cntErr == nil {
+			unsubscribedCount = cnt
+		}
+	}
 	return &BroadcastConfigStatus{
-		ResendConfigured:           cfg.APIKey != "",
-		EmailProvider:              cfg.EmailProvider,
-		BroadcastFromEmail:         cfg.BroadcastFromEmail,
-		BroadcastFromName:          cfg.BroadcastFromName,
-		BroadcastReplyTo:           cfg.BroadcastReplyTo,
+		ResendConfigured:            cfg.APIKey != "",
+		EmailProvider:               cfg.EmailProvider,
+		BroadcastFromEmail:          cfg.BroadcastFromEmail,
+		BroadcastFromName:           cfg.BroadcastFromName,
+		BroadcastReplyTo:            cfg.BroadcastReplyTo,
 		UsingDedicatedBroadcastFrom: cfg.UsingDedicatedBroadcastFrom,
-		TransactionalFromEmail:     cfg.TransactionalFromEmail,
+		TransactionalFromEmail:      cfg.TransactionalFromEmail,
+		MarketingUnsubscribedCount:  unsubscribedCount,
 	}, nil
 }
 

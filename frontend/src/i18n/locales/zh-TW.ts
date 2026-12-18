@@ -1634,7 +1634,8 @@ export default {
         "notConfigured": "未設定",
         "dedicatedDomainBadge": "已啟用獨立廣播寄件網域",
         "subdomainTipBadge": "建議子網域隔離",
-        "subdomainTipHint": "目前與交易型郵件共用寄件地址。建議於郵件設定中指定獨立子網域（例如 news{'@'}news.yourdomain.com）以保護驗證碼郵件送達率。"
+        "subdomainTipHint": "目前與交易型郵件共用寄件地址。建議於郵件設定中指定獨立子網域（例如 news{'@'}news.yourdomain.com）以保護驗證碼郵件送達率。",
+        "unsubscribedBadge": "已退訂 {count} 人"
       },
       "alerts": {
         "notConfiguredTitle": "尚未設定 Resend API Key",
@@ -1646,6 +1647,7 @@ export default {
       },
       "tabs": {
         "broadcasts": "群發廣播",
+        "directBatch": "Batch 直發（不佔通訊錄）",
         "segmentsSync": "客戶分群與同步"
       },
       "table": {
@@ -1813,6 +1815,57 @@ export default {
         "cancelling": "取消中...",
         "backgroundHint": "同步工作正在伺服器背景非同步執行，重新整理或離開頁面不會中斷，稍後返回即可查看進度。"
       },
+      "directBatch": {
+        "bannerTitle": "不佔 Resend 通訊錄額度 — 使用 Batch API 直發",
+        "bannerDesc": "直接向篩選後的 Sub2API 使用者按每批 100 封分批直發，僅消耗 Resend 寄信額度（如 50,000 封/月），完全繞過 1,000 聯絡人上限。每封郵件自動附帶簽章的一鍵退訂連結與 RFC 8058 退訂標頭。",
+        "audienceTitle": "1. 選擇目標受眾",
+        "audienceDesc": "直接從資料庫篩選活躍使用者，已在站內退訂的信箱會自動略過。",
+        "limitLabel": "本次發送上限",
+        "limitHint": "單次任務安全上限（1 至 50,000 位收件人）。",
+        "previewButton": "預覽收件人數",
+        "previewing": "統計中...",
+        "previewSummary": "預計發送 {eligible} 位使用者 · 分 {batches} 批提交（每批最多 {batchSize} 封）",
+        "previewSkippedUnsub": "自動略過已退訂 {count} 人",
+        "previewSkippedInvalid": "略過無效信箱 {count} 個",
+        "composerTitle": "2. 編寫郵件並開始直發",
+        "composerDesc": "支援收件人稱呼與一鍵退訂變數。建議先寄一封測試郵件給自己預覽，再啟動背景分批直發。",
+        "launchButton": "啟動 Batch 分批直發",
+        "launching": "啟動中...",
+        "validationRequired": "請先填寫郵件主旨與 HTML 正文。",
+        "confirmTitle": "確認啟動 Batch 分批直發",
+        "confirmMessage": "確認後將啟動背景任務，透過 Resend Batch API 直接向符合條件的 Sub2API 使用者分批投遞（不佔用通訊錄聯絡人）。",
+        "confirmAudienceLabel": "受眾篩選",
+        "confirmEstimatedLabel": "預計發送人數",
+        "confirmSubjectLabel": "郵件主旨",
+        "confirmButton": "確認並開始發送",
+        "progressTitle": "目前直發任務進度",
+        "progressBatches": "批次 {completed} / {total}",
+        "backgroundHint": "分批直發正在伺服器背景非同步執行，重新整理或離開此頁面都不會中斷發送。",
+        "cancelButton": "停止發送",
+        "cancelling": "正在停止...",
+        "metrics": {
+          "totalMatched": "目標發送數",
+          "sent": "已發送",
+          "failed": "失敗",
+          "skippedUnsubscribed": "略過退訂",
+          "skippedInvalid": "略過無效",
+          "batches": "已完成批次"
+        },
+        "historyTitle": "最近 Batch 直發記錄",
+        "historyEmpty": "目前伺服器工作階段尚無 Batch 直發記錄。",
+        "historyColumns": {
+          "campaign": "任務 / 主旨",
+          "audience": "受眾",
+          "progress": "發送進度",
+          "status": "狀態",
+          "startedAt": "開始時間"
+        },
+        "statusRunning": "背景發送中",
+        "statusCompleted": "發送完成",
+        "statusFailed": "發送失敗",
+        "statusCancelled": "已取消",
+        "errorsTitle": "部分批次錯誤（已脫敏）："
+      },
       "toasts": {
         "loadFailed": "呼叫 Resend 廣播 API 失敗",
         "broadcastCreatedDraft": "廣播已存為草稿",
@@ -1824,7 +1877,11 @@ export default {
         "segmentDeleted": "分群已刪除",
         "syncCompleted": "客戶同步完成（新建 {created}，關聯 {linked}）",
         "syncStarted": "背景聯絡人同步已啟動（共符合 {total} 位）",
-        "syncCancelled": "聯絡人同步已取消"
+        "syncCancelled": "聯絡人同步已取消",
+        "directBatchStarted": "Batch 直發任務已啟動（共 {total} 人，分 {batches} 批）",
+        "directBatchCompleted": "Batch 直發已完成（成功 {sent} 封，失敗 {failed} 封）",
+        "directBatchCancelled": "Batch 直發任務已取消",
+        "directBatchEmpty": "沒有符合該條件的有效收件人"
       }
     }
   },

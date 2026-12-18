@@ -315,6 +315,10 @@ func RegisterAuthRoutes(
 		settings.GET("/public", h.Setting.GetPublicSettings)
 		settings.GET("/website-status", newWebsiteStatusHandler())
 		settings.GET("/email-unsubscribe", h.Setting.UnsubscribeNotificationEmail)
+		if h.Admin != nil && h.Admin.EmailBroadcast != nil {
+			settings.GET("/marketing-unsubscribe", h.Admin.EmailBroadcast.HandleMarketingUnsubscribe)
+			settings.POST("/marketing-unsubscribe", h.Admin.EmailBroadcast.HandleMarketingUnsubscribe)
+		}
 	}
 
 	// 需要认证的当前用户信息

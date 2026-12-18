@@ -53,6 +53,19 @@ func ProvideEmailQueueService(emailService *EmailService) *EmailQueueService {
 	return NewEmailQueueService(emailService, 3)
 }
 
+// ProvideResendBroadcastService wires the marketing unsubscribe repository into ResendBroadcastService
+// while keeping NewResendBroadcastService compatible with existing tests.
+func ProvideResendBroadcastService(
+	settingRepo SettingRepository,
+	userRepo UserRepository,
+	userSubRepo UserSubscriptionRepository,
+	unsubscribeRepo MarketingUnsubscribeRepository,
+) *ResendBroadcastService {
+	svc := NewResendBroadcastService(settingRepo, userRepo, userSubRepo)
+	svc.SetUnsubscribeRepository(unsubscribeRepo)
+	return svc
+}
+
 // ProvideAuthService wires the optional captcha providers into AuthService while
 // keeping NewAuthService's public constructor compatible with existing tests.
 func ProvideAuthService(
@@ -998,7 +1011,7 @@ var ProviderSet = wire.NewSet(
 	ProvideOpsCleanupService,
 	ProvideOpsScheduledReportService,
 	NewEmailService,
-	NewResendBroadcastService,
+	ProvideResendBroadcastService,
 	NewNotificationEmailService,
 	ProvideEmailQueueService,
 	NewTurnstileService,

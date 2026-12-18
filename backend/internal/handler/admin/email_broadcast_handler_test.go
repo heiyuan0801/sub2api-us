@@ -37,6 +37,21 @@ func (r *emailBroadcastSettingRepoStub) GetMultiple(_ context.Context, keys []st
 	return out, nil
 }
 
+func (r *emailBroadcastSettingRepoStub) GetValue(_ context.Context, key string) (string, error) {
+	if v, ok := r.values[key]; ok {
+		return v, nil
+	}
+	return "", service.ErrSettingNotFound
+}
+
+func (r *emailBroadcastSettingRepoStub) Set(_ context.Context, key, value string) error {
+	if r.values == nil {
+		r.values = map[string]string{}
+	}
+	r.values[key] = value
+	return nil
+}
+
 type emailBroadcastUserRepoStub struct {
 	service.UserRepository
 	users []service.User
@@ -321,4 +336,133 @@ func TestEmailBroadcastHandler_InvalidKeyDoesNotReturnHTTP401(t *testing.T) {
 	require.Contains(t, rec.Body.String(), `"reason":"RESEND_AUTH_FAILED"`)
 	require.NotContains(t, rec.Body.String(), secret)
 	require.Contains(t, rec.Body.String(), "[REDACTED]")
+}
+
+type handlerMarketingUnsubStub struct {
+	emails map[string]string
+}
+
+func (r *handlerMarketingUnsubStub) ListUnsubscribedEmails(_ context.Context) (map[string]struct{}, error) {
+	out := make(map[string]struct{}, len(r.emails))
+	for k := range r.emails {
+		out[k] = struct{}{}
+	}
+	return out, nil
+}
+
+func (r *handlerMarketingUnsubStub) Unsubscribe(_ context.Context, email, reason string) error {
+	if r.emails == nil {
+		r.emails = map[string]string{}
+	}
+	r.emails[strings.ToLower(strings.TrimSpace(email))] = reason
+	return nil
+}
+
+func (r *handlerMarketingUnsubStub) Count(_ context.Context) (int64, error) {
+	return int64(len(r.emails)), nil
+}
+
+func TestEmailBroadcastHandler_DirectBatchAndMarketingUnsubscribe(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	var capturedUnsubURL string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		require.Equal(t, "/emails/batch", r.URL.Path)
+		var payload []struct {
+			To      []string          `json:"to"`
+			Headers map[string]string `json:"headers"`
+		}
+		require.NoError(t, json.NewDecoder(r.Body).Decode(&payload))
+		require.Len(t, payload, 1)
+		header := payload[0].Headers["List-Unsubscribe"]
+		capturedUnsubURL = strings.TrimSuffix(strings.TrimPrefix(header, "<"), ">")
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{"data": []map[string]string{{"id": "em_batch_1"}}})
+	}))
+	defer srv.Close()
+
+	unsubStub := &handlerMarketingUnsubStub{emails: map[string]string{}}
+	svc := service.NewResendBroadcastService(
+		&emailBroadcastSettingRepoStub{values: map[string]string{
+			service.SettingKeyResendAPIKey:               "re_batch_test_key",
+			service.SettingKeyResendBroadcastFromEmail:   "news@mail.openmo.dev",
+			service.SettingKeyFrontendURL:                "https://openmo.dev",
+			service.SettingKeyBroadcastUnsubscribeSecret: "handler-test-secret",
+		}},
+		&emailBroadcastUserRepoStub{users: []service.User{
+			{ID: 1, Email: "alice@example.com", Username: "Alice", Status: service.StatusActive, Balance: 5},
+		}},
+		nil,
+	)
+	svc.SetUnsubscribeRepository(unsubStub)
+	svc.SetRateControlForTesting(0, 2, func(context.Context, time.Duration) error { return nil }, nil)
+	require.NoError(t, svc.SetResendHTTPClientAndBaseURL(srv.Client(), srv.URL))
+
+	broadcastHandler := adminhandler.NewEmailBroadcastHandler(svc)
+	router := gin.New()
+	v1 := router.Group("/api/v1")
+	v1.GET("/settings/marketing-unsubscribe", broadcastHandler.HandleMarketingUnsubscribe)
+	v1.POST("/settings/marketing-unsubscribe", broadcastHandler.HandleMarketingUnsubscribe)
+
+	adminAuth := middleware.AdminAuthMiddleware(func(c *gin.Context) { c.Next() })
+	noop := func(c *gin.Context) { c.Next() }
+	routes.RegisterAdminRoutes(
+		v1,
+		&handler.Handlers{Admin: &handler.AdminHandlers{EmailBroadcast: broadcastHandler}},
+		adminAuth,
+		middleware.AuditLogMiddleware(noop),
+		middleware.StepUpAuthMiddleware(noop),
+		nil,
+		nil,
+	)
+
+	// 1. Preview returns 1 eligible recipient.
+	rec := doBroadcastRequest(t, router, http.MethodPost, "/api/v1/admin/email-broadcasts/direct/preview", map[string]any{
+		"audience_filter": "all_active",
+	}, true)
+	require.Equal(t, http.StatusOK, rec.Code)
+	require.Contains(t, rec.Body.String(), `"eligible_recipients":1`)
+	require.Contains(t, rec.Body.String(), `"batch_count":1`)
+
+	// 2. Start direct batch send.
+	rec = doBroadcastRequest(t, router, http.MethodPost, "/api/v1/admin/email-broadcasts/direct/send", map[string]any{
+		"name":            "Holiday Test",
+		"audience_filter": "all_active",
+		"subject":         "Holiday Greetings",
+		"html":            "<p>Hello {{{FIRST_NAME|there}}}</p>",
+	}, true)
+	require.True(t, rec.Code == http.StatusAccepted || rec.Code == http.StatusOK, rec.Body.String())
+
+	// Wait for completion via status endpoint.
+	require.Eventually(t, func() bool {
+		statusRec := doBroadcastRequest(t, router, http.MethodGet, "/api/v1/admin/email-broadcasts/direct/status", nil, true)
+		return statusRec.Code == http.StatusOK && strings.Contains(statusRec.Body.String(), `"status":"completed"`)
+	}, 3*time.Second, 20*time.Millisecond)
+
+	require.Contains(t, capturedUnsubURL, "/api/v1/settings/marketing-unsubscribe?token=")
+	unsubPath := strings.TrimPrefix(capturedUnsubURL, "https://openmo.dev")
+
+	// 3. GET renders confirmation form without opting out yet.
+	getReq := httptest.NewRequest(http.MethodGet, unsubPath, nil)
+	getRec := httptest.NewRecorder()
+	router.ServeHTTP(getRec, getReq)
+	require.Equal(t, http.StatusOK, getRec.Code)
+	require.Contains(t, getRec.Body.String(), "Confirm Unsubscribe")
+	require.Empty(t, unsubStub.emails)
+
+	// 4. POST executes RFC 8058 one-click opt-out and subsequent preview skips alice.
+	postReq := httptest.NewRequest(http.MethodPost, unsubPath, strings.NewReader("List-Unsubscribe=One-Click"))
+	postReq.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	postRec := httptest.NewRecorder()
+	router.ServeHTTP(postRec, postReq)
+	require.Equal(t, http.StatusOK, postRec.Code)
+	require.Contains(t, postRec.Body.String(), "Unsubscribed Successfully")
+	require.Equal(t, "rfc8058_one_click", unsubStub.emails["alice@example.com"])
+
+	rec = doBroadcastRequest(t, router, http.MethodPost, "/api/v1/admin/email-broadcasts/direct/preview", map[string]any{
+		"audience_filter": "all_active",
+	}, true)
+	require.Equal(t, http.StatusOK, rec.Code)
+	require.Contains(t, rec.Body.String(), `"eligible_recipients":0`)
+	require.Contains(t, rec.Body.String(), `"skipped_unsubscribed":1`)
 }

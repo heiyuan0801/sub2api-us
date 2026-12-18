@@ -1634,7 +1634,8 @@ export default {
         "notConfigured": "未設定",
         "dedicatedDomainBadge": "専用配信ドメインを使用中",
         "subdomainTipBadge": "サブドメイン分離を推奨",
-        "subdomainTipHint": "トランザクションメールと同じ送信元を使用しています。メール設定で専用サブドメイン（例：news{'@'}news.yourdomain.com）を設定すると到達率を保護できます。"
+        "subdomainTipHint": "トランザクションメールと同じ送信元を使用しています。メール設定で専用サブドメイン（例：news{'@'}news.yourdomain.com）を設定すると到達率を保護できます。",
+        "unsubscribedBadge": "{count} 件配信停止"
       },
       "alerts": {
         "notConfiguredTitle": "Resend API キーが未設定です",
@@ -1646,6 +1647,7 @@ export default {
       },
       "tabs": {
         "broadcasts": "ブロードキャスト",
+        "directBatch": "バッチ直接送信",
         "segmentsSync": "セグメントと顧客同期"
       },
       "table": {
@@ -1813,6 +1815,57 @@ export default {
         "cancelling": "キャンセル中...",
         "backgroundHint": "同期はサーバーのバックグラウンドで非同期実行されます。ページを再読み込みまたは閉じても処理は継続されます。"
       },
+      "directBatch": {
+        "bannerTitle": "Resend連絡先枠を消費しない — Resend Batch API で直接送信",
+        "bannerDesc": "条件に一致する Sub2API ユーザーへ100件ずつ直接送信し、Resend 送信枠のみを使用します（1,000連絡先制限を回避）。すべてのメールに署名付き RFC 8058 ワンクリック配信停止リンクとヘッダーが自動付与されます。",
+        "audienceTitle": "1. 対象オーディエンス",
+        "audienceDesc": "データベースからアクティブユーザーを直接抽出します。配信停止済みアドレスは自動的に除外されます。",
+        "limitLabel": "送信上限",
+        "limitHint": "1回の安全上限（1〜50,000件）。",
+        "previewButton": "対象人数をプレビュー",
+        "previewing": "集計中...",
+        "previewSummary": "対象 {eligible} 件 · {batches} バッチ（1バッチ最大 {batchSize} 件）",
+        "previewSkippedUnsub": "配信停止 {count} 件を除外",
+        "previewSkippedInvalid": "無効メール {count} 件を除外",
+        "composerTitle": "2. メール作成とバッチ送信",
+        "composerDesc": "受信者名と配信停止リンクの差し込みに対応しています。テスト送信で確認後にバッチ送信を開始してください。",
+        "launchButton": "バッチ直接送信を開始",
+        "launching": "開始中...",
+        "validationRequired": "件名と HTML 本文を入力してください。",
+        "confirmTitle": "バッチ直接送信の確認",
+        "confirmMessage": "バックグラウンドジョブを開始し、Resend Batch API で対象ユーザーへ直接配信します（連絡先枠は消費しません）。",
+        "confirmAudienceLabel": "オーディエンス条件",
+        "confirmEstimatedLabel": "予定送信数",
+        "confirmSubjectLabel": "件名",
+        "confirmButton": "確認して送信開始",
+        "progressTitle": "バッチ送信の進捗",
+        "progressBatches": "バッチ {completed} / {total}",
+        "backgroundHint": "送信はサーバー側で非同期実行されます。ページを更新・離脱しても中断されません。",
+        "cancelButton": "送信を中止",
+        "cancelling": "中止中...",
+        "metrics": {
+          "totalMatched": "送信対象",
+          "sent": "送信済み",
+          "failed": "失敗",
+          "skippedUnsubscribed": "配信停止スキップ",
+          "skippedInvalid": "無効スキップ",
+          "batches": "完了バッチ"
+        },
+        "historyTitle": "最近のバッチ送信履歴",
+        "historyEmpty": "このサーバーセッションのバッチ送信履歴はまだありません。",
+        "historyColumns": {
+          "campaign": "キャンペーン / 件名",
+          "audience": "対象",
+          "progress": "配信進捗",
+          "status": "ステータス",
+          "startedAt": "開始日時"
+        },
+        "statusRunning": "バックグラウンド送信中",
+        "statusCompleted": "完了",
+        "statusFailed": "失敗",
+        "statusCancelled": "中止済み",
+        "errorsTitle": "バッチエラー（マスク済み）："
+      },
       "toasts": {
         "loadFailed": "Resend ブロードキャスト API の呼び出しに失敗しました",
         "broadcastCreatedDraft": "ブロードキャストを下書きとして保存しました",
@@ -1824,7 +1877,11 @@ export default {
         "segmentDeleted": "セグメントを削除しました",
         "syncCompleted": "顧客同期が完了しました（新規 {created}、既存紐付け {linked}）",
         "syncStarted": "バックグラウンド連絡先同期を開始しました（対象 {total} 件）",
-        "syncCancelled": "連絡先同期をキャンセルしました"
+        "syncCancelled": "連絡先同期をキャンセルしました",
+        "directBatchStarted": "バッチ送信を開始しました（{total}件・{batches}バッチ）",
+        "directBatchCompleted": "バッチ送信が完了しました（成功 {sent}・失敗 {failed}）",
+        "directBatchCancelled": "バッチ送信を中止しました",
+        "directBatchEmpty": "条件に一致する有効な受信者がいません"
       }
     }
   },

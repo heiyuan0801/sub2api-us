@@ -1634,7 +1634,8 @@ export default {
         "notConfigured": "미설정",
         "dedicatedDomainBadge": "전용 브로드캐스트 도메인 사용 중",
         "subdomainTipBadge": "서브도메인 격리 권장",
-        "subdomainTipHint": "트랜잭션 이메일과 동일한 발신자를 사용 중입니다. 이메일 설정에서 전용 서브도메인(예: news{'@'}news.yourdomain.com)을 지정하면 도달률을 보호할 수 있습니다."
+        "subdomainTipHint": "트랜잭션 이메일과 동일한 발신자를 사용 중입니다. 이메일 설정에서 전용 서브도메인(예: news{'@'}news.yourdomain.com)을 지정하면 도달률을 보호할 수 있습니다.",
+        "unsubscribedBadge": "{count}명 수신거부"
       },
       "alerts": {
         "notConfiguredTitle": "Resend API 키가 설정되지 않았습니다",
@@ -1646,6 +1647,7 @@ export default {
       },
       "tabs": {
         "broadcasts": "브로드캐스트",
+        "directBatch": "배치 직접 발송",
         "segmentsSync": "세그먼트 및 고객 동기화"
       },
       "table": {
@@ -1813,6 +1815,57 @@ export default {
         "cancelling": "취소 중...",
         "backgroundHint": "동기화는 서버 백그라운드에서 비동기로 실행됩니다. 페이지를 새로고침하거나 닫아도 중단되지 않으며 나중에 다시 확인할 수 있습니다."
       },
+      "directBatch": {
+        "bannerTitle": "Resend 연락처 한도 미사용 — Resend Batch API 직접 발송",
+        "bannerDesc": "필터링된 Sub2API 사용자에게 100통씩 묶어 직접 발송하여 발송 한도만 사용하며 1,000명 연락처 제한을 우회합니다. 모든 이메일에 서명된 RFC 8058 원클릭 수신거부 링크와 헤더가 자동 포함됩니다.",
+        "audienceTitle": "1. 대상 오디언스",
+        "audienceDesc": "데이터베이스에서 활성 사용자를 직접 필터링하며 수신거부 이메일은 자동 제외됩니다.",
+        "limitLabel": "최대 발송 한도",
+        "limitHint": "실행당 안전 한도 (1 ~ 50,000명).",
+        "previewButton": "수신자 미리보기",
+        "previewing": "계산 중...",
+        "previewSummary": "발송 대상 {eligible}명 · {batches}개 배치 ({batchSize}통/배치)",
+        "previewSkippedUnsub": "수신거부 {count}명 제외",
+        "previewSkippedInvalid": "잘못된 이메일 {count}개 제외",
+        "composerTitle": "2. 이메일 작성 및 직접 발송",
+        "composerDesc": "수신자 이름과 원클릭 수신거부 치환 태그를 지원합니다. 테스트 메일을 먼저 보내 확인한 뒤 배치 발송을 시작하세요.",
+        "launchButton": "배치 직접 발송 시작",
+        "launching": "시작 중...",
+        "validationRequired": "제목과 HTML 본문을 모두 입력해 주세요.",
+        "confirmTitle": "배치 직접 발송 확인",
+        "confirmMessage": "백그라운드 작업을 시작하여 Resend Batch API로 대상 사용자에게 직접 발송합니다 (연락처 한도 미사용).",
+        "confirmAudienceLabel": "대상 필터",
+        "confirmEstimatedLabel": "예상 수신자 수",
+        "confirmSubjectLabel": "제목",
+        "confirmButton": "확인 및 발송 시작",
+        "progressTitle": "실시간 배치 발송 진행률",
+        "progressBatches": "배치 {completed} / {total}",
+        "backgroundHint": "서버 백그라운드에서 비동기 발송됩니다. 페이지를 새로고침하거나 닫아도 중단되지 않습니다.",
+        "cancelButton": "발송 중지",
+        "cancelling": "중지 중...",
+        "metrics": {
+          "totalMatched": "대상 수신자",
+          "sent": "발송 완료",
+          "failed": "실패",
+          "skippedUnsubscribed": "수신거부 제외",
+          "skippedInvalid": "무효 제외",
+          "batches": "완료 배치"
+        },
+        "historyTitle": "최근 배치 발송 기록",
+        "historyEmpty": "현재 서버 세션에 기록된 배치 발송이 없습니다.",
+        "historyColumns": {
+          "campaign": "캠페인 / 제목",
+          "audience": "대상",
+          "progress": "발송 진행",
+          "status": "상태",
+          "startedAt": "시작 시각"
+        },
+        "statusRunning": "백그라운드 발송 중",
+        "statusCompleted": "완료",
+        "statusFailed": "실패",
+        "statusCancelled": "취소됨",
+        "errorsTitle": "배치 오류 (마스킹됨):"
+      },
       "toasts": {
         "loadFailed": "Resend 브로드캐스트 API 호출에 실패했습니다",
         "broadcastCreatedDraft": "브로드캐스트가 임시저장되었습니다",
@@ -1824,7 +1877,11 @@ export default {
         "segmentDeleted": "세그먼트가 삭제되었습니다",
         "syncCompleted": "고객 동기화가 완료되었습니다 (신규 {created}, 연결 {linked})",
         "syncStarted": "백그라운드 연락처 동기화가 시작되었습니다 (일치 {total}명)",
-        "syncCancelled": "연락처 동기화가 취소되었습니다"
+        "syncCancelled": "연락처 동기화가 취소되었습니다",
+        "directBatchStarted": "배치 발송이 시작되었습니다 ({total}명, {batches}개 배치)",
+        "directBatchCompleted": "배치 발송이 완료되었습니다 (성공 {sent}, 실패 {failed})",
+        "directBatchCancelled": "배치 발송이 취소되었습니다",
+        "directBatchEmpty": "조건에 맞는 유효한 수신자가 없습니다"
       }
     }
   },
