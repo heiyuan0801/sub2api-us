@@ -1568,7 +1568,13 @@ export default {
       "resetQuotaSelectAtLeastOne": "請至少選擇一個要重置的配額視窗",
       "resetQuotaHint": "所選視窗的已用額度將歸零並重新開始計時。",
       "extraUsageOn": "超額用量：已開啟",
-      "extraUsageOff": "超額用量：未開啟"
+      "extraUsageOff": "超額用量：未開啟",
+      "autoRenewWaffo": "自動續費：Waffo",
+      "autoRenewWaffoPastDue": "Waffo：扣款逾期",
+      "autoRenewWaffoCanceling": "Waffo：到期取消",
+      "autoRenewWaffoCanceled": "Waffo：已取消",
+      "autoRenewWallet": "自動續費：錢包/綁卡",
+      "autoRenewFailed": "續費失敗（{count}次）"
     },
     "channels": {
       "form": {
@@ -1931,13 +1937,17 @@ export default {
     },
     "planCard": {
       "windowLimit": "突發視窗",
-      "extraUsageSupported": "支援超額用量"
+      "extraUsageSupported": "支援超額用量",
+      "waffoAutoRenew": "Waffo 自動續費"
     },
     "admin": {
       "windowLimit": "突發視窗",
       "extraUsage": "超額用量",
       "extraUsageSupported": "支援",
-      "extraUsageDisabled": "關閉"
+      "extraUsageDisabled": "關閉",
+      "waffoProductId": "Waffo 訂閱商品 ID（可選）",
+      "waffoProductIdPlaceholder": "PRD_...（留空則走一次性付款）",
+      "waffoProductIdHint": "填寫後，使用者透過 Waffo 結帳將直接關聯此 Waffo Pancake 週期訂閱商品並按週期自動扣款續費。"
     }
   },
   "subscriptionProgress": {
@@ -1951,7 +1961,22 @@ export default {
     "extraUsageOff": "已關閉",
     "extraUsageEnabled": "已開啟超額用量，超出訂閱限額後將自動使用錢包餘額繼續計費",
     "extraUsageDisabled": "已關閉超額用量",
-    "extraUsageUpdateFailed": "更新超額用量設定失敗"
+    "extraUsageUpdateFailed": "更新超額用量設定失敗",
+    "autoRenewTitle": "自動續費",
+    "autoRenewOn": "已開啟",
+    "autoRenewOff": "已關閉",
+    "autoRenewWalletDesc": "到期前自動優先使用錢包餘額續費；若餘額不足且已綁定支付卡，將自動嘗試從綁卡扣款續費。",
+    "autoRenewWaffoActive": "Waffo 自動續費",
+    "autoRenewWaffoPastDue": "扣款逾期",
+    "autoRenewWaffoCanceling": "週期結束後取消",
+    "autoRenewWaffoDesc": "此訂閱由 Waffo 原生自動續費扣款，您可前往 Waffo 帳單入口管理支付方式或取消續費。",
+    "manageInWaffoPortal": "前往 Waffo 入口管理",
+    "autoRenewPlanLabel": "續費方案",
+    "autoRenewEnabled": "已開啟自動續費",
+    "autoRenewDisabled": "已關閉自動續費",
+    "autoRenewUpdateFailed": "更新自動續費設定失敗",
+    "waffoPortalOpenFailed": "開啟 Waffo 帳單入口失敗",
+    "autoRenewLastError": "最近一次自動續費失敗：{error}"
   },
   festival
 }

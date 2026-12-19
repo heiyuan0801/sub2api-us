@@ -41873,6 +41873,7 @@ type SubscriptionPlanMutation struct {
 	validity_unit              *string
 	features                   *string
 	product_name               *string
+	waffo_product_id           *string
 	for_sale                   *bool
 	sort_order                 *int
 	addsort_order              *int
@@ -42443,6 +42444,42 @@ func (m *SubscriptionPlanMutation) ResetProductName() {
 	m.product_name = nil
 }
 
+// SetWaffoProductID sets the "waffo_product_id" field.
+func (m *SubscriptionPlanMutation) SetWaffoProductID(s string) {
+	m.waffo_product_id = &s
+}
+
+// WaffoProductID returns the value of the "waffo_product_id" field in the mutation.
+func (m *SubscriptionPlanMutation) WaffoProductID() (r string, exists bool) {
+	v := m.waffo_product_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldWaffoProductID returns the old "waffo_product_id" field's value of the SubscriptionPlan entity.
+// If the SubscriptionPlan object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SubscriptionPlanMutation) OldWaffoProductID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldWaffoProductID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldWaffoProductID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldWaffoProductID: %w", err)
+	}
+	return oldValue.WaffoProductID, nil
+}
+
+// ResetWaffoProductID resets all changes to the "waffo_product_id" field.
+func (m *SubscriptionPlanMutation) ResetWaffoProductID() {
+	m.waffo_product_id = nil
+}
+
 // SetForSale sets the "for_sale" field.
 func (m *SubscriptionPlanMutation) SetForSale(b bool) {
 	m.for_sale = &b
@@ -42830,7 +42867,7 @@ func (m *SubscriptionPlanMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *SubscriptionPlanMutation) Fields() []string {
-	fields := make([]string, 0, 18)
+	fields := make([]string, 0, 19)
 	if m.group_id != nil {
 		fields = append(fields, subscriptionplan.FieldGroupID)
 	}
@@ -42860,6 +42897,9 @@ func (m *SubscriptionPlanMutation) Fields() []string {
 	}
 	if m.product_name != nil {
 		fields = append(fields, subscriptionplan.FieldProductName)
+	}
+	if m.waffo_product_id != nil {
+		fields = append(fields, subscriptionplan.FieldWaffoProductID)
 	}
 	if m.for_sale != nil {
 		fields = append(fields, subscriptionplan.FieldForSale)
@@ -42913,6 +42953,8 @@ func (m *SubscriptionPlanMutation) Field(name string) (ent.Value, bool) {
 		return m.Features()
 	case subscriptionplan.FieldProductName:
 		return m.ProductName()
+	case subscriptionplan.FieldWaffoProductID:
+		return m.WaffoProductID()
 	case subscriptionplan.FieldForSale:
 		return m.ForSale()
 	case subscriptionplan.FieldSortOrder:
@@ -42958,6 +43000,8 @@ func (m *SubscriptionPlanMutation) OldField(ctx context.Context, name string) (e
 		return m.OldFeatures(ctx)
 	case subscriptionplan.FieldProductName:
 		return m.OldProductName(ctx)
+	case subscriptionplan.FieldWaffoProductID:
+		return m.OldWaffoProductID(ctx)
 	case subscriptionplan.FieldForSale:
 		return m.OldForSale(ctx)
 	case subscriptionplan.FieldSortOrder:
@@ -43052,6 +43096,13 @@ func (m *SubscriptionPlanMutation) SetField(name string, value ent.Value) error 
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetProductName(v)
+		return nil
+	case subscriptionplan.FieldWaffoProductID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetWaffoProductID(v)
 		return nil
 	case subscriptionplan.FieldForSale:
 		v, ok := value.(bool)
@@ -43259,6 +43310,9 @@ func (m *SubscriptionPlanMutation) ResetField(name string) error {
 		return nil
 	case subscriptionplan.FieldProductName:
 		m.ResetProductName()
+		return nil
+	case subscriptionplan.FieldWaffoProductID:
+		m.ResetWaffoProductID()
 		return nil
 	case subscriptionplan.FieldForSale:
 		m.ResetForSale()
@@ -61574,43 +61628,54 @@ func (m *UserPlatformQuotaMutation) ResetEdge(name string) error {
 // UserSubscriptionMutation represents an operation that mutates the UserSubscription nodes in the graph.
 type UserSubscriptionMutation struct {
 	config
-	op                      Op
-	typ                     string
-	id                      *int64
-	created_at              *time.Time
-	updated_at              *time.Time
-	deleted_at              *time.Time
-	starts_at               *time.Time
-	expires_at              *time.Time
-	status                  *string
-	window_start            *time.Time
-	daily_window_start      *time.Time
-	weekly_window_start     *time.Time
-	monthly_window_start    *time.Time
-	window_usage_usd        *float64
-	addwindow_usage_usd     *float64
-	daily_usage_usd         *float64
-	adddaily_usage_usd      *float64
-	weekly_usage_usd        *float64
-	addweekly_usage_usd     *float64
-	monthly_usage_usd       *float64
-	addmonthly_usage_usd    *float64
-	overflow_to_balance     *bool
-	assigned_at             *time.Time
-	notes                   *string
-	clearedFields           map[string]struct{}
-	user                    *int64
-	cleareduser             bool
-	group                   *int64
-	clearedgroup            bool
-	assigned_by_user        *int64
-	clearedassigned_by_user bool
-	usage_logs              map[int64]struct{}
-	removedusage_logs       map[int64]struct{}
-	clearedusage_logs       bool
-	done                    bool
-	oldValue                func(context.Context) (*UserSubscription, error)
-	predicates              []predicate.UserSubscription
+	op                              Op
+	typ                             string
+	id                              *int64
+	created_at                      *time.Time
+	updated_at                      *time.Time
+	deleted_at                      *time.Time
+	starts_at                       *time.Time
+	expires_at                      *time.Time
+	status                          *string
+	window_start                    *time.Time
+	daily_window_start              *time.Time
+	weekly_window_start             *time.Time
+	monthly_window_start            *time.Time
+	window_usage_usd                *float64
+	addwindow_usage_usd             *float64
+	daily_usage_usd                 *float64
+	adddaily_usage_usd              *float64
+	weekly_usage_usd                *float64
+	addweekly_usage_usd             *float64
+	monthly_usage_usd               *float64
+	addmonthly_usage_usd            *float64
+	overflow_to_balance             *bool
+	auto_renew                      *bool
+	auto_renew_plan_id              *int64
+	addauto_renew_plan_id           *int64
+	auto_renew_provider             *string
+	auto_renew_external_id          *string
+	auto_renew_external_status      *string
+	auto_renew_provider_instance_id *string
+	auto_renew_failed_count         *int
+	addauto_renew_failed_count      *int
+	auto_renew_last_error           *string
+	auto_renew_last_attempt_at      *time.Time
+	assigned_at                     *time.Time
+	notes                           *string
+	clearedFields                   map[string]struct{}
+	user                            *int64
+	cleareduser                     bool
+	group                           *int64
+	clearedgroup                    bool
+	assigned_by_user                *int64
+	clearedassigned_by_user         bool
+	usage_logs                      map[int64]struct{}
+	removedusage_logs               map[int64]struct{}
+	clearedusage_logs               bool
+	done                            bool
+	oldValue                        func(context.Context) (*UserSubscription, error)
+	predicates                      []predicate.UserSubscription
 }
 
 var _ ent.Mutation = (*UserSubscriptionMutation)(nil)
@@ -62468,6 +62533,397 @@ func (m *UserSubscriptionMutation) ResetOverflowToBalance() {
 	m.overflow_to_balance = nil
 }
 
+// SetAutoRenew sets the "auto_renew" field.
+func (m *UserSubscriptionMutation) SetAutoRenew(b bool) {
+	m.auto_renew = &b
+}
+
+// AutoRenew returns the value of the "auto_renew" field in the mutation.
+func (m *UserSubscriptionMutation) AutoRenew() (r bool, exists bool) {
+	v := m.auto_renew
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAutoRenew returns the old "auto_renew" field's value of the UserSubscription entity.
+// If the UserSubscription object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserSubscriptionMutation) OldAutoRenew(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAutoRenew is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAutoRenew requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAutoRenew: %w", err)
+	}
+	return oldValue.AutoRenew, nil
+}
+
+// ResetAutoRenew resets all changes to the "auto_renew" field.
+func (m *UserSubscriptionMutation) ResetAutoRenew() {
+	m.auto_renew = nil
+}
+
+// SetAutoRenewPlanID sets the "auto_renew_plan_id" field.
+func (m *UserSubscriptionMutation) SetAutoRenewPlanID(i int64) {
+	m.auto_renew_plan_id = &i
+	m.addauto_renew_plan_id = nil
+}
+
+// AutoRenewPlanID returns the value of the "auto_renew_plan_id" field in the mutation.
+func (m *UserSubscriptionMutation) AutoRenewPlanID() (r int64, exists bool) {
+	v := m.auto_renew_plan_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAutoRenewPlanID returns the old "auto_renew_plan_id" field's value of the UserSubscription entity.
+// If the UserSubscription object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserSubscriptionMutation) OldAutoRenewPlanID(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAutoRenewPlanID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAutoRenewPlanID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAutoRenewPlanID: %w", err)
+	}
+	return oldValue.AutoRenewPlanID, nil
+}
+
+// AddAutoRenewPlanID adds i to the "auto_renew_plan_id" field.
+func (m *UserSubscriptionMutation) AddAutoRenewPlanID(i int64) {
+	if m.addauto_renew_plan_id != nil {
+		*m.addauto_renew_plan_id += i
+	} else {
+		m.addauto_renew_plan_id = &i
+	}
+}
+
+// AddedAutoRenewPlanID returns the value that was added to the "auto_renew_plan_id" field in this mutation.
+func (m *UserSubscriptionMutation) AddedAutoRenewPlanID() (r int64, exists bool) {
+	v := m.addauto_renew_plan_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearAutoRenewPlanID clears the value of the "auto_renew_plan_id" field.
+func (m *UserSubscriptionMutation) ClearAutoRenewPlanID() {
+	m.auto_renew_plan_id = nil
+	m.addauto_renew_plan_id = nil
+	m.clearedFields[usersubscription.FieldAutoRenewPlanID] = struct{}{}
+}
+
+// AutoRenewPlanIDCleared returns if the "auto_renew_plan_id" field was cleared in this mutation.
+func (m *UserSubscriptionMutation) AutoRenewPlanIDCleared() bool {
+	_, ok := m.clearedFields[usersubscription.FieldAutoRenewPlanID]
+	return ok
+}
+
+// ResetAutoRenewPlanID resets all changes to the "auto_renew_plan_id" field.
+func (m *UserSubscriptionMutation) ResetAutoRenewPlanID() {
+	m.auto_renew_plan_id = nil
+	m.addauto_renew_plan_id = nil
+	delete(m.clearedFields, usersubscription.FieldAutoRenewPlanID)
+}
+
+// SetAutoRenewProvider sets the "auto_renew_provider" field.
+func (m *UserSubscriptionMutation) SetAutoRenewProvider(s string) {
+	m.auto_renew_provider = &s
+}
+
+// AutoRenewProvider returns the value of the "auto_renew_provider" field in the mutation.
+func (m *UserSubscriptionMutation) AutoRenewProvider() (r string, exists bool) {
+	v := m.auto_renew_provider
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAutoRenewProvider returns the old "auto_renew_provider" field's value of the UserSubscription entity.
+// If the UserSubscription object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserSubscriptionMutation) OldAutoRenewProvider(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAutoRenewProvider is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAutoRenewProvider requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAutoRenewProvider: %w", err)
+	}
+	return oldValue.AutoRenewProvider, nil
+}
+
+// ResetAutoRenewProvider resets all changes to the "auto_renew_provider" field.
+func (m *UserSubscriptionMutation) ResetAutoRenewProvider() {
+	m.auto_renew_provider = nil
+}
+
+// SetAutoRenewExternalID sets the "auto_renew_external_id" field.
+func (m *UserSubscriptionMutation) SetAutoRenewExternalID(s string) {
+	m.auto_renew_external_id = &s
+}
+
+// AutoRenewExternalID returns the value of the "auto_renew_external_id" field in the mutation.
+func (m *UserSubscriptionMutation) AutoRenewExternalID() (r string, exists bool) {
+	v := m.auto_renew_external_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAutoRenewExternalID returns the old "auto_renew_external_id" field's value of the UserSubscription entity.
+// If the UserSubscription object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserSubscriptionMutation) OldAutoRenewExternalID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAutoRenewExternalID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAutoRenewExternalID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAutoRenewExternalID: %w", err)
+	}
+	return oldValue.AutoRenewExternalID, nil
+}
+
+// ResetAutoRenewExternalID resets all changes to the "auto_renew_external_id" field.
+func (m *UserSubscriptionMutation) ResetAutoRenewExternalID() {
+	m.auto_renew_external_id = nil
+}
+
+// SetAutoRenewExternalStatus sets the "auto_renew_external_status" field.
+func (m *UserSubscriptionMutation) SetAutoRenewExternalStatus(s string) {
+	m.auto_renew_external_status = &s
+}
+
+// AutoRenewExternalStatus returns the value of the "auto_renew_external_status" field in the mutation.
+func (m *UserSubscriptionMutation) AutoRenewExternalStatus() (r string, exists bool) {
+	v := m.auto_renew_external_status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAutoRenewExternalStatus returns the old "auto_renew_external_status" field's value of the UserSubscription entity.
+// If the UserSubscription object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserSubscriptionMutation) OldAutoRenewExternalStatus(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAutoRenewExternalStatus is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAutoRenewExternalStatus requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAutoRenewExternalStatus: %w", err)
+	}
+	return oldValue.AutoRenewExternalStatus, nil
+}
+
+// ResetAutoRenewExternalStatus resets all changes to the "auto_renew_external_status" field.
+func (m *UserSubscriptionMutation) ResetAutoRenewExternalStatus() {
+	m.auto_renew_external_status = nil
+}
+
+// SetAutoRenewProviderInstanceID sets the "auto_renew_provider_instance_id" field.
+func (m *UserSubscriptionMutation) SetAutoRenewProviderInstanceID(s string) {
+	m.auto_renew_provider_instance_id = &s
+}
+
+// AutoRenewProviderInstanceID returns the value of the "auto_renew_provider_instance_id" field in the mutation.
+func (m *UserSubscriptionMutation) AutoRenewProviderInstanceID() (r string, exists bool) {
+	v := m.auto_renew_provider_instance_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAutoRenewProviderInstanceID returns the old "auto_renew_provider_instance_id" field's value of the UserSubscription entity.
+// If the UserSubscription object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserSubscriptionMutation) OldAutoRenewProviderInstanceID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAutoRenewProviderInstanceID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAutoRenewProviderInstanceID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAutoRenewProviderInstanceID: %w", err)
+	}
+	return oldValue.AutoRenewProviderInstanceID, nil
+}
+
+// ResetAutoRenewProviderInstanceID resets all changes to the "auto_renew_provider_instance_id" field.
+func (m *UserSubscriptionMutation) ResetAutoRenewProviderInstanceID() {
+	m.auto_renew_provider_instance_id = nil
+}
+
+// SetAutoRenewFailedCount sets the "auto_renew_failed_count" field.
+func (m *UserSubscriptionMutation) SetAutoRenewFailedCount(i int) {
+	m.auto_renew_failed_count = &i
+	m.addauto_renew_failed_count = nil
+}
+
+// AutoRenewFailedCount returns the value of the "auto_renew_failed_count" field in the mutation.
+func (m *UserSubscriptionMutation) AutoRenewFailedCount() (r int, exists bool) {
+	v := m.auto_renew_failed_count
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAutoRenewFailedCount returns the old "auto_renew_failed_count" field's value of the UserSubscription entity.
+// If the UserSubscription object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserSubscriptionMutation) OldAutoRenewFailedCount(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAutoRenewFailedCount is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAutoRenewFailedCount requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAutoRenewFailedCount: %w", err)
+	}
+	return oldValue.AutoRenewFailedCount, nil
+}
+
+// AddAutoRenewFailedCount adds i to the "auto_renew_failed_count" field.
+func (m *UserSubscriptionMutation) AddAutoRenewFailedCount(i int) {
+	if m.addauto_renew_failed_count != nil {
+		*m.addauto_renew_failed_count += i
+	} else {
+		m.addauto_renew_failed_count = &i
+	}
+}
+
+// AddedAutoRenewFailedCount returns the value that was added to the "auto_renew_failed_count" field in this mutation.
+func (m *UserSubscriptionMutation) AddedAutoRenewFailedCount() (r int, exists bool) {
+	v := m.addauto_renew_failed_count
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetAutoRenewFailedCount resets all changes to the "auto_renew_failed_count" field.
+func (m *UserSubscriptionMutation) ResetAutoRenewFailedCount() {
+	m.auto_renew_failed_count = nil
+	m.addauto_renew_failed_count = nil
+}
+
+// SetAutoRenewLastError sets the "auto_renew_last_error" field.
+func (m *UserSubscriptionMutation) SetAutoRenewLastError(s string) {
+	m.auto_renew_last_error = &s
+}
+
+// AutoRenewLastError returns the value of the "auto_renew_last_error" field in the mutation.
+func (m *UserSubscriptionMutation) AutoRenewLastError() (r string, exists bool) {
+	v := m.auto_renew_last_error
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAutoRenewLastError returns the old "auto_renew_last_error" field's value of the UserSubscription entity.
+// If the UserSubscription object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserSubscriptionMutation) OldAutoRenewLastError(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAutoRenewLastError is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAutoRenewLastError requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAutoRenewLastError: %w", err)
+	}
+	return oldValue.AutoRenewLastError, nil
+}
+
+// ResetAutoRenewLastError resets all changes to the "auto_renew_last_error" field.
+func (m *UserSubscriptionMutation) ResetAutoRenewLastError() {
+	m.auto_renew_last_error = nil
+}
+
+// SetAutoRenewLastAttemptAt sets the "auto_renew_last_attempt_at" field.
+func (m *UserSubscriptionMutation) SetAutoRenewLastAttemptAt(t time.Time) {
+	m.auto_renew_last_attempt_at = &t
+}
+
+// AutoRenewLastAttemptAt returns the value of the "auto_renew_last_attempt_at" field in the mutation.
+func (m *UserSubscriptionMutation) AutoRenewLastAttemptAt() (r time.Time, exists bool) {
+	v := m.auto_renew_last_attempt_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAutoRenewLastAttemptAt returns the old "auto_renew_last_attempt_at" field's value of the UserSubscription entity.
+// If the UserSubscription object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserSubscriptionMutation) OldAutoRenewLastAttemptAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAutoRenewLastAttemptAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAutoRenewLastAttemptAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAutoRenewLastAttemptAt: %w", err)
+	}
+	return oldValue.AutoRenewLastAttemptAt, nil
+}
+
+// ClearAutoRenewLastAttemptAt clears the value of the "auto_renew_last_attempt_at" field.
+func (m *UserSubscriptionMutation) ClearAutoRenewLastAttemptAt() {
+	m.auto_renew_last_attempt_at = nil
+	m.clearedFields[usersubscription.FieldAutoRenewLastAttemptAt] = struct{}{}
+}
+
+// AutoRenewLastAttemptAtCleared returns if the "auto_renew_last_attempt_at" field was cleared in this mutation.
+func (m *UserSubscriptionMutation) AutoRenewLastAttemptAtCleared() bool {
+	_, ok := m.clearedFields[usersubscription.FieldAutoRenewLastAttemptAt]
+	return ok
+}
+
+// ResetAutoRenewLastAttemptAt resets all changes to the "auto_renew_last_attempt_at" field.
+func (m *UserSubscriptionMutation) ResetAutoRenewLastAttemptAt() {
+	m.auto_renew_last_attempt_at = nil
+	delete(m.clearedFields, usersubscription.FieldAutoRenewLastAttemptAt)
+}
+
 // SetAssignedBy sets the "assigned_by" field.
 func (m *UserSubscriptionMutation) SetAssignedBy(i int64) {
 	m.assigned_by_user = &i
@@ -62784,7 +63240,7 @@ func (m *UserSubscriptionMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *UserSubscriptionMutation) Fields() []string {
-	fields := make([]string, 0, 20)
+	fields := make([]string, 0, 29)
 	if m.created_at != nil {
 		fields = append(fields, usersubscription.FieldCreatedAt)
 	}
@@ -62835,6 +63291,33 @@ func (m *UserSubscriptionMutation) Fields() []string {
 	}
 	if m.overflow_to_balance != nil {
 		fields = append(fields, usersubscription.FieldOverflowToBalance)
+	}
+	if m.auto_renew != nil {
+		fields = append(fields, usersubscription.FieldAutoRenew)
+	}
+	if m.auto_renew_plan_id != nil {
+		fields = append(fields, usersubscription.FieldAutoRenewPlanID)
+	}
+	if m.auto_renew_provider != nil {
+		fields = append(fields, usersubscription.FieldAutoRenewProvider)
+	}
+	if m.auto_renew_external_id != nil {
+		fields = append(fields, usersubscription.FieldAutoRenewExternalID)
+	}
+	if m.auto_renew_external_status != nil {
+		fields = append(fields, usersubscription.FieldAutoRenewExternalStatus)
+	}
+	if m.auto_renew_provider_instance_id != nil {
+		fields = append(fields, usersubscription.FieldAutoRenewProviderInstanceID)
+	}
+	if m.auto_renew_failed_count != nil {
+		fields = append(fields, usersubscription.FieldAutoRenewFailedCount)
+	}
+	if m.auto_renew_last_error != nil {
+		fields = append(fields, usersubscription.FieldAutoRenewLastError)
+	}
+	if m.auto_renew_last_attempt_at != nil {
+		fields = append(fields, usersubscription.FieldAutoRenewLastAttemptAt)
 	}
 	if m.assigned_by_user != nil {
 		fields = append(fields, usersubscription.FieldAssignedBy)
@@ -62887,6 +63370,24 @@ func (m *UserSubscriptionMutation) Field(name string) (ent.Value, bool) {
 		return m.MonthlyUsageUsd()
 	case usersubscription.FieldOverflowToBalance:
 		return m.OverflowToBalance()
+	case usersubscription.FieldAutoRenew:
+		return m.AutoRenew()
+	case usersubscription.FieldAutoRenewPlanID:
+		return m.AutoRenewPlanID()
+	case usersubscription.FieldAutoRenewProvider:
+		return m.AutoRenewProvider()
+	case usersubscription.FieldAutoRenewExternalID:
+		return m.AutoRenewExternalID()
+	case usersubscription.FieldAutoRenewExternalStatus:
+		return m.AutoRenewExternalStatus()
+	case usersubscription.FieldAutoRenewProviderInstanceID:
+		return m.AutoRenewProviderInstanceID()
+	case usersubscription.FieldAutoRenewFailedCount:
+		return m.AutoRenewFailedCount()
+	case usersubscription.FieldAutoRenewLastError:
+		return m.AutoRenewLastError()
+	case usersubscription.FieldAutoRenewLastAttemptAt:
+		return m.AutoRenewLastAttemptAt()
 	case usersubscription.FieldAssignedBy:
 		return m.AssignedBy()
 	case usersubscription.FieldAssignedAt:
@@ -62936,6 +63437,24 @@ func (m *UserSubscriptionMutation) OldField(ctx context.Context, name string) (e
 		return m.OldMonthlyUsageUsd(ctx)
 	case usersubscription.FieldOverflowToBalance:
 		return m.OldOverflowToBalance(ctx)
+	case usersubscription.FieldAutoRenew:
+		return m.OldAutoRenew(ctx)
+	case usersubscription.FieldAutoRenewPlanID:
+		return m.OldAutoRenewPlanID(ctx)
+	case usersubscription.FieldAutoRenewProvider:
+		return m.OldAutoRenewProvider(ctx)
+	case usersubscription.FieldAutoRenewExternalID:
+		return m.OldAutoRenewExternalID(ctx)
+	case usersubscription.FieldAutoRenewExternalStatus:
+		return m.OldAutoRenewExternalStatus(ctx)
+	case usersubscription.FieldAutoRenewProviderInstanceID:
+		return m.OldAutoRenewProviderInstanceID(ctx)
+	case usersubscription.FieldAutoRenewFailedCount:
+		return m.OldAutoRenewFailedCount(ctx)
+	case usersubscription.FieldAutoRenewLastError:
+		return m.OldAutoRenewLastError(ctx)
+	case usersubscription.FieldAutoRenewLastAttemptAt:
+		return m.OldAutoRenewLastAttemptAt(ctx)
 	case usersubscription.FieldAssignedBy:
 		return m.OldAssignedBy(ctx)
 	case usersubscription.FieldAssignedAt:
@@ -63070,6 +63589,69 @@ func (m *UserSubscriptionMutation) SetField(name string, value ent.Value) error 
 		}
 		m.SetOverflowToBalance(v)
 		return nil
+	case usersubscription.FieldAutoRenew:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAutoRenew(v)
+		return nil
+	case usersubscription.FieldAutoRenewPlanID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAutoRenewPlanID(v)
+		return nil
+	case usersubscription.FieldAutoRenewProvider:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAutoRenewProvider(v)
+		return nil
+	case usersubscription.FieldAutoRenewExternalID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAutoRenewExternalID(v)
+		return nil
+	case usersubscription.FieldAutoRenewExternalStatus:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAutoRenewExternalStatus(v)
+		return nil
+	case usersubscription.FieldAutoRenewProviderInstanceID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAutoRenewProviderInstanceID(v)
+		return nil
+	case usersubscription.FieldAutoRenewFailedCount:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAutoRenewFailedCount(v)
+		return nil
+	case usersubscription.FieldAutoRenewLastError:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAutoRenewLastError(v)
+		return nil
+	case usersubscription.FieldAutoRenewLastAttemptAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAutoRenewLastAttemptAt(v)
+		return nil
 	case usersubscription.FieldAssignedBy:
 		v, ok := value.(int64)
 		if !ok {
@@ -63111,6 +63693,12 @@ func (m *UserSubscriptionMutation) AddedFields() []string {
 	if m.addmonthly_usage_usd != nil {
 		fields = append(fields, usersubscription.FieldMonthlyUsageUsd)
 	}
+	if m.addauto_renew_plan_id != nil {
+		fields = append(fields, usersubscription.FieldAutoRenewPlanID)
+	}
+	if m.addauto_renew_failed_count != nil {
+		fields = append(fields, usersubscription.FieldAutoRenewFailedCount)
+	}
 	return fields
 }
 
@@ -63127,6 +63715,10 @@ func (m *UserSubscriptionMutation) AddedField(name string) (ent.Value, bool) {
 		return m.AddedWeeklyUsageUsd()
 	case usersubscription.FieldMonthlyUsageUsd:
 		return m.AddedMonthlyUsageUsd()
+	case usersubscription.FieldAutoRenewPlanID:
+		return m.AddedAutoRenewPlanID()
+	case usersubscription.FieldAutoRenewFailedCount:
+		return m.AddedAutoRenewFailedCount()
 	}
 	return nil, false
 }
@@ -63164,6 +63756,20 @@ func (m *UserSubscriptionMutation) AddField(name string, value ent.Value) error 
 		}
 		m.AddMonthlyUsageUsd(v)
 		return nil
+	case usersubscription.FieldAutoRenewPlanID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddAutoRenewPlanID(v)
+		return nil
+	case usersubscription.FieldAutoRenewFailedCount:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddAutoRenewFailedCount(v)
+		return nil
 	}
 	return fmt.Errorf("unknown UserSubscription numeric field %s", name)
 }
@@ -63186,6 +63792,12 @@ func (m *UserSubscriptionMutation) ClearedFields() []string {
 	}
 	if m.FieldCleared(usersubscription.FieldMonthlyWindowStart) {
 		fields = append(fields, usersubscription.FieldMonthlyWindowStart)
+	}
+	if m.FieldCleared(usersubscription.FieldAutoRenewPlanID) {
+		fields = append(fields, usersubscription.FieldAutoRenewPlanID)
+	}
+	if m.FieldCleared(usersubscription.FieldAutoRenewLastAttemptAt) {
+		fields = append(fields, usersubscription.FieldAutoRenewLastAttemptAt)
 	}
 	if m.FieldCleared(usersubscription.FieldAssignedBy) {
 		fields = append(fields, usersubscription.FieldAssignedBy)
@@ -63221,6 +63833,12 @@ func (m *UserSubscriptionMutation) ClearField(name string) error {
 		return nil
 	case usersubscription.FieldMonthlyWindowStart:
 		m.ClearMonthlyWindowStart()
+		return nil
+	case usersubscription.FieldAutoRenewPlanID:
+		m.ClearAutoRenewPlanID()
+		return nil
+	case usersubscription.FieldAutoRenewLastAttemptAt:
+		m.ClearAutoRenewLastAttemptAt()
 		return nil
 	case usersubscription.FieldAssignedBy:
 		m.ClearAssignedBy()
@@ -63286,6 +63904,33 @@ func (m *UserSubscriptionMutation) ResetField(name string) error {
 		return nil
 	case usersubscription.FieldOverflowToBalance:
 		m.ResetOverflowToBalance()
+		return nil
+	case usersubscription.FieldAutoRenew:
+		m.ResetAutoRenew()
+		return nil
+	case usersubscription.FieldAutoRenewPlanID:
+		m.ResetAutoRenewPlanID()
+		return nil
+	case usersubscription.FieldAutoRenewProvider:
+		m.ResetAutoRenewProvider()
+		return nil
+	case usersubscription.FieldAutoRenewExternalID:
+		m.ResetAutoRenewExternalID()
+		return nil
+	case usersubscription.FieldAutoRenewExternalStatus:
+		m.ResetAutoRenewExternalStatus()
+		return nil
+	case usersubscription.FieldAutoRenewProviderInstanceID:
+		m.ResetAutoRenewProviderInstanceID()
+		return nil
+	case usersubscription.FieldAutoRenewFailedCount:
+		m.ResetAutoRenewFailedCount()
+		return nil
+	case usersubscription.FieldAutoRenewLastError:
+		m.ResetAutoRenewLastError()
+		return nil
+	case usersubscription.FieldAutoRenewLastAttemptAt:
+		m.ResetAutoRenewLastAttemptAt()
 		return nil
 	case usersubscription.FieldAssignedBy:
 		m.ResetAssignedBy()

@@ -450,19 +450,62 @@
             }}</span>
           </template>
 
-          <template #cell-status="{ value }">
-            <span
-              :class="[
-                'badge',
-                value === 'active'
-                  ? 'badge-success'
-                  : value === 'expired'
-                    ? 'badge-warning'
-                    : 'badge-danger'
-              ]"
-            >
-              {{ t(`admin.subscriptions.status.${value}`) }}
-            </span>
+          <template #cell-status="{ value, row }">
+            <div class="flex flex-col items-start gap-1">
+              <span
+                :class="[
+                  'badge',
+                  value === 'active'
+                    ? 'badge-success'
+                    : value === 'expired'
+                      ? 'badge-warning'
+                      : 'badge-danger'
+                ]"
+              >
+                {{ t(`admin.subscriptions.status.${value}`) }}
+              </span>
+              <span
+                v-if="row.auto_renew_provider === 'waffo'"
+                data-test="admin-sub-auto-renew-badge"
+                :title="row.auto_renew_last_error || row.auto_renew_external_id || undefined"
+                :class="[
+                  'inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium',
+                  row.auto_renew_external_status === 'past_due'
+                    ? 'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400'
+                    : row.auto_renew_external_status === 'canceling'
+                      ? 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300'
+                      : row.auto_renew_external_status === 'canceled'
+                        ? 'border-border bg-muted/60 text-muted-foreground'
+                        : 'border-indigo-500/25 bg-indigo-500/10 text-indigo-700 dark:text-indigo-300'
+                ]"
+              >
+                {{
+                  row.auto_renew_external_status === 'past_due'
+                    ? t('admin.subscriptions.autoRenewWaffoPastDue')
+                    : row.auto_renew_external_status === 'canceling'
+                      ? t('admin.subscriptions.autoRenewWaffoCanceling')
+                      : row.auto_renew_external_status === 'canceled'
+                        ? t('admin.subscriptions.autoRenewWaffoCanceled')
+                        : t('admin.subscriptions.autoRenewWaffo')
+                }}
+              </span>
+              <span
+                v-else-if="row.auto_renew"
+                data-test="admin-sub-auto-renew-badge"
+                :title="row.auto_renew_last_error || undefined"
+                class="inline-flex items-center rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-400"
+              >
+                {{ t('admin.subscriptions.autoRenewWallet') }}
+              </span>
+              <span
+                v-if="(row.auto_renew_failed_count ?? 0) > 0 && row.auto_renew_external_status !== 'past_due'"
+                data-test="admin-sub-auto-renew-error"
+                :title="row.auto_renew_last_error || undefined"
+                class="inline-flex items-center rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-300"
+              >
+                {{ t('admin.subscriptions.autoRenewFailed', { count: row.auto_renew_failed_count }) }}
+              </span>
+            </div>
           </template>
 
           <template #cell-actions="{ row }">

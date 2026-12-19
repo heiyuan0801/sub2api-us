@@ -81,6 +81,7 @@ func (h *PaymentHandler) GetPlans(c *gin.Context) {
 		ValidityUnit       string   `json:"validity_unit"`
 		Features           string   `json:"features"`
 		ProductName        string   `json:"product_name"`
+		WaffoRecurring     bool     `json:"waffo_recurring"`
 		ForSale            bool     `json:"for_sale"`
 		SortOrder          int      `json:"sort_order"`
 		DisplayTags        []string `json:"display_tags"`
@@ -99,7 +100,8 @@ func (h *PaymentHandler) GetPlans(c *gin.Context) {
 			Name: p.Name, Description: p.Description, Price: p.Price, OriginalPrice: p.OriginalPrice,
 			Currency:     p.Currency,
 			ValidityDays: p.ValidityDays, ValidityUnit: p.ValidityUnit, Features: p.Features,
-			ProductName: p.ProductName, ForSale: p.ForSale, SortOrder: p.SortOrder, DisplayTags: p.DisplayTags,
+			ProductName: p.ProductName, WaffoRecurring: strings.TrimSpace(p.WaffoProductID) != "",
+			ForSale: p.ForSale, SortOrder: p.SortOrder, DisplayTags: p.DisplayTags,
 		})
 	}
 	response.Success(c, result)
@@ -161,7 +163,8 @@ func (h *PaymentHandler) GetCheckoutInfo(c *gin.Context) {
 			Name:        p.Name, Description: p.Description, Price: p.Price, OriginalPrice: p.OriginalPrice,
 			Currency:     p.Currency,
 			ValidityDays: p.ValidityDays, ValidityUnit: p.ValidityUnit, Features: parseFeatures(p.Features),
-			ProductName: p.ProductName, DisplayTags: p.DisplayTags,
+			ProductName: p.ProductName, WaffoRecurring: strings.TrimSpace(p.WaffoProductID) != "",
+			DisplayTags: p.DisplayTags,
 		})
 	}
 
@@ -254,6 +257,7 @@ type checkoutPlan struct {
 	ValidityUnit       string   `json:"validity_unit"`
 	Features           []string `json:"features"`
 	ProductName        string   `json:"product_name"`
+	WaffoRecurring     bool     `json:"waffo_recurring"`
 }
 
 // parseFeatures splits a newline-separated features string into a string slice.

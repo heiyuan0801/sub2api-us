@@ -313,6 +313,7 @@ type AdminSubscriptionPlanResult struct {
 	ValidityUnit    string    `json:"validity_unit"`
 	Features        string    `json:"features"`
 	ProductName     string    `json:"product_name"`
+	WaffoProductID  string    `json:"waffo_product_id"`
 	ForSale         bool      `json:"for_sale"`
 	SortOrder       int       `json:"sort_order"`
 	CreatedAt       time.Time `json:"created_at,omitempty"`
@@ -349,6 +350,7 @@ func adminSubscriptionPlansForResponse(plans []*dbent.SubscriptionPlan, groupInf
 			ValidityUnit:     p.ValidityUnit,
 			Features:         p.Features,
 			ProductName:      p.ProductName,
+			WaffoProductID:   p.WaffoProductID,
 			ForSale:          p.ForSale,
 			SortOrder:        p.SortOrder,
 			CreatedAt:        p.CreatedAt,

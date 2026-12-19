@@ -1580,7 +1580,13 @@ export default {
       resetQuotaSelectAtLeastOne: 'Sélectionnez au moins une fenêtre de quota à réinitialiser',
       resetQuotaHint: 'L’utilisation des fenêtres sélectionnées sera remise à zéro et leurs compteurs redémarrés.',
       extraUsageOn: 'Conso. supp. : ACTIVE',
-      extraUsageOff: 'Conso. supp. : INACTIVE'
+      extraUsageOff: 'Conso. supp. : INACTIVE',
+      autoRenewWaffo: 'Renouv. auto : Waffo',
+      autoRenewWaffoPastDue: 'Waffo : Impayé',
+      autoRenewWaffoCanceling: 'Waffo : Résiliation prévue',
+      autoRenewWaffoCanceled: 'Waffo : Résilié',
+      autoRenewWallet: 'Renouv. auto : Solde/Carte',
+      autoRenewFailed: 'Échec renouv. ({count})'
     },
     channels: {
       form: {
@@ -1943,13 +1949,17 @@ export default {
     },
     planCard: {
       windowLimit: 'Fenêtre de rafale',
-      extraUsageSupported: 'Conso. supp. prise en charge'
+      extraUsageSupported: 'Conso. supp. prise en charge',
+      waffoAutoRenew: 'Renouvellement auto Waffo'
     },
     admin: {
       windowLimit: 'Fenêtre de rafale',
       extraUsage: 'Conso. supp.',
       extraUsageSupported: 'Prise en charge',
-      extraUsageDisabled: 'Désactivée'
+      extraUsageDisabled: 'Désactivée',
+      waffoProductId: 'ID produit abonnement Waffo (optionnel)',
+      waffoProductIdPlaceholder: 'PRD_... (laisser vide pour un paiement unique)',
+      waffoProductIdHint: 'Lorsqu’il est renseigné, le paiement Waffo utilise ce produit d’abonnement récurrent Waffo Pancake et renouvelle automatiquement à chaque cycle.'
     }
   },
   subscriptionProgress: {
@@ -1963,7 +1973,22 @@ export default {
     extraUsageOff: 'Désactivée',
     extraUsageEnabled: 'Consommation supplémentaire activée — les requêtes hors quota seront facturées sur votre solde',
     extraUsageDisabled: 'Consommation supplémentaire désactivée',
-    extraUsageUpdateFailed: 'Échec de la mise à jour de la consommation supplémentaire'
+    extraUsageUpdateFailed: 'Échec de la mise à jour de la consommation supplémentaire',
+    autoRenewTitle: 'Renouvellement automatique',
+    autoRenewOn: 'Activé',
+    autoRenewOff: 'Désactivé',
+    autoRenewWalletDesc: 'Renouvelle automatiquement avant expiration en utilisant d’abord votre solde prépayé, ou votre carte enregistrée si le solde est insuffisant.',
+    autoRenewWaffoActive: 'Renouvellement auto Waffo',
+    autoRenewWaffoPastDue: 'Paiement en retard',
+    autoRenewWaffoCanceling: 'Résiliation en fin de période',
+    autoRenewWaffoDesc: 'Cet abonnement est facturé automatiquement par Waffo. Gérez votre moyen de paiement ou résiliez depuis le portail client Waffo.',
+    manageInWaffoPortal: 'Gérer sur le portail Waffo',
+    autoRenewPlanLabel: 'Offre de renouvellement',
+    autoRenewEnabled: 'Renouvellement automatique activé',
+    autoRenewDisabled: 'Renouvellement automatique désactivé',
+    autoRenewUpdateFailed: 'Échec de la mise à jour du renouvellement automatique',
+    waffoPortalOpenFailed: 'Impossible d’ouvrir le portail de facturation Waffo',
+    autoRenewLastError: 'Dernière erreur de renouvellement : {error}'
   },
   festival
 }

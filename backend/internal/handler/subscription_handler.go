@@ -16,6 +16,12 @@ type SetOverflowRequest struct {
 	OverflowToBalance *bool `json:"overflow_to_balance" binding:"required"`
 }
 
+// SetAutoRenewRequest represents the user request to toggle subscription auto-renewal.
+type SetAutoRenewRequest struct {
+	AutoRenew *bool  `json:"auto_renew" binding:"required"`
+	PlanID    *int64 `json:"plan_id,omitempty"`
+}
+
 // SubscriptionSummaryItem represents a subscription item in summary
 type SubscriptionSummaryItem struct {
 	ID                   int64   `json:"id"`
@@ -45,12 +51,20 @@ type SubscriptionProgressInfo struct {
 // SubscriptionHandler handles user subscription operations
 type SubscriptionHandler struct {
 	subscriptionService *service.SubscriptionService
+	paymentService      *service.PaymentService
 }
 
 // NewSubscriptionHandler creates a new user subscription handler
 func NewSubscriptionHandler(subscriptionService *service.SubscriptionService) *SubscriptionHandler {
 	return &SubscriptionHandler{
 		subscriptionService: subscriptionService,
+	}
+}
+
+// SetPaymentService injects the payment service used for auto-renewal and Waffo portal sessions.
+func (h *SubscriptionHandler) SetPaymentService(paymentService *service.PaymentService) {
+	if h != nil {
+		h.paymentService = paymentService
 	}
 }
 
@@ -237,4 +251,66 @@ func (h *SubscriptionHandler) SetOverflow(c *gin.Context) {
 	}
 
 	response.Success(c, dto.UserSubscriptionFromService(sub).Localized(c.GetHeader("Accept-Language")))
+}
+
+// SetAutoRenew handles toggling wallet/saved-card auto-renewal on the current user's subscription.
+// PUT /api/v1/subscriptions/:id/auto-renew
+func (h *SubscriptionHandler) SetAutoRenew(c *gin.Context) {
+	subject, ok := middleware2.GetAuthSubjectFromContext(c)
+	if !ok {
+		response.Unauthorized(c, "User not found in context")
+		return
+	}
+	if h.paymentService == nil {
+		response.Error(c, 503, "Subscription auto-renewal service unavailable")
+		return
+	}
+
+	subscriptionID, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	if err != nil || subscriptionID <= 0 {
+		response.BadRequest(c, "Invalid subscription ID")
+		return
+	}
+
+	var req SetAutoRenewRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.BadRequest(c, "Invalid request: "+err.Error())
+		return
+	}
+
+	sub, err := h.paymentService.SetSubscriptionAutoRenew(c.Request.Context(), subject.UserID, subscriptionID, *req.AutoRenew, req.PlanID)
+	if err != nil {
+		response.ErrorFrom(c, err)
+		return
+	}
+
+	response.Success(c, dto.UserSubscriptionFromService(sub).Localized(c.GetHeader("Accept-Language")))
+}
+
+// CreateWaffoPortal mints a short-lived Waffo Pancake Customer Portal URL for a Waffo-managed subscription.
+// POST /api/v1/subscriptions/:id/waffo-portal
+func (h *SubscriptionHandler) CreateWaffoPortal(c *gin.Context) {
+	subject, ok := middleware2.GetAuthSubjectFromContext(c)
+	if !ok {
+		response.Unauthorized(c, "User not found in context")
+		return
+	}
+	if h.paymentService == nil {
+		response.Error(c, 503, "Waffo billing portal service unavailable")
+		return
+	}
+
+	subscriptionID, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	if err != nil || subscriptionID <= 0 {
+		response.BadRequest(c, "Invalid subscription ID")
+		return
+	}
+
+	portalURL, err := h.paymentService.CreateWaffoSubscriptionPortalURL(c.Request.Context(), subject.UserID, subscriptionID)
+	if err != nil {
+		response.ErrorFrom(c, err)
+		return
+	}
+
+	response.Success(c, gin.H{"portal_url": portalURL})
 }

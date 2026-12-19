@@ -53,6 +53,24 @@ type UserSubscription struct {
 	MonthlyUsageUsd float64 `json:"monthly_usage_usd,omitempty"`
 	// OverflowToBalance holds the value of the "overflow_to_balance" field.
 	OverflowToBalance bool `json:"overflow_to_balance,omitempty"`
+	// AutoRenew holds the value of the "auto_renew" field.
+	AutoRenew bool `json:"auto_renew,omitempty"`
+	// AutoRenewPlanID holds the value of the "auto_renew_plan_id" field.
+	AutoRenewPlanID *int64 `json:"auto_renew_plan_id,omitempty"`
+	// AutoRenewProvider holds the value of the "auto_renew_provider" field.
+	AutoRenewProvider string `json:"auto_renew_provider,omitempty"`
+	// AutoRenewExternalID holds the value of the "auto_renew_external_id" field.
+	AutoRenewExternalID string `json:"auto_renew_external_id,omitempty"`
+	// AutoRenewExternalStatus holds the value of the "auto_renew_external_status" field.
+	AutoRenewExternalStatus string `json:"auto_renew_external_status,omitempty"`
+	// AutoRenewProviderInstanceID holds the value of the "auto_renew_provider_instance_id" field.
+	AutoRenewProviderInstanceID string `json:"auto_renew_provider_instance_id,omitempty"`
+	// AutoRenewFailedCount holds the value of the "auto_renew_failed_count" field.
+	AutoRenewFailedCount int `json:"auto_renew_failed_count,omitempty"`
+	// AutoRenewLastError holds the value of the "auto_renew_last_error" field.
+	AutoRenewLastError string `json:"auto_renew_last_error,omitempty"`
+	// AutoRenewLastAttemptAt holds the value of the "auto_renew_last_attempt_at" field.
+	AutoRenewLastAttemptAt *time.Time `json:"auto_renew_last_attempt_at,omitempty"`
 	// AssignedBy holds the value of the "assigned_by" field.
 	AssignedBy *int64 `json:"assigned_by,omitempty"`
 	// AssignedAt holds the value of the "assigned_at" field.
@@ -127,15 +145,15 @@ func (*UserSubscription) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case usersubscription.FieldOverflowToBalance:
+		case usersubscription.FieldOverflowToBalance, usersubscription.FieldAutoRenew:
 			values[i] = new(sql.NullBool)
 		case usersubscription.FieldWindowUsageUsd, usersubscription.FieldDailyUsageUsd, usersubscription.FieldWeeklyUsageUsd, usersubscription.FieldMonthlyUsageUsd:
 			values[i] = new(sql.NullFloat64)
-		case usersubscription.FieldID, usersubscription.FieldUserID, usersubscription.FieldGroupID, usersubscription.FieldAssignedBy:
+		case usersubscription.FieldID, usersubscription.FieldUserID, usersubscription.FieldGroupID, usersubscription.FieldAutoRenewPlanID, usersubscription.FieldAutoRenewFailedCount, usersubscription.FieldAssignedBy:
 			values[i] = new(sql.NullInt64)
-		case usersubscription.FieldStatus, usersubscription.FieldNotes:
+		case usersubscription.FieldStatus, usersubscription.FieldAutoRenewProvider, usersubscription.FieldAutoRenewExternalID, usersubscription.FieldAutoRenewExternalStatus, usersubscription.FieldAutoRenewProviderInstanceID, usersubscription.FieldAutoRenewLastError, usersubscription.FieldNotes:
 			values[i] = new(sql.NullString)
-		case usersubscription.FieldCreatedAt, usersubscription.FieldUpdatedAt, usersubscription.FieldDeletedAt, usersubscription.FieldStartsAt, usersubscription.FieldExpiresAt, usersubscription.FieldWindowStart, usersubscription.FieldDailyWindowStart, usersubscription.FieldWeeklyWindowStart, usersubscription.FieldMonthlyWindowStart, usersubscription.FieldAssignedAt:
+		case usersubscription.FieldCreatedAt, usersubscription.FieldUpdatedAt, usersubscription.FieldDeletedAt, usersubscription.FieldStartsAt, usersubscription.FieldExpiresAt, usersubscription.FieldWindowStart, usersubscription.FieldDailyWindowStart, usersubscription.FieldWeeklyWindowStart, usersubscription.FieldMonthlyWindowStart, usersubscription.FieldAutoRenewLastAttemptAt, usersubscription.FieldAssignedAt:
 			values[i] = new(sql.NullTime)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -264,6 +282,62 @@ func (_m *UserSubscription) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field overflow_to_balance", values[i])
 			} else if value.Valid {
 				_m.OverflowToBalance = value.Bool
+			}
+		case usersubscription.FieldAutoRenew:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field auto_renew", values[i])
+			} else if value.Valid {
+				_m.AutoRenew = value.Bool
+			}
+		case usersubscription.FieldAutoRenewPlanID:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field auto_renew_plan_id", values[i])
+			} else if value.Valid {
+				_m.AutoRenewPlanID = new(int64)
+				*_m.AutoRenewPlanID = value.Int64
+			}
+		case usersubscription.FieldAutoRenewProvider:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field auto_renew_provider", values[i])
+			} else if value.Valid {
+				_m.AutoRenewProvider = value.String
+			}
+		case usersubscription.FieldAutoRenewExternalID:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field auto_renew_external_id", values[i])
+			} else if value.Valid {
+				_m.AutoRenewExternalID = value.String
+			}
+		case usersubscription.FieldAutoRenewExternalStatus:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field auto_renew_external_status", values[i])
+			} else if value.Valid {
+				_m.AutoRenewExternalStatus = value.String
+			}
+		case usersubscription.FieldAutoRenewProviderInstanceID:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field auto_renew_provider_instance_id", values[i])
+			} else if value.Valid {
+				_m.AutoRenewProviderInstanceID = value.String
+			}
+		case usersubscription.FieldAutoRenewFailedCount:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field auto_renew_failed_count", values[i])
+			} else if value.Valid {
+				_m.AutoRenewFailedCount = int(value.Int64)
+			}
+		case usersubscription.FieldAutoRenewLastError:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field auto_renew_last_error", values[i])
+			} else if value.Valid {
+				_m.AutoRenewLastError = value.String
+			}
+		case usersubscription.FieldAutoRenewLastAttemptAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field auto_renew_last_attempt_at", values[i])
+			} else if value.Valid {
+				_m.AutoRenewLastAttemptAt = new(time.Time)
+				*_m.AutoRenewLastAttemptAt = value.Time
 			}
 		case usersubscription.FieldAssignedBy:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
@@ -401,6 +475,37 @@ func (_m *UserSubscription) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("overflow_to_balance=")
 	builder.WriteString(fmt.Sprintf("%v", _m.OverflowToBalance))
+	builder.WriteString(", ")
+	builder.WriteString("auto_renew=")
+	builder.WriteString(fmt.Sprintf("%v", _m.AutoRenew))
+	builder.WriteString(", ")
+	if v := _m.AutoRenewPlanID; v != nil {
+		builder.WriteString("auto_renew_plan_id=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	builder.WriteString("auto_renew_provider=")
+	builder.WriteString(_m.AutoRenewProvider)
+	builder.WriteString(", ")
+	builder.WriteString("auto_renew_external_id=")
+	builder.WriteString(_m.AutoRenewExternalID)
+	builder.WriteString(", ")
+	builder.WriteString("auto_renew_external_status=")
+	builder.WriteString(_m.AutoRenewExternalStatus)
+	builder.WriteString(", ")
+	builder.WriteString("auto_renew_provider_instance_id=")
+	builder.WriteString(_m.AutoRenewProviderInstanceID)
+	builder.WriteString(", ")
+	builder.WriteString("auto_renew_failed_count=")
+	builder.WriteString(fmt.Sprintf("%v", _m.AutoRenewFailedCount))
+	builder.WriteString(", ")
+	builder.WriteString("auto_renew_last_error=")
+	builder.WriteString(_m.AutoRenewLastError)
+	builder.WriteString(", ")
+	if v := _m.AutoRenewLastAttemptAt; v != nil {
+		builder.WriteString("auto_renew_last_attempt_at=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
 	builder.WriteString(", ")
 	if v := _m.AssignedBy; v != nil {
 		builder.WriteString("assigned_by=")

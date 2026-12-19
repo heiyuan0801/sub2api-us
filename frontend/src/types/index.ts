@@ -2399,6 +2399,14 @@ export interface UserSubscription {
   window_start?: string | null
   window_usage_usd?: number
   overflow_to_balance?: boolean
+  auto_renew?: boolean
+  auto_renew_plan_id?: number | null
+  auto_renew_provider?: 'wallet' | 'waffo' | string
+  auto_renew_external_id?: string
+  auto_renew_external_status?: 'active' | 'past_due' | 'canceling' | 'canceled' | string
+  auto_renew_failed_count?: number
+  auto_renew_last_error?: string
+  auto_renew_last_attempt_at?: string | null
   daily_usage_usd: number
   weekly_usage_usd: number
   monthly_usage_usd: number

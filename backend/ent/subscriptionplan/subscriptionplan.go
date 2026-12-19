@@ -33,6 +33,8 @@ const (
 	FieldFeatures = "features"
 	// FieldProductName holds the string denoting the product_name field in the database.
 	FieldProductName = "product_name"
+	// FieldWaffoProductID holds the string denoting the waffo_product_id field in the database.
+	FieldWaffoProductID = "waffo_product_id"
 	// FieldForSale holds the string denoting the for_sale field in the database.
 	FieldForSale = "for_sale"
 	// FieldSortOrder holds the string denoting the sort_order field in the database.
@@ -66,6 +68,7 @@ var Columns = []string{
 	FieldValidityUnit,
 	FieldFeatures,
 	FieldProductName,
+	FieldWaffoProductID,
 	FieldForSale,
 	FieldSortOrder,
 	FieldDisplayTags,
@@ -107,6 +110,10 @@ var (
 	DefaultProductName string
 	// ProductNameValidator is a validator for the "product_name" field. It is called by the builders before save.
 	ProductNameValidator func(string) error
+	// DefaultWaffoProductID holds the default value on creation for the "waffo_product_id" field.
+	DefaultWaffoProductID string
+	// WaffoProductIDValidator is a validator for the "waffo_product_id" field. It is called by the builders before save.
+	WaffoProductIDValidator func(string) error
 	// DefaultForSale holds the default value on creation for the "for_sale" field.
 	DefaultForSale bool
 	// DefaultSortOrder holds the default value on creation for the "sort_order" field.
@@ -185,6 +192,11 @@ func ByFeatures(opts ...sql.OrderTermOption) OrderOption {
 // ByProductName orders the results by the product_name field.
 func ByProductName(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldProductName, opts...).ToFunc()
+}
+
+// ByWaffoProductID orders the results by the waffo_product_id field.
+func ByWaffoProductID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldWaffoProductID, opts...).ToFunc()
 }
 
 // ByForSale orders the results by the for_sale field.

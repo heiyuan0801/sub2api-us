@@ -223,6 +223,10 @@ export interface SubscriptionPlan {
   validity_unit: string
   /** Stored as JSON string in backend; API layer should parse before use */
   features: string[]
+  /** Optional Waffo Pancake Subscription Product ID for native recurring billing (admin config) */
+  waffo_product_id?: string
+  /** True when the plan uses Waffo Pancake native recurring subscription checkout */
+  waffo_recurring?: boolean
   for_sale: boolean
   sort_order: number
   display_tags?: SubscriptionPlanTag[]

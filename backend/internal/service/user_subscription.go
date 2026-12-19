@@ -1,12 +1,23 @@
 package service
 
 import (
+	"strings"
 	"time"
 
 	"github.com/Wei-Shaw/sub2api/internal/pkg/timezone"
 )
 
 const subscriptionDayDuration = 24 * time.Hour
+
+const (
+	AutoRenewProviderWallet = "wallet"
+	AutoRenewProviderWaffo  = "waffo"
+
+	AutoRenewExternalStatusActive    = "active"
+	AutoRenewExternalStatusPastDue   = "past_due"
+	AutoRenewExternalStatusCanceling = "canceling"
+	AutoRenewExternalStatusCanceled  = "canceled"
+)
 
 type UserSubscription struct {
 	ID      int64
@@ -29,6 +40,16 @@ type UserSubscription struct {
 
 	OverflowToBalance bool
 
+	AutoRenew                   bool
+	AutoRenewPlanID             *int64
+	AutoRenewProvider           string
+	AutoRenewExternalID         string
+	AutoRenewExternalStatus     string
+	AutoRenewProviderInstanceID string
+	AutoRenewFailedCount        int
+	AutoRenewLastError          string
+	AutoRenewLastAttemptAt      *time.Time
+
 	AssignedBy *int64
 	AssignedAt time.Time
 	Notes      string
@@ -40,6 +61,21 @@ type UserSubscription struct {
 	User           *User
 	Group          *Group
 	AssignedByUser *User
+}
+
+// IsWaffoManagedRecurring reports whether this subscription is currently tied to an
+// active/pending-cancel/past-due Waffo Pancake native recurring subscription.
+func (s *UserSubscription) IsWaffoManagedRecurring() bool {
+	if s == nil {
+		return false
+	}
+	if !strings.EqualFold(strings.TrimSpace(s.AutoRenewProvider), AutoRenewProviderWaffo) {
+		return false
+	}
+	if strings.TrimSpace(s.AutoRenewExternalID) == "" {
+		return false
+	}
+	return !strings.EqualFold(strings.TrimSpace(s.AutoRenewExternalStatus), AutoRenewExternalStatusCanceled)
 }
 
 func (s *UserSubscription) IsActive() bool {

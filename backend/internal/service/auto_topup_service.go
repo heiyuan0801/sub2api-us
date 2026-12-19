@@ -651,6 +651,131 @@ func (s *AutoTopUpService) tryExecuteAutoTopUp(ctx context.Context, userID int64
 	return nil
 }
 
+// ChargeSubscriptionRenewal attempts a single off-session Stripe card charge using the
+// user's saved payment method (from UserAutoTopUpConfig) to renew a subscription plan.
+// Returns (false, nil) if the user has no saved Stripe payment method on file.
+// Returns (true, nil) if the charge succeeded and the renewal order was confirmed/fulfilled.
+func (s *AutoTopUpService) ChargeSubscriptionRenewal(ctx context.Context, user *User, plan *dbent.SubscriptionPlan, sub *UserSubscription) (bool, error) {
+	if s == nil || s.entClient == nil || s.paymentService == nil || user == nil || plan == nil || sub == nil {
+		return false, nil
+	}
+
+	cfg, err := s.entClient.UserAutoTopUpConfig.Query().
+		Where(userautotopupconfig.UserIDEQ(user.ID)).
+		Only(ctx)
+	if err != nil {
+		if dbent.IsNotFound(err) {
+			return false, nil
+		}
+		return false, fmt.Errorf("query saved payment method: %w", err)
+	}
+	if strings.TrimSpace(cfg.StripeCustomerID) == "" ||
+		strings.TrimSpace(cfg.StripePaymentMethodID) == "" ||
+		strings.TrimSpace(cfg.ProviderInstanceID) == "" {
+		return false, nil
+	}
+
+	prov, resolvedInstID, currency, err := s.providerFactory(ctx, cfg.ProviderInstanceID)
+	if err != nil {
+		return true, fmt.Errorf("Stripe provider unavailable: %w", err)
+	}
+	if resolvedInstID != cfg.ProviderInstanceID {
+		return true, fmt.Errorf("Stripe provider instance mismatch")
+	}
+
+	pm, err := prov.RetrievePaymentMethod(ctx, cfg.StripePaymentMethodID)
+	if err != nil || pm == nil || pm.CustomerID != cfg.StripeCustomerID {
+		return true, fmt.Errorf("Saved payment method is invalid or detached")
+	}
+
+	now := s.now()
+	validityDays := psComputeValidityDays(plan.ValidityDays, plan.ValidityUnit)
+	outTradeNo := generateOutTradeNo()
+	snapshot := map[string]any{
+		"schema_version":       2,
+		"provider_instance_id": cfg.ProviderInstanceID,
+		"provider_key":         payment.TypeStripe,
+		"currency":             currency,
+		"auto_renew":           true,
+		"source":               "stripe_off_session",
+		"subscription_id":      sub.ID,
+	}
+
+	order, err := s.entClient.PaymentOrder.Create().
+		SetUserID(user.ID).
+		SetUserEmail(user.Email).
+		SetUserName(user.Username).
+		SetAmount(plan.Price).
+		SetPayAmount(plan.Price).
+		SetFeeRate(0).
+		SetBonusAmount(0).
+		SetRechargeCode("").
+		SetOutTradeNo(outTradeNo).
+		SetPaymentType(payment.TypeStripe).
+		SetPaymentTradeNo("").
+		SetOrderType(payment.OrderTypeSubscription).
+		SetPlanID(plan.ID).
+		SetSubscriptionGroupID(plan.GroupID).
+		SetSubscriptionDays(validityDays).
+		SetStatus(OrderStatusPending).
+		SetExpiresAt(now.Add(30 * time.Minute)).
+		SetClientIP("auto-renew").
+		SetSrcHost("auto-renew").
+		SetProviderInstanceID(cfg.ProviderInstanceID).
+		SetProviderKey(payment.TypeStripe).
+		SetProviderSnapshot(snapshot).
+		Save(ctx)
+	if err != nil {
+		return true, fmt.Errorf("create subscription auto-renew order: %w", err)
+	}
+	code := fmt.Sprintf("AUTOREN-%d-%d", order.ID, now.UnixNano()%100000)
+	order, err = s.entClient.PaymentOrder.UpdateOneID(order.ID).SetRechargeCode(code).Save(ctx)
+	if err != nil {
+		return true, fmt.Errorf("update subscription auto-renew recharge code: %w", err)
+	}
+
+	amountStr := payment.FormatAmountForCurrency(plan.Price, currency)
+	subject := fmt.Sprintf("Subscription Auto-Renewal: %s ($%s %s)", plan.Name, amountStr, currency)
+
+	chargeRes, chargeErr := prov.ChargeOffSession(ctx, provider.StripeOffSessionChargeRequest{
+		OrderID:         outTradeNo,
+		CustomerID:      cfg.StripeCustomerID,
+		PaymentMethodID: cfg.StripePaymentMethodID,
+		Amount:          amountStr,
+		Subject:         subject,
+		ReceiptEmail:    resolvePaymentReceiptEmail(user.Email),
+	})
+	if chargeErr != nil || chargeRes == nil || chargeRes.Status == payment.ProviderStatusFailed {
+		errMsg := "Card charge failed"
+		if chargeErr != nil {
+			if provider.IsStripeAuthenticationRequired(chargeErr) {
+				errMsg = provider.ErrStripeAuthenticationRequired.Error()
+			} else {
+				errMsg = sanitizeAutoTopUpError(chargeErr.Error())
+			}
+		}
+		failedAt := s.now()
+		_, _ = s.entClient.PaymentOrder.UpdateOneID(order.ID).
+			SetStatus(OrderStatusFailed).
+			SetFailedAt(failedAt).
+			SetFailedReason(errMsg).
+			Save(ctx)
+		return true, fmt.Errorf("%s", errMsg)
+	}
+
+	if chargeRes.TradeNo != "" {
+		_, _ = s.entClient.PaymentOrder.UpdateOneID(order.ID).
+			SetPaymentTradeNo(chargeRes.TradeNo).
+			Save(ctx)
+	}
+	if chargeRes.Status == payment.ProviderStatusPaid {
+		if err := s.paymentService.ConfirmAutoTopUpOrder(ctx, order.ID, chargeRes.TradeNo, chargeRes.Amount, chargeRes.Currency); err != nil {
+			return true, fmt.Errorf("confirm subscription auto-renew order: %w", err)
+		}
+	}
+	return true, nil
+}
+
 func (s *AutoTopUpService) recordAutoTopUpFailure(ctx context.Context, cfg *dbent.UserAutoTopUpConfig, errMsg string) {
 	if s == nil || s.entClient == nil || cfg == nil {
 		return

@@ -70,6 +70,9 @@ func validatePlanPatch(req UpdatePlanRequest) error {
 	if req.OriginalPrice != nil && *req.OriginalPrice < 0 {
 		return infraerrors.BadRequest("PLAN_ORIGINAL_PRICE_INVALID", "original price must be >= 0")
 	}
+	if req.WaffoProductID != nil && len(strings.TrimSpace(*req.WaffoProductID)) > 128 {
+		return infraerrors.BadRequest("PLAN_WAFFO_PRODUCT_ID_INVALID", "waffo_product_id must be <= 128 characters")
+	}
 	return nil
 }
 
@@ -199,10 +202,14 @@ func (s *PaymentConfigService) CreatePlan(ctx context.Context, req CreatePlanReq
 	if err := validatePlanGroup(ctx, s.entClient, req.GroupID); err != nil {
 		return nil, err
 	}
+	waffoProductID := strings.TrimSpace(req.WaffoProductID)
+	if len(waffoProductID) > 128 {
+		return nil, infraerrors.BadRequest("PLAN_WAFFO_PRODUCT_ID_INVALID", "waffo_product_id must be <= 128 characters")
+	}
 	b := s.entClient.SubscriptionPlan.Create().
 		SetGroupID(req.GroupID).SetName(req.Name).SetDescription(req.Description).
 		SetPrice(req.Price).SetCurrency(currency).SetValidityDays(req.ValidityDays).SetValidityUnit(req.ValidityUnit).
-		SetFeatures(req.Features).SetProductName(req.ProductName).
+		SetFeatures(req.Features).SetProductName(req.ProductName).SetWaffoProductID(waffoProductID).
 		SetForSale(req.ForSale).SetSortOrder(req.SortOrder).
 		SetDisplayTags(presentation.DisplayTags).SetVisibilityScope(presentation.VisibilityScope).
 		SetVisibilityUserIds(presentation.VisibilityUserIDs).SetVisibilityGroupIds(presentation.VisibilityGroupIDs)
@@ -268,6 +275,9 @@ func (s *PaymentConfigService) UpdatePlan(ctx context.Context, id int64, req Upd
 	}
 	if req.ProductName != nil {
 		u.SetProductName(*req.ProductName)
+	}
+	if req.WaffoProductID != nil {
+		u.SetWaffoProductID(strings.TrimSpace(*req.WaffoProductID))
 	}
 	if req.ForSale != nil {
 		u.SetForSale(*req.ForSale)

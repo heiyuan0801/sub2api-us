@@ -887,3 +887,200 @@ func TestWaffoCancelPaymentAndRefund(t *testing.T) {
 	require.Error(t, err)
 	assert.Equal(t, "waffo pancake does not support automatic API refunds; process refunds in the Waffo Pancake dashboard", err.Error())
 }
+
+func TestWaffoCreatePaymentWithExternalProductID(t *testing.T) {
+	t.Parallel()
+	kp := generateWaffoTestKeyPair(t)
+	var capturedBody map[string]any
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		require.Equal(t, "/v1/actions/checkout/create-session", r.URL.Path)
+		body, err := io.ReadAll(r.Body)
+		require.NoError(t, err)
+		verifyWaffoIncomingRequestSignature(t, &kp.priv.PublicKey, r, body, "MER_testmerchant0000000001")
+		require.NoError(t, json.Unmarshal(body, &capturedBody))
+
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"data": map[string]any{
+				"sessionId":   "cs_sub_001",
+				"checkoutUrl": "https://checkout.waffo.ai/s/cs_sub_001",
+			},
+		})
+	}))
+	defer srv.Close()
+
+	prov, err := newWaffoWithHTTPClient("42", map[string]string{
+		"merchantId": "MER_testmerchant0000000001",
+		"storeId":    "STO_teststore0000000000001",
+		"privateKey": kp.pkcs8PEM,
+		"apiBase":    srv.URL,
+	}, srv.Client())
+	require.NoError(t, err)
+	assert.Equal(t, "42", prov.WaffoInstanceID())
+	assert.Equal(t, "STO_teststore0000000000001", prov.StoreID())
+
+	resp, err := prov.CreatePayment(context.Background(), payment.CreatePaymentRequest{
+		OrderID:           "sub2_waffo_sub_1",
+		PaymentType:       payment.TypeWaffo,
+		Amount:            "19.90",
+		Subject:           "Pro Monthly",
+		NotifyURL:         "https://openmo.dev/api/v1/payment/webhook/waffo",
+		ReturnURL:         "https://openmo.dev/payment/result",
+		ExternalProductID: "PRD_waffo_monthly_pro",
+		Metadata: map[string]string{
+			"sub2api_user_id":  "7",
+			"sub2api_plan_id":  "11",
+			"sub2api_group_id": "3",
+		},
+	})
+	require.NoError(t, err)
+	assert.Equal(t, "cs_sub_001", resp.TradeNo)
+	assert.Equal(t, "https://checkout.waffo.ai/s/cs_sub_001", resp.PayURL)
+
+	// Recurring product checkout uses ExternalProductID directly and omits one-time priceSnapshot
+	assert.Equal(t, "PRD_waffo_monthly_pro", capturedBody["productId"])
+	_, hasPriceSnapshot := capturedBody["priceSnapshot"]
+	assert.False(t, hasPriceSnapshot, "priceSnapshot must be omitted when using a recurring subscription productId")
+	assert.Equal(t, "sub2_waffo_sub_1", capturedBody["orderMerchantExternalId"])
+	meta, ok := capturedBody["metadata"].(map[string]any)
+	require.True(t, ok)
+	assert.Equal(t, "sub2_waffo_sub_1", meta["sub2api_order_id"])
+	assert.Equal(t, "7", meta["sub2api_user_id"])
+	assert.Equal(t, "11", meta["sub2api_plan_id"])
+	assert.Equal(t, "3", meta["sub2api_group_id"])
+}
+
+func TestWaffoIssueCustomerPortalURL(t *testing.T) {
+	t.Parallel()
+	kp := generateWaffoTestKeyPair(t)
+	var capturedBody map[string]any
+	returnPortalURL := "https://portal.waffo.ai/s/STO_teststore0000000000001"
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		require.Equal(t, "/v1/actions/auth/issue-session-token", r.URL.Path)
+		body, err := io.ReadAll(r.Body)
+		require.NoError(t, err)
+		verifyWaffoIncomingRequestSignature(t, &kp.priv.PublicKey, r, body, "MER_testmerchant0000000001")
+		require.NoError(t, json.Unmarshal(body, &capturedBody))
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"data": map[string]any{
+				"token":     "tok_abc+123/xyz",
+				"expiresAt": time.Now().Add(15 * time.Minute).UTC().Format(time.RFC3339),
+				"portalUrl": returnPortalURL,
+			},
+		})
+	}))
+	defer srv.Close()
+
+	prov, err := newWaffoWithHTTPClient("42", map[string]string{
+		"merchantId": "MER_testmerchant0000000001",
+		"storeId":    "STO_teststore0000000000001",
+		"privateKey": kp.pkcs8PEM,
+		"apiBase":    srv.URL,
+	}, srv.Client())
+	require.NoError(t, err)
+
+	portalURL, err := prov.IssueCustomerPortalURL(context.Background(), 99)
+	require.NoError(t, err)
+	assert.Equal(t, "STO_teststore0000000000001", capturedBody["storeId"])
+	assert.Equal(t, "user_99", capturedBody["buyerIdentity"])
+	assert.Equal(t, "portal", capturedBody["purpose"])
+	_, hasProductID := capturedBody["productId"]
+	assert.False(t, hasProductID, "portal token request must not include productId")
+	assert.Equal(t, "https://portal.waffo.ai/s/STO_teststore0000000000001#token=tok_abc+123/xyz", portalURL)
+
+	// Invalid userID rejected
+	_, err = prov.IssueCustomerPortalURL(context.Background(), 0)
+	require.Error(t, err)
+
+	// Non-https portalUrl rejected
+	returnPortalURL = "javascript:alert(1)"
+	_, err = prov.IssueCustomerPortalURL(context.Background(), 99)
+	require.Error(t, err)
+}
+
+func TestWaffoParseSubscriptionWebhook(t *testing.T) {
+	t.Parallel()
+	merchantKP := generateWaffoTestKeyPair(t)
+	waffoKP := generateWaffoTestKeyPair(t)
+
+	prov, err := newWaffoWithHTTPClient("77", map[string]string{
+		"merchantId":       "MER_testmerchant0000000001",
+		"storeId":          "STO_teststore0000000000001",
+		"privateKey":       merchantKP.pkcs8PEM,
+		"webhookPublicKey": waffoKP.spkiPEM,
+		"environment":      "prod",
+	}, http.DefaultClient)
+	require.NoError(t, err)
+
+	periodEnd := time.Date(2027, 2, 1, 0, 0, 0, 0, time.UTC)
+	payload := map[string]any{
+		"eventId":   "EVT_sub_1",
+		"eventType": "subscription.payment_succeeded",
+		"storeId":   "STO_teststore0000000000001",
+		"mode":      "prod",
+		"data": map[string]any{
+			"subscriptionId":          "SUB_waffo_999",
+			"orderId":                 "ORD_waffo_2",
+			"paymentId":               "PAY_waffo_2",
+			"productId":               "PRD_pro_monthly",
+			"status":                  "active",
+			"orderMerchantExternalId": "sub2_orig_1",
+			"currentPeriodEnd":        periodEnd.Format(time.RFC3339),
+			"planPrice": map[string]any{
+				"amount":   "19.90",
+				"currency": "USD",
+			},
+			"metadata": map[string]string{
+				"sub2api_user_id":  "10",
+				"sub2api_group_id": "20",
+			},
+		},
+	}
+	rawBytes, err := json.Marshal(payload)
+	require.NoError(t, err)
+	rawBody := string(rawBytes)
+	sig := signWaffoWebhookPayload(t, waffoKP.priv, time.Now().UnixMilli(), rawBody)
+
+	ev, err := prov.ParseSubscriptionWebhook(rawBody, map[string]string{"x-waffo-signature": sig})
+	require.NoError(t, err)
+	require.NotNil(t, ev)
+	assert.Equal(t, "subscription.payment_succeeded", ev.EventType)
+	assert.Equal(t, "SUB_waffo_999", ev.SubscriptionID)
+	assert.Equal(t, "ORD_waffo_2", ev.OrderID)
+	assert.Equal(t, "PAY_waffo_2", ev.PaymentID)
+	assert.Equal(t, "PRD_pro_monthly", ev.ProductID)
+	assert.Equal(t, "77", ev.InstanceID)
+	assert.InDelta(t, 19.90, ev.Amount, 1e-6)
+	assert.Equal(t, "USD", ev.Currency)
+	require.NotNil(t, ev.CurrentPeriodEnd)
+	assert.True(t, periodEnd.Equal(*ev.CurrentPeriodEnd))
+	assert.Equal(t, "10", ev.Metadata["sub2api_user_id"])
+
+	// Bad signature rejected
+	_, err = prov.ParseSubscriptionWebhook(rawBody, map[string]string{"x-waffo-signature": "t=1,v1=bad"})
+	require.Error(t, err)
+
+	// Replayed timestamp (>45 min old) rejected
+	oldSig := signWaffoWebhookPayload(t, waffoKP.priv, time.Now().Add(-60*time.Minute).UnixMilli(), rawBody)
+	_, err = prov.ParseSubscriptionWebhook(rawBody, map[string]string{"x-waffo-signature": oldSig})
+	require.Error(t, err)
+
+	// Wrong storeId rejected
+	payload["storeId"] = "STO_other_store"
+	wrongStoreRaw, _ := json.Marshal(payload)
+	wrongStoreSig := signWaffoWebhookPayload(t, waffoKP.priv, time.Now().UnixMilli(), string(wrongStoreRaw))
+	_, err = prov.ParseSubscriptionWebhook(string(wrongStoreRaw), map[string]string{"x-waffo-signature": wrongStoreSig})
+	require.Error(t, err)
+
+	// Non-subscription event returns nil, nil
+	payload["storeId"] = "STO_teststore0000000000001"
+	payload["eventType"] = "order.completed"
+	orderRaw, _ := json.Marshal(payload)
+	orderSig := signWaffoWebhookPayload(t, waffoKP.priv, time.Now().UnixMilli(), string(orderRaw))
+	ev, err = prov.ParseSubscriptionWebhook(string(orderRaw), map[string]string{"x-waffo-signature": orderSig})
+	require.NoError(t, err)
+	assert.Nil(t, ev)
+}

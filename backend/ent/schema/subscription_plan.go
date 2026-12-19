@@ -57,6 +57,9 @@ func (SubscriptionPlan) Fields() []ent.Field {
 		field.String("product_name").
 			MaxLen(100).
 			Default(""),
+		field.String("waffo_product_id").
+			MaxLen(128).
+			Default(""),
 		field.Bool("for_sale").
 			Default(true),
 		field.Int("sort_order").

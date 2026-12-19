@@ -138,6 +138,20 @@ func (_c *SubscriptionPlanCreate) SetNillableProductName(v *string) *Subscriptio
 	return _c
 }
 
+// SetWaffoProductID sets the "waffo_product_id" field.
+func (_c *SubscriptionPlanCreate) SetWaffoProductID(v string) *SubscriptionPlanCreate {
+	_c.mutation.SetWaffoProductID(v)
+	return _c
+}
+
+// SetNillableWaffoProductID sets the "waffo_product_id" field if the given value is not nil.
+func (_c *SubscriptionPlanCreate) SetNillableWaffoProductID(v *string) *SubscriptionPlanCreate {
+	if v != nil {
+		_c.SetWaffoProductID(*v)
+	}
+	return _c
+}
+
 // SetForSale sets the "for_sale" field.
 func (_c *SubscriptionPlanCreate) SetForSale(v bool) *SubscriptionPlanCreate {
 	_c.mutation.SetForSale(v)
@@ -285,6 +299,10 @@ func (_c *SubscriptionPlanCreate) defaults() {
 		v := subscriptionplan.DefaultProductName
 		_c.mutation.SetProductName(v)
 	}
+	if _, ok := _c.mutation.WaffoProductID(); !ok {
+		v := subscriptionplan.DefaultWaffoProductID
+		_c.mutation.SetWaffoProductID(v)
+	}
 	if _, ok := _c.mutation.ForSale(); !ok {
 		v := subscriptionplan.DefaultForSale
 		_c.mutation.SetForSale(v)
@@ -366,6 +384,14 @@ func (_c *SubscriptionPlanCreate) check() error {
 	if v, ok := _c.mutation.ProductName(); ok {
 		if err := subscriptionplan.ProductNameValidator(v); err != nil {
 			return &ValidationError{Name: "product_name", err: fmt.Errorf(`ent: validator failed for field "SubscriptionPlan.product_name": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.WaffoProductID(); !ok {
+		return &ValidationError{Name: "waffo_product_id", err: errors.New(`ent: missing required field "SubscriptionPlan.waffo_product_id"`)}
+	}
+	if v, ok := _c.mutation.WaffoProductID(); ok {
+		if err := subscriptionplan.WaffoProductIDValidator(v); err != nil {
+			return &ValidationError{Name: "waffo_product_id", err: fmt.Errorf(`ent: validator failed for field "SubscriptionPlan.waffo_product_id": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.ForSale(); !ok {
@@ -463,6 +489,10 @@ func (_c *SubscriptionPlanCreate) createSpec() (*SubscriptionPlan, *sqlgraph.Cre
 	if value, ok := _c.mutation.ProductName(); ok {
 		_spec.SetField(subscriptionplan.FieldProductName, field.TypeString, value)
 		_node.ProductName = value
+	}
+	if value, ok := _c.mutation.WaffoProductID(); ok {
+		_spec.SetField(subscriptionplan.FieldWaffoProductID, field.TypeString, value)
+		_node.WaffoProductID = value
 	}
 	if value, ok := _c.mutation.ForSale(); ok {
 		_spec.SetField(subscriptionplan.FieldForSale, field.TypeBool, value)
@@ -695,6 +725,18 @@ func (u *SubscriptionPlanUpsert) SetProductName(v string) *SubscriptionPlanUpser
 // UpdateProductName sets the "product_name" field to the value that was provided on create.
 func (u *SubscriptionPlanUpsert) UpdateProductName() *SubscriptionPlanUpsert {
 	u.SetExcluded(subscriptionplan.FieldProductName)
+	return u
+}
+
+// SetWaffoProductID sets the "waffo_product_id" field.
+func (u *SubscriptionPlanUpsert) SetWaffoProductID(v string) *SubscriptionPlanUpsert {
+	u.Set(subscriptionplan.FieldWaffoProductID, v)
+	return u
+}
+
+// UpdateWaffoProductID sets the "waffo_product_id" field to the value that was provided on create.
+func (u *SubscriptionPlanUpsert) UpdateWaffoProductID() *SubscriptionPlanUpsert {
+	u.SetExcluded(subscriptionplan.FieldWaffoProductID)
 	return u
 }
 
@@ -1005,6 +1047,20 @@ func (u *SubscriptionPlanUpsertOne) SetProductName(v string) *SubscriptionPlanUp
 func (u *SubscriptionPlanUpsertOne) UpdateProductName() *SubscriptionPlanUpsertOne {
 	return u.Update(func(s *SubscriptionPlanUpsert) {
 		s.UpdateProductName()
+	})
+}
+
+// SetWaffoProductID sets the "waffo_product_id" field.
+func (u *SubscriptionPlanUpsertOne) SetWaffoProductID(v string) *SubscriptionPlanUpsertOne {
+	return u.Update(func(s *SubscriptionPlanUpsert) {
+		s.SetWaffoProductID(v)
+	})
+}
+
+// UpdateWaffoProductID sets the "waffo_product_id" field to the value that was provided on create.
+func (u *SubscriptionPlanUpsertOne) UpdateWaffoProductID() *SubscriptionPlanUpsertOne {
+	return u.Update(func(s *SubscriptionPlanUpsert) {
+		s.UpdateWaffoProductID()
 	})
 }
 
@@ -1496,6 +1552,20 @@ func (u *SubscriptionPlanUpsertBulk) SetProductName(v string) *SubscriptionPlanU
 func (u *SubscriptionPlanUpsertBulk) UpdateProductName() *SubscriptionPlanUpsertBulk {
 	return u.Update(func(s *SubscriptionPlanUpsert) {
 		s.UpdateProductName()
+	})
+}
+
+// SetWaffoProductID sets the "waffo_product_id" field.
+func (u *SubscriptionPlanUpsertBulk) SetWaffoProductID(v string) *SubscriptionPlanUpsertBulk {
+	return u.Update(func(s *SubscriptionPlanUpsert) {
+		s.SetWaffoProductID(v)
+	})
+}
+
+// UpdateWaffoProductID sets the "waffo_product_id" field to the value that was provided on create.
+func (u *SubscriptionPlanUpsertBulk) UpdateWaffoProductID() *SubscriptionPlanUpsertBulk {
+	return u.Update(func(s *SubscriptionPlanUpsert) {
+		s.UpdateWaffoProductID()
 	})
 }
 

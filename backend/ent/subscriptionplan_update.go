@@ -203,6 +203,20 @@ func (_u *SubscriptionPlanUpdate) SetNillableProductName(v *string) *Subscriptio
 	return _u
 }
 
+// SetWaffoProductID sets the "waffo_product_id" field.
+func (_u *SubscriptionPlanUpdate) SetWaffoProductID(v string) *SubscriptionPlanUpdate {
+	_u.mutation.SetWaffoProductID(v)
+	return _u
+}
+
+// SetNillableWaffoProductID sets the "waffo_product_id" field if the given value is not nil.
+func (_u *SubscriptionPlanUpdate) SetNillableWaffoProductID(v *string) *SubscriptionPlanUpdate {
+	if v != nil {
+		_u.SetWaffoProductID(*v)
+	}
+	return _u
+}
+
 // SetForSale sets the "for_sale" field.
 func (_u *SubscriptionPlanUpdate) SetForSale(v bool) *SubscriptionPlanUpdate {
 	_u.mutation.SetForSale(v)
@@ -357,6 +371,11 @@ func (_u *SubscriptionPlanUpdate) check() error {
 			return &ValidationError{Name: "product_name", err: fmt.Errorf(`ent: validator failed for field "SubscriptionPlan.product_name": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.WaffoProductID(); ok {
+		if err := subscriptionplan.WaffoProductIDValidator(v); err != nil {
+			return &ValidationError{Name: "waffo_product_id", err: fmt.Errorf(`ent: validator failed for field "SubscriptionPlan.waffo_product_id": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.VisibilityScope(); ok {
 		if err := subscriptionplan.VisibilityScopeValidator(v); err != nil {
 			return &ValidationError{Name: "visibility_scope", err: fmt.Errorf(`ent: validator failed for field "SubscriptionPlan.visibility_scope": %w`, err)}
@@ -421,6 +440,9 @@ func (_u *SubscriptionPlanUpdate) sqlSave(ctx context.Context) (_node int, err e
 	}
 	if value, ok := _u.mutation.ProductName(); ok {
 		_spec.SetField(subscriptionplan.FieldProductName, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.WaffoProductID(); ok {
+		_spec.SetField(subscriptionplan.FieldWaffoProductID, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.ForSale(); ok {
 		_spec.SetField(subscriptionplan.FieldForSale, field.TypeBool, value)
@@ -655,6 +677,20 @@ func (_u *SubscriptionPlanUpdateOne) SetNillableProductName(v *string) *Subscrip
 	return _u
 }
 
+// SetWaffoProductID sets the "waffo_product_id" field.
+func (_u *SubscriptionPlanUpdateOne) SetWaffoProductID(v string) *SubscriptionPlanUpdateOne {
+	_u.mutation.SetWaffoProductID(v)
+	return _u
+}
+
+// SetNillableWaffoProductID sets the "waffo_product_id" field if the given value is not nil.
+func (_u *SubscriptionPlanUpdateOne) SetNillableWaffoProductID(v *string) *SubscriptionPlanUpdateOne {
+	if v != nil {
+		_u.SetWaffoProductID(*v)
+	}
+	return _u
+}
+
 // SetForSale sets the "for_sale" field.
 func (_u *SubscriptionPlanUpdateOne) SetForSale(v bool) *SubscriptionPlanUpdateOne {
 	_u.mutation.SetForSale(v)
@@ -822,6 +858,11 @@ func (_u *SubscriptionPlanUpdateOne) check() error {
 			return &ValidationError{Name: "product_name", err: fmt.Errorf(`ent: validator failed for field "SubscriptionPlan.product_name": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.WaffoProductID(); ok {
+		if err := subscriptionplan.WaffoProductIDValidator(v); err != nil {
+			return &ValidationError{Name: "waffo_product_id", err: fmt.Errorf(`ent: validator failed for field "SubscriptionPlan.waffo_product_id": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.VisibilityScope(); ok {
 		if err := subscriptionplan.VisibilityScopeValidator(v); err != nil {
 			return &ValidationError{Name: "visibility_scope", err: fmt.Errorf(`ent: validator failed for field "SubscriptionPlan.visibility_scope": %w`, err)}
@@ -903,6 +944,9 @@ func (_u *SubscriptionPlanUpdateOne) sqlSave(ctx context.Context) (_node *Subscr
 	}
 	if value, ok := _u.mutation.ProductName(); ok {
 		_spec.SetField(subscriptionplan.FieldProductName, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.WaffoProductID(); ok {
+		_spec.SetField(subscriptionplan.FieldWaffoProductID, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.ForSale(); ok {
 		_spec.SetField(subscriptionplan.FieldForSale, field.TypeBool, value)

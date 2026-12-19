@@ -107,6 +107,18 @@
             <p class="mt-1 text-xs text-muted-foreground">{{ t('payment.admin.currencyHint') }}</p>
           </div>
         </div>
+        <div>
+          <label class="input-label">{{ t('payment.admin.waffoProductId') }}</label>
+          <input
+            v-model="planForm.waffo_product_id"
+            type="text"
+            maxlength="128"
+            data-test="plan-waffo-product-id"
+            class="input h-9 font-mono text-xs"
+            :placeholder="t('payment.admin.waffoProductIdPlaceholder')"
+          />
+          <p class="mt-1 text-xs text-muted-foreground">{{ t('payment.admin.waffoProductIdHint') }}</p>
+        </div>
       </div>
 
       <!-- Features & Display Tags -->
@@ -231,7 +243,7 @@ const appStore = useAppStore()
 const router = useRouter()
 
 const saving = ref(false)
-const planForm = reactive({ name: '', group_id: null as number | null, description: '', price: 0, original_price: 0, currency: '', validity_days: 30, validity_unit: 'days', sort_order: 0, for_sale: true })
+const planForm = reactive({ name: '', group_id: null as number | null, description: '', price: 0, original_price: 0, currency: '', validity_days: 30, validity_unit: 'days', sort_order: 0, for_sale: true, waffo_product_id: '' })
 const planFeaturesText = ref('')
 const tags = ref<SubscriptionPlanTag[]>([])
 const visibilityModes = ['all', 'users', 'groups'] as const
@@ -295,10 +307,10 @@ watch(() => props.show, (visible) => {
   visibilityGroupIds.value = [...(props.plan?.visibility_group_ids ?? [])]
   notify.value = false
   if (props.plan) {
-    Object.assign(planForm, { name: props.plan.name, group_id: props.plan.group_id, description: props.plan.description, price: props.plan.price, original_price: props.plan.original_price || 0, currency: props.plan.currency || '', validity_days: props.plan.validity_days, validity_unit: props.plan.validity_unit || 'days', sort_order: props.plan.sort_order || 0, for_sale: props.plan.for_sale })
+    Object.assign(planForm, { name: props.plan.name, group_id: props.plan.group_id, description: props.plan.description, price: props.plan.price, original_price: props.plan.original_price || 0, currency: props.plan.currency || '', validity_days: props.plan.validity_days, validity_unit: props.plan.validity_unit || 'days', sort_order: props.plan.sort_order || 0, for_sale: props.plan.for_sale, waffo_product_id: props.plan.waffo_product_id || '' })
     planFeaturesText.value = (props.plan.features || []).join('\n')
   } else {
-    Object.assign(planForm, { name: '', group_id: null, description: '', price: 0, original_price: 0, currency: '', validity_days: 30, validity_unit: 'days', sort_order: 0, for_sale: true })
+    Object.assign(planForm, { name: '', group_id: null, description: '', price: 0, original_price: 0, currency: '', validity_days: 30, validity_unit: 'days', sort_order: 0, for_sale: true, waffo_product_id: '' })
     planFeaturesText.value = ''
   }
 })
@@ -317,6 +329,7 @@ function buildPlanPayload() {
     validity_unit: planForm.validity_unit,
     sort_order: planForm.sort_order,
     for_sale: planForm.for_sale,
+    waffo_product_id: planForm.waffo_product_id.trim(),
     features,
     display_tags: tags.value,
     visibility_scope: visibility.value,

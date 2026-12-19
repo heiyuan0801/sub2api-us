@@ -24,6 +24,7 @@ const i18n = createI18n({
           unlimited: "Unlimited",
           windowLimit: "Burst Window",
           extraUsageSupported: "Extra Usage supported",
+          waffoAutoRenew: "Waffo Auto-Renew",
         },
         subscribeNow: "Subscribe now",
       },
@@ -173,6 +174,15 @@ describe("SubscriptionPlanCard", () => {
 
     expect(wrapper.find('[data-test="plan-window-limit"]').exists()).toBe(false);
     expect(wrapper.find('[data-test="plan-extra-usage-badge"]').exists()).toBe(false);
+    expect(wrapper.find('[data-test="plan-waffo-recurring-badge"]').exists()).toBe(false);
     expect(wrapper.text()).toContain("Unlimited");
+  });
+
+  it("shows Waffo Auto-Renew badge when waffo_recurring is true", () => {
+    const wrapper = mountPlanCard("anthropic", {
+      waffo_recurring: true,
+    });
+
+    expect(wrapper.get('[data-test="plan-waffo-recurring-badge"]').text()).toContain("Waffo Auto-Renew");
   });
 });

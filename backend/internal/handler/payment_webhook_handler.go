@@ -97,10 +97,52 @@ func (h *PaymentWebhookHandler) AirwallexWebhook(c *gin.Context) {
 	h.handleNotify(c, payment.TypeAirwallex)
 }
 
-// WaffoWebhook handles Waffo Pancake webhook events.
+// WaffoWebhook handles Waffo Pancake webhook events (both one-time order.completed
+// and recurring subscription.* lifecycle events).
 // POST /api/v1/payment/webhook/waffo
 func (h *PaymentWebhookHandler) WaffoWebhook(c *gin.Context) {
-	h.handleNotify(c, payment.TypeWaffo)
+	body, err := io.ReadAll(io.LimitReader(c.Request.Body, maxWebhookBodySize+1))
+	if err != nil {
+		slog.Error("[Payment Webhook] failed to read body", "provider", payment.TypeWaffo, "error", err)
+		c.String(http.StatusBadRequest, "failed to read body")
+		return
+	}
+	if len(body) > maxWebhookBodySize {
+		c.String(http.StatusRequestEntityTooLarge, "webhook body too large")
+		return
+	}
+	rawBody := string(body)
+
+	if isWaffoSubscriptionWebhookEvent(rawBody) {
+		headers := make(map[string]string, len(c.Request.Header))
+		for k := range c.Request.Header {
+			headers[strings.ToLower(k)] = c.GetHeader(k)
+		}
+		err := h.paymentService.HandleWaffoSubscriptionWebhook(c.Request.Context(), rawBody, headers)
+		switch {
+		case errors.Is(err, service.ErrWaffoWebhookSignature):
+			slog.Error("[Payment Webhook] waffo subscription verify failed", "error", err, "bodyLen", len(rawBody))
+			c.String(http.StatusBadRequest, "verify failed")
+		case err != nil:
+			slog.Error("[Payment Webhook] waffo subscription handle failed", "error", err)
+			c.String(http.StatusInternalServerError, "handle failed")
+		default:
+			writeSuccessResponse(c, payment.TypeWaffo)
+		}
+		return
+	}
+
+	h.handleNotifyWithBody(c, payment.TypeWaffo, rawBody)
+}
+
+func isWaffoSubscriptionWebhookEvent(rawBody string) bool {
+	var envelope struct {
+		EventType string `json:"eventType"`
+	}
+	if err := json.Unmarshal([]byte(rawBody), &envelope); err != nil {
+		return false
+	}
+	return strings.HasPrefix(strings.ToLower(strings.TrimSpace(envelope.EventType)), "subscription.")
 }
 
 // handleNotify is the shared logic for all provider webhook handlers.
@@ -118,6 +160,10 @@ func (h *PaymentWebhookHandler) handleNotify(c *gin.Context, providerKey string)
 		}
 		rawBody = string(body)
 	}
+	h.handleNotifyWithBody(c, providerKey, rawBody)
+}
+
+func (h *PaymentWebhookHandler) handleNotifyWithBody(c *gin.Context, providerKey, rawBody string) {
 
 	// Extract out_trade_no to look up the order's specific provider instance.
 	// This is needed when multiple instances of the same provider exist (e.g. multiple EasyPay accounts).

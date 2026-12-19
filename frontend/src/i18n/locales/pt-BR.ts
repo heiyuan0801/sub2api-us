@@ -1580,7 +1580,13 @@ export default {
       resetQuotaSelectAtLeastOne: 'Selecione pelo menos uma janela de cota para redefinir',
       resetQuotaHint: 'O uso nas janelas selecionadas será zerado e os temporizadores reiniciados.',
       extraUsageOn: 'Uso extra: ATIVO',
-      extraUsageOff: 'Uso extra: INATIVO'
+      extraUsageOff: 'Uso extra: INATIVO',
+      autoRenewWaffo: 'Renovação auto.: Waffo',
+      autoRenewWaffoPastDue: 'Waffo: Em atraso',
+      autoRenewWaffoCanceling: 'Waffo: Cancelando',
+      autoRenewWaffoCanceled: 'Waffo: Cancelado',
+      autoRenewWallet: 'Renovação auto.: Saldo/Cartão',
+      autoRenewFailed: 'Falha na renovação ({count})'
     },
     channels: {
       form: {
@@ -1943,13 +1949,17 @@ export default {
     },
     planCard: {
       windowLimit: 'Janela de pico',
-      extraUsageSupported: 'Suporte a Uso Extra'
+      extraUsageSupported: 'Suporte a Uso Extra',
+      waffoAutoRenew: 'Renovação auto. Waffo'
     },
     admin: {
       windowLimit: 'Janela de pico',
       extraUsage: 'Uso Extra',
       extraUsageSupported: 'Suportado',
-      extraUsageDisabled: 'Desativado'
+      extraUsageDisabled: 'Desativado',
+      waffoProductId: 'ID do produto de assinatura Waffo (opcional)',
+      waffoProductIdPlaceholder: 'PRD_... (deixe em branco para pagamento avulso)',
+      waffoProductIdHint: 'Quando definido, o checkout da Waffo usa este produto de assinatura recorrente Waffo Pancake e cobra automaticamente a cada ciclo.'
     }
   },
   subscriptionProgress: {
@@ -1963,7 +1973,22 @@ export default {
     extraUsageOff: 'Desativado',
     extraUsageEnabled: 'Uso Extra ativado — solicitações acima da cota serão cobradas do seu saldo',
     extraUsageDisabled: 'Uso Extra desativado',
-    extraUsageUpdateFailed: 'Falha ao atualizar a configuração de Uso Extra'
+    extraUsageUpdateFailed: 'Falha ao atualizar a configuração de Uso Extra',
+    autoRenewTitle: 'Renovação automática',
+    autoRenewOn: 'Ativada',
+    autoRenewOff: 'Desativada',
+    autoRenewWalletDesc: 'Renova automaticamente antes do vencimento usando primeiro o saldo da carteira ou seu cartão salvo caso o saldo seja insuficiente.',
+    autoRenewWaffoActive: 'Renovação auto. Waffo',
+    autoRenewWaffoPastDue: 'Pagamento em atraso',
+    autoRenewWaffoCanceling: 'Cancelando no fim do período',
+    autoRenewWaffoDesc: 'Esta assinatura é cobrada automaticamente pela Waffo. Gerencie o método de pagamento ou cancele a renovação no Portal do Cliente Waffo.',
+    manageInWaffoPortal: 'Gerenciar no Portal Waffo',
+    autoRenewPlanLabel: 'Plano de renovação',
+    autoRenewEnabled: 'Renovação automática ativada',
+    autoRenewDisabled: 'Renovação automática desativada',
+    autoRenewUpdateFailed: 'Falha ao atualizar a renovação automática',
+    waffoPortalOpenFailed: 'Falha ao abrir o portal de cobrança Waffo',
+    autoRenewLastError: 'Último erro de renovação automática: {error}'
   },
   festival
 }

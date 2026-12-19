@@ -120,9 +120,11 @@ type CreatePaymentRequest struct {
 	// alipay.trade.precreate instead of alipay.trade.wap.pay.
 	AlipayMobilePrecreate bool
 	InstanceSubMethods    string // Comma-separated sub-methods from instance supported_types (for Stripe)
-	ReceiptEmail          string // Optional customer email for provider receipt delivery (e.g. Stripe ReceiptEmail)
-	UserID                int64  // Optional internal user ID for provider fraud/analytics signals (e.g. Stripe Radar metadata)
-	CustomerID            string // Optional provider customer ID (e.g. Stripe Customer ID for the same provider instance)
+	ReceiptEmail          string            // Optional customer email for provider receipt delivery (e.g. Stripe ReceiptEmail)
+	UserID                int64             // Optional internal user ID for provider fraud/analytics signals (e.g. Stripe Radar metadata)
+	CustomerID            string            // Optional provider customer ID (e.g. Stripe Customer ID for the same provider instance)
+	ExternalProductID     string            // Optional pre-configured upstream recurring product ID (e.g. Waffo Pancake Subscription Product ID)
+	Metadata              map[string]string // Optional extra merchant metadata passed to upstream checkout sessions
 }
 
 // CreatePaymentResultType describes the shape of the create-payment result.

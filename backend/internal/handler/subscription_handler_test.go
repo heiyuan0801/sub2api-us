@@ -83,6 +83,8 @@ func newUserSubscriptionTestRouter(h *SubscriptionHandler, userID int64, withAut
 	r.GET("/api/v1/subscriptions/progress", h.GetProgress)
 	r.GET("/api/v1/subscriptions/summary", h.GetSummary)
 	r.PUT("/api/v1/subscriptions/:id/overflow", h.SetOverflow)
+	r.PUT("/api/v1/subscriptions/:id/auto-renew", h.SetAutoRenew)
+	r.POST("/api/v1/subscriptions/:id/waffo-portal", h.CreateWaffoPortal)
 	return r
 }
 
@@ -298,5 +300,50 @@ func TestSubscriptionHandler_ProgressAndSummaryExposeRollingWindowAndOverflow(t 
 		require.Equal(t, 2.0, item.WindowLimitUSD)
 		require.True(t, item.AllowBalanceOverflow)
 		require.True(t, item.OverflowToBalance)
+	})
+}
+
+func TestSubscriptionHandler_AutoRenewAndWaffoPortalGuards(t *testing.T) {
+	svc := service.NewSubscriptionService(nil, &userSubOverflowTestRepo{}, nil, nil, nil)
+	t.Cleanup(svc.Stop)
+	h := NewSubscriptionHandler(svc)
+
+	t.Run("unauthenticated rejected", func(t *testing.T) {
+		r := newUserSubscriptionTestRouter(h, 1, false)
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, httptest.NewRequest(http.MethodPut, "/api/v1/subscriptions/100/auto-renew", bytes.NewBufferString(`{"auto_renew":true}`)))
+		require.Equal(t, http.StatusUnauthorized, w.Code)
+
+		w2 := httptest.NewRecorder()
+		r.ServeHTTP(w2, httptest.NewRequest(http.MethodPost, "/api/v1/subscriptions/100/waffo-portal", nil))
+		require.Equal(t, http.StatusUnauthorized, w2.Code)
+	})
+
+	t.Run("service unavailable when paymentService not wired", func(t *testing.T) {
+		r := newUserSubscriptionTestRouter(h, 1, true)
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, httptest.NewRequest(http.MethodPut, "/api/v1/subscriptions/100/auto-renew", bytes.NewBufferString(`{"auto_renew":true}`)))
+		require.Equal(t, http.StatusServiceUnavailable, w.Code)
+
+		w2 := httptest.NewRecorder()
+		r.ServeHTTP(w2, httptest.NewRequest(http.MethodPost, "/api/v1/subscriptions/100/waffo-portal", nil))
+		require.Equal(t, http.StatusServiceUnavailable, w2.Code)
+	})
+
+	t.Run("validation rejects invalid id or missing auto_renew when paymentService wired", func(t *testing.T) {
+		h.SetPaymentService(&service.PaymentService{})
+		r := newUserSubscriptionTestRouter(h, 1, true)
+
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, httptest.NewRequest(http.MethodPut, "/api/v1/subscriptions/abc/auto-renew", bytes.NewBufferString(`{"auto_renew":true}`)))
+		require.Equal(t, http.StatusBadRequest, w.Code)
+
+		w2 := httptest.NewRecorder()
+		r.ServeHTTP(w2, httptest.NewRequest(http.MethodPut, "/api/v1/subscriptions/100/auto-renew", bytes.NewBufferString(`{}`)))
+		require.Equal(t, http.StatusBadRequest, w2.Code)
+
+		w3 := httptest.NewRecorder()
+		r.ServeHTTP(w3, httptest.NewRequest(http.MethodPost, "/api/v1/subscriptions/0/waffo-portal", nil))
+		require.Equal(t, http.StatusBadRequest, w3.Code)
 	})
 }

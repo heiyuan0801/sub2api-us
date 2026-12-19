@@ -1929,38 +1929,44 @@ func init() {
 	subscriptionplan.DefaultProductName = subscriptionplanDescProductName.Default.(string)
 	// subscriptionplan.ProductNameValidator is a validator for the "product_name" field. It is called by the builders before save.
 	subscriptionplan.ProductNameValidator = subscriptionplanDescProductName.Validators[0].(func(string) error)
+	// subscriptionplanDescWaffoProductID is the schema descriptor for waffo_product_id field.
+	subscriptionplanDescWaffoProductID := subscriptionplanFields[10].Descriptor()
+	// subscriptionplan.DefaultWaffoProductID holds the default value on creation for the waffo_product_id field.
+	subscriptionplan.DefaultWaffoProductID = subscriptionplanDescWaffoProductID.Default.(string)
+	// subscriptionplan.WaffoProductIDValidator is a validator for the "waffo_product_id" field. It is called by the builders before save.
+	subscriptionplan.WaffoProductIDValidator = subscriptionplanDescWaffoProductID.Validators[0].(func(string) error)
 	// subscriptionplanDescForSale is the schema descriptor for for_sale field.
-	subscriptionplanDescForSale := subscriptionplanFields[10].Descriptor()
+	subscriptionplanDescForSale := subscriptionplanFields[11].Descriptor()
 	// subscriptionplan.DefaultForSale holds the default value on creation for the for_sale field.
 	subscriptionplan.DefaultForSale = subscriptionplanDescForSale.Default.(bool)
 	// subscriptionplanDescSortOrder is the schema descriptor for sort_order field.
-	subscriptionplanDescSortOrder := subscriptionplanFields[11].Descriptor()
+	subscriptionplanDescSortOrder := subscriptionplanFields[12].Descriptor()
 	// subscriptionplan.DefaultSortOrder holds the default value on creation for the sort_order field.
 	subscriptionplan.DefaultSortOrder = subscriptionplanDescSortOrder.Default.(int)
 	// subscriptionplanDescDisplayTags is the schema descriptor for display_tags field.
-	subscriptionplanDescDisplayTags := subscriptionplanFields[12].Descriptor()
+	subscriptionplanDescDisplayTags := subscriptionplanFields[13].Descriptor()
 	// subscriptionplan.DefaultDisplayTags holds the default value on creation for the display_tags field.
 	subscriptionplan.DefaultDisplayTags = subscriptionplanDescDisplayTags.Default.([]string)
 	// subscriptionplanDescVisibilityScope is the schema descriptor for visibility_scope field.
-	subscriptionplanDescVisibilityScope := subscriptionplanFields[13].Descriptor()
+	subscriptionplanDescVisibilityScope := subscriptionplanFields[14].Descriptor()
 	// subscriptionplan.DefaultVisibilityScope holds the default value on creation for the visibility_scope field.
 	subscriptionplan.DefaultVisibilityScope = subscriptionplanDescVisibilityScope.Default.(string)
 	// subscriptionplan.VisibilityScopeValidator is a validator for the "visibility_scope" field. It is called by the builders before save.
 	subscriptionplan.VisibilityScopeValidator = subscriptionplanDescVisibilityScope.Validators[0].(func(string) error)
 	// subscriptionplanDescVisibilityUserIds is the schema descriptor for visibility_user_ids field.
-	subscriptionplanDescVisibilityUserIds := subscriptionplanFields[14].Descriptor()
+	subscriptionplanDescVisibilityUserIds := subscriptionplanFields[15].Descriptor()
 	// subscriptionplan.DefaultVisibilityUserIds holds the default value on creation for the visibility_user_ids field.
 	subscriptionplan.DefaultVisibilityUserIds = subscriptionplanDescVisibilityUserIds.Default.([]int64)
 	// subscriptionplanDescVisibilityGroupIds is the schema descriptor for visibility_group_ids field.
-	subscriptionplanDescVisibilityGroupIds := subscriptionplanFields[15].Descriptor()
+	subscriptionplanDescVisibilityGroupIds := subscriptionplanFields[16].Descriptor()
 	// subscriptionplan.DefaultVisibilityGroupIds holds the default value on creation for the visibility_group_ids field.
 	subscriptionplan.DefaultVisibilityGroupIds = subscriptionplanDescVisibilityGroupIds.Default.([]int64)
 	// subscriptionplanDescCreatedAt is the schema descriptor for created_at field.
-	subscriptionplanDescCreatedAt := subscriptionplanFields[16].Descriptor()
+	subscriptionplanDescCreatedAt := subscriptionplanFields[17].Descriptor()
 	// subscriptionplan.DefaultCreatedAt holds the default value on creation for the created_at field.
 	subscriptionplan.DefaultCreatedAt = subscriptionplanDescCreatedAt.Default.(func() time.Time)
 	// subscriptionplanDescUpdatedAt is the schema descriptor for updated_at field.
-	subscriptionplanDescUpdatedAt := subscriptionplanFields[17].Descriptor()
+	subscriptionplanDescUpdatedAt := subscriptionplanFields[18].Descriptor()
 	// subscriptionplan.DefaultUpdatedAt holds the default value on creation for the updated_at field.
 	subscriptionplan.DefaultUpdatedAt = subscriptionplanDescUpdatedAt.Default.(func() time.Time)
 	// subscriptionplan.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
@@ -2851,8 +2857,44 @@ func init() {
 	usersubscriptionDescOverflowToBalance := usersubscriptionFields[13].Descriptor()
 	// usersubscription.DefaultOverflowToBalance holds the default value on creation for the overflow_to_balance field.
 	usersubscription.DefaultOverflowToBalance = usersubscriptionDescOverflowToBalance.Default.(bool)
+	// usersubscriptionDescAutoRenew is the schema descriptor for auto_renew field.
+	usersubscriptionDescAutoRenew := usersubscriptionFields[14].Descriptor()
+	// usersubscription.DefaultAutoRenew holds the default value on creation for the auto_renew field.
+	usersubscription.DefaultAutoRenew = usersubscriptionDescAutoRenew.Default.(bool)
+	// usersubscriptionDescAutoRenewProvider is the schema descriptor for auto_renew_provider field.
+	usersubscriptionDescAutoRenewProvider := usersubscriptionFields[16].Descriptor()
+	// usersubscription.DefaultAutoRenewProvider holds the default value on creation for the auto_renew_provider field.
+	usersubscription.DefaultAutoRenewProvider = usersubscriptionDescAutoRenewProvider.Default.(string)
+	// usersubscription.AutoRenewProviderValidator is a validator for the "auto_renew_provider" field. It is called by the builders before save.
+	usersubscription.AutoRenewProviderValidator = usersubscriptionDescAutoRenewProvider.Validators[0].(func(string) error)
+	// usersubscriptionDescAutoRenewExternalID is the schema descriptor for auto_renew_external_id field.
+	usersubscriptionDescAutoRenewExternalID := usersubscriptionFields[17].Descriptor()
+	// usersubscription.DefaultAutoRenewExternalID holds the default value on creation for the auto_renew_external_id field.
+	usersubscription.DefaultAutoRenewExternalID = usersubscriptionDescAutoRenewExternalID.Default.(string)
+	// usersubscription.AutoRenewExternalIDValidator is a validator for the "auto_renew_external_id" field. It is called by the builders before save.
+	usersubscription.AutoRenewExternalIDValidator = usersubscriptionDescAutoRenewExternalID.Validators[0].(func(string) error)
+	// usersubscriptionDescAutoRenewExternalStatus is the schema descriptor for auto_renew_external_status field.
+	usersubscriptionDescAutoRenewExternalStatus := usersubscriptionFields[18].Descriptor()
+	// usersubscription.DefaultAutoRenewExternalStatus holds the default value on creation for the auto_renew_external_status field.
+	usersubscription.DefaultAutoRenewExternalStatus = usersubscriptionDescAutoRenewExternalStatus.Default.(string)
+	// usersubscription.AutoRenewExternalStatusValidator is a validator for the "auto_renew_external_status" field. It is called by the builders before save.
+	usersubscription.AutoRenewExternalStatusValidator = usersubscriptionDescAutoRenewExternalStatus.Validators[0].(func(string) error)
+	// usersubscriptionDescAutoRenewProviderInstanceID is the schema descriptor for auto_renew_provider_instance_id field.
+	usersubscriptionDescAutoRenewProviderInstanceID := usersubscriptionFields[19].Descriptor()
+	// usersubscription.DefaultAutoRenewProviderInstanceID holds the default value on creation for the auto_renew_provider_instance_id field.
+	usersubscription.DefaultAutoRenewProviderInstanceID = usersubscriptionDescAutoRenewProviderInstanceID.Default.(string)
+	// usersubscription.AutoRenewProviderInstanceIDValidator is a validator for the "auto_renew_provider_instance_id" field. It is called by the builders before save.
+	usersubscription.AutoRenewProviderInstanceIDValidator = usersubscriptionDescAutoRenewProviderInstanceID.Validators[0].(func(string) error)
+	// usersubscriptionDescAutoRenewFailedCount is the schema descriptor for auto_renew_failed_count field.
+	usersubscriptionDescAutoRenewFailedCount := usersubscriptionFields[20].Descriptor()
+	// usersubscription.DefaultAutoRenewFailedCount holds the default value on creation for the auto_renew_failed_count field.
+	usersubscription.DefaultAutoRenewFailedCount = usersubscriptionDescAutoRenewFailedCount.Default.(int)
+	// usersubscriptionDescAutoRenewLastError is the schema descriptor for auto_renew_last_error field.
+	usersubscriptionDescAutoRenewLastError := usersubscriptionFields[21].Descriptor()
+	// usersubscription.DefaultAutoRenewLastError holds the default value on creation for the auto_renew_last_error field.
+	usersubscription.DefaultAutoRenewLastError = usersubscriptionDescAutoRenewLastError.Default.(string)
 	// usersubscriptionDescAssignedAt is the schema descriptor for assigned_at field.
-	usersubscriptionDescAssignedAt := usersubscriptionFields[15].Descriptor()
+	usersubscriptionDescAssignedAt := usersubscriptionFields[24].Descriptor()
 	// usersubscription.DefaultAssignedAt holds the default value on creation for the assigned_at field.
 	usersubscription.DefaultAssignedAt = usersubscriptionDescAssignedAt.Default.(func() time.Time)
 }

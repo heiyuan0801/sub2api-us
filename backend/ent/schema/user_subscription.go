@@ -79,6 +79,33 @@ func (UserSubscription) Fields() []ent.Field {
 		field.Bool("overflow_to_balance").
 			Default(true),
 
+		field.Bool("auto_renew").
+			Default(false),
+		field.Int64("auto_renew_plan_id").
+			Optional().
+			Nillable(),
+		field.String("auto_renew_provider").
+			MaxLen(32).
+			Default(""),
+		field.String("auto_renew_external_id").
+			MaxLen(128).
+			Default(""),
+		field.String("auto_renew_external_status").
+			MaxLen(32).
+			Default(""),
+		field.String("auto_renew_provider_instance_id").
+			MaxLen(64).
+			Default(""),
+		field.Int("auto_renew_failed_count").
+			Default(0),
+		field.String("auto_renew_last_error").
+			SchemaType(map[string]string{dialect.Postgres: "text"}).
+			Default(""),
+		field.Time("auto_renew_last_attempt_at").
+			Optional().
+			Nillable().
+			SchemaType(map[string]string{dialect.Postgres: "timestamptz"}),
+
 		field.Int64("assigned_by").
 			Optional().
 			Nillable(),

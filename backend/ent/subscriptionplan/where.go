@@ -104,6 +104,11 @@ func ProductName(v string) predicate.SubscriptionPlan {
 	return predicate.SubscriptionPlan(sql.FieldEQ(FieldProductName, v))
 }
 
+// WaffoProductID applies equality check predicate on the "waffo_product_id" field. It's identical to WaffoProductIDEQ.
+func WaffoProductID(v string) predicate.SubscriptionPlan {
+	return predicate.SubscriptionPlan(sql.FieldEQ(FieldWaffoProductID, v))
+}
+
 // ForSale applies equality check predicate on the "for_sale" field. It's identical to ForSaleEQ.
 func ForSale(v bool) predicate.SubscriptionPlan {
 	return predicate.SubscriptionPlan(sql.FieldEQ(FieldForSale, v))
@@ -687,6 +692,71 @@ func ProductNameEqualFold(v string) predicate.SubscriptionPlan {
 // ProductNameContainsFold applies the ContainsFold predicate on the "product_name" field.
 func ProductNameContainsFold(v string) predicate.SubscriptionPlan {
 	return predicate.SubscriptionPlan(sql.FieldContainsFold(FieldProductName, v))
+}
+
+// WaffoProductIDEQ applies the EQ predicate on the "waffo_product_id" field.
+func WaffoProductIDEQ(v string) predicate.SubscriptionPlan {
+	return predicate.SubscriptionPlan(sql.FieldEQ(FieldWaffoProductID, v))
+}
+
+// WaffoProductIDNEQ applies the NEQ predicate on the "waffo_product_id" field.
+func WaffoProductIDNEQ(v string) predicate.SubscriptionPlan {
+	return predicate.SubscriptionPlan(sql.FieldNEQ(FieldWaffoProductID, v))
+}
+
+// WaffoProductIDIn applies the In predicate on the "waffo_product_id" field.
+func WaffoProductIDIn(vs ...string) predicate.SubscriptionPlan {
+	return predicate.SubscriptionPlan(sql.FieldIn(FieldWaffoProductID, vs...))
+}
+
+// WaffoProductIDNotIn applies the NotIn predicate on the "waffo_product_id" field.
+func WaffoProductIDNotIn(vs ...string) predicate.SubscriptionPlan {
+	return predicate.SubscriptionPlan(sql.FieldNotIn(FieldWaffoProductID, vs...))
+}
+
+// WaffoProductIDGT applies the GT predicate on the "waffo_product_id" field.
+func WaffoProductIDGT(v string) predicate.SubscriptionPlan {
+	return predicate.SubscriptionPlan(sql.FieldGT(FieldWaffoProductID, v))
+}
+
+// WaffoProductIDGTE applies the GTE predicate on the "waffo_product_id" field.
+func WaffoProductIDGTE(v string) predicate.SubscriptionPlan {
+	return predicate.SubscriptionPlan(sql.FieldGTE(FieldWaffoProductID, v))
+}
+
+// WaffoProductIDLT applies the LT predicate on the "waffo_product_id" field.
+func WaffoProductIDLT(v string) predicate.SubscriptionPlan {
+	return predicate.SubscriptionPlan(sql.FieldLT(FieldWaffoProductID, v))
+}
+
+// WaffoProductIDLTE applies the LTE predicate on the "waffo_product_id" field.
+func WaffoProductIDLTE(v string) predicate.SubscriptionPlan {
+	return predicate.SubscriptionPlan(sql.FieldLTE(FieldWaffoProductID, v))
+}
+
+// WaffoProductIDContains applies the Contains predicate on the "waffo_product_id" field.
+func WaffoProductIDContains(v string) predicate.SubscriptionPlan {
+	return predicate.SubscriptionPlan(sql.FieldContains(FieldWaffoProductID, v))
+}
+
+// WaffoProductIDHasPrefix applies the HasPrefix predicate on the "waffo_product_id" field.
+func WaffoProductIDHasPrefix(v string) predicate.SubscriptionPlan {
+	return predicate.SubscriptionPlan(sql.FieldHasPrefix(FieldWaffoProductID, v))
+}
+
+// WaffoProductIDHasSuffix applies the HasSuffix predicate on the "waffo_product_id" field.
+func WaffoProductIDHasSuffix(v string) predicate.SubscriptionPlan {
+	return predicate.SubscriptionPlan(sql.FieldHasSuffix(FieldWaffoProductID, v))
+}
+
+// WaffoProductIDEqualFold applies the EqualFold predicate on the "waffo_product_id" field.
+func WaffoProductIDEqualFold(v string) predicate.SubscriptionPlan {
+	return predicate.SubscriptionPlan(sql.FieldEqualFold(FieldWaffoProductID, v))
+}
+
+// WaffoProductIDContainsFold applies the ContainsFold predicate on the "waffo_product_id" field.
+func WaffoProductIDContainsFold(v string) predicate.SubscriptionPlan {
+	return predicate.SubscriptionPlan(sql.FieldContainsFold(FieldWaffoProductID, v))
 }
 
 // ForSaleEQ applies the EQ predicate on the "for_sale" field.

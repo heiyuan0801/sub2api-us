@@ -140,6 +140,51 @@ func OverflowToBalance(v bool) predicate.UserSubscription {
 	return predicate.UserSubscription(sql.FieldEQ(FieldOverflowToBalance, v))
 }
 
+// AutoRenew applies equality check predicate on the "auto_renew" field. It's identical to AutoRenewEQ.
+func AutoRenew(v bool) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldEQ(FieldAutoRenew, v))
+}
+
+// AutoRenewPlanID applies equality check predicate on the "auto_renew_plan_id" field. It's identical to AutoRenewPlanIDEQ.
+func AutoRenewPlanID(v int64) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldEQ(FieldAutoRenewPlanID, v))
+}
+
+// AutoRenewProvider applies equality check predicate on the "auto_renew_provider" field. It's identical to AutoRenewProviderEQ.
+func AutoRenewProvider(v string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldEQ(FieldAutoRenewProvider, v))
+}
+
+// AutoRenewExternalID applies equality check predicate on the "auto_renew_external_id" field. It's identical to AutoRenewExternalIDEQ.
+func AutoRenewExternalID(v string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldEQ(FieldAutoRenewExternalID, v))
+}
+
+// AutoRenewExternalStatus applies equality check predicate on the "auto_renew_external_status" field. It's identical to AutoRenewExternalStatusEQ.
+func AutoRenewExternalStatus(v string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldEQ(FieldAutoRenewExternalStatus, v))
+}
+
+// AutoRenewProviderInstanceID applies equality check predicate on the "auto_renew_provider_instance_id" field. It's identical to AutoRenewProviderInstanceIDEQ.
+func AutoRenewProviderInstanceID(v string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldEQ(FieldAutoRenewProviderInstanceID, v))
+}
+
+// AutoRenewFailedCount applies equality check predicate on the "auto_renew_failed_count" field. It's identical to AutoRenewFailedCountEQ.
+func AutoRenewFailedCount(v int) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldEQ(FieldAutoRenewFailedCount, v))
+}
+
+// AutoRenewLastError applies equality check predicate on the "auto_renew_last_error" field. It's identical to AutoRenewLastErrorEQ.
+func AutoRenewLastError(v string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldEQ(FieldAutoRenewLastError, v))
+}
+
+// AutoRenewLastAttemptAt applies equality check predicate on the "auto_renew_last_attempt_at" field. It's identical to AutoRenewLastAttemptAtEQ.
+func AutoRenewLastAttemptAt(v time.Time) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldEQ(FieldAutoRenewLastAttemptAt, v))
+}
+
 // AssignedBy applies equality check predicate on the "assigned_by" field. It's identical to AssignedByEQ.
 func AssignedBy(v int64) predicate.UserSubscription {
 	return predicate.UserSubscription(sql.FieldEQ(FieldAssignedBy, v))
@@ -838,6 +883,481 @@ func OverflowToBalanceEQ(v bool) predicate.UserSubscription {
 // OverflowToBalanceNEQ applies the NEQ predicate on the "overflow_to_balance" field.
 func OverflowToBalanceNEQ(v bool) predicate.UserSubscription {
 	return predicate.UserSubscription(sql.FieldNEQ(FieldOverflowToBalance, v))
+}
+
+// AutoRenewEQ applies the EQ predicate on the "auto_renew" field.
+func AutoRenewEQ(v bool) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldEQ(FieldAutoRenew, v))
+}
+
+// AutoRenewNEQ applies the NEQ predicate on the "auto_renew" field.
+func AutoRenewNEQ(v bool) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldNEQ(FieldAutoRenew, v))
+}
+
+// AutoRenewPlanIDEQ applies the EQ predicate on the "auto_renew_plan_id" field.
+func AutoRenewPlanIDEQ(v int64) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldEQ(FieldAutoRenewPlanID, v))
+}
+
+// AutoRenewPlanIDNEQ applies the NEQ predicate on the "auto_renew_plan_id" field.
+func AutoRenewPlanIDNEQ(v int64) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldNEQ(FieldAutoRenewPlanID, v))
+}
+
+// AutoRenewPlanIDIn applies the In predicate on the "auto_renew_plan_id" field.
+func AutoRenewPlanIDIn(vs ...int64) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldIn(FieldAutoRenewPlanID, vs...))
+}
+
+// AutoRenewPlanIDNotIn applies the NotIn predicate on the "auto_renew_plan_id" field.
+func AutoRenewPlanIDNotIn(vs ...int64) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldNotIn(FieldAutoRenewPlanID, vs...))
+}
+
+// AutoRenewPlanIDGT applies the GT predicate on the "auto_renew_plan_id" field.
+func AutoRenewPlanIDGT(v int64) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldGT(FieldAutoRenewPlanID, v))
+}
+
+// AutoRenewPlanIDGTE applies the GTE predicate on the "auto_renew_plan_id" field.
+func AutoRenewPlanIDGTE(v int64) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldGTE(FieldAutoRenewPlanID, v))
+}
+
+// AutoRenewPlanIDLT applies the LT predicate on the "auto_renew_plan_id" field.
+func AutoRenewPlanIDLT(v int64) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldLT(FieldAutoRenewPlanID, v))
+}
+
+// AutoRenewPlanIDLTE applies the LTE predicate on the "auto_renew_plan_id" field.
+func AutoRenewPlanIDLTE(v int64) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldLTE(FieldAutoRenewPlanID, v))
+}
+
+// AutoRenewPlanIDIsNil applies the IsNil predicate on the "auto_renew_plan_id" field.
+func AutoRenewPlanIDIsNil() predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldIsNull(FieldAutoRenewPlanID))
+}
+
+// AutoRenewPlanIDNotNil applies the NotNil predicate on the "auto_renew_plan_id" field.
+func AutoRenewPlanIDNotNil() predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldNotNull(FieldAutoRenewPlanID))
+}
+
+// AutoRenewProviderEQ applies the EQ predicate on the "auto_renew_provider" field.
+func AutoRenewProviderEQ(v string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldEQ(FieldAutoRenewProvider, v))
+}
+
+// AutoRenewProviderNEQ applies the NEQ predicate on the "auto_renew_provider" field.
+func AutoRenewProviderNEQ(v string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldNEQ(FieldAutoRenewProvider, v))
+}
+
+// AutoRenewProviderIn applies the In predicate on the "auto_renew_provider" field.
+func AutoRenewProviderIn(vs ...string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldIn(FieldAutoRenewProvider, vs...))
+}
+
+// AutoRenewProviderNotIn applies the NotIn predicate on the "auto_renew_provider" field.
+func AutoRenewProviderNotIn(vs ...string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldNotIn(FieldAutoRenewProvider, vs...))
+}
+
+// AutoRenewProviderGT applies the GT predicate on the "auto_renew_provider" field.
+func AutoRenewProviderGT(v string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldGT(FieldAutoRenewProvider, v))
+}
+
+// AutoRenewProviderGTE applies the GTE predicate on the "auto_renew_provider" field.
+func AutoRenewProviderGTE(v string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldGTE(FieldAutoRenewProvider, v))
+}
+
+// AutoRenewProviderLT applies the LT predicate on the "auto_renew_provider" field.
+func AutoRenewProviderLT(v string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldLT(FieldAutoRenewProvider, v))
+}
+
+// AutoRenewProviderLTE applies the LTE predicate on the "auto_renew_provider" field.
+func AutoRenewProviderLTE(v string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldLTE(FieldAutoRenewProvider, v))
+}
+
+// AutoRenewProviderContains applies the Contains predicate on the "auto_renew_provider" field.
+func AutoRenewProviderContains(v string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldContains(FieldAutoRenewProvider, v))
+}
+
+// AutoRenewProviderHasPrefix applies the HasPrefix predicate on the "auto_renew_provider" field.
+func AutoRenewProviderHasPrefix(v string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldHasPrefix(FieldAutoRenewProvider, v))
+}
+
+// AutoRenewProviderHasSuffix applies the HasSuffix predicate on the "auto_renew_provider" field.
+func AutoRenewProviderHasSuffix(v string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldHasSuffix(FieldAutoRenewProvider, v))
+}
+
+// AutoRenewProviderEqualFold applies the EqualFold predicate on the "auto_renew_provider" field.
+func AutoRenewProviderEqualFold(v string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldEqualFold(FieldAutoRenewProvider, v))
+}
+
+// AutoRenewProviderContainsFold applies the ContainsFold predicate on the "auto_renew_provider" field.
+func AutoRenewProviderContainsFold(v string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldContainsFold(FieldAutoRenewProvider, v))
+}
+
+// AutoRenewExternalIDEQ applies the EQ predicate on the "auto_renew_external_id" field.
+func AutoRenewExternalIDEQ(v string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldEQ(FieldAutoRenewExternalID, v))
+}
+
+// AutoRenewExternalIDNEQ applies the NEQ predicate on the "auto_renew_external_id" field.
+func AutoRenewExternalIDNEQ(v string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldNEQ(FieldAutoRenewExternalID, v))
+}
+
+// AutoRenewExternalIDIn applies the In predicate on the "auto_renew_external_id" field.
+func AutoRenewExternalIDIn(vs ...string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldIn(FieldAutoRenewExternalID, vs...))
+}
+
+// AutoRenewExternalIDNotIn applies the NotIn predicate on the "auto_renew_external_id" field.
+func AutoRenewExternalIDNotIn(vs ...string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldNotIn(FieldAutoRenewExternalID, vs...))
+}
+
+// AutoRenewExternalIDGT applies the GT predicate on the "auto_renew_external_id" field.
+func AutoRenewExternalIDGT(v string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldGT(FieldAutoRenewExternalID, v))
+}
+
+// AutoRenewExternalIDGTE applies the GTE predicate on the "auto_renew_external_id" field.
+func AutoRenewExternalIDGTE(v string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldGTE(FieldAutoRenewExternalID, v))
+}
+
+// AutoRenewExternalIDLT applies the LT predicate on the "auto_renew_external_id" field.
+func AutoRenewExternalIDLT(v string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldLT(FieldAutoRenewExternalID, v))
+}
+
+// AutoRenewExternalIDLTE applies the LTE predicate on the "auto_renew_external_id" field.
+func AutoRenewExternalIDLTE(v string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldLTE(FieldAutoRenewExternalID, v))
+}
+
+// AutoRenewExternalIDContains applies the Contains predicate on the "auto_renew_external_id" field.
+func AutoRenewExternalIDContains(v string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldContains(FieldAutoRenewExternalID, v))
+}
+
+// AutoRenewExternalIDHasPrefix applies the HasPrefix predicate on the "auto_renew_external_id" field.
+func AutoRenewExternalIDHasPrefix(v string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldHasPrefix(FieldAutoRenewExternalID, v))
+}
+
+// AutoRenewExternalIDHasSuffix applies the HasSuffix predicate on the "auto_renew_external_id" field.
+func AutoRenewExternalIDHasSuffix(v string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldHasSuffix(FieldAutoRenewExternalID, v))
+}
+
+// AutoRenewExternalIDEqualFold applies the EqualFold predicate on the "auto_renew_external_id" field.
+func AutoRenewExternalIDEqualFold(v string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldEqualFold(FieldAutoRenewExternalID, v))
+}
+
+// AutoRenewExternalIDContainsFold applies the ContainsFold predicate on the "auto_renew_external_id" field.
+func AutoRenewExternalIDContainsFold(v string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldContainsFold(FieldAutoRenewExternalID, v))
+}
+
+// AutoRenewExternalStatusEQ applies the EQ predicate on the "auto_renew_external_status" field.
+func AutoRenewExternalStatusEQ(v string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldEQ(FieldAutoRenewExternalStatus, v))
+}
+
+// AutoRenewExternalStatusNEQ applies the NEQ predicate on the "auto_renew_external_status" field.
+func AutoRenewExternalStatusNEQ(v string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldNEQ(FieldAutoRenewExternalStatus, v))
+}
+
+// AutoRenewExternalStatusIn applies the In predicate on the "auto_renew_external_status" field.
+func AutoRenewExternalStatusIn(vs ...string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldIn(FieldAutoRenewExternalStatus, vs...))
+}
+
+// AutoRenewExternalStatusNotIn applies the NotIn predicate on the "auto_renew_external_status" field.
+func AutoRenewExternalStatusNotIn(vs ...string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldNotIn(FieldAutoRenewExternalStatus, vs...))
+}
+
+// AutoRenewExternalStatusGT applies the GT predicate on the "auto_renew_external_status" field.
+func AutoRenewExternalStatusGT(v string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldGT(FieldAutoRenewExternalStatus, v))
+}
+
+// AutoRenewExternalStatusGTE applies the GTE predicate on the "auto_renew_external_status" field.
+func AutoRenewExternalStatusGTE(v string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldGTE(FieldAutoRenewExternalStatus, v))
+}
+
+// AutoRenewExternalStatusLT applies the LT predicate on the "auto_renew_external_status" field.
+func AutoRenewExternalStatusLT(v string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldLT(FieldAutoRenewExternalStatus, v))
+}
+
+// AutoRenewExternalStatusLTE applies the LTE predicate on the "auto_renew_external_status" field.
+func AutoRenewExternalStatusLTE(v string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldLTE(FieldAutoRenewExternalStatus, v))
+}
+
+// AutoRenewExternalStatusContains applies the Contains predicate on the "auto_renew_external_status" field.
+func AutoRenewExternalStatusContains(v string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldContains(FieldAutoRenewExternalStatus, v))
+}
+
+// AutoRenewExternalStatusHasPrefix applies the HasPrefix predicate on the "auto_renew_external_status" field.
+func AutoRenewExternalStatusHasPrefix(v string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldHasPrefix(FieldAutoRenewExternalStatus, v))
+}
+
+// AutoRenewExternalStatusHasSuffix applies the HasSuffix predicate on the "auto_renew_external_status" field.
+func AutoRenewExternalStatusHasSuffix(v string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldHasSuffix(FieldAutoRenewExternalStatus, v))
+}
+
+// AutoRenewExternalStatusEqualFold applies the EqualFold predicate on the "auto_renew_external_status" field.
+func AutoRenewExternalStatusEqualFold(v string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldEqualFold(FieldAutoRenewExternalStatus, v))
+}
+
+// AutoRenewExternalStatusContainsFold applies the ContainsFold predicate on the "auto_renew_external_status" field.
+func AutoRenewExternalStatusContainsFold(v string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldContainsFold(FieldAutoRenewExternalStatus, v))
+}
+
+// AutoRenewProviderInstanceIDEQ applies the EQ predicate on the "auto_renew_provider_instance_id" field.
+func AutoRenewProviderInstanceIDEQ(v string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldEQ(FieldAutoRenewProviderInstanceID, v))
+}
+
+// AutoRenewProviderInstanceIDNEQ applies the NEQ predicate on the "auto_renew_provider_instance_id" field.
+func AutoRenewProviderInstanceIDNEQ(v string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldNEQ(FieldAutoRenewProviderInstanceID, v))
+}
+
+// AutoRenewProviderInstanceIDIn applies the In predicate on the "auto_renew_provider_instance_id" field.
+func AutoRenewProviderInstanceIDIn(vs ...string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldIn(FieldAutoRenewProviderInstanceID, vs...))
+}
+
+// AutoRenewProviderInstanceIDNotIn applies the NotIn predicate on the "auto_renew_provider_instance_id" field.
+func AutoRenewProviderInstanceIDNotIn(vs ...string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldNotIn(FieldAutoRenewProviderInstanceID, vs...))
+}
+
+// AutoRenewProviderInstanceIDGT applies the GT predicate on the "auto_renew_provider_instance_id" field.
+func AutoRenewProviderInstanceIDGT(v string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldGT(FieldAutoRenewProviderInstanceID, v))
+}
+
+// AutoRenewProviderInstanceIDGTE applies the GTE predicate on the "auto_renew_provider_instance_id" field.
+func AutoRenewProviderInstanceIDGTE(v string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldGTE(FieldAutoRenewProviderInstanceID, v))
+}
+
+// AutoRenewProviderInstanceIDLT applies the LT predicate on the "auto_renew_provider_instance_id" field.
+func AutoRenewProviderInstanceIDLT(v string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldLT(FieldAutoRenewProviderInstanceID, v))
+}
+
+// AutoRenewProviderInstanceIDLTE applies the LTE predicate on the "auto_renew_provider_instance_id" field.
+func AutoRenewProviderInstanceIDLTE(v string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldLTE(FieldAutoRenewProviderInstanceID, v))
+}
+
+// AutoRenewProviderInstanceIDContains applies the Contains predicate on the "auto_renew_provider_instance_id" field.
+func AutoRenewProviderInstanceIDContains(v string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldContains(FieldAutoRenewProviderInstanceID, v))
+}
+
+// AutoRenewProviderInstanceIDHasPrefix applies the HasPrefix predicate on the "auto_renew_provider_instance_id" field.
+func AutoRenewProviderInstanceIDHasPrefix(v string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldHasPrefix(FieldAutoRenewProviderInstanceID, v))
+}
+
+// AutoRenewProviderInstanceIDHasSuffix applies the HasSuffix predicate on the "auto_renew_provider_instance_id" field.
+func AutoRenewProviderInstanceIDHasSuffix(v string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldHasSuffix(FieldAutoRenewProviderInstanceID, v))
+}
+
+// AutoRenewProviderInstanceIDEqualFold applies the EqualFold predicate on the "auto_renew_provider_instance_id" field.
+func AutoRenewProviderInstanceIDEqualFold(v string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldEqualFold(FieldAutoRenewProviderInstanceID, v))
+}
+
+// AutoRenewProviderInstanceIDContainsFold applies the ContainsFold predicate on the "auto_renew_provider_instance_id" field.
+func AutoRenewProviderInstanceIDContainsFold(v string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldContainsFold(FieldAutoRenewProviderInstanceID, v))
+}
+
+// AutoRenewFailedCountEQ applies the EQ predicate on the "auto_renew_failed_count" field.
+func AutoRenewFailedCountEQ(v int) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldEQ(FieldAutoRenewFailedCount, v))
+}
+
+// AutoRenewFailedCountNEQ applies the NEQ predicate on the "auto_renew_failed_count" field.
+func AutoRenewFailedCountNEQ(v int) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldNEQ(FieldAutoRenewFailedCount, v))
+}
+
+// AutoRenewFailedCountIn applies the In predicate on the "auto_renew_failed_count" field.
+func AutoRenewFailedCountIn(vs ...int) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldIn(FieldAutoRenewFailedCount, vs...))
+}
+
+// AutoRenewFailedCountNotIn applies the NotIn predicate on the "auto_renew_failed_count" field.
+func AutoRenewFailedCountNotIn(vs ...int) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldNotIn(FieldAutoRenewFailedCount, vs...))
+}
+
+// AutoRenewFailedCountGT applies the GT predicate on the "auto_renew_failed_count" field.
+func AutoRenewFailedCountGT(v int) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldGT(FieldAutoRenewFailedCount, v))
+}
+
+// AutoRenewFailedCountGTE applies the GTE predicate on the "auto_renew_failed_count" field.
+func AutoRenewFailedCountGTE(v int) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldGTE(FieldAutoRenewFailedCount, v))
+}
+
+// AutoRenewFailedCountLT applies the LT predicate on the "auto_renew_failed_count" field.
+func AutoRenewFailedCountLT(v int) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldLT(FieldAutoRenewFailedCount, v))
+}
+
+// AutoRenewFailedCountLTE applies the LTE predicate on the "auto_renew_failed_count" field.
+func AutoRenewFailedCountLTE(v int) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldLTE(FieldAutoRenewFailedCount, v))
+}
+
+// AutoRenewLastErrorEQ applies the EQ predicate on the "auto_renew_last_error" field.
+func AutoRenewLastErrorEQ(v string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldEQ(FieldAutoRenewLastError, v))
+}
+
+// AutoRenewLastErrorNEQ applies the NEQ predicate on the "auto_renew_last_error" field.
+func AutoRenewLastErrorNEQ(v string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldNEQ(FieldAutoRenewLastError, v))
+}
+
+// AutoRenewLastErrorIn applies the In predicate on the "auto_renew_last_error" field.
+func AutoRenewLastErrorIn(vs ...string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldIn(FieldAutoRenewLastError, vs...))
+}
+
+// AutoRenewLastErrorNotIn applies the NotIn predicate on the "auto_renew_last_error" field.
+func AutoRenewLastErrorNotIn(vs ...string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldNotIn(FieldAutoRenewLastError, vs...))
+}
+
+// AutoRenewLastErrorGT applies the GT predicate on the "auto_renew_last_error" field.
+func AutoRenewLastErrorGT(v string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldGT(FieldAutoRenewLastError, v))
+}
+
+// AutoRenewLastErrorGTE applies the GTE predicate on the "auto_renew_last_error" field.
+func AutoRenewLastErrorGTE(v string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldGTE(FieldAutoRenewLastError, v))
+}
+
+// AutoRenewLastErrorLT applies the LT predicate on the "auto_renew_last_error" field.
+func AutoRenewLastErrorLT(v string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldLT(FieldAutoRenewLastError, v))
+}
+
+// AutoRenewLastErrorLTE applies the LTE predicate on the "auto_renew_last_error" field.
+func AutoRenewLastErrorLTE(v string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldLTE(FieldAutoRenewLastError, v))
+}
+
+// AutoRenewLastErrorContains applies the Contains predicate on the "auto_renew_last_error" field.
+func AutoRenewLastErrorContains(v string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldContains(FieldAutoRenewLastError, v))
+}
+
+// AutoRenewLastErrorHasPrefix applies the HasPrefix predicate on the "auto_renew_last_error" field.
+func AutoRenewLastErrorHasPrefix(v string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldHasPrefix(FieldAutoRenewLastError, v))
+}
+
+// AutoRenewLastErrorHasSuffix applies the HasSuffix predicate on the "auto_renew_last_error" field.
+func AutoRenewLastErrorHasSuffix(v string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldHasSuffix(FieldAutoRenewLastError, v))
+}
+
+// AutoRenewLastErrorEqualFold applies the EqualFold predicate on the "auto_renew_last_error" field.
+func AutoRenewLastErrorEqualFold(v string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldEqualFold(FieldAutoRenewLastError, v))
+}
+
+// AutoRenewLastErrorContainsFold applies the ContainsFold predicate on the "auto_renew_last_error" field.
+func AutoRenewLastErrorContainsFold(v string) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldContainsFold(FieldAutoRenewLastError, v))
+}
+
+// AutoRenewLastAttemptAtEQ applies the EQ predicate on the "auto_renew_last_attempt_at" field.
+func AutoRenewLastAttemptAtEQ(v time.Time) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldEQ(FieldAutoRenewLastAttemptAt, v))
+}
+
+// AutoRenewLastAttemptAtNEQ applies the NEQ predicate on the "auto_renew_last_attempt_at" field.
+func AutoRenewLastAttemptAtNEQ(v time.Time) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldNEQ(FieldAutoRenewLastAttemptAt, v))
+}
+
+// AutoRenewLastAttemptAtIn applies the In predicate on the "auto_renew_last_attempt_at" field.
+func AutoRenewLastAttemptAtIn(vs ...time.Time) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldIn(FieldAutoRenewLastAttemptAt, vs...))
+}
+
+// AutoRenewLastAttemptAtNotIn applies the NotIn predicate on the "auto_renew_last_attempt_at" field.
+func AutoRenewLastAttemptAtNotIn(vs ...time.Time) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldNotIn(FieldAutoRenewLastAttemptAt, vs...))
+}
+
+// AutoRenewLastAttemptAtGT applies the GT predicate on the "auto_renew_last_attempt_at" field.
+func AutoRenewLastAttemptAtGT(v time.Time) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldGT(FieldAutoRenewLastAttemptAt, v))
+}
+
+// AutoRenewLastAttemptAtGTE applies the GTE predicate on the "auto_renew_last_attempt_at" field.
+func AutoRenewLastAttemptAtGTE(v time.Time) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldGTE(FieldAutoRenewLastAttemptAt, v))
+}
+
+// AutoRenewLastAttemptAtLT applies the LT predicate on the "auto_renew_last_attempt_at" field.
+func AutoRenewLastAttemptAtLT(v time.Time) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldLT(FieldAutoRenewLastAttemptAt, v))
+}
+
+// AutoRenewLastAttemptAtLTE applies the LTE predicate on the "auto_renew_last_attempt_at" field.
+func AutoRenewLastAttemptAtLTE(v time.Time) predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldLTE(FieldAutoRenewLastAttemptAt, v))
+}
+
+// AutoRenewLastAttemptAtIsNil applies the IsNil predicate on the "auto_renew_last_attempt_at" field.
+func AutoRenewLastAttemptAtIsNil() predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldIsNull(FieldAutoRenewLastAttemptAt))
+}
+
+// AutoRenewLastAttemptAtNotNil applies the NotNil predicate on the "auto_renew_last_attempt_at" field.
+func AutoRenewLastAttemptAtNotNil() predicate.UserSubscription {
+	return predicate.UserSubscription(sql.FieldNotNull(FieldAutoRenewLastAttemptAt))
 }
 
 // AssignedByEQ applies the EQ predicate on the "assigned_by" field.

@@ -30,6 +30,7 @@ type SubscriptionExpiryService struct {
 	userSubRepo              UserSubscriptionRepository
 	settingRepo              SettingRepository
 	notificationEmailService *NotificationEmailService
+	autoRenewRunner          func(context.Context)
 	interval                 time.Duration
 	stopCh                   chan struct{}
 	stopOnce                 sync.Once
@@ -69,6 +70,15 @@ func (s *SubscriptionExpiryService) SetSettingRepository(settingRepo SettingRepo
 
 func (s *SubscriptionExpiryService) SetNotificationEmailService(notificationEmailService *NotificationEmailService) {
 	s.notificationEmailService = notificationEmailService
+}
+
+// SetAutoRenewRunner attaches an optional periodic subscription auto-renewal callback
+// executed alongside the expiry scan (with its own timeout and leader lock).
+func (s *SubscriptionExpiryService) SetAutoRenewRunner(runner func(context.Context)) {
+	if s == nil {
+		return
+	}
+	s.autoRenewRunner = runner
 }
 
 func (s *SubscriptionExpiryService) Start() {
@@ -114,6 +124,11 @@ func (s *SubscriptionExpiryService) runOnce() {
 	}
 	if updated > 0 {
 		log.Printf("[SubscriptionExpiry] Updated %d expired subscriptions", updated)
+	}
+	if s.autoRenewRunner != nil {
+		renewCtx, renewCancel := context.WithTimeout(context.Background(), 45*time.Second)
+		s.autoRenewRunner(renewCtx)
+		renewCancel()
 	}
 	s.sendExpiryReminders(ctx)
 }

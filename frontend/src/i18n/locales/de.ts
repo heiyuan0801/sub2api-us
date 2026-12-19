@@ -1580,7 +1580,13 @@ export default {
       resetQuotaSelectAtLeastOne: 'Wählen Sie mindestens ein Kontingentfenster zum Zurücksetzen aus',
       resetQuotaHint: 'Der Verbrauch in den ausgewählten Fenstern wird auf Null gesetzt und die Timer werden neu gestartet.',
       extraUsageOn: 'Zusatznutzung: EIN',
-      extraUsageOff: 'Zusatznutzung: AUS'
+      extraUsageOff: 'Zusatznutzung: AUS',
+      autoRenewWaffo: 'Auto-Verlängerung: Waffo',
+      autoRenewWaffoPastDue: 'Waffo: Überfällig',
+      autoRenewWaffoCanceling: 'Waffo: Kündigung geplant',
+      autoRenewWaffoCanceled: 'Waffo: Gekündigt',
+      autoRenewWallet: 'Auto-Verlängerung: Guthaben/Karte',
+      autoRenewFailed: 'Verlängerung fehlgeschlagen ({count})'
     },
     channels: {
       form: {
@@ -1943,13 +1949,17 @@ export default {
     },
     planCard: {
       windowLimit: 'Burst-Fenster',
-      extraUsageSupported: 'Zusatznutzung unterstützt'
+      extraUsageSupported: 'Zusatznutzung unterstützt',
+      waffoAutoRenew: 'Waffo Auto-Verlängerung'
     },
     admin: {
       windowLimit: 'Burst-Fenster',
       extraUsage: 'Zusatznutzung',
       extraUsageSupported: 'Unterstützt',
-      extraUsageDisabled: 'Deaktiviert'
+      extraUsageDisabled: 'Deaktiviert',
+      waffoProductId: 'Waffo Abo-Produkt-ID (Optional)',
+      waffoProductIdPlaceholder: 'PRD_... (leer lassen für Einmalzahlung)',
+      waffoProductIdHint: 'Wenn gesetzt, nutzt der Waffo-Checkout dieses wiederkehrende Waffo-Pancake-Abo-Produkt für automatische Verlängerungen.'
     }
   },
   subscriptionProgress: {
@@ -1963,7 +1973,22 @@ export default {
     extraUsageOff: 'Aus',
     extraUsageEnabled: 'Zusatznutzung aktiviert — Anfragen über dem Kontingent werden über Ihr Guthaben abgerechnet',
     extraUsageDisabled: 'Zusatznutzung deaktiviert',
-    extraUsageUpdateFailed: 'Einstellung für Zusatznutzung konnte nicht aktualisiert werden'
+    extraUsageUpdateFailed: 'Einstellung für Zusatznutzung konnte nicht aktualisiert werden',
+    autoRenewTitle: 'Automatische Verlängerung',
+    autoRenewOn: 'Aktiviert',
+    autoRenewOff: 'Aus',
+    autoRenewWalletDesc: 'Verlängert automatisch vor Ablauf zuerst über Ihr Guthaben oder bei unzureichendem Guthaben über Ihre hinterlegte Karte.',
+    autoRenewWaffoActive: 'Waffo Auto-Verlängerung',
+    autoRenewWaffoPastDue: 'Zahlung überfällig',
+    autoRenewWaffoCanceling: 'Endet zum Laufzeitende',
+    autoRenewWaffoDesc: 'Dieses Abo wird automatisch über Waffo abgerechnet. Verwalten Sie Zahlungsmethode oder Kündigung im Waffo-Kundenportal.',
+    manageInWaffoPortal: 'Im Waffo-Portal verwalten',
+    autoRenewPlanLabel: 'Verlängerungsplan',
+    autoRenewEnabled: 'Automatische Verlängerung aktiviert',
+    autoRenewDisabled: 'Automatische Verlängerung deaktiviert',
+    autoRenewUpdateFailed: 'Einstellung für automatische Verlängerung konnte nicht aktualisiert werden',
+    waffoPortalOpenFailed: 'Waffo-Abrechnungsportal konnte nicht geöffnet werden',
+    autoRenewLastError: 'Letzter Fehler bei der Verlängerung: {error}'
   },
   festival
 }

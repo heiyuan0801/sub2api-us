@@ -922,11 +922,12 @@ func UserSubscriptionFromServiceAdmin(sub *service.UserSubscription) *AdminUserS
 		return nil
 	}
 	return &AdminUserSubscription{
-		UserSubscription: userSubscriptionFromServiceBase(sub),
-		AssignedBy:       sub.AssignedBy,
-		AssignedAt:       sub.AssignedAt,
-		Notes:            sub.Notes,
-		AssignedByUser:   UserFromServiceShallow(sub.AssignedByUser),
+		UserSubscription:    userSubscriptionFromServiceBase(sub),
+		AutoRenewExternalID: sub.AutoRenewExternalID,
+		AssignedBy:          sub.AssignedBy,
+		AssignedAt:          sub.AssignedAt,
+		Notes:               sub.Notes,
+		AssignedByUser:      UserFromServiceShallow(sub.AssignedByUser),
 	}
 }
 
@@ -942,12 +943,19 @@ func userSubscriptionFromServiceBase(sub *service.UserSubscription) UserSubscrip
 		DailyWindowStart:   sub.DailyWindowStart,
 		WeeklyWindowStart:  sub.WeeklyWindowStart,
 		MonthlyWindowStart: sub.MonthlyWindowStart,
-		WindowUsageUSD:     sub.WindowUsageUSD,
-		DailyUsageUSD:      sub.DailyUsageUSD,
-		WeeklyUsageUSD:     sub.WeeklyUsageUSD,
-		MonthlyUsageUSD:    sub.MonthlyUsageUSD,
-		OverflowToBalance:  sub.OverflowToBalance,
-		CreatedAt:          sub.CreatedAt,
+		WindowUsageUSD:          sub.WindowUsageUSD,
+		DailyUsageUSD:           sub.DailyUsageUSD,
+		WeeklyUsageUSD:          sub.WeeklyUsageUSD,
+		MonthlyUsageUSD:         sub.MonthlyUsageUSD,
+		OverflowToBalance:       sub.OverflowToBalance,
+		AutoRenew:               sub.AutoRenew,
+		AutoRenewPlanID:         sub.AutoRenewPlanID,
+		AutoRenewProvider:       sub.AutoRenewProvider,
+		AutoRenewExternalStatus: sub.AutoRenewExternalStatus,
+		AutoRenewFailedCount:    sub.AutoRenewFailedCount,
+		AutoRenewLastError:      sub.AutoRenewLastError,
+		AutoRenewLastAttemptAt:  sub.AutoRenewLastAttemptAt,
+		CreatedAt:               sub.CreatedAt,
 		UpdatedAt:          sub.UpdatedAt,
 		RevokedAt:          sub.DeletedAt,
 		User:               UserFromServiceShallow(sub.User),

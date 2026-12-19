@@ -49,6 +49,24 @@ const (
 	FieldMonthlyUsageUsd = "monthly_usage_usd"
 	// FieldOverflowToBalance holds the string denoting the overflow_to_balance field in the database.
 	FieldOverflowToBalance = "overflow_to_balance"
+	// FieldAutoRenew holds the string denoting the auto_renew field in the database.
+	FieldAutoRenew = "auto_renew"
+	// FieldAutoRenewPlanID holds the string denoting the auto_renew_plan_id field in the database.
+	FieldAutoRenewPlanID = "auto_renew_plan_id"
+	// FieldAutoRenewProvider holds the string denoting the auto_renew_provider field in the database.
+	FieldAutoRenewProvider = "auto_renew_provider"
+	// FieldAutoRenewExternalID holds the string denoting the auto_renew_external_id field in the database.
+	FieldAutoRenewExternalID = "auto_renew_external_id"
+	// FieldAutoRenewExternalStatus holds the string denoting the auto_renew_external_status field in the database.
+	FieldAutoRenewExternalStatus = "auto_renew_external_status"
+	// FieldAutoRenewProviderInstanceID holds the string denoting the auto_renew_provider_instance_id field in the database.
+	FieldAutoRenewProviderInstanceID = "auto_renew_provider_instance_id"
+	// FieldAutoRenewFailedCount holds the string denoting the auto_renew_failed_count field in the database.
+	FieldAutoRenewFailedCount = "auto_renew_failed_count"
+	// FieldAutoRenewLastError holds the string denoting the auto_renew_last_error field in the database.
+	FieldAutoRenewLastError = "auto_renew_last_error"
+	// FieldAutoRenewLastAttemptAt holds the string denoting the auto_renew_last_attempt_at field in the database.
+	FieldAutoRenewLastAttemptAt = "auto_renew_last_attempt_at"
 	// FieldAssignedBy holds the string denoting the assigned_by field in the database.
 	FieldAssignedBy = "assigned_by"
 	// FieldAssignedAt holds the string denoting the assigned_at field in the database.
@@ -115,6 +133,15 @@ var Columns = []string{
 	FieldWeeklyUsageUsd,
 	FieldMonthlyUsageUsd,
 	FieldOverflowToBalance,
+	FieldAutoRenew,
+	FieldAutoRenewPlanID,
+	FieldAutoRenewProvider,
+	FieldAutoRenewExternalID,
+	FieldAutoRenewExternalStatus,
+	FieldAutoRenewProviderInstanceID,
+	FieldAutoRenewFailedCount,
+	FieldAutoRenewLastError,
+	FieldAutoRenewLastAttemptAt,
 	FieldAssignedBy,
 	FieldAssignedAt,
 	FieldNotes,
@@ -158,6 +185,28 @@ var (
 	DefaultMonthlyUsageUsd float64
 	// DefaultOverflowToBalance holds the default value on creation for the "overflow_to_balance" field.
 	DefaultOverflowToBalance bool
+	// DefaultAutoRenew holds the default value on creation for the "auto_renew" field.
+	DefaultAutoRenew bool
+	// DefaultAutoRenewProvider holds the default value on creation for the "auto_renew_provider" field.
+	DefaultAutoRenewProvider string
+	// AutoRenewProviderValidator is a validator for the "auto_renew_provider" field. It is called by the builders before save.
+	AutoRenewProviderValidator func(string) error
+	// DefaultAutoRenewExternalID holds the default value on creation for the "auto_renew_external_id" field.
+	DefaultAutoRenewExternalID string
+	// AutoRenewExternalIDValidator is a validator for the "auto_renew_external_id" field. It is called by the builders before save.
+	AutoRenewExternalIDValidator func(string) error
+	// DefaultAutoRenewExternalStatus holds the default value on creation for the "auto_renew_external_status" field.
+	DefaultAutoRenewExternalStatus string
+	// AutoRenewExternalStatusValidator is a validator for the "auto_renew_external_status" field. It is called by the builders before save.
+	AutoRenewExternalStatusValidator func(string) error
+	// DefaultAutoRenewProviderInstanceID holds the default value on creation for the "auto_renew_provider_instance_id" field.
+	DefaultAutoRenewProviderInstanceID string
+	// AutoRenewProviderInstanceIDValidator is a validator for the "auto_renew_provider_instance_id" field. It is called by the builders before save.
+	AutoRenewProviderInstanceIDValidator func(string) error
+	// DefaultAutoRenewFailedCount holds the default value on creation for the "auto_renew_failed_count" field.
+	DefaultAutoRenewFailedCount int
+	// DefaultAutoRenewLastError holds the default value on creation for the "auto_renew_last_error" field.
+	DefaultAutoRenewLastError string
 	// DefaultAssignedAt holds the default value on creation for the "assigned_at" field.
 	DefaultAssignedAt func() time.Time
 )
@@ -253,6 +302,51 @@ func ByMonthlyUsageUsd(opts ...sql.OrderTermOption) OrderOption {
 // ByOverflowToBalance orders the results by the overflow_to_balance field.
 func ByOverflowToBalance(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldOverflowToBalance, opts...).ToFunc()
+}
+
+// ByAutoRenew orders the results by the auto_renew field.
+func ByAutoRenew(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldAutoRenew, opts...).ToFunc()
+}
+
+// ByAutoRenewPlanID orders the results by the auto_renew_plan_id field.
+func ByAutoRenewPlanID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldAutoRenewPlanID, opts...).ToFunc()
+}
+
+// ByAutoRenewProvider orders the results by the auto_renew_provider field.
+func ByAutoRenewProvider(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldAutoRenewProvider, opts...).ToFunc()
+}
+
+// ByAutoRenewExternalID orders the results by the auto_renew_external_id field.
+func ByAutoRenewExternalID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldAutoRenewExternalID, opts...).ToFunc()
+}
+
+// ByAutoRenewExternalStatus orders the results by the auto_renew_external_status field.
+func ByAutoRenewExternalStatus(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldAutoRenewExternalStatus, opts...).ToFunc()
+}
+
+// ByAutoRenewProviderInstanceID orders the results by the auto_renew_provider_instance_id field.
+func ByAutoRenewProviderInstanceID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldAutoRenewProviderInstanceID, opts...).ToFunc()
+}
+
+// ByAutoRenewFailedCount orders the results by the auto_renew_failed_count field.
+func ByAutoRenewFailedCount(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldAutoRenewFailedCount, opts...).ToFunc()
+}
+
+// ByAutoRenewLastError orders the results by the auto_renew_last_error field.
+func ByAutoRenewLastError(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldAutoRenewLastError, opts...).ToFunc()
+}
+
+// ByAutoRenewLastAttemptAt orders the results by the auto_renew_last_attempt_at field.
+func ByAutoRenewLastAttemptAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldAutoRenewLastAttemptAt, opts...).ToFunc()
 }
 
 // ByAssignedBy orders the results by the assigned_by field.

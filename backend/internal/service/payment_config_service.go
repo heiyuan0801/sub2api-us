@@ -196,9 +196,10 @@ type CreatePlanRequest struct {
 	Currency      string   `json:"currency"`
 	ValidityDays  int      `json:"validity_days"`
 	ValidityUnit  string   `json:"validity_unit"`
-	Features      string   `json:"features"`
-	ProductName   string   `json:"product_name"`
-	ForSale       bool     `json:"for_sale"`
+	Features       string   `json:"features"`
+	ProductName    string   `json:"product_name"`
+	WaffoProductID string   `json:"waffo_product_id"`
+	ForSale        bool     `json:"for_sale"`
 	SortOrder     int      `json:"sort_order"`
 }
 
@@ -219,6 +220,7 @@ type UpdatePlanRequest struct {
 	ValidityUnit       *string   `json:"validity_unit"`
 	Features           *string   `json:"features"`
 	ProductName        *string   `json:"product_name"`
+	WaffoProductID     *string   `json:"waffo_product_id"`
 	ForSale            *bool     `json:"for_sale"`
 	SortOrder          *int      `json:"sort_order"`
 }

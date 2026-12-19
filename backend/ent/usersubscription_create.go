@@ -231,6 +231,132 @@ func (_c *UserSubscriptionCreate) SetNillableOverflowToBalance(v *bool) *UserSub
 	return _c
 }
 
+// SetAutoRenew sets the "auto_renew" field.
+func (_c *UserSubscriptionCreate) SetAutoRenew(v bool) *UserSubscriptionCreate {
+	_c.mutation.SetAutoRenew(v)
+	return _c
+}
+
+// SetNillableAutoRenew sets the "auto_renew" field if the given value is not nil.
+func (_c *UserSubscriptionCreate) SetNillableAutoRenew(v *bool) *UserSubscriptionCreate {
+	if v != nil {
+		_c.SetAutoRenew(*v)
+	}
+	return _c
+}
+
+// SetAutoRenewPlanID sets the "auto_renew_plan_id" field.
+func (_c *UserSubscriptionCreate) SetAutoRenewPlanID(v int64) *UserSubscriptionCreate {
+	_c.mutation.SetAutoRenewPlanID(v)
+	return _c
+}
+
+// SetNillableAutoRenewPlanID sets the "auto_renew_plan_id" field if the given value is not nil.
+func (_c *UserSubscriptionCreate) SetNillableAutoRenewPlanID(v *int64) *UserSubscriptionCreate {
+	if v != nil {
+		_c.SetAutoRenewPlanID(*v)
+	}
+	return _c
+}
+
+// SetAutoRenewProvider sets the "auto_renew_provider" field.
+func (_c *UserSubscriptionCreate) SetAutoRenewProvider(v string) *UserSubscriptionCreate {
+	_c.mutation.SetAutoRenewProvider(v)
+	return _c
+}
+
+// SetNillableAutoRenewProvider sets the "auto_renew_provider" field if the given value is not nil.
+func (_c *UserSubscriptionCreate) SetNillableAutoRenewProvider(v *string) *UserSubscriptionCreate {
+	if v != nil {
+		_c.SetAutoRenewProvider(*v)
+	}
+	return _c
+}
+
+// SetAutoRenewExternalID sets the "auto_renew_external_id" field.
+func (_c *UserSubscriptionCreate) SetAutoRenewExternalID(v string) *UserSubscriptionCreate {
+	_c.mutation.SetAutoRenewExternalID(v)
+	return _c
+}
+
+// SetNillableAutoRenewExternalID sets the "auto_renew_external_id" field if the given value is not nil.
+func (_c *UserSubscriptionCreate) SetNillableAutoRenewExternalID(v *string) *UserSubscriptionCreate {
+	if v != nil {
+		_c.SetAutoRenewExternalID(*v)
+	}
+	return _c
+}
+
+// SetAutoRenewExternalStatus sets the "auto_renew_external_status" field.
+func (_c *UserSubscriptionCreate) SetAutoRenewExternalStatus(v string) *UserSubscriptionCreate {
+	_c.mutation.SetAutoRenewExternalStatus(v)
+	return _c
+}
+
+// SetNillableAutoRenewExternalStatus sets the "auto_renew_external_status" field if the given value is not nil.
+func (_c *UserSubscriptionCreate) SetNillableAutoRenewExternalStatus(v *string) *UserSubscriptionCreate {
+	if v != nil {
+		_c.SetAutoRenewExternalStatus(*v)
+	}
+	return _c
+}
+
+// SetAutoRenewProviderInstanceID sets the "auto_renew_provider_instance_id" field.
+func (_c *UserSubscriptionCreate) SetAutoRenewProviderInstanceID(v string) *UserSubscriptionCreate {
+	_c.mutation.SetAutoRenewProviderInstanceID(v)
+	return _c
+}
+
+// SetNillableAutoRenewProviderInstanceID sets the "auto_renew_provider_instance_id" field if the given value is not nil.
+func (_c *UserSubscriptionCreate) SetNillableAutoRenewProviderInstanceID(v *string) *UserSubscriptionCreate {
+	if v != nil {
+		_c.SetAutoRenewProviderInstanceID(*v)
+	}
+	return _c
+}
+
+// SetAutoRenewFailedCount sets the "auto_renew_failed_count" field.
+func (_c *UserSubscriptionCreate) SetAutoRenewFailedCount(v int) *UserSubscriptionCreate {
+	_c.mutation.SetAutoRenewFailedCount(v)
+	return _c
+}
+
+// SetNillableAutoRenewFailedCount sets the "auto_renew_failed_count" field if the given value is not nil.
+func (_c *UserSubscriptionCreate) SetNillableAutoRenewFailedCount(v *int) *UserSubscriptionCreate {
+	if v != nil {
+		_c.SetAutoRenewFailedCount(*v)
+	}
+	return _c
+}
+
+// SetAutoRenewLastError sets the "auto_renew_last_error" field.
+func (_c *UserSubscriptionCreate) SetAutoRenewLastError(v string) *UserSubscriptionCreate {
+	_c.mutation.SetAutoRenewLastError(v)
+	return _c
+}
+
+// SetNillableAutoRenewLastError sets the "auto_renew_last_error" field if the given value is not nil.
+func (_c *UserSubscriptionCreate) SetNillableAutoRenewLastError(v *string) *UserSubscriptionCreate {
+	if v != nil {
+		_c.SetAutoRenewLastError(*v)
+	}
+	return _c
+}
+
+// SetAutoRenewLastAttemptAt sets the "auto_renew_last_attempt_at" field.
+func (_c *UserSubscriptionCreate) SetAutoRenewLastAttemptAt(v time.Time) *UserSubscriptionCreate {
+	_c.mutation.SetAutoRenewLastAttemptAt(v)
+	return _c
+}
+
+// SetNillableAutoRenewLastAttemptAt sets the "auto_renew_last_attempt_at" field if the given value is not nil.
+func (_c *UserSubscriptionCreate) SetNillableAutoRenewLastAttemptAt(v *time.Time) *UserSubscriptionCreate {
+	if v != nil {
+		_c.SetAutoRenewLastAttemptAt(*v)
+	}
+	return _c
+}
+
 // SetAssignedBy sets the "assigned_by" field.
 func (_c *UserSubscriptionCreate) SetAssignedBy(v int64) *UserSubscriptionCreate {
 	_c.mutation.SetAssignedBy(v)
@@ -392,6 +518,34 @@ func (_c *UserSubscriptionCreate) defaults() error {
 		v := usersubscription.DefaultOverflowToBalance
 		_c.mutation.SetOverflowToBalance(v)
 	}
+	if _, ok := _c.mutation.AutoRenew(); !ok {
+		v := usersubscription.DefaultAutoRenew
+		_c.mutation.SetAutoRenew(v)
+	}
+	if _, ok := _c.mutation.AutoRenewProvider(); !ok {
+		v := usersubscription.DefaultAutoRenewProvider
+		_c.mutation.SetAutoRenewProvider(v)
+	}
+	if _, ok := _c.mutation.AutoRenewExternalID(); !ok {
+		v := usersubscription.DefaultAutoRenewExternalID
+		_c.mutation.SetAutoRenewExternalID(v)
+	}
+	if _, ok := _c.mutation.AutoRenewExternalStatus(); !ok {
+		v := usersubscription.DefaultAutoRenewExternalStatus
+		_c.mutation.SetAutoRenewExternalStatus(v)
+	}
+	if _, ok := _c.mutation.AutoRenewProviderInstanceID(); !ok {
+		v := usersubscription.DefaultAutoRenewProviderInstanceID
+		_c.mutation.SetAutoRenewProviderInstanceID(v)
+	}
+	if _, ok := _c.mutation.AutoRenewFailedCount(); !ok {
+		v := usersubscription.DefaultAutoRenewFailedCount
+		_c.mutation.SetAutoRenewFailedCount(v)
+	}
+	if _, ok := _c.mutation.AutoRenewLastError(); !ok {
+		v := usersubscription.DefaultAutoRenewLastError
+		_c.mutation.SetAutoRenewLastError(v)
+	}
 	if _, ok := _c.mutation.AssignedAt(); !ok {
 		if usersubscription.DefaultAssignedAt == nil {
 			return fmt.Errorf("ent: uninitialized usersubscription.DefaultAssignedAt (forgotten import ent/runtime?)")
@@ -444,6 +598,47 @@ func (_c *UserSubscriptionCreate) check() error {
 	}
 	if _, ok := _c.mutation.OverflowToBalance(); !ok {
 		return &ValidationError{Name: "overflow_to_balance", err: errors.New(`ent: missing required field "UserSubscription.overflow_to_balance"`)}
+	}
+	if _, ok := _c.mutation.AutoRenew(); !ok {
+		return &ValidationError{Name: "auto_renew", err: errors.New(`ent: missing required field "UserSubscription.auto_renew"`)}
+	}
+	if _, ok := _c.mutation.AutoRenewProvider(); !ok {
+		return &ValidationError{Name: "auto_renew_provider", err: errors.New(`ent: missing required field "UserSubscription.auto_renew_provider"`)}
+	}
+	if v, ok := _c.mutation.AutoRenewProvider(); ok {
+		if err := usersubscription.AutoRenewProviderValidator(v); err != nil {
+			return &ValidationError{Name: "auto_renew_provider", err: fmt.Errorf(`ent: validator failed for field "UserSubscription.auto_renew_provider": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.AutoRenewExternalID(); !ok {
+		return &ValidationError{Name: "auto_renew_external_id", err: errors.New(`ent: missing required field "UserSubscription.auto_renew_external_id"`)}
+	}
+	if v, ok := _c.mutation.AutoRenewExternalID(); ok {
+		if err := usersubscription.AutoRenewExternalIDValidator(v); err != nil {
+			return &ValidationError{Name: "auto_renew_external_id", err: fmt.Errorf(`ent: validator failed for field "UserSubscription.auto_renew_external_id": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.AutoRenewExternalStatus(); !ok {
+		return &ValidationError{Name: "auto_renew_external_status", err: errors.New(`ent: missing required field "UserSubscription.auto_renew_external_status"`)}
+	}
+	if v, ok := _c.mutation.AutoRenewExternalStatus(); ok {
+		if err := usersubscription.AutoRenewExternalStatusValidator(v); err != nil {
+			return &ValidationError{Name: "auto_renew_external_status", err: fmt.Errorf(`ent: validator failed for field "UserSubscription.auto_renew_external_status": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.AutoRenewProviderInstanceID(); !ok {
+		return &ValidationError{Name: "auto_renew_provider_instance_id", err: errors.New(`ent: missing required field "UserSubscription.auto_renew_provider_instance_id"`)}
+	}
+	if v, ok := _c.mutation.AutoRenewProviderInstanceID(); ok {
+		if err := usersubscription.AutoRenewProviderInstanceIDValidator(v); err != nil {
+			return &ValidationError{Name: "auto_renew_provider_instance_id", err: fmt.Errorf(`ent: validator failed for field "UserSubscription.auto_renew_provider_instance_id": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.AutoRenewFailedCount(); !ok {
+		return &ValidationError{Name: "auto_renew_failed_count", err: errors.New(`ent: missing required field "UserSubscription.auto_renew_failed_count"`)}
+	}
+	if _, ok := _c.mutation.AutoRenewLastError(); !ok {
+		return &ValidationError{Name: "auto_renew_last_error", err: errors.New(`ent: missing required field "UserSubscription.auto_renew_last_error"`)}
 	}
 	if _, ok := _c.mutation.AssignedAt(); !ok {
 		return &ValidationError{Name: "assigned_at", err: errors.New(`ent: missing required field "UserSubscription.assigned_at"`)}
@@ -540,6 +735,42 @@ func (_c *UserSubscriptionCreate) createSpec() (*UserSubscription, *sqlgraph.Cre
 	if value, ok := _c.mutation.OverflowToBalance(); ok {
 		_spec.SetField(usersubscription.FieldOverflowToBalance, field.TypeBool, value)
 		_node.OverflowToBalance = value
+	}
+	if value, ok := _c.mutation.AutoRenew(); ok {
+		_spec.SetField(usersubscription.FieldAutoRenew, field.TypeBool, value)
+		_node.AutoRenew = value
+	}
+	if value, ok := _c.mutation.AutoRenewPlanID(); ok {
+		_spec.SetField(usersubscription.FieldAutoRenewPlanID, field.TypeInt64, value)
+		_node.AutoRenewPlanID = &value
+	}
+	if value, ok := _c.mutation.AutoRenewProvider(); ok {
+		_spec.SetField(usersubscription.FieldAutoRenewProvider, field.TypeString, value)
+		_node.AutoRenewProvider = value
+	}
+	if value, ok := _c.mutation.AutoRenewExternalID(); ok {
+		_spec.SetField(usersubscription.FieldAutoRenewExternalID, field.TypeString, value)
+		_node.AutoRenewExternalID = value
+	}
+	if value, ok := _c.mutation.AutoRenewExternalStatus(); ok {
+		_spec.SetField(usersubscription.FieldAutoRenewExternalStatus, field.TypeString, value)
+		_node.AutoRenewExternalStatus = value
+	}
+	if value, ok := _c.mutation.AutoRenewProviderInstanceID(); ok {
+		_spec.SetField(usersubscription.FieldAutoRenewProviderInstanceID, field.TypeString, value)
+		_node.AutoRenewProviderInstanceID = value
+	}
+	if value, ok := _c.mutation.AutoRenewFailedCount(); ok {
+		_spec.SetField(usersubscription.FieldAutoRenewFailedCount, field.TypeInt, value)
+		_node.AutoRenewFailedCount = value
+	}
+	if value, ok := _c.mutation.AutoRenewLastError(); ok {
+		_spec.SetField(usersubscription.FieldAutoRenewLastError, field.TypeString, value)
+		_node.AutoRenewLastError = value
+	}
+	if value, ok := _c.mutation.AutoRenewLastAttemptAt(); ok {
+		_spec.SetField(usersubscription.FieldAutoRenewLastAttemptAt, field.TypeTime, value)
+		_node.AutoRenewLastAttemptAt = &value
 	}
 	if value, ok := _c.mutation.AssignedAt(); ok {
 		_spec.SetField(usersubscription.FieldAssignedAt, field.TypeTime, value)
@@ -911,6 +1142,138 @@ func (u *UserSubscriptionUpsert) SetOverflowToBalance(v bool) *UserSubscriptionU
 // UpdateOverflowToBalance sets the "overflow_to_balance" field to the value that was provided on create.
 func (u *UserSubscriptionUpsert) UpdateOverflowToBalance() *UserSubscriptionUpsert {
 	u.SetExcluded(usersubscription.FieldOverflowToBalance)
+	return u
+}
+
+// SetAutoRenew sets the "auto_renew" field.
+func (u *UserSubscriptionUpsert) SetAutoRenew(v bool) *UserSubscriptionUpsert {
+	u.Set(usersubscription.FieldAutoRenew, v)
+	return u
+}
+
+// UpdateAutoRenew sets the "auto_renew" field to the value that was provided on create.
+func (u *UserSubscriptionUpsert) UpdateAutoRenew() *UserSubscriptionUpsert {
+	u.SetExcluded(usersubscription.FieldAutoRenew)
+	return u
+}
+
+// SetAutoRenewPlanID sets the "auto_renew_plan_id" field.
+func (u *UserSubscriptionUpsert) SetAutoRenewPlanID(v int64) *UserSubscriptionUpsert {
+	u.Set(usersubscription.FieldAutoRenewPlanID, v)
+	return u
+}
+
+// UpdateAutoRenewPlanID sets the "auto_renew_plan_id" field to the value that was provided on create.
+func (u *UserSubscriptionUpsert) UpdateAutoRenewPlanID() *UserSubscriptionUpsert {
+	u.SetExcluded(usersubscription.FieldAutoRenewPlanID)
+	return u
+}
+
+// AddAutoRenewPlanID adds v to the "auto_renew_plan_id" field.
+func (u *UserSubscriptionUpsert) AddAutoRenewPlanID(v int64) *UserSubscriptionUpsert {
+	u.Add(usersubscription.FieldAutoRenewPlanID, v)
+	return u
+}
+
+// ClearAutoRenewPlanID clears the value of the "auto_renew_plan_id" field.
+func (u *UserSubscriptionUpsert) ClearAutoRenewPlanID() *UserSubscriptionUpsert {
+	u.SetNull(usersubscription.FieldAutoRenewPlanID)
+	return u
+}
+
+// SetAutoRenewProvider sets the "auto_renew_provider" field.
+func (u *UserSubscriptionUpsert) SetAutoRenewProvider(v string) *UserSubscriptionUpsert {
+	u.Set(usersubscription.FieldAutoRenewProvider, v)
+	return u
+}
+
+// UpdateAutoRenewProvider sets the "auto_renew_provider" field to the value that was provided on create.
+func (u *UserSubscriptionUpsert) UpdateAutoRenewProvider() *UserSubscriptionUpsert {
+	u.SetExcluded(usersubscription.FieldAutoRenewProvider)
+	return u
+}
+
+// SetAutoRenewExternalID sets the "auto_renew_external_id" field.
+func (u *UserSubscriptionUpsert) SetAutoRenewExternalID(v string) *UserSubscriptionUpsert {
+	u.Set(usersubscription.FieldAutoRenewExternalID, v)
+	return u
+}
+
+// UpdateAutoRenewExternalID sets the "auto_renew_external_id" field to the value that was provided on create.
+func (u *UserSubscriptionUpsert) UpdateAutoRenewExternalID() *UserSubscriptionUpsert {
+	u.SetExcluded(usersubscription.FieldAutoRenewExternalID)
+	return u
+}
+
+// SetAutoRenewExternalStatus sets the "auto_renew_external_status" field.
+func (u *UserSubscriptionUpsert) SetAutoRenewExternalStatus(v string) *UserSubscriptionUpsert {
+	u.Set(usersubscription.FieldAutoRenewExternalStatus, v)
+	return u
+}
+
+// UpdateAutoRenewExternalStatus sets the "auto_renew_external_status" field to the value that was provided on create.
+func (u *UserSubscriptionUpsert) UpdateAutoRenewExternalStatus() *UserSubscriptionUpsert {
+	u.SetExcluded(usersubscription.FieldAutoRenewExternalStatus)
+	return u
+}
+
+// SetAutoRenewProviderInstanceID sets the "auto_renew_provider_instance_id" field.
+func (u *UserSubscriptionUpsert) SetAutoRenewProviderInstanceID(v string) *UserSubscriptionUpsert {
+	u.Set(usersubscription.FieldAutoRenewProviderInstanceID, v)
+	return u
+}
+
+// UpdateAutoRenewProviderInstanceID sets the "auto_renew_provider_instance_id" field to the value that was provided on create.
+func (u *UserSubscriptionUpsert) UpdateAutoRenewProviderInstanceID() *UserSubscriptionUpsert {
+	u.SetExcluded(usersubscription.FieldAutoRenewProviderInstanceID)
+	return u
+}
+
+// SetAutoRenewFailedCount sets the "auto_renew_failed_count" field.
+func (u *UserSubscriptionUpsert) SetAutoRenewFailedCount(v int) *UserSubscriptionUpsert {
+	u.Set(usersubscription.FieldAutoRenewFailedCount, v)
+	return u
+}
+
+// UpdateAutoRenewFailedCount sets the "auto_renew_failed_count" field to the value that was provided on create.
+func (u *UserSubscriptionUpsert) UpdateAutoRenewFailedCount() *UserSubscriptionUpsert {
+	u.SetExcluded(usersubscription.FieldAutoRenewFailedCount)
+	return u
+}
+
+// AddAutoRenewFailedCount adds v to the "auto_renew_failed_count" field.
+func (u *UserSubscriptionUpsert) AddAutoRenewFailedCount(v int) *UserSubscriptionUpsert {
+	u.Add(usersubscription.FieldAutoRenewFailedCount, v)
+	return u
+}
+
+// SetAutoRenewLastError sets the "auto_renew_last_error" field.
+func (u *UserSubscriptionUpsert) SetAutoRenewLastError(v string) *UserSubscriptionUpsert {
+	u.Set(usersubscription.FieldAutoRenewLastError, v)
+	return u
+}
+
+// UpdateAutoRenewLastError sets the "auto_renew_last_error" field to the value that was provided on create.
+func (u *UserSubscriptionUpsert) UpdateAutoRenewLastError() *UserSubscriptionUpsert {
+	u.SetExcluded(usersubscription.FieldAutoRenewLastError)
+	return u
+}
+
+// SetAutoRenewLastAttemptAt sets the "auto_renew_last_attempt_at" field.
+func (u *UserSubscriptionUpsert) SetAutoRenewLastAttemptAt(v time.Time) *UserSubscriptionUpsert {
+	u.Set(usersubscription.FieldAutoRenewLastAttemptAt, v)
+	return u
+}
+
+// UpdateAutoRenewLastAttemptAt sets the "auto_renew_last_attempt_at" field to the value that was provided on create.
+func (u *UserSubscriptionUpsert) UpdateAutoRenewLastAttemptAt() *UserSubscriptionUpsert {
+	u.SetExcluded(usersubscription.FieldAutoRenewLastAttemptAt)
+	return u
+}
+
+// ClearAutoRenewLastAttemptAt clears the value of the "auto_renew_last_attempt_at" field.
+func (u *UserSubscriptionUpsert) ClearAutoRenewLastAttemptAt() *UserSubscriptionUpsert {
+	u.SetNull(usersubscription.FieldAutoRenewLastAttemptAt)
 	return u
 }
 
@@ -1291,6 +1654,160 @@ func (u *UserSubscriptionUpsertOne) SetOverflowToBalance(v bool) *UserSubscripti
 func (u *UserSubscriptionUpsertOne) UpdateOverflowToBalance() *UserSubscriptionUpsertOne {
 	return u.Update(func(s *UserSubscriptionUpsert) {
 		s.UpdateOverflowToBalance()
+	})
+}
+
+// SetAutoRenew sets the "auto_renew" field.
+func (u *UserSubscriptionUpsertOne) SetAutoRenew(v bool) *UserSubscriptionUpsertOne {
+	return u.Update(func(s *UserSubscriptionUpsert) {
+		s.SetAutoRenew(v)
+	})
+}
+
+// UpdateAutoRenew sets the "auto_renew" field to the value that was provided on create.
+func (u *UserSubscriptionUpsertOne) UpdateAutoRenew() *UserSubscriptionUpsertOne {
+	return u.Update(func(s *UserSubscriptionUpsert) {
+		s.UpdateAutoRenew()
+	})
+}
+
+// SetAutoRenewPlanID sets the "auto_renew_plan_id" field.
+func (u *UserSubscriptionUpsertOne) SetAutoRenewPlanID(v int64) *UserSubscriptionUpsertOne {
+	return u.Update(func(s *UserSubscriptionUpsert) {
+		s.SetAutoRenewPlanID(v)
+	})
+}
+
+// AddAutoRenewPlanID adds v to the "auto_renew_plan_id" field.
+func (u *UserSubscriptionUpsertOne) AddAutoRenewPlanID(v int64) *UserSubscriptionUpsertOne {
+	return u.Update(func(s *UserSubscriptionUpsert) {
+		s.AddAutoRenewPlanID(v)
+	})
+}
+
+// UpdateAutoRenewPlanID sets the "auto_renew_plan_id" field to the value that was provided on create.
+func (u *UserSubscriptionUpsertOne) UpdateAutoRenewPlanID() *UserSubscriptionUpsertOne {
+	return u.Update(func(s *UserSubscriptionUpsert) {
+		s.UpdateAutoRenewPlanID()
+	})
+}
+
+// ClearAutoRenewPlanID clears the value of the "auto_renew_plan_id" field.
+func (u *UserSubscriptionUpsertOne) ClearAutoRenewPlanID() *UserSubscriptionUpsertOne {
+	return u.Update(func(s *UserSubscriptionUpsert) {
+		s.ClearAutoRenewPlanID()
+	})
+}
+
+// SetAutoRenewProvider sets the "auto_renew_provider" field.
+func (u *UserSubscriptionUpsertOne) SetAutoRenewProvider(v string) *UserSubscriptionUpsertOne {
+	return u.Update(func(s *UserSubscriptionUpsert) {
+		s.SetAutoRenewProvider(v)
+	})
+}
+
+// UpdateAutoRenewProvider sets the "auto_renew_provider" field to the value that was provided on create.
+func (u *UserSubscriptionUpsertOne) UpdateAutoRenewProvider() *UserSubscriptionUpsertOne {
+	return u.Update(func(s *UserSubscriptionUpsert) {
+		s.UpdateAutoRenewProvider()
+	})
+}
+
+// SetAutoRenewExternalID sets the "auto_renew_external_id" field.
+func (u *UserSubscriptionUpsertOne) SetAutoRenewExternalID(v string) *UserSubscriptionUpsertOne {
+	return u.Update(func(s *UserSubscriptionUpsert) {
+		s.SetAutoRenewExternalID(v)
+	})
+}
+
+// UpdateAutoRenewExternalID sets the "auto_renew_external_id" field to the value that was provided on create.
+func (u *UserSubscriptionUpsertOne) UpdateAutoRenewExternalID() *UserSubscriptionUpsertOne {
+	return u.Update(func(s *UserSubscriptionUpsert) {
+		s.UpdateAutoRenewExternalID()
+	})
+}
+
+// SetAutoRenewExternalStatus sets the "auto_renew_external_status" field.
+func (u *UserSubscriptionUpsertOne) SetAutoRenewExternalStatus(v string) *UserSubscriptionUpsertOne {
+	return u.Update(func(s *UserSubscriptionUpsert) {
+		s.SetAutoRenewExternalStatus(v)
+	})
+}
+
+// UpdateAutoRenewExternalStatus sets the "auto_renew_external_status" field to the value that was provided on create.
+func (u *UserSubscriptionUpsertOne) UpdateAutoRenewExternalStatus() *UserSubscriptionUpsertOne {
+	return u.Update(func(s *UserSubscriptionUpsert) {
+		s.UpdateAutoRenewExternalStatus()
+	})
+}
+
+// SetAutoRenewProviderInstanceID sets the "auto_renew_provider_instance_id" field.
+func (u *UserSubscriptionUpsertOne) SetAutoRenewProviderInstanceID(v string) *UserSubscriptionUpsertOne {
+	return u.Update(func(s *UserSubscriptionUpsert) {
+		s.SetAutoRenewProviderInstanceID(v)
+	})
+}
+
+// UpdateAutoRenewProviderInstanceID sets the "auto_renew_provider_instance_id" field to the value that was provided on create.
+func (u *UserSubscriptionUpsertOne) UpdateAutoRenewProviderInstanceID() *UserSubscriptionUpsertOne {
+	return u.Update(func(s *UserSubscriptionUpsert) {
+		s.UpdateAutoRenewProviderInstanceID()
+	})
+}
+
+// SetAutoRenewFailedCount sets the "auto_renew_failed_count" field.
+func (u *UserSubscriptionUpsertOne) SetAutoRenewFailedCount(v int) *UserSubscriptionUpsertOne {
+	return u.Update(func(s *UserSubscriptionUpsert) {
+		s.SetAutoRenewFailedCount(v)
+	})
+}
+
+// AddAutoRenewFailedCount adds v to the "auto_renew_failed_count" field.
+func (u *UserSubscriptionUpsertOne) AddAutoRenewFailedCount(v int) *UserSubscriptionUpsertOne {
+	return u.Update(func(s *UserSubscriptionUpsert) {
+		s.AddAutoRenewFailedCount(v)
+	})
+}
+
+// UpdateAutoRenewFailedCount sets the "auto_renew_failed_count" field to the value that was provided on create.
+func (u *UserSubscriptionUpsertOne) UpdateAutoRenewFailedCount() *UserSubscriptionUpsertOne {
+	return u.Update(func(s *UserSubscriptionUpsert) {
+		s.UpdateAutoRenewFailedCount()
+	})
+}
+
+// SetAutoRenewLastError sets the "auto_renew_last_error" field.
+func (u *UserSubscriptionUpsertOne) SetAutoRenewLastError(v string) *UserSubscriptionUpsertOne {
+	return u.Update(func(s *UserSubscriptionUpsert) {
+		s.SetAutoRenewLastError(v)
+	})
+}
+
+// UpdateAutoRenewLastError sets the "auto_renew_last_error" field to the value that was provided on create.
+func (u *UserSubscriptionUpsertOne) UpdateAutoRenewLastError() *UserSubscriptionUpsertOne {
+	return u.Update(func(s *UserSubscriptionUpsert) {
+		s.UpdateAutoRenewLastError()
+	})
+}
+
+// SetAutoRenewLastAttemptAt sets the "auto_renew_last_attempt_at" field.
+func (u *UserSubscriptionUpsertOne) SetAutoRenewLastAttemptAt(v time.Time) *UserSubscriptionUpsertOne {
+	return u.Update(func(s *UserSubscriptionUpsert) {
+		s.SetAutoRenewLastAttemptAt(v)
+	})
+}
+
+// UpdateAutoRenewLastAttemptAt sets the "auto_renew_last_attempt_at" field to the value that was provided on create.
+func (u *UserSubscriptionUpsertOne) UpdateAutoRenewLastAttemptAt() *UserSubscriptionUpsertOne {
+	return u.Update(func(s *UserSubscriptionUpsert) {
+		s.UpdateAutoRenewLastAttemptAt()
+	})
+}
+
+// ClearAutoRenewLastAttemptAt clears the value of the "auto_renew_last_attempt_at" field.
+func (u *UserSubscriptionUpsertOne) ClearAutoRenewLastAttemptAt() *UserSubscriptionUpsertOne {
+	return u.Update(func(s *UserSubscriptionUpsert) {
+		s.ClearAutoRenewLastAttemptAt()
 	})
 }
 
@@ -1845,6 +2362,160 @@ func (u *UserSubscriptionUpsertBulk) SetOverflowToBalance(v bool) *UserSubscript
 func (u *UserSubscriptionUpsertBulk) UpdateOverflowToBalance() *UserSubscriptionUpsertBulk {
 	return u.Update(func(s *UserSubscriptionUpsert) {
 		s.UpdateOverflowToBalance()
+	})
+}
+
+// SetAutoRenew sets the "auto_renew" field.
+func (u *UserSubscriptionUpsertBulk) SetAutoRenew(v bool) *UserSubscriptionUpsertBulk {
+	return u.Update(func(s *UserSubscriptionUpsert) {
+		s.SetAutoRenew(v)
+	})
+}
+
+// UpdateAutoRenew sets the "auto_renew" field to the value that was provided on create.
+func (u *UserSubscriptionUpsertBulk) UpdateAutoRenew() *UserSubscriptionUpsertBulk {
+	return u.Update(func(s *UserSubscriptionUpsert) {
+		s.UpdateAutoRenew()
+	})
+}
+
+// SetAutoRenewPlanID sets the "auto_renew_plan_id" field.
+func (u *UserSubscriptionUpsertBulk) SetAutoRenewPlanID(v int64) *UserSubscriptionUpsertBulk {
+	return u.Update(func(s *UserSubscriptionUpsert) {
+		s.SetAutoRenewPlanID(v)
+	})
+}
+
+// AddAutoRenewPlanID adds v to the "auto_renew_plan_id" field.
+func (u *UserSubscriptionUpsertBulk) AddAutoRenewPlanID(v int64) *UserSubscriptionUpsertBulk {
+	return u.Update(func(s *UserSubscriptionUpsert) {
+		s.AddAutoRenewPlanID(v)
+	})
+}
+
+// UpdateAutoRenewPlanID sets the "auto_renew_plan_id" field to the value that was provided on create.
+func (u *UserSubscriptionUpsertBulk) UpdateAutoRenewPlanID() *UserSubscriptionUpsertBulk {
+	return u.Update(func(s *UserSubscriptionUpsert) {
+		s.UpdateAutoRenewPlanID()
+	})
+}
+
+// ClearAutoRenewPlanID clears the value of the "auto_renew_plan_id" field.
+func (u *UserSubscriptionUpsertBulk) ClearAutoRenewPlanID() *UserSubscriptionUpsertBulk {
+	return u.Update(func(s *UserSubscriptionUpsert) {
+		s.ClearAutoRenewPlanID()
+	})
+}
+
+// SetAutoRenewProvider sets the "auto_renew_provider" field.
+func (u *UserSubscriptionUpsertBulk) SetAutoRenewProvider(v string) *UserSubscriptionUpsertBulk {
+	return u.Update(func(s *UserSubscriptionUpsert) {
+		s.SetAutoRenewProvider(v)
+	})
+}
+
+// UpdateAutoRenewProvider sets the "auto_renew_provider" field to the value that was provided on create.
+func (u *UserSubscriptionUpsertBulk) UpdateAutoRenewProvider() *UserSubscriptionUpsertBulk {
+	return u.Update(func(s *UserSubscriptionUpsert) {
+		s.UpdateAutoRenewProvider()
+	})
+}
+
+// SetAutoRenewExternalID sets the "auto_renew_external_id" field.
+func (u *UserSubscriptionUpsertBulk) SetAutoRenewExternalID(v string) *UserSubscriptionUpsertBulk {
+	return u.Update(func(s *UserSubscriptionUpsert) {
+		s.SetAutoRenewExternalID(v)
+	})
+}
+
+// UpdateAutoRenewExternalID sets the "auto_renew_external_id" field to the value that was provided on create.
+func (u *UserSubscriptionUpsertBulk) UpdateAutoRenewExternalID() *UserSubscriptionUpsertBulk {
+	return u.Update(func(s *UserSubscriptionUpsert) {
+		s.UpdateAutoRenewExternalID()
+	})
+}
+
+// SetAutoRenewExternalStatus sets the "auto_renew_external_status" field.
+func (u *UserSubscriptionUpsertBulk) SetAutoRenewExternalStatus(v string) *UserSubscriptionUpsertBulk {
+	return u.Update(func(s *UserSubscriptionUpsert) {
+		s.SetAutoRenewExternalStatus(v)
+	})
+}
+
+// UpdateAutoRenewExternalStatus sets the "auto_renew_external_status" field to the value that was provided on create.
+func (u *UserSubscriptionUpsertBulk) UpdateAutoRenewExternalStatus() *UserSubscriptionUpsertBulk {
+	return u.Update(func(s *UserSubscriptionUpsert) {
+		s.UpdateAutoRenewExternalStatus()
+	})
+}
+
+// SetAutoRenewProviderInstanceID sets the "auto_renew_provider_instance_id" field.
+func (u *UserSubscriptionUpsertBulk) SetAutoRenewProviderInstanceID(v string) *UserSubscriptionUpsertBulk {
+	return u.Update(func(s *UserSubscriptionUpsert) {
+		s.SetAutoRenewProviderInstanceID(v)
+	})
+}
+
+// UpdateAutoRenewProviderInstanceID sets the "auto_renew_provider_instance_id" field to the value that was provided on create.
+func (u *UserSubscriptionUpsertBulk) UpdateAutoRenewProviderInstanceID() *UserSubscriptionUpsertBulk {
+	return u.Update(func(s *UserSubscriptionUpsert) {
+		s.UpdateAutoRenewProviderInstanceID()
+	})
+}
+
+// SetAutoRenewFailedCount sets the "auto_renew_failed_count" field.
+func (u *UserSubscriptionUpsertBulk) SetAutoRenewFailedCount(v int) *UserSubscriptionUpsertBulk {
+	return u.Update(func(s *UserSubscriptionUpsert) {
+		s.SetAutoRenewFailedCount(v)
+	})
+}
+
+// AddAutoRenewFailedCount adds v to the "auto_renew_failed_count" field.
+func (u *UserSubscriptionUpsertBulk) AddAutoRenewFailedCount(v int) *UserSubscriptionUpsertBulk {
+	return u.Update(func(s *UserSubscriptionUpsert) {
+		s.AddAutoRenewFailedCount(v)
+	})
+}
+
+// UpdateAutoRenewFailedCount sets the "auto_renew_failed_count" field to the value that was provided on create.
+func (u *UserSubscriptionUpsertBulk) UpdateAutoRenewFailedCount() *UserSubscriptionUpsertBulk {
+	return u.Update(func(s *UserSubscriptionUpsert) {
+		s.UpdateAutoRenewFailedCount()
+	})
+}
+
+// SetAutoRenewLastError sets the "auto_renew_last_error" field.
+func (u *UserSubscriptionUpsertBulk) SetAutoRenewLastError(v string) *UserSubscriptionUpsertBulk {
+	return u.Update(func(s *UserSubscriptionUpsert) {
+		s.SetAutoRenewLastError(v)
+	})
+}
+
+// UpdateAutoRenewLastError sets the "auto_renew_last_error" field to the value that was provided on create.
+func (u *UserSubscriptionUpsertBulk) UpdateAutoRenewLastError() *UserSubscriptionUpsertBulk {
+	return u.Update(func(s *UserSubscriptionUpsert) {
+		s.UpdateAutoRenewLastError()
+	})
+}
+
+// SetAutoRenewLastAttemptAt sets the "auto_renew_last_attempt_at" field.
+func (u *UserSubscriptionUpsertBulk) SetAutoRenewLastAttemptAt(v time.Time) *UserSubscriptionUpsertBulk {
+	return u.Update(func(s *UserSubscriptionUpsert) {
+		s.SetAutoRenewLastAttemptAt(v)
+	})
+}
+
+// UpdateAutoRenewLastAttemptAt sets the "auto_renew_last_attempt_at" field to the value that was provided on create.
+func (u *UserSubscriptionUpsertBulk) UpdateAutoRenewLastAttemptAt() *UserSubscriptionUpsertBulk {
+	return u.Update(func(s *UserSubscriptionUpsert) {
+		s.UpdateAutoRenewLastAttemptAt()
+	})
+}
+
+// ClearAutoRenewLastAttemptAt clears the value of the "auto_renew_last_attempt_at" field.
+func (u *UserSubscriptionUpsertBulk) ClearAutoRenewLastAttemptAt() *UserSubscriptionUpsertBulk {
+	return u.Update(func(s *UserSubscriptionUpsert) {
+		s.ClearAutoRenewLastAttemptAt()
 	})
 }
 

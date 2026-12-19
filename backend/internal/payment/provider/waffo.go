@@ -122,6 +122,12 @@ func NewWaffo(instanceID string, config map[string]string) (*Waffo, error) {
 	return newWaffo(instanceID, config, nil)
 }
 
+// NewWaffoWithHTTPClient constructs a Waffo provider with an injected HTTP client
+// (used in tests; allows localhost/127.0.0.1 API bases).
+func NewWaffoWithHTTPClient(instanceID string, config map[string]string, client *http.Client) (*Waffo, error) {
+	return newWaffoWithHTTPClient(instanceID, config, client)
+}
+
 // newWaffoWithHTTPClient constructs a Waffo provider with an injected HTTP client
 // (used in tests; allows localhost/127.0.0.1 API bases).
 func newWaffoWithHTTPClient(instanceID string, config map[string]string, client *http.Client) (*Waffo, error) {
@@ -209,6 +215,8 @@ func newWaffo(instanceID string, config map[string]string, injectedClient *http.
 
 func (w *Waffo) Name() string        { return "Waffo Pancake" }
 func (w *Waffo) ProviderKey() string { return payment.TypeWaffo }
+func (w *Waffo) WaffoInstanceID() string { return w.instanceID }
+func (w *Waffo) StoreID() string         { return w.storeID }
 func (w *Waffo) SupportedTypes() []payment.PaymentType {
 	return []payment.PaymentType{payment.TypeWaffo}
 }
@@ -264,22 +272,43 @@ func (w *Waffo) CreatePayment(ctx context.Context, req payment.CreatePaymentRequ
 		return nil, fmt.Errorf("waffo create payment: %w", err)
 	}
 
-	productID, err := w.resolveProductID(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("waffo create payment: resolve product: %w", err)
+	isRecurringProduct := strings.TrimSpace(req.ExternalProductID) != ""
+	var (
+		productID string
+		err       error
+	)
+	if isRecurringProduct {
+		productID = strings.TrimSpace(req.ExternalProductID)
+	} else {
+		productID, err = w.resolveProductID(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("waffo create payment: resolve product: %w", err)
+		}
+	}
+
+	metadata := map[string]string{
+		"sub2api_order_id": orderID,
+	}
+	for k, v := range req.Metadata {
+		key := strings.TrimSpace(k)
+		val := strings.TrimSpace(v)
+		if key == "" || val == "" || key == "sub2api_order_id" {
+			continue
+		}
+		metadata[key] = val
 	}
 
 	payload := map[string]any{
-		"productId": productID,
-		"currency":  w.currency(),
-		"priceSnapshot": map[string]any{
+		"productId":               productID,
+		"currency":                w.currency(),
+		"orderMerchantExternalId": orderID,
+		"metadata":                metadata,
+	}
+	if !isRecurringProduct {
+		payload["priceSnapshot"] = map[string]any{
 			"amount":      amountStr,
 			"taxCategory": w.taxCategory(),
-		},
-		"orderMerchantExternalId": orderID,
-		"metadata": map[string]string{
-			"sub2api_order_id": orderID,
-		},
+		}
 	}
 	if email := strings.TrimSpace(req.ReceiptEmail); email != "" {
 		payload["buyerEmail"] = email
@@ -352,6 +381,36 @@ func (w *Waffo) issueSessionToken(ctx context.Context, productID, buyerIdentity 
 		return "", err
 	}
 	return strings.TrimSpace(resp.Token), nil
+}
+
+// IssueCustomerPortalURL mints a short-lived Waffo Pancake customer portal session
+// token for userID (purpose="portal") and returns the signed portal URL with #token=...
+func (w *Waffo) IssueCustomerPortalURL(ctx context.Context, userID int64) (string, error) {
+	if userID <= 0 {
+		return "", errors.New("waffo customer portal: invalid user id")
+	}
+	var resp struct {
+		Token     string `json:"token"`
+		ExpiresAt string `json:"expiresAt"`
+		PortalURL string `json:"portalUrl"`
+	}
+	err := w.postSigned(ctx, "/v1/actions/auth/issue-session-token", map[string]any{
+		"storeId":       w.storeID,
+		"buyerIdentity": fmt.Sprintf("user_%d", userID),
+		"purpose":       "portal",
+	}, "", &resp)
+	if err != nil {
+		return "", fmt.Errorf("waffo customer portal: %w", err)
+	}
+	token := strings.TrimSpace(resp.Token)
+	portalURL := strings.TrimSpace(resp.PortalURL)
+	if token == "" || portalURL == "" {
+		return "", errors.New("waffo customer portal: missing token or portalUrl in upstream response")
+	}
+	if err := validateWaffoCheckoutURL(portalURL, w.isInjectedClient()); err != nil {
+		return "", fmt.Errorf("waffo customer portal: %w", err)
+	}
+	return appendWaffoTokenFragment(portalURL, token), nil
 }
 
 func appendWaffoTokenFragment(checkoutURL, token string) string {
@@ -969,36 +1028,174 @@ type waffoWebhookEvent struct {
 type waffoWebhookAmountBreakdown struct {
 	Total     string `json:"total"`
 	Subtotal  string `json:"subtotal"`
+	Amount    string `json:"amount"`
 	TaxAmount string `json:"taxAmount"`
 }
 
 type waffoWebhookEventData struct {
 	OrderID                 string                       `json:"orderId"`
 	OrderStatus             string                       `json:"orderStatus"`
+	SubscriptionID          string                       `json:"subscriptionId"`
+	SubscriptionStatus      string                       `json:"subscriptionStatus"`
+	ProductID               string                       `json:"productId"`
 	BuyerEmail              string                       `json:"buyerEmail"`
+	BuyerIdentity           string                       `json:"buyerIdentity"`
 	OrderMerchantExternalID string                       `json:"orderMerchantExternalId"`
 	Currency                string                       `json:"currency"`
 	OrderMetadata           map[string]string            `json:"orderMetadata"`
+	Metadata                map[string]string            `json:"metadata"`
 	ChargedAmount           string                       `json:"chargedAmount"`
 	Amount                  string                       `json:"amount"`
 	Subtotal                string                       `json:"subtotal"`
 	Total                   string                       `json:"total"`
 	ListPrice               *waffoWebhookAmountBreakdown `json:"listPrice"`
+	PlanPrice               *waffoWebhookAmountBreakdown `json:"planPrice"`
 	PaymentID               string                       `json:"paymentId"`
 	PaymentStatus           string                       `json:"paymentStatus"`
+	CurrentPeriodStart      string                       `json:"currentPeriodStart"`
+	CurrentPeriodEnd        string                       `json:"currentPeriodEnd"`
+	CancelAtPeriodEnd       bool                         `json:"cancelAtPeriodEnd"`
+}
+
+// WaffoSubscriptionEvent represents a cryptographically verified Waffo Pancake
+// subscription.* lifecycle webhook event.
+type WaffoSubscriptionEvent struct {
+	EventID                 string
+	EventType               string
+	StoreID                 string
+	Mode                    string
+	InstanceID              string
+	SubscriptionID          string
+	SubscriptionStatus      string
+	ProductID               string
+	OrderID                 string
+	PaymentID               string
+	OrderMerchantExternalID string
+	BuyerEmail              string
+	BuyerIdentity           string
+	Currency                string
+	Amount                  float64
+	CurrentPeriodEnd        *time.Time
+	CancelAtPeriodEnd       bool
+	Metadata                map[string]string
+	RawData                 string
+}
+
+// ParseSubscriptionWebhook verifies the RSA-SHA256 webhook signature, replay window,
+// storeId, and environment mode for a Waffo Pancake subscription.* event.
+// Returns (nil, nil) if the verified event is not a subscription.* event.
+func (w *Waffo) ParseSubscriptionWebhook(rawBody string, headers map[string]string) (*WaffoSubscriptionEvent, error) {
+	sigHeader := waffoHeaderValue(headers, "x-waffo-signature")
+	if sigHeader == "" {
+		return nil, errors.New("waffo webhook: missing x-waffo-signature header")
+	}
+	tsStr, v1, err := parseWaffoSignatureHeader(sigHeader)
+	if err != nil {
+		return nil, err
+	}
+	tsMs, err := strconv.ParseInt(tsStr, 10, 64)
+	if err != nil {
+		return nil, errors.New("waffo webhook: invalid timestamp in signature header")
+	}
+	ageMs := w.now().UnixMilli() - tsMs
+	if ageMs > waffoWebhookToleranceMs || ageMs < -waffoWebhookFutureToleranceMs {
+		return nil, errors.New("waffo webhook: timestamp outside tolerance window")
+	}
+	sigBytes, err := base64.StdEncoding.DecodeString(v1)
+	if err != nil {
+		return nil, errors.New("waffo webhook: invalid base64 signature")
+	}
+	digest := sha256.Sum256([]byte(tsStr + "." + rawBody))
+	if err := w.verifyWebhookDigest(digest[:], sigBytes); err != nil {
+		return nil, err
+	}
+
+	var event waffoWebhookEvent
+	if err := json.Unmarshal([]byte(rawBody), &event); err != nil {
+		return nil, fmt.Errorf("waffo webhook: parse event JSON: %w", err)
+	}
+	if storeID := strings.TrimSpace(event.StoreID); storeID != w.storeID {
+		return nil, fmt.Errorf("waffo webhook: storeId mismatch: expected %s, got %s", w.storeID, storeID)
+	}
+	if env := w.environment(); env == "prod" || env == "test" {
+		if mode := strings.ToLower(strings.TrimSpace(event.Mode)); mode != env {
+			return nil, fmt.Errorf("waffo webhook: mode mismatch: expected %s, got %s", env, mode)
+		}
+	}
+
+	eventType := strings.ToLower(strings.TrimSpace(event.EventType))
+	if !strings.HasPrefix(eventType, "subscription.") {
+		return nil, nil
+	}
+
+	mergedMeta := make(map[string]string)
+	for k, v := range event.Data.Metadata {
+		if tk := strings.TrimSpace(k); tk != "" {
+			mergedMeta[tk] = strings.TrimSpace(v)
+		}
+	}
+	for k, v := range event.Data.OrderMetadata {
+		if tk := strings.TrimSpace(k); tk != "" {
+			mergedMeta[tk] = strings.TrimSpace(v)
+		}
+	}
+
+	currency := strings.ToUpper(strings.TrimSpace(event.Data.Currency))
+	if currency == "" {
+		currency = w.currency()
+	} else if currency != w.currency() {
+		return nil, fmt.Errorf("waffo webhook: currency mismatch: expected %s, got %s", w.currency(), currency)
+	}
+
+	amount, _ := extractWaffoWebhookAmount(&event.Data)
+	var periodEnd *time.Time
+	if rawEnd := strings.TrimSpace(event.Data.CurrentPeriodEnd); rawEnd != "" {
+		if parsed, parseErr := time.Parse(time.RFC3339, rawEnd); parseErr == nil {
+			t := parsed.UTC()
+			periodEnd = &t
+		}
+	}
+
+	return &WaffoSubscriptionEvent{
+		EventID:                 waffoFirstNonEmpty(event.EventID, event.ID),
+		EventType:               eventType,
+		StoreID:                 strings.TrimSpace(event.StoreID),
+		Mode:                    strings.TrimSpace(event.Mode),
+		InstanceID:              w.instanceID,
+		SubscriptionID:          strings.TrimSpace(event.Data.SubscriptionID),
+		SubscriptionStatus:      strings.ToLower(strings.TrimSpace(event.Data.SubscriptionStatus)),
+		ProductID:               strings.TrimSpace(event.Data.ProductID),
+		OrderID:                 strings.TrimSpace(event.Data.OrderID),
+		PaymentID:               strings.TrimSpace(event.Data.PaymentID),
+		OrderMerchantExternalID: waffoFirstNonEmpty(event.Data.OrderMerchantExternalID, mergedMeta["sub2api_order_id"]),
+		BuyerEmail:              strings.TrimSpace(event.Data.BuyerEmail),
+		BuyerIdentity:           strings.TrimSpace(event.Data.BuyerIdentity),
+		Currency:                currency,
+		Amount:                  amount,
+		CurrentPeriodEnd:        periodEnd,
+		CancelAtPeriodEnd:       event.Data.CancelAtPeriodEnd,
+		Metadata:                mergedMeta,
+		RawData:                 rawBody,
+	}, nil
 }
 
 func extractWaffoWebhookAmount(data *waffoWebhookEventData) (float64, error) {
 	if data == nil {
 		return 0, errors.New("missing event data")
 	}
-	candidates := make([]string, 0, 5)
+	candidates := make([]string, 0, 7)
 	if data.ListPrice != nil {
 		candidates = append(candidates, data.ListPrice.Subtotal)
 	}
+	if data.PlanPrice != nil {
+		candidates = append(candidates, data.PlanPrice.Subtotal, data.PlanPrice.Amount)
+	}
 	candidates = append(candidates, data.Subtotal)
 	if data.ListPrice != nil {
-		candidates = append(candidates, data.ListPrice.Total)
+		candidates = append(candidates, data.ListPrice.Total, data.ListPrice.Amount)
+	}
+	if data.PlanPrice != nil {
+		candidates = append(candidates, data.PlanPrice.Total)
 	}
 	candidates = append(candidates, data.ChargedAmount, data.Amount)
 

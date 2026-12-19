@@ -380,6 +380,137 @@
                 @update:model-value="(enabled) => handleToggleOverflow(subscription, enabled)"
               />
             </div>
+
+            <!-- Auto-Renewal (Waffo Native Recurring OR Wallet Balance + Saved Card) -->
+            <div
+              v-if="subscription.status === 'active' || isWaffoManagedRecurring(subscription)"
+              data-test="user-sub-auto-renew"
+              class="space-y-2.5 rounded-xl border border-border/70 bg-muted/30 p-3.5"
+            >
+              <!-- Case A: Waffo Pancake Native Recurring -->
+              <template v-if="isWaffoManagedRecurring(subscription)">
+                <div class="flex items-start justify-between gap-3">
+                  <div class="min-w-0 flex-1 space-y-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="text-sm font-medium text-foreground">
+                        {{ t('userSubscriptions.autoRenewTitle') }}
+                      </span>
+                      <span
+                        data-test="user-sub-auto-renew-waffo-status"
+                        :class="[
+                          'inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium',
+                          subscription.auto_renew_external_status === 'past_due'
+                            ? 'bg-red-500/10 text-red-700 dark:text-red-400'
+                            : subscription.auto_renew_external_status === 'canceling'
+                              ? 'bg-amber-500/10 text-amber-700 dark:text-amber-300'
+                              : 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-300'
+                        ]"
+                      >
+                        {{
+                          subscription.auto_renew_external_status === 'past_due'
+                            ? t('userSubscriptions.autoRenewWaffoPastDue')
+                            : subscription.auto_renew_external_status === 'canceling'
+                              ? t('userSubscriptions.autoRenewWaffoCanceling')
+                              : t('userSubscriptions.autoRenewWaffoActive')
+                        }}
+                      </span>
+                    </div>
+                    <p class="text-xs leading-relaxed text-muted-foreground">
+                      {{ t('userSubscriptions.autoRenewWaffoDesc') }}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    data-test="user-sub-waffo-portal-btn"
+                    :disabled="Boolean(openingWaffoPortal[subscription.id])"
+                    class="btn btn-secondary shrink-0 px-3 py-1.5 text-xs"
+                    @click="handleOpenWaffoPortal(subscription)"
+                  >
+                    {{
+                      openingWaffoPortal[subscription.id]
+                        ? t('common.loading')
+                        : t('userSubscriptions.manageInWaffoPortal')
+                    }}
+                  </button>
+                </div>
+              </template>
+
+              <!-- Case B: Wallet Balance + Saved Card Auto-Renewal -->
+              <template v-else>
+                <div class="flex items-start justify-between gap-3">
+                  <div class="min-w-0 flex-1 space-y-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="text-sm font-medium text-foreground">
+                        {{ t('userSubscriptions.autoRenewTitle') }}
+                      </span>
+                      <span
+                        data-test="user-sub-auto-renew-status"
+                        :class="[
+                          'inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium',
+                          subscription.auto_renew
+                            ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                            : 'bg-muted text-muted-foreground'
+                        ]"
+                      >
+                        {{
+                          subscription.auto_renew
+                            ? t('userSubscriptions.autoRenewOn')
+                            : t('userSubscriptions.autoRenewOff')
+                        }}
+                      </span>
+                    </div>
+                    <p class="text-xs leading-relaxed text-muted-foreground">
+                      {{ t('userSubscriptions.autoRenewWalletDesc') }}
+                    </p>
+                  </div>
+                  <Switch
+                    data-test="user-sub-auto-renew-toggle"
+                    class="mt-0.5 shrink-0"
+                    :model-value="Boolean(subscription.auto_renew)"
+                    :disabled="Boolean(togglingAutoRenew[subscription.id]) || subscription.status !== 'active'"
+                    @update:model-value="(enabled) => handleToggleAutoRenew(subscription, enabled)"
+                  />
+                </div>
+
+                <!-- Renewal plan selector when multiple purchasable plans exist for this group -->
+                <div
+                  v-if="getGroupRenewalPlans(subscription.group_id).length > 1"
+                  class="flex items-center justify-between gap-2 pt-1"
+                >
+                  <label
+                    :for="`auto-renew-plan-${subscription.id}`"
+                    class="text-xs text-muted-foreground"
+                  >
+                    {{ t('userSubscriptions.autoRenewPlanLabel') }}
+                  </label>
+                  <select
+                    :id="`auto-renew-plan-${subscription.id}`"
+                    data-test="user-sub-auto-renew-plan"
+                    class="input h-8 max-w-[220px] py-1 text-xs"
+                    :value="getSelectedRenewalPlanId(subscription)"
+                    :disabled="Boolean(togglingAutoRenew[subscription.id])"
+                    @change="(e) => handleChangeRenewalPlan(subscription, Number((e.target as HTMLSelectElement).value))"
+                  >
+                    <option
+                      v-for="plan in getGroupRenewalPlans(subscription.group_id)"
+                      :key="plan.id"
+                      :value="plan.id"
+                    >
+                      {{ formatRenewalPlanOption(plan) }}
+                    </option>
+                  </select>
+                </div>
+              </template>
+
+              <!-- Last auto-renewal failure warning -->
+              <div
+                v-if="subscription.auto_renew_last_error"
+                data-test="user-sub-auto-renew-error"
+                class="rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-xs text-amber-800 dark:text-amber-300"
+              >
+                {{ t('userSubscriptions.autoRenewLastError', { error: subscription.auto_renew_last_error }) }}
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -394,7 +525,9 @@ import { useRouter } from 'vue-router'
 import { useAppStore } from '@/stores/app'
 import { useSubscriptionStore } from '@/stores/subscriptions'
 import subscriptionsAPI from '@/api/subscriptions'
+import { paymentAPI } from '@/api/payment'
 import type { UserSubscription } from '@/types'
+import type { SubscriptionPlan } from '@/types/payment'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import Icon from '@/components/icons/Icon.vue'
@@ -430,8 +563,12 @@ const appStore = useAppStore()
 const subscriptionStore = useSubscriptionStore()
 
 const subscriptions = ref<UserSubscription[]>([])
+const availablePlans = ref<SubscriptionPlan[]>([])
 const loading = ref(true)
 const togglingOverflow = reactive<Record<number, boolean>>({})
+const togglingAutoRenew = reactive<Record<number, boolean>>({})
+const openingWaffoPortal = reactive<Record<number, boolean>>({})
+const selectedRenewalPlanIds = reactive<Record<number, number>>({})
 const now = ref(new Date())
 let countdownTimer: ReturnType<typeof setInterval> | null = null
 
@@ -447,11 +584,119 @@ async function loadSubscriptions() {
   try {
     loading.value = true
     subscriptions.value = await subscriptionsAPI.getMySubscriptions()
+    for (const sub of subscriptions.value) {
+      if (sub.auto_renew_plan_id) {
+        selectedRenewalPlanIds[sub.id] = sub.auto_renew_plan_id
+      }
+    }
   } catch (error) {
     console.error('Failed to load subscriptions:', error)
     appStore.showError(t('userSubscriptions.failedToLoad'))
   } finally {
     loading.value = false
+  }
+}
+
+async function loadAvailablePlans() {
+  try {
+    const res = await paymentAPI.getPlans()
+    availablePlans.value = Array.isArray(res?.data) ? res.data : []
+  } catch {
+    // Non-critical: renewal plan selector simply stays hidden if plans endpoint is unavailable.
+    availablePlans.value = []
+  }
+}
+
+function isWaffoManagedRecurring(subscription: UserSubscription): boolean {
+  if (subscription.auto_renew_provider !== 'waffo') return false
+  const extStatus = (subscription.auto_renew_external_status || '').toLowerCase()
+  return extStatus !== 'canceled' && extStatus !== 'expired'
+}
+
+function getGroupRenewalPlans(groupId: number): SubscriptionPlan[] {
+  return availablePlans.value.filter((p) => p.group_id === groupId && p.for_sale !== false && p.price > 0)
+}
+
+function getSelectedRenewalPlanId(subscription: UserSubscription): number | '' {
+  if (selectedRenewalPlanIds[subscription.id]) {
+    return selectedRenewalPlanIds[subscription.id]
+  }
+  if (subscription.auto_renew_plan_id) {
+    return subscription.auto_renew_plan_id
+  }
+  const plans = getGroupRenewalPlans(subscription.group_id)
+  return plans.length > 0 ? plans[0].id : ''
+}
+
+function formatRenewalPlanOption(plan: SubscriptionPlan): string {
+  const currency = plan.currency || 'USD'
+  return `${plan.name} ($${plan.price} ${currency})`
+}
+
+function applyAutoRenewSnapshot(subscription: UserSubscription, updated: UserSubscription | null | undefined, fallbackEnabled: boolean) {
+  subscription.auto_renew = typeof updated?.auto_renew === 'boolean' ? updated.auto_renew : fallbackEnabled
+  if (updated) {
+    subscription.auto_renew_plan_id = updated.auto_renew_plan_id ?? subscription.auto_renew_plan_id
+    subscription.auto_renew_provider = updated.auto_renew_provider ?? subscription.auto_renew_provider
+    subscription.auto_renew_external_status = updated.auto_renew_external_status ?? subscription.auto_renew_external_status
+    subscription.auto_renew_failed_count = updated.auto_renew_failed_count ?? 0
+    subscription.auto_renew_last_error = updated.auto_renew_last_error ?? ''
+    if (updated.auto_renew_plan_id) {
+      selectedRenewalPlanIds[subscription.id] = updated.auto_renew_plan_id
+    }
+  }
+}
+
+async function handleToggleAutoRenew(subscription: UserSubscription, enabled: boolean) {
+  if (togglingAutoRenew[subscription.id] || subscription.status !== 'active') return
+  togglingAutoRenew[subscription.id] = true
+  try {
+    const selectedPlanId = getSelectedRenewalPlanId(subscription)
+    const planId = typeof selectedPlanId === 'number' && selectedPlanId > 0 ? selectedPlanId : undefined
+    const updated = await subscriptionsAPI.updateSubscriptionAutoRenew(subscription.id, {
+      auto_renew: enabled,
+      ...(planId ? { plan_id: planId } : {})
+    })
+    applyAutoRenewSnapshot(subscription, updated, enabled)
+    subscriptionStore.invalidateCache()
+    appStore.showSuccess(
+      subscription.auto_renew
+        ? t('userSubscriptions.autoRenewEnabled')
+        : t('userSubscriptions.autoRenewDisabled')
+    )
+  } catch (error) {
+    console.error('Failed to update auto-renewal:', error)
+    appStore.showError(extractApiErrorMessage(error, t('userSubscriptions.autoRenewUpdateFailed')))
+  } finally {
+    togglingAutoRenew[subscription.id] = false
+  }
+}
+
+async function handleChangeRenewalPlan(subscription: UserSubscription, planId: number) {
+  if (!planId || Number.isNaN(planId)) return
+  selectedRenewalPlanIds[subscription.id] = planId
+  if (!subscription.auto_renew) return
+  await handleToggleAutoRenew(subscription, true)
+}
+
+async function handleOpenWaffoPortal(subscription: UserSubscription) {
+  if (openingWaffoPortal[subscription.id]) return
+  openingWaffoPortal[subscription.id] = true
+  try {
+    const res = await subscriptionsAPI.createWaffoPortalSession(subscription.id)
+    const portalUrl = res?.portal_url
+    if (!portalUrl) {
+      throw new Error('Missing portal URL')
+    }
+    const opened = window.open(portalUrl, '_blank', 'noopener,noreferrer')
+    if (!opened) {
+      window.location.href = portalUrl
+    }
+  } catch (error) {
+    console.error('Failed to open Waffo customer portal:', error)
+    appStore.showError(extractApiErrorMessage(error, t('userSubscriptions.waffoPortalOpenFailed')))
+  } finally {
+    openingWaffoPortal[subscription.id] = false
   }
 }
 
@@ -575,6 +820,7 @@ function formatResetTime(windowStart: string | null, windowHours: number): strin
 
 onMounted(() => {
   loadSubscriptions()
+  loadAvailablePlans()
   countdownTimer = setInterval(() => {
     now.value = new Date()
   }, 30_000)

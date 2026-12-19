@@ -591,6 +591,14 @@ func (s *PaymentService) invokeProvider(ctx context.Context, order *dbent.Paymen
 	if sel != nil && sel.ProviderKey == payment.TypeStripe && order.UserID > 0 {
 		providerReq.CustomerID = s.lookupStripeCustomerIDForInstance(ctx, order.UserID, sel.InstanceID)
 	}
+	if sel != nil && sel.ProviderKey == payment.TypeWaffo && plan != nil && strings.TrimSpace(plan.WaffoProductID) != "" {
+		providerReq.ExternalProductID = strings.TrimSpace(plan.WaffoProductID)
+		providerReq.Metadata = map[string]string{
+			"sub2api_user_id":  strconv.FormatInt(order.UserID, 10),
+			"sub2api_plan_id":  strconv.FormatInt(plan.ID, 10),
+			"sub2api_group_id": strconv.FormatInt(plan.GroupID, 10),
+		}
+	}
 	providerReq.AlipayMobilePrecreate = shouldUseAlipayMobilePrecreate(req, cfg, sel)
 	if sel.ProviderKey == payment.TypeBEpusdt || sel.ProviderKey == payment.TypeWaffo {
 		timeoutMinutes := cfg.OrderTimeoutMin

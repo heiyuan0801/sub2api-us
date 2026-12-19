@@ -6,6 +6,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"strconv"
 	"testing"
 	"time"
 
@@ -69,11 +70,15 @@ func (c *stubStripeAutoTopUpClient) ChargeOffSession(_ context.Context, req prov
 	if status == "" {
 		status = payment.ProviderStatusPaid
 	}
+	amt := 50.0
+	if parsed, err := strconv.ParseFloat(req.Amount, 64); err == nil && parsed > 0 {
+		amt = parsed
+	}
 	return &provider.StripeOffSessionChargeResult{
 		TradeNo:  "pi_auto_" + req.OrderID,
 		Status:   status,
 		Currency: "USD",
-		Amount:   50.0,
+		Amount:   amt,
 	}, nil
 }
 

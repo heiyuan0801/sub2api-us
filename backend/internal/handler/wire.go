@@ -168,6 +168,14 @@ func ProvideSystemHandler(updateService *service.UpdateService, lockService *ser
 	return admin.NewSystemHandler(updateService, lockService)
 }
 
+// ProvideSubscriptionHandler creates SubscriptionHandler with PaymentService wired
+// for subscription auto-renewal toggles and Waffo Customer Portal sessions.
+func ProvideSubscriptionHandler(subscriptionService *service.SubscriptionService, paymentService *service.PaymentService) *SubscriptionHandler {
+	h := NewSubscriptionHandler(subscriptionService)
+	h.SetPaymentService(paymentService)
+	return h
+}
+
 // ProvideSettingHandler creates SettingHandler with version from BuildInfo
 func ProvideSettingHandler(settingService *service.SettingService, buildInfo BuildInfo, notificationEmailService *service.NotificationEmailService) *SettingHandler {
 	h := NewSettingHandler(settingService, buildInfo.Version)
@@ -270,7 +278,7 @@ var ProviderSet = wire.NewSet(
 	NewAPIKeyHandler,
 	NewUsageHandler,
 	NewRedeemHandler,
-	NewSubscriptionHandler,
+	ProvideSubscriptionHandler,
 	NewAnnouncementHandler,
 	NewChannelMonitorUserHandler,
 	NewChannelMonitorV2Handler,

@@ -483,12 +483,43 @@ func ProvideProxyExpiryService(proxyRepo ProxyRepository, cfg *config.Config) *P
 	return svc
 }
 
-// ProvideSubscriptionExpiryService creates and starts SubscriptionExpiryService.
-func ProvideSubscriptionExpiryService(userSubRepo UserSubscriptionRepository, settingRepo SettingRepository, notificationEmailService *NotificationEmailService, lockCache LeaderLockCache, db *sql.DB, cfg *config.Config) *SubscriptionExpiryService {
+// ProvideSubscriptionExpiryService creates and starts SubscriptionExpiryService,
+// with SubscriptionAutoRenewService attached for wallet balance and saved-card auto-renewal.
+func ProvideSubscriptionExpiryService(
+	userSubRepo UserSubscriptionRepository,
+	settingRepo SettingRepository,
+	notificationEmailService *NotificationEmailService,
+	lockCache LeaderLockCache,
+	db *sql.DB,
+	cfg *config.Config,
+	entClient *dbent.Client,
+	paymentService *PaymentService,
+	autoTopUpService *AutoTopUpService,
+	subscriptionService *SubscriptionService,
+	billingCacheService *BillingCacheService,
+	authCacheInvalidator APIKeyAuthCacheInvalidator,
+	userRepo UserRepository,
+	groupRepo GroupRepository,
+	redisClient *redis.Client,
+) *SubscriptionExpiryService {
 	svc := NewSubscriptionExpiryService(userSubRepo, time.Minute)
 	svc.SetSettingRepository(settingRepo)
 	svc.SetNotificationEmailService(notificationEmailService)
 	svc.SetLeaderLock(lockCache, db)
+	autoRenewSvc := NewSubscriptionAutoRenewService(
+		entClient,
+		paymentService,
+		autoTopUpService,
+		subscriptionService,
+		billingCacheService,
+		authCacheInvalidator,
+		userRepo,
+		groupRepo,
+		redisClient,
+		lockCache,
+		db,
+	)
+	svc.SetAutoRenewRunner(autoRenewSvc.RunPeriodic)
 	if cfg.RunsBackgroundJobs() {
 		svc.Start()
 	}

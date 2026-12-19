@@ -1568,7 +1568,13 @@ export default {
       "resetQuotaSelectAtLeastOne": "リセットするクォータ枠を少なくとも1つ選択してください",
       "resetQuotaHint": "選択した枠の利用額は 0 にリセットされ、タイマーが再開されます。",
       "extraUsageOn": "追加利用：オン",
-      "extraUsageOff": "追加利用：オフ"
+      "extraUsageOff": "追加利用：オフ",
+      "autoRenewWaffo": "自動更新：Waffo",
+      "autoRenewWaffoPastDue": "Waffo：支払い遅延",
+      "autoRenewWaffoCanceling": "Waffo：期間末で解約",
+      "autoRenewWaffoCanceled": "Waffo：解約済み",
+      "autoRenewWallet": "自動更新：残高/カード",
+      "autoRenewFailed": "更新失敗（{count}回）"
     },
     "channels": {
       "form": {
@@ -1931,13 +1937,17 @@ export default {
     },
     "planCard": {
       "windowLimit": "バースト枠",
-      "extraUsageSupported": "追加利用対応"
+      "extraUsageSupported": "追加利用対応",
+      "waffoAutoRenew": "Waffo 自動更新"
     },
     "admin": {
       "windowLimit": "バースト枠",
       "extraUsage": "追加利用",
       "extraUsageSupported": "対応",
-      "extraUsageDisabled": "無効"
+      "extraUsageDisabled": "無効",
+      "waffoProductId": "Waffo サブスク商品 ID（任意）",
+      "waffoProductIdPlaceholder": "PRD_...（空欄の場合は都度決済）",
+      "waffoProductIdHint": "設定すると、Waffo 決済時にこの Waffo Pancake 定期課金商品を使用して毎期自動で更新課金されます。"
     }
   },
   "subscriptionProgress": {
@@ -1951,7 +1961,22 @@ export default {
     "extraUsageOff": "オフ",
     "extraUsageEnabled": "追加利用を有効にしました — 上限超過時は残高から課金されます",
     "extraUsageDisabled": "追加利用を無効にしました",
-    "extraUsageUpdateFailed": "追加利用設定の更新に失敗しました"
+    "extraUsageUpdateFailed": "追加利用設定の更新に失敗しました",
+    "autoRenewTitle": "自動更新",
+    "autoRenewOn": "有効",
+    "autoRenewOff": "オフ",
+    "autoRenewWalletDesc": "有効期限前にウォレット残高を優先して自動更新します。残高不足の場合は登録済みカードへの自動請求を試みます。",
+    "autoRenewWaffoActive": "Waffo 自動更新",
+    "autoRenewWaffoPastDue": "支払い遅延",
+    "autoRenewWaffoCanceling": "期間終了時に解約",
+    "autoRenewWaffoDesc": "このサブスクリプションは Waffo により自動課金されます。支払い方法の変更や解約は Waffo ポータルで行えます。",
+    "manageInWaffoPortal": "Waffo ポータルで管理",
+    "autoRenewPlanLabel": "更新プラン",
+    "autoRenewEnabled": "自動更新を有効にしました",
+    "autoRenewDisabled": "自動更新を無効にしました",
+    "autoRenewUpdateFailed": "自動更新設定の更新に失敗しました",
+    "waffoPortalOpenFailed": "Waffo ポータルを開けませんでした",
+    "autoRenewLastError": "前回の自動更新エラー：{error}"
   },
   festival
 }

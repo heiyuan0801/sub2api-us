@@ -202,6 +202,8 @@ func RegisterUserRoutes(
 			subscriptions.GET("/progress", h.Subscription.GetProgress)
 			subscriptions.GET("/summary", h.Subscription.GetSummary)
 			subscriptions.PUT("/:id/overflow", h.Subscription.SetOverflow)
+			subscriptions.PUT("/:id/auto-renew", h.Subscription.SetAutoRenew)
+			subscriptions.POST("/:id/waffo-portal", h.Subscription.CreateWaffoPortal)
 		}
 
 		// 渠道监控（用户只读）

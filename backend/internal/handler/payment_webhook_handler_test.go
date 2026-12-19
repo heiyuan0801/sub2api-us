@@ -272,3 +272,12 @@ func (p webhookHandlerProviderStub) VerifyNotification(context.Context, string, 
 func (p webhookHandlerProviderStub) Refund(context.Context, payment.RefundRequest) (*payment.RefundResponse, error) {
 	panic("unexpected call")
 }
+
+func TestIsWaffoSubscriptionWebhookEvent(t *testing.T) {
+	assert.True(t, isWaffoSubscriptionWebhookEvent(`{"eventType":"subscription.activated","data":{}}`))
+	assert.True(t, isWaffoSubscriptionWebhookEvent(`{"eventType":"subscription.payment_succeeded","data":{}}`))
+	assert.True(t, isWaffoSubscriptionWebhookEvent(`{"eventType":"SUBSCRIPTION.PAST_DUE"}`))
+	assert.False(t, isWaffoSubscriptionWebhookEvent(`{"eventType":"order.completed","data":{}}`))
+	assert.False(t, isWaffoSubscriptionWebhookEvent(`not-json`))
+	assert.False(t, isWaffoSubscriptionWebhookEvent(`{}`))
+}

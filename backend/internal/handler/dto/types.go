@@ -795,6 +795,14 @@ type UserSubscription struct {
 	MonthlyUsageUSD   float64 `json:"monthly_usage_usd"`
 	OverflowToBalance bool    `json:"overflow_to_balance"`
 
+	AutoRenew               bool       `json:"auto_renew"`
+	AutoRenewPlanID         *int64     `json:"auto_renew_plan_id,omitempty"`
+	AutoRenewProvider       string     `json:"auto_renew_provider,omitempty"`
+	AutoRenewExternalStatus string     `json:"auto_renew_external_status,omitempty"`
+	AutoRenewFailedCount    int        `json:"auto_renew_failed_count,omitempty"`
+	AutoRenewLastError      string     `json:"auto_renew_last_error,omitempty"`
+	AutoRenewLastAttemptAt  *time.Time `json:"auto_renew_last_attempt_at,omitempty"`
+
 	CreatedAt time.Time  `json:"created_at"`
 	UpdatedAt time.Time  `json:"updated_at"`
 	RevokedAt *time.Time `json:"revoked_at,omitempty"`
@@ -807,6 +815,8 @@ type UserSubscription struct {
 // 注意：普通用户接口不得返回 assigned_by/assigned_at/notes/assigned_by_user 等管理员字段。
 type AdminUserSubscription struct {
 	UserSubscription
+
+	AutoRenewExternalID string `json:"auto_renew_external_id,omitempty"`
 
 	AssignedBy *int64    `json:"assigned_by"`
 	AssignedAt time.Time `json:"assigned_at"`

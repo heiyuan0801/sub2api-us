@@ -86,11 +86,39 @@ export async function updateSubscriptionOverflow(
   return response.data
 }
 
+/**
+ * Enable or disable wallet/saved-card auto-renewal on a user subscription
+ */
+export async function updateSubscriptionAutoRenew(
+  subscriptionId: number,
+  payload: { auto_renew: boolean; plan_id?: number | null }
+): Promise<UserSubscription> {
+  const response = await apiClient.put<UserSubscription>(
+    `/subscriptions/${subscriptionId}/auto-renew`,
+    payload
+  )
+  return response.data
+}
+
+/**
+ * Mint a short-lived Waffo Pancake Customer Portal URL for managing a Waffo recurring subscription
+ */
+export async function createWaffoPortalSession(
+  subscriptionId: number
+): Promise<{ portal_url: string }> {
+  const response = await apiClient.post<{ portal_url: string }>(
+    `/subscriptions/${subscriptionId}/waffo-portal`
+  )
+  return response.data
+}
+
 export default {
   getMySubscriptions,
   getActiveSubscriptions,
   getSubscriptionsProgress,
   getSubscriptionSummary,
   getSubscriptionProgress,
-  updateSubscriptionOverflow
+  updateSubscriptionOverflow,
+  updateSubscriptionAutoRenew,
+  createWaffoPortalSession
 }

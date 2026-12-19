@@ -43,6 +43,15 @@ func (r *userSubscriptionRepository) Create(ctx context.Context, sub *service.Us
 		SetWeeklyUsageUsd(sub.WeeklyUsageUSD).
 		SetMonthlyUsageUsd(sub.MonthlyUsageUSD).
 		SetOverflowToBalance(sub.OverflowToBalance).
+		SetAutoRenew(sub.AutoRenew).
+		SetNillableAutoRenewPlanID(sub.AutoRenewPlanID).
+		SetAutoRenewProvider(sub.AutoRenewProvider).
+		SetAutoRenewExternalID(sub.AutoRenewExternalID).
+		SetAutoRenewExternalStatus(sub.AutoRenewExternalStatus).
+		SetAutoRenewProviderInstanceID(sub.AutoRenewProviderInstanceID).
+		SetAutoRenewFailedCount(sub.AutoRenewFailedCount).
+		SetAutoRenewLastError(sub.AutoRenewLastError).
+		SetNillableAutoRenewLastAttemptAt(sub.AutoRenewLastAttemptAt).
 		SetNillableAssignedBy(sub.AssignedBy)
 
 	if sub.StartsAt.IsZero() {
@@ -156,9 +165,26 @@ func (r *userSubscriptionRepository) Update(ctx context.Context, sub *service.Us
 		SetWeeklyUsageUsd(sub.WeeklyUsageUSD).
 		SetMonthlyUsageUsd(sub.MonthlyUsageUSD).
 		SetOverflowToBalance(sub.OverflowToBalance).
+		SetAutoRenew(sub.AutoRenew).
+		SetAutoRenewProvider(sub.AutoRenewProvider).
+		SetAutoRenewExternalID(sub.AutoRenewExternalID).
+		SetAutoRenewExternalStatus(sub.AutoRenewExternalStatus).
+		SetAutoRenewProviderInstanceID(sub.AutoRenewProviderInstanceID).
+		SetAutoRenewFailedCount(sub.AutoRenewFailedCount).
+		SetAutoRenewLastError(sub.AutoRenewLastError).
 		SetNillableAssignedBy(sub.AssignedBy).
 		SetAssignedAt(sub.AssignedAt).
 		SetNotes(sub.Notes)
+	if sub.AutoRenewPlanID != nil {
+		builder = builder.SetAutoRenewPlanID(*sub.AutoRenewPlanID)
+	} else {
+		builder = builder.ClearAutoRenewPlanID()
+	}
+	if sub.AutoRenewLastAttemptAt != nil {
+		builder = builder.SetAutoRenewLastAttemptAt(*sub.AutoRenewLastAttemptAt)
+	} else {
+		builder = builder.ClearAutoRenewLastAttemptAt()
+	}
 	if sub.WindowStart != nil {
 		builder = builder.SetWindowStart(*sub.WindowStart)
 	} else {
@@ -710,9 +736,18 @@ func userSubscriptionEntityToServiceWithStatusMapping(m *dbent.UserSubscription,
 		WindowUsageUSD:     m.WindowUsageUsd,
 		DailyUsageUSD:      m.DailyUsageUsd,
 		WeeklyUsageUSD:     m.WeeklyUsageUsd,
-		MonthlyUsageUSD:    m.MonthlyUsageUsd,
-		OverflowToBalance:  m.OverflowToBalance,
-		AssignedBy:         m.AssignedBy,
+		MonthlyUsageUSD:             m.MonthlyUsageUsd,
+		OverflowToBalance:           m.OverflowToBalance,
+		AutoRenew:                   m.AutoRenew,
+		AutoRenewPlanID:             m.AutoRenewPlanID,
+		AutoRenewProvider:           m.AutoRenewProvider,
+		AutoRenewExternalID:         m.AutoRenewExternalID,
+		AutoRenewExternalStatus:     m.AutoRenewExternalStatus,
+		AutoRenewProviderInstanceID: m.AutoRenewProviderInstanceID,
+		AutoRenewFailedCount:        m.AutoRenewFailedCount,
+		AutoRenewLastError:          m.AutoRenewLastError,
+		AutoRenewLastAttemptAt:      m.AutoRenewLastAttemptAt,
+		AssignedBy:                  m.AssignedBy,
 		AssignedAt:         m.AssignedAt,
 		Notes:              derefString(m.Notes),
 		CreatedAt:          m.CreatedAt,

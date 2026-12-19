@@ -1568,7 +1568,13 @@ export default {
       "resetQuotaSelectAtLeastOne": "초기화할 할당량 윈도우를 하나 이상 선택하세요",
       "resetQuotaHint": "선택한 윈도우의 사용량이 0으로 초기화되고 타이머가 다시 시작됩니다.",
       "extraUsageOn": "추가 사용: 켜짐",
-      "extraUsageOff": "추가 사용: 꺼짐"
+      "extraUsageOff": "추가 사용: 꺼짐",
+      "autoRenewWaffo": "자동 갱신: Waffo",
+      "autoRenewWaffoPastDue": "Waffo: 결제 연체",
+      "autoRenewWaffoCanceling": "Waffo: 기간 종료 시 해지",
+      "autoRenewWaffoCanceled": "Waffo: 해지됨",
+      "autoRenewWallet": "자동 갱신: 잔액/카드",
+      "autoRenewFailed": "갱신 실패 ({count}회)"
     },
     "channels": {
       "form": {
@@ -1931,13 +1937,17 @@ export default {
     },
     "planCard": {
       "windowLimit": "버스트 윈도우",
-      "extraUsageSupported": "추가 사용 지원"
+      "extraUsageSupported": "추가 사용 지원",
+      "waffoAutoRenew": "Waffo 자동 갱신"
     },
     "admin": {
       "windowLimit": "버스트 윈도우",
       "extraUsage": "추가 사용",
       "extraUsageSupported": "지원",
-      "extraUsageDisabled": "비활성화"
+      "extraUsageDisabled": "비활성화",
+      "waffoProductId": "Waffo 구독 상품 ID (선택)",
+      "waffoProductIdPlaceholder": "PRD_... (비워 두면 일회성 결제)",
+      "waffoProductIdHint": "입력 시 Waffo 결제에서 이 Waffo Pancake 정기 구독 상품을 사용하여 매 주기 자동으로 갱신 결제됩니다."
     }
   },
   "subscriptionProgress": {
@@ -1951,7 +1961,22 @@ export default {
     "extraUsageOff": "꺼짐",
     "extraUsageEnabled": "추가 사용이 활성화되었습니다 — 한도 초과 시 지갑 잔액으로 과금됩니다",
     "extraUsageDisabled": "추가 사용이 비활성화되었습니다",
-    "extraUsageUpdateFailed": "추가 사용 설정을 업데이트하지 못했습니다"
+    "extraUsageUpdateFailed": "추가 사용 설정을 업데이트하지 못했습니다",
+    "autoRenewTitle": "자동 갱신",
+    "autoRenewOn": "사용 중",
+    "autoRenewOff": "꺼짐",
+    "autoRenewWalletDesc": "만료 전 지갑 잔액을 우선 사용하여 자동 갱신하며, 잔액이 부족한 경우 등록된 카드로 자동 결제를 시도합니다.",
+    "autoRenewWaffoActive": "Waffo 자동 갱신",
+    "autoRenewWaffoPastDue": "결제 연체",
+    "autoRenewWaffoCanceling": "기간 종료 시 해지 예정",
+    "autoRenewWaffoDesc": "이 구독은 Waffo에서 자동으로 결제됩니다. 결제 수단 변경이나 해지는 Waffo 고객 포털에서 관리하세요.",
+    "manageInWaffoPortal": "Waffo 포털에서 관리",
+    "autoRenewPlanLabel": "갱신 플랜",
+    "autoRenewEnabled": "자동 갱신이 활성화되었습니다",
+    "autoRenewDisabled": "자동 갱신이 비활성화되었습니다",
+    "autoRenewUpdateFailed": "자동 갱신 설정을 업데이트하지 못했습니다",
+    "waffoPortalOpenFailed": "Waffo 결제 포털을 열지 못했습니다",
+    "autoRenewLastError": "최근 자동 갱신 오류: {error}"
   },
   festival
 }

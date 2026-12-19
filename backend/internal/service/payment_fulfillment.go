@@ -16,6 +16,7 @@ import (
 	dbent "github.com/Wei-Shaw/sub2api/ent"
 	"github.com/Wei-Shaw/sub2api/ent/paymentauditlog"
 	"github.com/Wei-Shaw/sub2api/ent/paymentorder"
+	"github.com/Wei-Shaw/sub2api/ent/usersubscription"
 	"github.com/Wei-Shaw/sub2api/internal/payment"
 	infraerrors "github.com/Wei-Shaw/sub2api/internal/pkg/errors"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/servertiming"
@@ -756,6 +757,20 @@ func (s *PaymentService) ensurePaymentSubscriptionAssigned(ctx context.Context, 
 			}, true); err != nil {
 				return fmt.Errorf("assign subscription: %w", err)
 			}
+		}
+
+		// Record the purchased plan on the user's subscription so one-click Auto-Renew
+		// already knows the billing cycle/price to renew on expiry.
+		if o.PlanID != nil && *o.PlanID > 0 {
+			_, _ = txClient.UserSubscription.Update().
+				Where(
+					usersubscription.UserIDEQ(o.UserID),
+					usersubscription.GroupIDEQ(groupID),
+				).
+				SetAutoRenewPlanID(*o.PlanID).
+				SetAutoRenewFailedCount(0).
+				SetAutoRenewLastError("").
+				Save(txCtx)
 		}
 
 		detail, _ := json.Marshal(map[string]any{

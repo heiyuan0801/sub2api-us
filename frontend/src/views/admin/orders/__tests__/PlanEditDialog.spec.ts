@@ -193,4 +193,27 @@ describe('PlanEditDialog', () => {
     expect(options).toContain('OpenAI + Claude + Gemini + Grok — composite (1.2x)')
     expect(options).not.toContain('Standard OpenAI — openai (1x)')
   })
+
+  it('binds and submits trimmed waffo_product_id on plan creation', async () => {
+    const { adminPaymentAPI } = await import('@/api/admin/payment')
+    vi.mocked(adminPaymentAPI.createPlan).mockResolvedValue({ data: { id: 99 } } as never)
+
+    const wrapper = mountDialog({
+      groups: [groupFixture({ id: 10, name: 'Pro Group', subscription_type: 'subscription' })],
+    })
+
+    await wrapper.find('input[type="text"]').setValue('Pro Monthly')
+    await wrapper.find('select').setValue('10')
+    await wrapper.find('textarea').setValue('Monthly recurring plan')
+    await wrapper.find('input[type="number"]').setValue('19.9')
+    await wrapper.get('[data-test="plan-waffo-product-id"]').setValue('  PRD_waffo_pro_1  ')
+    await wrapper.find('form').trigger('submit')
+
+    expect(adminPaymentAPI.createPlan).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: 'Pro Monthly',
+        waffo_product_id: 'PRD_waffo_pro_1',
+      })
+    )
+  })
 })

@@ -6,6 +6,9 @@ import type { UserSubscription } from '@/types'
 const {
   getMySubscriptions,
   updateSubscriptionOverflow,
+  updateSubscriptionAutoRenew,
+  createWaffoPortalSession,
+  getPlans,
   showSuccess,
   showError,
   invalidateCache,
@@ -13,6 +16,9 @@ const {
 } = vi.hoisted(() => ({
   getMySubscriptions: vi.fn(),
   updateSubscriptionOverflow: vi.fn(),
+  updateSubscriptionAutoRenew: vi.fn(),
+  createWaffoPortalSession: vi.fn(),
+  getPlans: vi.fn(),
   showSuccess: vi.fn(),
   showError: vi.fn(),
   invalidateCache: vi.fn(),
@@ -22,7 +28,15 @@ const {
 vi.mock('@/api/subscriptions', () => ({
   default: {
     getMySubscriptions,
-    updateSubscriptionOverflow
+    updateSubscriptionOverflow,
+    updateSubscriptionAutoRenew,
+    createWaffoPortalSession
+  }
+}))
+
+vi.mock('@/api/payment', () => ({
+  paymentAPI: {
+    getPlans
   }
 }))
 
@@ -149,6 +163,7 @@ function mountView() {
 describe('user SubscriptionsView rolling window and Extra Usage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    getPlans.mockResolvedValue({ data: [] })
     vi.useFakeTimers()
     vi.setSystemTime(new Date('2026-07-01T12:30:00.000Z'))
   })
@@ -230,5 +245,74 @@ describe('user SubscriptionsView rolling window and Extra Usage', () => {
     const extraBlocks = wrapper.findAll('[data-test="user-sub-extra-usage"]')
     expect(extraBlocks).toHaveLength(1)
     expect(extraBlocks[0]!.get('[data-test="user-sub-extra-usage-toggle"]').attributes('disabled')).toBeDefined()
+  })
+
+  it('toggles wallet/card auto-renewal with selected renewal plan and renders last-error alert', async () => {
+    const sub = createSubscription({
+      auto_renew: false,
+      auto_renew_plan_id: 12,
+      auto_renew_last_error: 'Insufficient wallet balance'
+    })
+    getMySubscriptions.mockResolvedValue([sub])
+    getPlans.mockResolvedValue({
+      data: [
+        { id: 11, group_id: 5, name: 'Monthly', price: 19.9, currency: 'USD', for_sale: true },
+        { id: 12, group_id: 5, name: 'Quarterly', price: 54.9, currency: 'USD', for_sale: true }
+      ]
+    })
+    updateSubscriptionAutoRenew.mockResolvedValue({
+      ...sub,
+      auto_renew: true,
+      auto_renew_plan_id: 12,
+      auto_renew_provider: 'wallet',
+      auto_renew_last_error: ''
+    })
+
+    const wrapper = mountView()
+    await flushPromises()
+
+    expect(wrapper.get('[data-test="user-sub-auto-renew-error"]').text()).toContain(
+      'Insufficient wallet balance'
+    )
+    const select = wrapper.get('[data-test="user-sub-auto-renew-plan"]')
+    expect((select.element as HTMLSelectElement).value).toBe('12')
+
+    await wrapper.get('[data-test="user-sub-auto-renew-toggle"]').trigger('click')
+    await flushPromises()
+
+    expect(updateSubscriptionAutoRenew).toHaveBeenCalledWith(101, {
+      auto_renew: true,
+      plan_id: 12
+    })
+    expect(showSuccess).toHaveBeenCalledWith('userSubscriptions.autoRenewEnabled')
+    expect(wrapper.get('[data-test="user-sub-auto-renew-toggle"]').text()).toBe('ON')
+    expect(wrapper.find('[data-test="user-sub-auto-renew-error"]').exists()).toBe(false)
+  })
+
+  it('shows Waffo recurring status and opens Waffo Customer Portal for Waffo-managed subscriptions', async () => {
+    const sub = createSubscription({
+      auto_renew: true,
+      auto_renew_provider: 'waffo',
+      auto_renew_external_status: 'past_due',
+      auto_renew_last_error: 'Payment past due'
+    })
+    getMySubscriptions.mockResolvedValue([sub])
+    createWaffoPortalSession.mockResolvedValue({ portal_url: 'https://portal.waffo.ai/s#token=tok1' })
+    const openSpy = vi.spyOn(window, 'open').mockReturnValue({} as Window)
+
+    const wrapper = mountView()
+    await flushPromises()
+
+    expect(wrapper.find('[data-test="user-sub-auto-renew-toggle"]').exists()).toBe(false)
+    expect(wrapper.get('[data-test="user-sub-auto-renew-waffo-status"]').text()).toContain(
+      'userSubscriptions.autoRenewWaffoPastDue'
+    )
+
+    await wrapper.get('[data-test="user-sub-waffo-portal-btn"]').trigger('click')
+    await flushPromises()
+
+    expect(createWaffoPortalSession).toHaveBeenCalledWith(101)
+    expect(openSpy).toHaveBeenCalledWith('https://portal.waffo.ai/s#token=tok1', '_blank', 'noopener,noreferrer')
+    openSpy.mockRestore()
   })
 })
