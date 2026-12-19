@@ -25,6 +25,26 @@ func TestRegistrationSourceFilterUsesCalendarDaysAcrossDST(t *testing.T) {
 	c.Request = httptest.NewRequest(http.MethodGet, "/?range=custom&start_date=2022-01-01&end_date=2025-01-01", nil)
 	_, err = parseRegistrationSourceFilter(c, time.Now())
 	require.Error(t, err)
+
+	// New auto-classification dimensions
+	for _, tc := range []struct {
+		query      string
+		wantDim    string
+		wantSource string
+	}{
+		{"/?range=7d&dimension=auto_source&source=ChatGPT", "auto_source", "chatgpt"},
+		{"/?range=7d&dimension=auto_channel&source=AI_Search", "auto_channel", "ai_search"},
+		{"/?range=7d&dimension=country&source=pl", "country", "PL"},
+		{"/?range=7d&dimension=country&source=unknown", "country", "unknown"},
+		{"/?range=7d&dimension=landing_page&source=/blog/deepseek-api-pricing", "landing_page", "/blog/deepseek-api-pricing"},
+	} {
+		c, _ = gin.CreateTestContext(httptest.NewRecorder())
+		c.Request = httptest.NewRequest(http.MethodGet, tc.query, nil)
+		f, parseErr := parseRegistrationSourceFilter(c, time.Now())
+		require.NoError(t, parseErr, tc.query)
+		require.Equal(t, tc.wantDim, f.Dimension)
+		require.Equal(t, tc.wantSource, f.Source)
+	}
 }
 
 func TestRegistrationSourceCSVCellsDoNotExecuteFormulas(t *testing.T) {

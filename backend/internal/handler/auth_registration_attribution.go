@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"strings"
 
 	dbent "github.com/Wei-Shaw/sub2api/ent"
 	"github.com/Wei-Shaw/sub2api/internal/service"
@@ -15,6 +16,34 @@ const (
 	oauthRegistrationAttributionKey     = "registration_attribution"
 	oauthRegistrationAttributionFormKey = "oauth_registration_attribution_form"
 )
+
+func extractRegistrationCountryCode(c *gin.Context) string {
+	if c == nil || c.Request == nil {
+		return ""
+	}
+	for _, header := range []string{"CF-IPCountry", "X-Vercel-IP-Country", "X-Country-Code"} {
+		if val := strings.TrimSpace(c.GetHeader(header)); val != "" {
+			return val
+		}
+	}
+	return ""
+}
+
+func extractRegistrationRequestMeta(c *gin.Context, hasInvite, hasPromo bool) service.RegistrationRequestMeta {
+	if c == nil || c.Request == nil {
+		return service.RegistrationRequestMeta{
+			HasInvite: hasInvite,
+			HasPromo:  hasPromo,
+		}
+	}
+	return service.RegistrationRequestMeta{
+		ClientIP:       resolveRegistrationClientIP(c),
+		CountryCode:    extractRegistrationCountryCode(c),
+		AcceptLanguage: c.GetHeader("Accept-Language"),
+		HasInvite:      hasInvite,
+		HasPromo:       hasPromo,
+	}
+}
 
 func captureOAuthRegistrationAttribution(c *gin.Context, secure bool) {
 	attribution := service.ParseRegistrationAttribution([]byte(c.Query(oauthRegistrationAttributionKey)))
@@ -57,6 +86,21 @@ func readOAuthRegistrationAttribution(c *gin.Context) string {
 	return raw
 }
 
+func hasOAuthSignupInviteSignal(c *gin.Context) bool {
+	if c == nil || c.Request == nil {
+		return false
+	}
+	if strings.TrimSpace(c.Query("aff_code")) != "" || strings.TrimSpace(c.Query("aff")) != "" {
+		return true
+	}
+	for _, cookieName := range []string{emailOAuthAffiliateCookie, "linuxdo_oauth_aff_code", "oidc_oauth_aff_code", "wechat_oauth_aff_code", "dingtalk_oauth_aff_code"} {
+		if val, err := readCookieDecoded(c, cookieName); err == nil && strings.TrimSpace(val) != "" {
+			return true
+		}
+	}
+	return false
+}
+
 func oauthRegistrationContext(c *gin.Context, pending *dbent.PendingAuthSession, submitted json.RawMessage) context.Context {
 	raw := ""
 	if pending == nil {
@@ -65,6 +109,9 @@ func oauthRegistrationContext(c *gin.Context, pending *dbent.PendingAuthSession,
 		raw = pendingSessionStringValue(pending.LocalFlowState, oauthRegistrationAttributionKey)
 	}
 	attribution := mergeOAuthRegistrationAttribution(service.ParseRegistrationAttribution([]byte(raw)), service.ParseRegistrationAttribution(submitted))
+	hasInvite := hasOAuthSignupInviteSignal(c)
+	hasPromo := strings.TrimSpace(readOAuthPromoCode(c)) != ""
+	attribution = service.EnrichRegistrationAttribution(attribution, extractRegistrationRequestMeta(c, hasInvite, hasPromo))
 	return service.WithTrialCreditClientIP(service.WithRegistrationAttribution(service.WithFestivalContext(c.Request.Context(), service.FestivalSignal{Device: c.GetHeader("X-Festival-Device")}), attribution), resolveRegistrationClientIP(c))
 }
 
@@ -81,6 +128,16 @@ func mergeOAuthRegistrationAttribution(attribution, selected service.Registratio
 		attribution.UTMCampaign = selected.UTMCampaign
 		attribution.UTMContent = selected.UTMContent
 		attribution.UTMTerm = selected.UTMTerm
+	}
+	if attribution.ReferrerHost == "" && selected.ReferrerHost != "" {
+		attribution.ReferrerHost = selected.ReferrerHost
+		attribution.ReferrerURL = selected.ReferrerURL
+	}
+	if attribution.LandingPath == "" && selected.LandingPath != "" {
+		attribution.LandingPath = selected.LandingPath
+	}
+	if attribution.ClickIDType == "" && selected.ClickIDType != "" {
+		attribution.ClickIDType = selected.ClickIDType
 	}
 	return attribution
 }

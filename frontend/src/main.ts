@@ -1,4 +1,4 @@
-import { captureRegistrationCampaign } from '@/utils/registrationAttribution'
+import { captureInitialLandingAttribution } from '@/utils/registrationAttribution'
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import App from './App.vue'
@@ -36,7 +36,7 @@ async function bootstrap() {
   // with synchronous app/store/config initialization.
   const i18nReady = initI18n()
 
-  captureRegistrationCampaign(window.location.search)
+  captureInitialLandingAttribution(window.location.search)
   // Apply theme class globally before app mount to keep all routes consistent.
   initThemeClass()
   initIOSViewportZoomFix()

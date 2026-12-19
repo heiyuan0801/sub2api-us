@@ -44,11 +44,12 @@
           />
         </div>
 
-        <div class="inline-flex items-center rounded-full border border-border bg-background p-0.5">
+        <div class="inline-flex flex-wrap items-center rounded-full border border-border bg-background p-0.5">
           <button
             v-for="opt in dimensionOptions"
             :key="opt.value"
             type="button"
+            :data-testid="`dimension-${opt.value}`"
             :class="[
               'rounded-full px-3 py-1 text-xs font-medium transition-colors',
               dimension === opt.value
@@ -93,9 +94,14 @@
               <Icon :name="metric.icon" size="sm" :stroke-width="2" />
             </div>
           </div>
-          <p class="mt-3 truncate text-2xl font-bold tracking-tight tabular-nums text-foreground">
-            {{ metric.value == null ? '—' : number(metric.value) }}
-          </p>
+          <div class="mt-3 flex items-baseline gap-2">
+            <p class="truncate text-2xl font-bold tracking-tight tabular-nums text-foreground">
+              {{ metric.value == null ? '—' : number(metric.value) }}
+            </p>
+            <span v-if="metric.subtext" class="text-xs font-medium tabular-nums text-muted-foreground">
+              {{ metric.subtext }}
+            </span>
+          </div>
         </div>
       </div>
 
@@ -131,10 +137,17 @@
             <template #cell-source="{ value }">
               <button
                 type="button"
-                class="font-medium text-foreground underline-offset-4 transition-colors hover:underline"
+                class="inline-flex items-center gap-2 font-medium text-foreground underline-offset-4 transition-colors hover:underline"
                 @click="selectSource(value)"
               >
-                {{ sourceLabel(value) }}
+                <span
+                  v-if="dimension === 'auto_channel'"
+                  class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium"
+                  :class="channelBadgeClass(value)"
+                >
+                  {{ sourceLabel(value) }}
+                </span>
+                <span v-else>{{ sourceLabel(value) }}</span>
               </button>
             </template>
             <template #cell-count="{ value }">
@@ -155,7 +168,7 @@
             v-model="source"
             :aria-label="t('operations.allSources')"
             :options="[{ value: '', label: t('operations.allSources') }, ...rankings.map(item => ({ value: item.source, label: sourceLabel(item.source) }))]"
-            class="w-48 max-w-full"
+            class="w-56 max-w-full"
             @change="setPage(1)"
           />
         </div>
@@ -164,13 +177,56 @@
             <template #cell-id="{ value }">
               <span class="font-mono text-xs tabular-nums text-muted-foreground">{{ value }}</span>
             </template>
-            <template #cell-selected_source="{ row }">
-              <span class="text-foreground">{{ selectedLabel(row.selected_source) }}</span>
-              <div v-if="row.source_note" class="mt-0.5 break-words text-xs text-muted-foreground">{{ row.source_note }}</div>
+            <template #cell-email="{ row }">
+              <div class="font-medium text-foreground">{{ row.email }}</div>
+              <div v-if="row.username" class="mt-0.5 text-xs text-muted-foreground">{{ row.username }}</div>
+            </template>
+            <template #cell-resolved_source="{ row }">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="font-medium text-foreground">
+                  {{ autoSourceLabel(row.resolved_source || row.detected_source || 'unknown') }}
+                </span>
+                <span
+                  v-if="row.resolved_channel || row.detected_channel"
+                  class="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium"
+                  :class="channelBadgeClass(row.resolved_channel || row.detected_channel || 'unknown')"
+                >
+                  {{ autoChannelLabel(row.resolved_channel || row.detected_channel || 'unknown') }}
+                </span>
+                <code
+                  v-if="row.click_id_type"
+                  class="rounded bg-rose-500/10 px-1.5 py-0.5 font-mono text-[10px] font-medium text-rose-700 dark:text-rose-300"
+                >{{ row.click_id_type }}</code>
+              </div>
+              <div v-if="row.selected_source" class="mt-0.5 text-xs text-muted-foreground">
+                {{ selectedLabel(row.selected_source) }}<span v-if="row.source_note"> · {{ row.source_note }}</span>
+              </div>
+            </template>
+            <template #cell-referrer_host="{ row }">
+              <div v-if="row.referrer_host" class="font-mono text-xs text-foreground" :title="row.referrer_url || row.referrer_host">
+                {{ row.referrer_host }}
+              </div>
+              <div v-if="row.landing_path" class="mt-0.5 font-mono text-xs text-muted-foreground">
+                {{ row.landing_path }}
+              </div>
+              <span v-if="!row.referrer_host && !row.landing_path" class="text-muted-foreground">—</span>
+            </template>
+            <template #cell-country_code="{ row }">
+              <div v-if="row.country_code" class="text-xs font-medium text-foreground">
+                {{ countryLabel(row.country_code) }}
+              </div>
+              <div v-if="row.accept_language || row.registration_ip" class="mt-0.5 font-mono text-[11px] text-muted-foreground">
+                <span v-if="row.accept_language">{{ row.accept_language }}</span>
+                <span v-if="row.accept_language && row.registration_ip"> · </span>
+                <span v-if="row.registration_ip">{{ row.registration_ip }}</span>
+              </div>
+              <span v-if="!row.country_code && !row.accept_language && !row.registration_ip" class="text-muted-foreground">—</span>
             </template>
             <template #cell-utm_source="{ row }">
               <span class="text-foreground">{{ row.utm_source || '—' }}</span>
-              <div v-if="row.utm_campaign" class="mt-0.5 break-words text-xs text-muted-foreground">{{ row.utm_campaign }}</div>
+              <div v-if="row.utm_campaign || row.utm_medium" class="mt-0.5 break-words text-xs text-muted-foreground">
+                {{ [row.utm_medium, row.utm_campaign].filter(Boolean).join(' / ') }}
+              </div>
             </template>
             <template #cell-promo_code="{ value }">
               <code
@@ -216,25 +272,29 @@ import Select from '@/components/common/Select.vue'
 import DataTable from '@/components/common/DataTable.vue'
 import Pagination from '@/components/common/Pagination.vue'
 import { useAppStore } from '@/stores/app'
-import type { RegistrationSourceQuery, RegistrationSourceSummary, RegistrationSourceUser } from '@/types/operations'
+import type { RegistrationSourceDimension, RegistrationSourceQuery, RegistrationSourceSummary, RegistrationSourceUser } from '@/types/operations'
 import { formatDateLocalInput, formatDateTime } from '@/utils/format'
 import { extractApiErrorMessage } from '@/utils/apiError'
 
 ChartJS.register(ArcElement, CategoryScale, Legend, LinearScale, LineElement, PointElement, Tooltip)
 
-const { t, locale } = useI18n()
+const { t, te, locale } = useI18n()
 const app = useAppStore()
 const range = ref<RegistrationSourceQuery['range']>('7d')
-const dimension = ref<RegistrationSourceQuery['dimension']>('selected')
+const dimension = ref<RegistrationSourceDimension>('auto_source')
 const rangeOptions: Array<{ value: RegistrationSourceQuery['range']; label: string }> = [
   { value: 'today', label: 'dates.today' },
   { value: '7d', label: 'dates.last7Days' },
   { value: '30d', label: 'dates.last30Days' },
   { value: 'custom', label: 'operations.customRange' },
 ]
-const dimensionOptions: Array<{ value: RegistrationSourceQuery['dimension']; label: string }> = [
-  { value: 'selected', label: 'operations.selectedSource' },
+const dimensionOptions: Array<{ value: RegistrationSourceDimension; label: string }> = [
+  { value: 'auto_source', label: 'operations.autoSource' },
+  { value: 'auto_channel', label: 'operations.autoChannel' },
+  { value: 'country', label: 'operations.countryRegion' },
+  { value: 'landing_page', label: 'operations.landingPage' },
   { value: 'utm', label: 'operations.utmSource' },
+  { value: 'selected', label: 'operations.selectedSource' },
 ]
 const today = new Date()
 const weekStart = new Date(today)
@@ -255,12 +315,23 @@ const usersSection = ref<HTMLElement>()
 let summaryRequest: AbortController | undefined
 let usersRequest: AbortController | undefined
 
-const metrics = computed(() => [
-  { label: 'operations.totalRegistrations', value: summary.value?.total_registrations, icon: 'users' as const, iconBg: 'bg-blue-500' },
-  { label: 'operations.todayRegistrations', value: summary.value?.today_registrations, icon: 'userPlus' as const, iconBg: 'bg-emerald-500' },
-  { label: 'operations.rangeRegistrations', value: summary.value?.range_registrations, icon: 'trendingUp' as const, iconBg: 'bg-violet-500' },
-  { label: 'operations.unreported', value: summary.value?.unreported_count, icon: 'questionCircle' as const, iconBg: 'bg-amber-500' },
-])
+const metrics = computed(() => {
+  const s = summary.value
+  const isManual = dimension.value === 'selected'
+  const identifiedCount = s?.identified_count ?? 0
+  const rangeTotal = s?.range_registrations ?? 0
+  const identifiedPct = !isManual && rangeTotal > 0
+    ? `${number((identifiedCount / rangeTotal) * 100, 1)}%`
+    : ''
+  return [
+    { label: 'operations.totalRegistrations', value: s?.total_registrations, subtext: '', icon: 'users' as const, iconBg: 'bg-blue-500' },
+    { label: 'operations.todayRegistrations', value: s?.today_registrations, subtext: '', icon: 'userPlus' as const, iconBg: 'bg-emerald-500' },
+    { label: 'operations.rangeRegistrations', value: s?.range_registrations, subtext: '', icon: 'trendingUp' as const, iconBg: 'bg-violet-500' },
+    isManual
+      ? { label: 'operations.unreported', value: s?.unreported_count, subtext: '', icon: 'questionCircle' as const, iconBg: 'bg-amber-500' }
+      : { label: 'operations.identifiedInRange', value: s?.identified_count, subtext: identifiedPct, icon: 'checkCircle' as const, iconBg: 'bg-teal-500' },
+  ]
+})
 
 function selectRange(value: RegistrationSourceQuery['range']) {
   if (range.value === value) return
@@ -268,11 +339,12 @@ function selectRange(value: RegistrationSourceQuery['range']) {
   void reload()
 }
 
-function selectDimension(value: RegistrationSourceQuery['dimension']) {
+function selectDimension(value: RegistrationSourceDimension) {
   if (dimension.value === value) return
   dimension.value = value
   void reload()
 }
+
 const rankings = computed(() => [...(summary.value?.channels ?? [])].sort((a, b) => b.count - a.count || a.source.localeCompare(b.source)))
 const rankColumns = computed(() => [
   { key: 'source', label: t('operations.registrationSources') },
@@ -280,14 +352,18 @@ const rankColumns = computed(() => [
   { key: 'percentage', label: t('operations.percentage') },
 ])
 const userColumns = computed(() => [
-  { key: 'id', label: 'ID' }, { key: 'email', label: t('common.email') },
-  { key: 'username', label: t('admin.users.columns.username') }, { key: 'signup_source', label: t('operations.signupMethod') },
-  { key: 'selected_source', label: t('operations.selectedSource') },
+  { key: 'id', label: 'ID' },
+  { key: 'email', label: t('common.email') },
+  { key: 'resolved_source', label: t('operations.autoSource') },
+  { key: 'referrer_host', label: t('operations.referrerAndLanding') },
+  { key: 'country_code', label: t('operations.regionAndLanguage') },
   { key: 'utm_source', label: t('operations.utmSource') },
-  { key: 'inviter_id', label: t('operations.inviter') }, { key: 'promo_code', label: t('operations.promo') },
+  { key: 'signup_source', label: t('operations.signupMethod') },
+  { key: 'inviter_id', label: t('operations.inviter') },
+  { key: 'promo_code', label: t('operations.promo') },
   { key: 'created_at', label: t('operations.date') },
 ])
-const palette = ['#2563eb', '#059669', '#d97706', '#7c3aed', '#dc2626', '#0891b2', '#475569', '#db2777']
+const palette = ['#2563eb', '#059669', '#d97706', '#7c3aed', '#dc2626', '#0891b2', '#475569', '#db2777', '#0d9488', '#ea580c']
 const distribution = computed(() => ({
   labels: rankings.value.map(row => sourceLabel(row.source)),
   datasets: [{ data: rankings.value.map(row => row.count), backgroundColor: rankings.value.map((_, index) => palette[index % palette.length]), borderWidth: 0 }],
@@ -298,7 +374,7 @@ const trend = computed(() => {
   const values = new Map(daily.map(row => [`${row.date}|${row.source}`, row.count]))
   return {
     labels,
-    datasets: rankings.value.map((row, index) => ({
+    datasets: rankings.value.slice(0, 8).map((row, index) => ({
       label: sourceLabel(row.source),
       data: labels.map(date => values.get(`${date}|${row.source}`) ?? 0),
       borderColor: palette[index % palette.length],
@@ -314,27 +390,116 @@ const trendOptions = {
   plugins: { legend: { position: 'bottom' as const } },
 }
 
+const regionNames = computed(() => {
+  try {
+    if (typeof Intl !== 'undefined' && typeof Intl.DisplayNames === 'function') {
+      return new Intl.DisplayNames([locale.value], { type: 'region' })
+    }
+  } catch { /* fallback to ISO code */ }
+  return null
+})
+
+function countryFlagEmoji(code: string): string {
+  const upper = code.trim().toUpperCase()
+  if (!/^[A-Z]{2}$/.test(upper)) return ''
+  return String.fromCodePoint(0x1f1e6 + upper.charCodeAt(0) - 65, 0x1f1e6 + upper.charCodeAt(1) - 65)
+}
+
+function countryLabel(code: string): string {
+  if (!code || code === 'unknown') return t('operations.autoChannelLabels.unknown')
+  const upper = code.toUpperCase()
+  const flag = countryFlagEmoji(upper)
+  let name = ''
+  try {
+    name = regionNames.value?.of(upper) || ''
+  } catch {
+    name = ''
+  }
+  if (name && name !== upper) {
+    return `${flag ? `${flag} ` : ''}${name} (${upper})`
+  }
+  return `${flag ? `${flag} ` : ''}${upper}`
+}
+
 function selectedLabel(value?: string) {
   const key = value || 'unknown'
-  return t(`operations.sourceLabels.${key}`, key)
+  const fullKey = `operations.sourceLabels.${key}`
+  return te(fullKey) ? t(fullKey) : key
 }
+
+function autoChannelLabel(value: string) {
+  const key = value || 'unknown'
+  const fullKey = `operations.autoChannelLabels.${key}`
+  return te(fullKey) ? t(fullKey) : key
+}
+
+function autoSourceLabel(value: string) {
+  const key = value || 'unknown'
+  const fullKey = `operations.autoSourceLabels.${key}`
+  return te(fullKey) ? t(fullKey) : key
+}
+
+function channelBadgeClass(channel: string): string {
+  switch (channel) {
+    case 'ai_search':
+      return 'bg-violet-500/15 text-violet-700 dark:text-violet-300'
+    case 'organic_search':
+      return 'bg-blue-500/15 text-blue-700 dark:text-blue-300'
+    case 'paid_ads':
+      return 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
+    case 'referral_invite':
+      return 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+    case 'social':
+      return 'bg-sky-500/15 text-sky-700 dark:text-sky-300'
+    case 'developer_community':
+      return 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300'
+    case 'email_campaign':
+      return 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
+    case 'content_landing':
+      return 'bg-teal-500/15 text-teal-700 dark:text-teal-300'
+    case 'external_referral':
+      return 'bg-orange-500/15 text-orange-700 dark:text-orange-300'
+    case 'direct':
+      return 'bg-slate-500/15 text-slate-700 dark:text-slate-300'
+    default:
+      return 'bg-muted text-muted-foreground'
+  }
+}
+
 function sourceLabel(value: string) {
-  return dimension.value === 'selected' || value === 'unknown' ? selectedLabel(value) : value
+  switch (dimension.value) {
+    case 'auto_source':
+      return autoSourceLabel(value)
+    case 'auto_channel':
+      return autoChannelLabel(value)
+    case 'country':
+      return countryLabel(value)
+    case 'landing_page':
+      return value === 'unknown' ? t('operations.autoChannelLabels.unknown') : value
+    case 'selected':
+      return selectedLabel(value)
+    default:
+      return value === 'unknown' ? selectedLabel(value) : value
+  }
 }
+
 function number(value: number, decimals = 0) {
   return new Intl.NumberFormat(locale.value, { maximumFractionDigits: decimals }).format(value)
 }
+
 function query(): RegistrationSourceQuery {
   return {
     range: range.value, dimension: dimension.value,
     ...(range.value === 'custom' ? { start_date: startDate.value, end_date: endDate.value } : {}),
   }
 }
+
 function validRange() {
   if (range.value !== 'custom' || (startDate.value && endDate.value && startDate.value <= endDate.value)) return true
   app.showError(t('operations.invalidDateRange'))
   return false
 }
+
 async function reload() {
   if (!validRange()) return
   source.value = ''
@@ -357,6 +522,7 @@ async function reload() {
     await usersLoad
   }
 }
+
 async function loadUsers() {
   if (!validRange()) return
   usersRequest?.abort()
@@ -382,19 +548,23 @@ async function loadUsers() {
     if (!request.signal.aborted) usersLoading.value = false
   }
 }
+
 function setPage(value: number) {
   page.value = value
   void loadUsers()
 }
+
 function setPageSize(value: number) {
   pageSize.value = value
   setPage(1)
 }
+
 function selectSource(value: string) {
   source.value = value
   setPage(1)
   usersSection.value?.scrollIntoView({ block: 'start' })
 }
+
 async function downloadCSV() {
   if (!validRange()) return
   exporting.value = true
@@ -415,6 +585,7 @@ async function downloadCSV() {
     exporting.value = false
   }
 }
+
 onMounted(reload)
 onUnmounted(() => {
   summaryRequest?.abort()

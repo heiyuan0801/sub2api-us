@@ -46,13 +46,30 @@ export interface RegistrationAttribution {
   utm_campaign?: string
   utm_content?: string
   utm_term?: string
+  referrer_host?: string
+  referrer_url?: string
+  landing_path?: string
+  click_id_type?: string
+  detected_channel?: string
+  detected_source?: string
+  country_code?: string
+  registration_ip?: string
+  accept_language?: string
 }
+
+export type RegistrationSourceDimension =
+  | 'auto_source'
+  | 'auto_channel'
+  | 'country'
+  | 'landing_page'
+  | 'utm'
+  | 'selected'
 
 export interface RegistrationSourceQuery {
   range: 'today' | '7d' | '30d' | 'custom'
   start_date?: string
   end_date?: string
-  dimension: 'selected' | 'utm'
+  dimension: RegistrationSourceDimension
   source?: string
   page?: number
   page_size?: number
@@ -63,6 +80,7 @@ export interface RegistrationSourceSummary {
   today_registrations: number
   range_registrations: number
   unreported_count: number
+  identified_count?: number
   channels: { source: string; count: number; percentage: number }[]
   daily: { date: string; source: string; count: number }[]
 }
@@ -73,6 +91,8 @@ export interface RegistrationSourceUser extends RegistrationAttribution {
   username: string
   created_at: string
   signup_source?: string
+  resolved_channel?: string
+  resolved_source?: string
   inviter_id?: number
   promo_code?: string
 }

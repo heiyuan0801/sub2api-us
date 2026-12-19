@@ -57,11 +57,23 @@ func parseRegistrationSourceFilter(c *gin.Context, now time.Time) (service.Regis
 		return f, errors.New("invalid registration range")
 	}
 	f.Dimension = c.DefaultQuery("dimension", service.RegistrationDimensionSelected)
-	if f.Dimension != service.RegistrationDimensionSelected && f.Dimension != service.RegistrationDimensionUTM {
+	if !service.IsRegistrationDimension(f.Dimension) {
 		return f, errors.New("invalid source dimension")
 	}
-	f.Source = strings.ToLower(strings.TrimSpace(c.Query("source")))
-	if len([]rune(f.Source)) > 120 ||
+	rawSource := strings.TrimSpace(c.Query("source"))
+	switch f.Dimension {
+	case service.RegistrationDimensionCountry:
+		if strings.EqualFold(rawSource, service.RegistrationSourceUnknown) {
+			f.Source = service.RegistrationSourceUnknown
+		} else {
+			f.Source = strings.ToUpper(rawSource)
+		}
+	case service.RegistrationDimensionLandingPage:
+		f.Source = rawSource
+	default:
+		f.Source = strings.ToLower(rawSource)
+	}
+	if len([]rune(f.Source)) > 240 ||
 		(f.Dimension == service.RegistrationDimensionSelected && f.Source != "" && f.Source != service.RegistrationSourceUnknown && !service.IsSelectedRegistrationSource(f.Source)) {
 		return f, errors.New("invalid registration source")
 	}
@@ -118,6 +130,9 @@ func (h *UserHandler) ExportRegistrationSourceUsers(c *gin.Context) {
 		writer = csv.NewWriter(c.Writer)
 		return writer.Write([]string{
 			"id", "email", "username", "created_at", "signup_source",
+			"resolved_channel", "resolved_source",
+			"referrer_host", "referrer_url", "landing_path", "click_id_type",
+			"country_code", "registration_ip", "accept_language",
 			"selected_source", "source_note", "utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term",
 			"inviter_id", "promo_code",
 		})
@@ -135,6 +150,11 @@ func (h *UserHandler) ExportRegistrationSourceUsers(c *gin.Context) {
 		return writer.Write([]string{
 			strconv.FormatInt(user.ID, 10), safeRegistrationCSVCell(user.Email), safeRegistrationCSVCell(user.Username),
 			user.CreatedAt.UTC().Format(time.RFC3339), safeRegistrationCSVCell(user.SignupSource),
+			safeRegistrationCSVCell(user.ResolvedChannel), safeRegistrationCSVCell(user.ResolvedSource),
+			safeRegistrationCSVCell(user.ReferrerHost), safeRegistrationCSVCell(user.ReferrerURL),
+			safeRegistrationCSVCell(user.LandingPath), safeRegistrationCSVCell(user.ClickIDType),
+			safeRegistrationCSVCell(user.CountryCode), safeRegistrationCSVCell(user.RegistrationIP),
+			safeRegistrationCSVCell(user.AcceptLanguage),
 			safeRegistrationCSVCell(user.SelectedSource), safeRegistrationCSVCell(user.SourceNote), safeRegistrationCSVCell(user.UTMSource),
 			safeRegistrationCSVCell(user.UTMMedium), safeRegistrationCSVCell(user.UTMCampaign), safeRegistrationCSVCell(user.UTMContent), safeRegistrationCSVCell(user.UTMTerm),
 			inviterID, safeRegistrationCSVCell(user.PromoCode),

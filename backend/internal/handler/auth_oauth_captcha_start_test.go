@@ -198,5 +198,12 @@ func TestOAuthRegistrationAttributionAcceptsPrivateNoteFromStartBody(t *testing.
 	ctx := oauthRegistrationContext(callback, nil, nil)
 	attribution, ok := service.RegistrationAttributionFromContext(ctx)
 	require.True(t, ok)
-	require.Equal(t, service.RegistrationAttribution{SelectedSource: "other", SourceNote: "某论坛", UTMSource: "github"}, attribution)
+	require.Equal(t, service.RegistrationAttribution{
+		SelectedSource:  "other",
+		SourceNote:      "某论坛",
+		UTMSource:       "github",
+		DetectedChannel: service.RegistrationChannelDevCommunity,
+		DetectedSource:  "github",
+		RegistrationIP:  "192.0.2.1",
+	}, attribution)
 }
