@@ -200,20 +200,28 @@
           <template #cell-billing_type="{ row }">
             <div class="space-y-1">
               <!-- Type Badge -->
-              <span
-                :class="[
-                  'inline-block rounded-full px-2 py-0.5 text-xs font-medium',
-                  row.subscription_type === 'subscription'
-                    ? 'bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-400'
-                    : 'border border-border/80 bg-muted text-muted-foreground',
-                ]"
-              >
-                {{
-                  row.subscription_type === "subscription"
-                    ? t("admin.groups.subscription.subscription")
-                    : t("admin.groups.subscription.standard")
-                }}
-              </span>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span
+                  :class="[
+                    'inline-block rounded-full px-2 py-0.5 text-xs font-medium',
+                    row.subscription_type === 'subscription'
+                      ? 'bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-400'
+                      : 'border border-border/80 bg-muted text-muted-foreground',
+                  ]"
+                >
+                  {{
+                    row.subscription_type === "subscription"
+                      ? t("admin.groups.subscription.subscription")
+                      : t("admin.groups.subscription.standard")
+                  }}
+                </span>
+                <span
+                  v-if="row.subscription_type === 'subscription' && row.allow_balance_overflow"
+                  class="inline-block rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400"
+                >
+                  {{ t("admin.groups.subscription.extraUsageBadge") }}
+                </span>
+              </div>
               <!-- Subscription Limits - compact single line -->
               <div
                 v-if="row.subscription_type === 'subscription'"
@@ -221,12 +229,31 @@
               >
                 <div
                   v-if="
+                    (row.window_hours && row.window_hours > 0 && row.window_limit_usd) ||
                     row.daily_limit_usd ||
                     row.weekly_limit_usd ||
                     row.monthly_limit_usd
                   "
                   class="flex flex-wrap items-center gap-x-1 gap-y-0.5"
                 >
+                  <span
+                    v-if="row.window_hours && row.window_hours > 0 && row.window_limit_usd"
+                    class="whitespace-nowrap font-medium text-foreground/85"
+                  >
+                    {{ formatUsd(row.window_limit_usd) }}/{{
+                      t("admin.groups.limitHours", { hours: row.window_hours })
+                    }}
+                  </span>
+                  <span
+                    v-if="
+                      row.window_hours &&
+                      row.window_hours > 0 &&
+                      row.window_limit_usd &&
+                      (row.daily_limit_usd || row.weekly_limit_usd || row.monthly_limit_usd)
+                    "
+                    class="mx-1 text-border"
+                    >·</span
+                  >
                   <span v-if="row.daily_limit_usd" class="whitespace-nowrap">
                     <span
                       v-if="usageLoading"
@@ -713,8 +740,68 @@
           <!-- Subscription limits (only show when subscription type is selected) -->
           <div
             v-if="createForm.subscription_type === 'subscription'"
-            class="space-y-4 border-l-2 border-primary-200 pl-4 dark:border-primary-800"
+            class="mt-4 space-y-4 border-l-2 border-primary-200 pl-4 dark:border-primary-800"
           >
+            <div>
+              <label class="input-label">{{
+                t("admin.groups.subscription.windowHours")
+              }}</label>
+              <div class="mb-2 flex flex-wrap gap-1.5">
+                <button
+                  v-for="preset in ROLLING_WINDOW_HOUR_PRESETS"
+                  :key="`create-win-${preset}`"
+                  type="button"
+                  :data-test="`create-window-preset-${preset}`"
+                  :class="[
+                    'rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors',
+                    Number(createForm.window_hours || 0) === preset
+                      ? 'border-primary-500 bg-primary-500/10 text-primary-700 dark:border-primary-400 dark:bg-primary-500/20 dark:text-primary-300'
+                      : 'border-border bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground',
+                  ]"
+                  @click="setCreateWindowHoursPreset(preset)"
+                >
+                  {{
+                    preset === 0
+                      ? t("admin.groups.subscription.windowOff")
+                      : t("admin.groups.subscription.windowHoursOption", { hours: preset })
+                  }}
+                </button>
+              </div>
+              <input
+                v-model.number="createForm.window_hours"
+                data-test="create-window-hours-input"
+                type="number"
+                step="1"
+                min="0"
+                max="168"
+                class="input"
+                placeholder="0"
+              />
+              <p class="input-hint">
+                {{ t("admin.groups.subscription.windowHoursHint") }}
+              </p>
+            </div>
+            <div v-if="Number(createForm.window_hours) > 0">
+              <label class="input-label">{{
+                t("admin.groups.subscription.windowLimit")
+              }}</label>
+              <input
+                v-model.number="createForm.window_limit_usd"
+                data-test="create-window-limit-input"
+                type="number"
+                step="0.01"
+                min="0"
+                class="input"
+                :placeholder="t('admin.groups.subscription.noLimit')"
+              />
+              <p class="input-hint">
+                {{
+                  t("admin.groups.subscription.windowLimitHint", {
+                    hours: Number(createForm.window_hours),
+                  })
+                }}
+              </p>
+            </div>
             <div>
               <label class="input-label">{{
                 t("admin.groups.subscription.dailyLimit")
@@ -752,6 +839,21 @@
                 min="0"
                 class="input"
                 :placeholder="t('admin.groups.subscription.noLimit')"
+              />
+            </div>
+            <div class="flex items-start justify-between gap-3 rounded-xl border border-border/80 bg-muted/30 p-3">
+              <div class="min-w-0">
+                <label class="text-sm font-medium text-foreground">
+                  {{ t("admin.groups.subscription.allowBalanceOverflow") }}
+                </label>
+                <p class="mt-1 text-xs text-muted-foreground">
+                  {{ t("admin.groups.subscription.allowBalanceOverflowHint") }}
+                </p>
+              </div>
+              <Toggle
+                v-model="createForm.allow_balance_overflow"
+                data-test="create-allow-balance-overflow"
+                class="mt-0.5 shrink-0"
               />
             </div>
           </div>
@@ -2319,8 +2421,68 @@
           <!-- Subscription limits (only show when subscription type is selected) -->
           <div
             v-if="editForm.subscription_type === 'subscription'"
-            class="space-y-4 border-l-2 border-primary-200 pl-4 dark:border-primary-800"
+            class="mt-4 space-y-4 border-l-2 border-primary-200 pl-4 dark:border-primary-800"
           >
+            <div>
+              <label class="input-label">{{
+                t("admin.groups.subscription.windowHours")
+              }}</label>
+              <div class="mb-2 flex flex-wrap gap-1.5">
+                <button
+                  v-for="preset in ROLLING_WINDOW_HOUR_PRESETS"
+                  :key="`edit-win-${preset}`"
+                  type="button"
+                  :data-test="`edit-window-preset-${preset}`"
+                  :class="[
+                    'rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors',
+                    Number(editForm.window_hours || 0) === preset
+                      ? 'border-primary-500 bg-primary-500/10 text-primary-700 dark:border-primary-400 dark:bg-primary-500/20 dark:text-primary-300'
+                      : 'border-border bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground',
+                  ]"
+                  @click="setEditWindowHoursPreset(preset)"
+                >
+                  {{
+                    preset === 0
+                      ? t("admin.groups.subscription.windowOff")
+                      : t("admin.groups.subscription.windowHoursOption", { hours: preset })
+                  }}
+                </button>
+              </div>
+              <input
+                v-model.number="editForm.window_hours"
+                data-test="edit-window-hours-input"
+                type="number"
+                step="1"
+                min="0"
+                max="168"
+                class="input"
+                placeholder="0"
+              />
+              <p class="input-hint">
+                {{ t("admin.groups.subscription.windowHoursHint") }}
+              </p>
+            </div>
+            <div v-if="Number(editForm.window_hours) > 0">
+              <label class="input-label">{{
+                t("admin.groups.subscription.windowLimit")
+              }}</label>
+              <input
+                v-model.number="editForm.window_limit_usd"
+                data-test="edit-window-limit-input"
+                type="number"
+                step="0.01"
+                min="0"
+                class="input"
+                :placeholder="t('admin.groups.subscription.noLimit')"
+              />
+              <p class="input-hint">
+                {{
+                  t("admin.groups.subscription.windowLimitHint", {
+                    hours: Number(editForm.window_hours),
+                  })
+                }}
+              </p>
+            </div>
             <div>
               <label class="input-label">{{
                 t("admin.groups.subscription.dailyLimit")
@@ -2358,6 +2520,21 @@
                 min="0"
                 class="input"
                 :placeholder="t('admin.groups.subscription.noLimit')"
+              />
+            </div>
+            <div class="flex items-start justify-between gap-3 rounded-xl border border-border/80 bg-muted/30 p-3">
+              <div class="min-w-0">
+                <label class="text-sm font-medium text-foreground">
+                  {{ t("admin.groups.subscription.allowBalanceOverflow") }}
+                </label>
+                <p class="mt-1 text-xs text-muted-foreground">
+                  {{ t("admin.groups.subscription.allowBalanceOverflowHint") }}
+                </p>
+              </div>
+              <Toggle
+                v-model="editForm.allow_balance_overflow"
+                data-test="edit-allow-balance-overflow"
+                class="mt-0.5 shrink-0"
               />
             </div>
           </div>
@@ -4955,6 +5132,8 @@ const submitEditAllowlistCustomEntry = () => {
   }
 };
 
+const ROLLING_WINDOW_HOUR_PRESETS = [0, 5, 6, 12] as const;
+
 const createForm = reactive({
   name: "",
   display_tags: [] as GroupDisplayTag[],
@@ -4965,6 +5144,9 @@ const createForm = reactive({
   rate_multiplier: 1.0,
   is_exclusive: false,
   subscription_type: "standard" as SubscriptionType,
+  window_hours: 0 as number | string,
+  window_limit_usd: null as number | null,
+  allow_balance_overflow: false,
   daily_limit_usd: null as number | null,
   weekly_limit_usd: null as number | null,
   monthly_limit_usd: null as number | null,
@@ -5335,6 +5517,9 @@ const editForm = reactive({
   is_exclusive: false,
   status: "active" as "active" | "inactive",
   subscription_type: "standard" as SubscriptionType,
+  window_hours: 0 as number | string,
+  window_limit_usd: null as number | null,
+  allow_balance_overflow: false,
   daily_limit_usd: null as number | null,
   weekly_limit_usd: null as number | null,
   monthly_limit_usd: null as number | null,
@@ -5815,6 +6000,9 @@ const closeCreateModal = () => {
   createForm.rate_multiplier = 1.0;
   createForm.is_exclusive = false;
   createForm.subscription_type = "standard";
+  createForm.window_hours = 0;
+  createForm.window_limit_usd = null;
+  createForm.allow_balance_overflow = false;
   createForm.daily_limit_usd = null;
   createForm.weekly_limit_usd = null;
   createForm.monthly_limit_usd = null;
@@ -5868,6 +6056,33 @@ const closeCreateModal = () => {
   createReasoningEffortPolicyRef.value?.resetValidation();
   resetModelAllowlistState(createModelAllowlistState);
   createModelRoutingRules.value = [];
+};
+
+const setCreateWindowHoursPreset = (hours: number) => {
+  createForm.window_hours = hours;
+  if (hours <= 0) {
+    createForm.window_limit_usd = null;
+  }
+};
+
+const setEditWindowHoursPreset = (hours: number) => {
+  editForm.window_hours = hours;
+  if (hours <= 0) {
+    editForm.window_limit_usd = null;
+  }
+};
+
+const parseWindowHours = (
+  value: number | string | null | undefined,
+): { value: number; valid: boolean } => {
+  if (value === null || value === undefined || value === "") {
+    return { value: 0, valid: true };
+  }
+  const parsed = typeof value === "string" ? Number(value.trim()) : value;
+  if (!Number.isInteger(parsed) || parsed < 0 || parsed > 168) {
+    return { value: 0, valid: false };
+  }
+  return { value: parsed, valid: true };
 };
 
 const normalizeOptionalLimit = (
@@ -5951,6 +6166,14 @@ const handleCreateGroup = async () => {
   }
   if (!validateCustomGroupTags(createForm.custom_display_tags)) return;
   if (!validateGroupReasoningMultipliers(createForm.model_pricing)) return;
+  const createWindowHours =
+    createForm.subscription_type === "subscription"
+      ? parseWindowHours(createForm.window_hours)
+      : { value: 0, valid: true };
+  if (!createWindowHours.valid) {
+    appStore.showError(t("admin.groups.subscription.windowHoursInvalid"));
+    return;
+  }
   // 模型白名单：开启且没有任何条目时阻止提交，与后端 400 对齐。
   if (
     createModelAllowlistState.enabled &&
@@ -5987,6 +6210,17 @@ const handleCreateGroup = async () => {
         createForm.model_pricing,
         createForm.platform,
       ),
+      window_hours: createWindowHours.value,
+      window_limit_usd:
+        createWindowHours.value > 0
+          ? normalizeOptionalLimit(
+              createForm.window_limit_usd as number | string | null,
+            )
+          : null,
+      allow_balance_overflow:
+        createForm.subscription_type === "subscription"
+          ? Boolean(createForm.allow_balance_overflow)
+          : false,
       daily_limit_usd: normalizeOptionalLimit(
         createForm.daily_limit_usd as number | string | null,
       ),
@@ -6035,6 +6269,7 @@ const handleCreateGroup = async () => {
     delete (requestData as Record<string, unknown>).profit_safety_buffer_percent;
     // v-model.number 清空输入框时产生 ""，转为 null 让后端设为无限制
     const emptyToNull = (v: any) => (v === "" ? null : v);
+    requestData.window_limit_usd = emptyToNull(requestData.window_limit_usd);
     requestData.daily_limit_usd = emptyToNull(requestData.daily_limit_usd);
     requestData.weekly_limit_usd = emptyToNull(requestData.weekly_limit_usd);
     requestData.monthly_limit_usd = emptyToNull(requestData.monthly_limit_usd);
@@ -6131,6 +6366,9 @@ const handleEdit = async (group: AdminGroup) => {
   editForm.is_exclusive = group.is_exclusive;
   editForm.status = group.status;
   editForm.subscription_type = group.subscription_type || "standard";
+  editForm.window_hours = group.window_hours ?? 0;
+  editForm.window_limit_usd = group.window_limit_usd ?? null;
+  editForm.allow_balance_overflow = group.allow_balance_overflow ?? false;
   editForm.daily_limit_usd = group.daily_limit_usd;
   editForm.weekly_limit_usd = group.weekly_limit_usd;
   editForm.monthly_limit_usd = group.monthly_limit_usd;
@@ -6265,6 +6503,9 @@ const closeEditModal = () => {
   clearAllAccountSearchState();
   showEditModal.value = false;
   editingGroup.value = null;
+  editForm.window_hours = 0;
+  editForm.window_limit_usd = null;
+  editForm.allow_balance_overflow = false;
   editForm.max_reasoning_effort = "";
   editForm.max_reasoning_effort_over_limit = reasoningEffortOverLimitDowngrade;
   editForm.reasoning_effort_mappings = [];
@@ -6321,6 +6562,14 @@ const handleUpdateGroup = async () => {
   }
   if (!validateCustomGroupTags(editForm.custom_display_tags)) return;
   if (!validateGroupReasoningMultipliers(editForm.model_pricing)) return;
+  const editWindowHours =
+    editForm.subscription_type === "subscription"
+      ? parseWindowHours(editForm.window_hours)
+      : { value: 0, valid: true };
+  if (!editWindowHours.valid) {
+    appStore.showError(t("admin.groups.subscription.windowHoursInvalid"));
+    return;
+  }
   // 模型白名单：开启且没有任何条目时阻止提交，与后端 400 对齐。
   if (
     editModelAllowlistState.enabled &&
@@ -6369,6 +6618,17 @@ const handleUpdateGroup = async () => {
         editForm.model_pricing,
         editForm.platform,
       ),
+      window_hours: editWindowHours.value,
+      window_limit_usd:
+        editWindowHours.value > 0
+          ? normalizeOptionalLimit(
+              editForm.window_limit_usd as number | string | null,
+            )
+          : null,
+      allow_balance_overflow:
+        editForm.subscription_type === "subscription"
+          ? Boolean(editForm.allow_balance_overflow)
+          : false,
       daily_limit_usd: normalizeOptionalLimit(
         editForm.daily_limit_usd as number | string | null,
       ),
@@ -6431,6 +6691,7 @@ const handleUpdateGroup = async () => {
     delete (payload as Record<string, unknown>).profit_safety_buffer_percent;
     // v-model.number 清空输入框时产生 ""，转为 null 让后端设为无限制
     const emptyToNull = (v: any) => (v === "" ? null : v);
+    payload.window_limit_usd = emptyToNull(payload.window_limit_usd);
     payload.daily_limit_usd = emptyToNull(payload.daily_limit_usd);
     payload.weekly_limit_usd = emptyToNull(payload.weekly_limit_usd);
     payload.monthly_limit_usd = emptyToNull(payload.monthly_limit_usd);

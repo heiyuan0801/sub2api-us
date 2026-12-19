@@ -89,3 +89,52 @@ export function getRemainingExpiryDuration(
     minutes: totalMinutes % 60
   }
 }
+
+export interface SubscriptionQuotaLimitSource {
+  window_hours?: number | null
+  window_limit_usd?: number | null
+  daily_limit_usd?: number | null
+  weekly_limit_usd?: number | null
+  monthly_limit_usd?: number | null
+}
+
+export function hasRollingWindowLimit(
+  source?: Pick<SubscriptionQuotaLimitSource, 'window_hours' | 'window_limit_usd'> | null
+): boolean {
+  return Boolean(
+    source &&
+      typeof source.window_hours === 'number' &&
+      source.window_hours > 0 &&
+      source.window_limit_usd != null &&
+      source.window_limit_usd > 0
+  )
+}
+
+export function hasAnySubscriptionLimit(source?: SubscriptionQuotaLimitSource | null): boolean {
+  if (!source) return false
+  return (
+    hasRollingWindowLimit(source) ||
+    Boolean(source.daily_limit_usd != null && source.daily_limit_usd > 0) ||
+    Boolean(source.weekly_limit_usd != null && source.weekly_limit_usd > 0) ||
+    Boolean(source.monthly_limit_usd != null && source.monthly_limit_usd > 0)
+  )
+}
+
+export function getRollingWindowResetAt(
+  windowStart: string | null | undefined,
+  windowHours: number | null | undefined,
+  expiresAt?: string | null
+): Date | null {
+  if (!windowStart || !windowHours || windowHours <= 0) return null
+  const startMs = new Date(windowStart).getTime()
+  if (!Number.isFinite(startMs)) return null
+
+  let resetMs = startMs + windowHours * 60 * 60 * 1000
+  if (expiresAt) {
+    const expiresMs = new Date(expiresAt).getTime()
+    if (Number.isFinite(expiresMs) && expiresMs < resetMs) {
+      resetMs = expiresMs
+    }
+  }
+  return new Date(resetMs)
+}

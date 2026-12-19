@@ -50,12 +50,15 @@ func billingSubKey(userID, groupID int64) string {
 }
 
 const (
-	subFieldStatus       = "status"
-	subFieldExpiresAt    = "expires_at"
-	subFieldDailyUsage   = "daily_usage"
-	subFieldWeeklyUsage  = "weekly_usage"
-	subFieldMonthlyUsage = "monthly_usage"
-	subFieldVersion      = "version"
+	subFieldStatus            = "status"
+	subFieldExpiresAt         = "expires_at"
+	subFieldWindowStart       = "window_start"
+	subFieldWindowUsage       = "window_usage"
+	subFieldDailyUsage        = "daily_usage"
+	subFieldWeeklyUsage       = "weekly_usage"
+	subFieldMonthlyUsage      = "monthly_usage"
+	subFieldOverflowToBalance = "overflow_to_balance"
+	subFieldVersion           = "version"
 )
 
 // billingRateLimitKey generates the Redis key for API key rate limit cache.
@@ -90,6 +93,7 @@ var (
 			return 0
 		end
 		local cost = tonumber(ARGV[1])
+		redis.call('HINCRBYFLOAT', KEYS[1], 'window_usage', cost)
 		redis.call('HINCRBYFLOAT', KEYS[1], 'daily_usage', cost)
 		redis.call('HINCRBYFLOAT', KEYS[1], 'weekly_usage', cost)
 		redis.call('HINCRBYFLOAT', KEYS[1], 'monthly_usage', cost)
@@ -200,6 +204,18 @@ func (c *billingCache) parseSubscriptionCache(data map[string]string) (*service.
 		}
 	}
 
+	if windowStartStr, ok := data[subFieldWindowStart]; ok && windowStartStr != "" {
+		windowStart, err := strconv.ParseInt(windowStartStr, 10, 64)
+		if err == nil {
+			t := time.Unix(windowStart, 0)
+			result.WindowStart = &t
+		}
+	}
+
+	if windowUsageStr, ok := data[subFieldWindowUsage]; ok {
+		result.WindowUsage, _ = strconv.ParseFloat(windowUsageStr, 64)
+	}
+
 	if dailyStr, ok := data[subFieldDailyUsage]; ok {
 		result.DailyUsage, _ = strconv.ParseFloat(dailyStr, 64)
 	}
@@ -210,6 +226,13 @@ func (c *billingCache) parseSubscriptionCache(data map[string]string) (*service.
 
 	if monthlyStr, ok := data[subFieldMonthlyUsage]; ok {
 		result.MonthlyUsage, _ = strconv.ParseFloat(monthlyStr, 64)
+	}
+
+	if overflowStr, ok := data[subFieldOverflowToBalance]; ok {
+		result.OverflowToBalance = overflowStr == "1" || strings.EqualFold(overflowStr, "true")
+	} else {
+		// Backward-compatible default for pre-281 cached hashes (matches DB DEFAULT TRUE).
+		result.OverflowToBalance = true
 	}
 
 	if versionStr, ok := data[subFieldVersion]; ok {
@@ -226,13 +249,25 @@ func (c *billingCache) SetSubscriptionCache(ctx context.Context, userID, groupID
 
 	key := billingSubKey(userID, groupID)
 
+	windowStartVal := ""
+	if data.WindowStart != nil {
+		windowStartVal = strconv.FormatInt(data.WindowStart.Unix(), 10)
+	}
+	overflowVal := "0"
+	if data.OverflowToBalance {
+		overflowVal = "1"
+	}
+
 	fields := map[string]any{
-		subFieldStatus:       data.Status,
-		subFieldExpiresAt:    data.ExpiresAt.Unix(),
-		subFieldDailyUsage:   data.DailyUsage,
-		subFieldWeeklyUsage:  data.WeeklyUsage,
-		subFieldMonthlyUsage: data.MonthlyUsage,
-		subFieldVersion:      data.Version,
+		subFieldStatus:            data.Status,
+		subFieldExpiresAt:         data.ExpiresAt.Unix(),
+		subFieldWindowStart:       windowStartVal,
+		subFieldWindowUsage:       data.WindowUsage,
+		subFieldDailyUsage:        data.DailyUsage,
+		subFieldWeeklyUsage:       data.WeeklyUsage,
+		subFieldMonthlyUsage:      data.MonthlyUsage,
+		subFieldOverflowToBalance: overflowVal,
+		subFieldVersion:           data.Version,
 	}
 
 	pipe := c.rdb.Pipeline()

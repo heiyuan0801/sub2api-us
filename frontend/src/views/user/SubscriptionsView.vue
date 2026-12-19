@@ -171,6 +171,43 @@
               }}</span>
             </div>
 
+            <!-- Rolling Window Usage -->
+            <div v-if="hasRollingWindowLimit(subscription.group)" class="space-y-2" data-test="user-sub-window-usage">
+              <div class="flex items-center justify-between">
+                <span class="text-sm font-medium text-foreground">
+                  {{
+                    t('userSubscriptions.rollingWindow', {
+                      hours: subscription.group?.window_hours
+                    })
+                  }}
+                </span>
+                <span class="text-sm tabular-nums text-muted-foreground">
+                  <span class="font-medium text-foreground">${{ (subscription.window_usage_usd || 0).toFixed(2) }}</span>
+                  / ${{ subscription.group!.window_limit_usd!.toFixed(2) }}
+                </span>
+              </div>
+              <div class="relative h-2 overflow-hidden rounded-full bg-muted">
+                <div
+                  class="absolute inset-y-0 left-0 rounded-full transition-all duration-300"
+                  :class="
+                    getProgressBarClass(
+                      subscription.window_usage_usd,
+                      subscription.group?.window_limit_usd
+                    )
+                  "
+                  :style="{
+                    width: getProgressWidth(
+                      subscription.window_usage_usd,
+                      subscription.group?.window_limit_usd
+                    )
+                  }"
+                ></div>
+              </div>
+              <p class="text-xs tabular-nums text-muted-foreground" data-test="user-sub-window-countdown">
+                {{ formatRollingUsageWindow(subscription) }}
+              </p>
+            </div>
+
             <!-- Daily Usage -->
             <div v-if="subscription.group?.daily_limit_usd" class="space-y-2">
               <div class="flex items-center justify-between">
@@ -289,11 +326,7 @@
 
             <!-- No limits configured - Unlimited badge -->
             <div
-              v-if="
-                !subscription.group?.daily_limit_usd &&
-                !subscription.group?.weekly_limit_usd &&
-                !subscription.group?.monthly_limit_usd
-              "
+              v-if="!hasAnySubscriptionLimit(subscription.group)"
               class="flex items-center justify-center rounded-xl border border-emerald-500/20 bg-emerald-500/10 py-6"
             >
               <div class="flex items-center gap-3">
@@ -308,6 +341,45 @@
                 </div>
               </div>
             </div>
+
+            <!-- Extra Usage (Pay-as-you-go Wallet Overflow) -->
+            <div
+              v-if="subscription.group?.allow_balance_overflow"
+              data-test="user-sub-extra-usage"
+              class="flex items-start justify-between gap-3 rounded-xl border border-border/70 bg-muted/30 p-3.5"
+            >
+              <div class="min-w-0 flex-1 space-y-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-sm font-medium text-foreground">
+                    {{ t('userSubscriptions.extraUsageTitle') }}
+                  </span>
+                  <span
+                    :class="[
+                      'inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium',
+                      subscription.overflow_to_balance
+                        ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                        : 'bg-muted text-muted-foreground'
+                    ]"
+                  >
+                    {{
+                      subscription.overflow_to_balance
+                        ? t('userSubscriptions.extraUsageOn')
+                        : t('userSubscriptions.extraUsageOff')
+                    }}
+                  </span>
+                </div>
+                <p class="text-xs leading-relaxed text-muted-foreground">
+                  {{ t('userSubscriptions.extraUsageDesc') }}
+                </p>
+              </div>
+              <Switch
+                data-test="user-sub-extra-usage-toggle"
+                class="mt-0.5 shrink-0"
+                :model-value="Boolean(subscription.overflow_to_balance)"
+                :disabled="Boolean(togglingOverflow[subscription.id]) || subscription.status !== 'active'"
+                @update:model-value="(enabled) => handleToggleOverflow(subscription, enabled)"
+              />
+            </div>
           </div>
         </div>
       </div>
@@ -316,22 +388,28 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, reactive, onMounted, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useAppStore } from '@/stores/app'
+import { useSubscriptionStore } from '@/stores/subscriptions'
 import subscriptionsAPI from '@/api/subscriptions'
 import type { UserSubscription } from '@/types'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import Icon from '@/components/icons/Icon.vue'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Switch } from '@/components/ui/switch'
+import { extractApiErrorMessage } from '@/utils/apiError'
 import { formatDateTimeToMinute } from '@/utils/format'
 import { hasPeakRate, formatPeakRateWindow, serverTimezoneLabel } from '@/utils/peak-rate'
 import { platformBadgeClass, platformButtonClass, platformLabel } from '@/utils/platformColors'
 import {
   getExpirationDateRelation,
   getRemainingDurationParts,
+  getRollingWindowResetAt,
+  hasAnySubscriptionLimit,
+  hasRollingWindowLimit,
   isOneTimeDailyQuota,
   type RemainingDurationParts
 } from '@/utils/subscriptionQuota'
@@ -349,9 +427,13 @@ function platformAccentDotClass(p: string): string {
 const { t } = useI18n()
 const router = useRouter()
 const appStore = useAppStore()
+const subscriptionStore = useSubscriptionStore()
 
 const subscriptions = ref<UserSubscription[]>([])
 const loading = ref(true)
+const togglingOverflow = reactive<Record<number, boolean>>({})
+const now = ref(new Date())
+let countdownTimer: ReturnType<typeof setInterval> | null = null
 
 function subscriptionHasPeakRate(subscription: UserSubscription): boolean {
   return hasPeakRate(subscription.group)
@@ -370,6 +452,27 @@ async function loadSubscriptions() {
     appStore.showError(t('userSubscriptions.failedToLoad'))
   } finally {
     loading.value = false
+  }
+}
+
+async function handleToggleOverflow(subscription: UserSubscription, enabled: boolean) {
+  if (togglingOverflow[subscription.id] || subscription.status !== 'active') return
+  togglingOverflow[subscription.id] = true
+  try {
+    const updated = await subscriptionsAPI.updateSubscriptionOverflow(subscription.id, enabled)
+    const nextState = typeof updated?.overflow_to_balance === 'boolean'
+      ? updated.overflow_to_balance
+      : enabled
+    subscription.overflow_to_balance = nextState
+    subscriptionStore.invalidateCache()
+    appStore.showSuccess(
+      nextState ? t('userSubscriptions.extraUsageEnabled') : t('userSubscriptions.extraUsageDisabled')
+    )
+  } catch (error) {
+    console.error('Failed to update Extra Usage overflow:', error)
+    appStore.showError(extractApiErrorMessage(error, t('userSubscriptions.extraUsageUpdateFailed')))
+  } finally {
+    togglingOverflow[subscription.id] = false
   }
 }
 
@@ -436,9 +539,21 @@ function formatDurationParts(parts: RemainingDurationParts): string {
   return `${parts.minutes}m`
 }
 
+function formatRollingUsageWindow(subscription: UserSubscription): string {
+  const resetAt = getRollingWindowResetAt(
+    subscription.window_start,
+    subscription.group?.window_hours,
+    subscription.expires_at
+  )
+  if (!resetAt) return t('userSubscriptions.windowNotActive')
+  const parts = getRemainingDurationParts(resetAt, now.value)
+  if (!parts) return t('userSubscriptions.windowNotActive')
+  return t('userSubscriptions.resetIn', { time: formatDurationParts(parts) })
+}
+
 function formatDailyUsageWindow(subscription: UserSubscription): string {
   if (isOneTimeDailyQuota(subscription) && subscription.expires_at) {
-    const parts = getRemainingDurationParts(subscription.expires_at)
+    const parts = getRemainingDurationParts(subscription.expires_at, now.value)
     if (!parts) return t('userSubscriptions.windowNotActive')
     return t('userSubscriptions.quotaEndsIn', { time: formatDurationParts(parts) })
   }
@@ -453,12 +568,22 @@ function formatResetTime(windowStart: string | null, windowHours: number): strin
 
   const start = new Date(windowStart)
   const end = new Date(start.getTime() + windowHours * 60 * 60 * 1000)
-  const parts = getRemainingDurationParts(end)
+  const parts = getRemainingDurationParts(end, now.value)
 
   return parts ? formatDurationParts(parts) : t('userSubscriptions.windowNotActive')
 }
 
 onMounted(() => {
   loadSubscriptions()
+  countdownTimer = setInterval(() => {
+    now.value = new Date()
+  }, 30_000)
+})
+
+onBeforeUnmount(() => {
+  if (countdownTimer) {
+    clearInterval(countdownTimer)
+    countdownTimer = null
+  }
 })
 </script>

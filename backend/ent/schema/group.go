@@ -107,6 +107,18 @@ func (Group) Fields() []ent.Field {
 			Optional().
 			Nillable().
 			SchemaType(map[string]string{dialect.Postgres: "decimal(20,8)"}),
+		// 滚动突发窗口限额 & 超额回退余额计费（added by migration 281）
+		field.Int("window_hours").
+			Default(0).
+			Comment("滚动突发窗口时长（小时，0 表示禁用，范围 0-168）"),
+		field.Float("window_limit_usd").
+			Optional().
+			Nillable().
+			SchemaType(map[string]string{dialect.Postgres: "decimal(20,8)"}).
+			Comment("滚动突发窗口限额（USD）"),
+		field.Bool("allow_balance_overflow").
+			Default(false).
+			Comment("订阅窗口额度耗尽后是否允许超额回退钱包余额计费"),
 		field.Int("default_validity_days").
 			Default(30),
 

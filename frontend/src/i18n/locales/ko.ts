@@ -1544,7 +1544,31 @@ export default {
         "completedSuccess": "일괄 번역 완료: {translated}개 번역, {skipped}개 건너뜀.",
         "completedWithErrors": "일괄 번역 완료(오류 포함): {translated}개 번역, {skipped}개 건너뜀, {failed}개 실패.",
         "failed": "일괄 번역에 실패했습니다. 번역 설정을 확인하고 다시 시도하세요."
+      },
+      "limitHours": "{hours}시간",
+      "subscription": {
+        "windowHours": "롤링 버스트 윈도우 (시간)",
+        "windowHoursHint": "0으로 설정하면 비활성화됩니다. 예: 5시간으로 설정하면 5시간 롤링 급증 사용량 한도를 적용합니다(0–168시간).",
+        "windowOff": "끄기",
+        "windowHoursOption": "{hours}시간",
+        "windowHoursInvalid": "롤링 윈도우 시간은 0에서 168 사이의 정수여야 합니다",
+        "windowLimit": "롤링 윈도우 한도 (USD)",
+        "windowLimitHint": "매 {hours}시간 롤링 윈도우 내 허용되는 최대 사용액입니다. 비워 두면 무제한입니다.",
+        "allowBalanceOverflow": "추가 사용 허용 (잔액 오버플로)",
+        "allowBalanceOverflowHint": "구독 한도에 도달하면 추가 사용을 활성화한 사용자는 HTTP 429 오류 대신 선불 지갑 잔액으로 자동 과금되어 계속 요청할 수 있습니다.",
+        "extraUsageBadge": "추가 사용 지원"
       }
+    },
+    "subscriptions": {
+      "window": "롤링 윈도우",
+      "windowHoursLabel": "{hours}h",
+      "resetQuotaSelectWindows": "'{user}'에 대해 초기화할 할당량 윈도우를 선택하세요:",
+      "resetRollingWindow": "롤링 윈도우 초기화",
+      "resetRollingWindowHours": "롤링 윈도우 초기화 ({hours}시간)",
+      "resetQuotaSelectAtLeastOne": "초기화할 할당량 윈도우를 하나 이상 선택하세요",
+      "resetQuotaHint": "선택한 윈도우의 사용량이 0으로 초기화되고 타이머가 다시 시작됩니다.",
+      "extraUsageOn": "추가 사용: 켜짐",
+      "extraUsageOff": "추가 사용: 꺼짐"
     },
     "channels": {
       "form": {
@@ -1904,7 +1928,30 @@ export default {
   "payment": {
     "methods": {
       "waffo": "Waffo Pancake"
+    },
+    "planCard": {
+      "windowLimit": "버스트 윈도우",
+      "extraUsageSupported": "추가 사용 지원"
+    },
+    "admin": {
+      "windowLimit": "버스트 윈도우",
+      "extraUsage": "추가 사용",
+      "extraUsageSupported": "지원",
+      "extraUsageDisabled": "비활성화"
     }
+  },
+  "subscriptionProgress": {
+    "windowShort": "{hours}h"
+  },
+  "userSubscriptions": {
+    "rollingWindow": "롤링 윈도우 ({hours}시간)",
+    "extraUsageTitle": "추가 사용 (종량제 잔액 오버플로)",
+    "extraUsageDesc": "구독 한도에 도달하면 HTTP 429 오류를 반환하지 않고 선불 지갑 잔액으로 자동 과금하여 요청을 계속 처리합니다.",
+    "extraUsageOn": "사용 중",
+    "extraUsageOff": "꺼짐",
+    "extraUsageEnabled": "추가 사용이 활성화되었습니다 — 한도 초과 시 지갑 잔액으로 과금됩니다",
+    "extraUsageDisabled": "추가 사용이 비활성화되었습니다",
+    "extraUsageUpdateFailed": "추가 사용 설정을 업데이트하지 못했습니다"
   },
   festival
 }

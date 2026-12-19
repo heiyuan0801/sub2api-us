@@ -14,7 +14,7 @@ import (
 	"github.com/dgraph-io/ristretto"
 )
 
-const apiKeyAuthSnapshotVersion = 29 // v29: aggregate routing and group Force Ultra Fast.
+const apiKeyAuthSnapshotVersion = 30 // v30: rolling burst window & balance overflow fields on group.
 
 type apiKeyAuthCacheConfig struct {
 	l1Size        int
@@ -392,6 +392,9 @@ func (s *APIKeyService) snapshotFromAPIKey(ctx context.Context, apiKey *APIKey) 
 			DailyLimitUSD:                   apiKey.Group.DailyLimitUSD,
 			WeeklyLimitUSD:                  apiKey.Group.WeeklyLimitUSD,
 			MonthlyLimitUSD:                 apiKey.Group.MonthlyLimitUSD,
+			WindowHours:                     apiKey.Group.WindowHours,
+			WindowLimitUSD:                  apiKey.Group.WindowLimitUSD,
+			AllowBalanceOverflow:            apiKey.Group.AllowBalanceOverflow,
 			AllowImageGeneration:            apiKey.Group.AllowImageGeneration,
 			AllowBatchImageGeneration:       apiKey.Group.AllowBatchImageGeneration,
 			ImageCountBilling:               apiKey.Group.ImageCountBilling,
@@ -500,6 +503,9 @@ func (s *APIKeyService) snapshotToAPIKey(key string, snapshot *APIKeyAuthSnapsho
 			DailyLimitUSD:                   snapshot.Group.DailyLimitUSD,
 			WeeklyLimitUSD:                  snapshot.Group.WeeklyLimitUSD,
 			MonthlyLimitUSD:                 snapshot.Group.MonthlyLimitUSD,
+			WindowHours:                     snapshot.Group.WindowHours,
+			WindowLimitUSD:                  snapshot.Group.WindowLimitUSD,
+			AllowBalanceOverflow:            snapshot.Group.AllowBalanceOverflow,
 			AllowImageGeneration:            snapshot.Group.AllowImageGeneration,
 			AllowBatchImageGeneration:       snapshot.Group.AllowBatchImageGeneration,
 			ImageCountBilling:               snapshot.Group.ImageCountBilling,

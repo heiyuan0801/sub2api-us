@@ -134,3 +134,18 @@ func TestBillingErrorDetails_T10_QuotaExhaustedReturns429WithRetryAfter(t *testi
 		})
 	}
 }
+
+func TestBillingErrorDetails_SubscriptionUsageLimitsMapToTooManyRequests(t *testing.T) {
+	for _, err := range []error{
+		service.ErrWindowLimitExceeded,
+		service.ErrDailyLimitExceeded,
+		service.ErrWeeklyLimitExceeded,
+		service.ErrMonthlyLimitExceeded,
+	} {
+		status, code, msg, retryAfter := billingErrorDetails(err)
+		require.Equal(t, http.StatusTooManyRequests, status, "status for %v", err)
+		require.Equal(t, "rate_limit_exceeded", code, "code for %v", err)
+		require.NotEmpty(t, msg, "message for %v", err)
+		require.Equal(t, 0, retryAfter, "retryAfter for %v", err)
+	}
+}

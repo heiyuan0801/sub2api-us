@@ -29,6 +29,10 @@
             <GroupBadge :name="selectedGroupInfo.name" :platform="selectedGroupInfo.platform" :rate-multiplier="selectedGroupInfo.rate_multiplier" />
           </div>
           <div class="grid grid-cols-2 gap-2 text-xs sm:grid-cols-3">
+            <div v-if="selectedGroupInfo.window_hours && selectedGroupInfo.window_hours > 0 && selectedGroupInfo.window_limit_usd != null">
+              <span class="text-muted-foreground">{{ t('payment.admin.windowLimit') }}:</span>
+              <span class="ml-1 font-medium tabular-nums text-foreground">${{ selectedGroupInfo.window_limit_usd }} / {{ selectedGroupInfo.window_hours }}h</span>
+            </div>
             <div>
               <span class="text-muted-foreground">{{ t('payment.admin.dailyLimit') }}:</span>
               <span class="ml-1 font-medium tabular-nums text-foreground">{{ selectedGroupInfo.daily_limit_usd != null ? '$' + selectedGroupInfo.daily_limit_usd : t('payment.admin.unlimited') }}</span>
@@ -40,6 +44,19 @@
             <div>
               <span class="text-muted-foreground">{{ t('payment.admin.monthlyLimit') }}:</span>
               <span class="ml-1 font-medium tabular-nums text-foreground">{{ selectedGroupInfo.monthly_limit_usd != null ? '$' + selectedGroupInfo.monthly_limit_usd : t('payment.admin.unlimited') }}</span>
+            </div>
+            <div>
+              <span class="text-muted-foreground">{{ t('payment.admin.extraUsage') }}:</span>
+              <span
+                class="ml-1 font-medium"
+                :class="selectedGroupInfo.allow_balance_overflow ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground'"
+              >
+                {{
+                  selectedGroupInfo.allow_balance_overflow
+                    ? t('payment.admin.extraUsageSupported')
+                    : t('payment.admin.extraUsageDisabled')
+                }}
+              </span>
             </div>
           </div>
         </div>

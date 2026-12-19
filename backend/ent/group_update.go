@@ -348,6 +348,68 @@ func (_u *GroupUpdate) ClearMonthlyLimitUsd() *GroupUpdate {
 	return _u
 }
 
+// SetWindowHours sets the "window_hours" field.
+func (_u *GroupUpdate) SetWindowHours(v int) *GroupUpdate {
+	_u.mutation.ResetWindowHours()
+	_u.mutation.SetWindowHours(v)
+	return _u
+}
+
+// SetNillableWindowHours sets the "window_hours" field if the given value is not nil.
+func (_u *GroupUpdate) SetNillableWindowHours(v *int) *GroupUpdate {
+	if v != nil {
+		_u.SetWindowHours(*v)
+	}
+	return _u
+}
+
+// AddWindowHours adds value to the "window_hours" field.
+func (_u *GroupUpdate) AddWindowHours(v int) *GroupUpdate {
+	_u.mutation.AddWindowHours(v)
+	return _u
+}
+
+// SetWindowLimitUsd sets the "window_limit_usd" field.
+func (_u *GroupUpdate) SetWindowLimitUsd(v float64) *GroupUpdate {
+	_u.mutation.ResetWindowLimitUsd()
+	_u.mutation.SetWindowLimitUsd(v)
+	return _u
+}
+
+// SetNillableWindowLimitUsd sets the "window_limit_usd" field if the given value is not nil.
+func (_u *GroupUpdate) SetNillableWindowLimitUsd(v *float64) *GroupUpdate {
+	if v != nil {
+		_u.SetWindowLimitUsd(*v)
+	}
+	return _u
+}
+
+// AddWindowLimitUsd adds value to the "window_limit_usd" field.
+func (_u *GroupUpdate) AddWindowLimitUsd(v float64) *GroupUpdate {
+	_u.mutation.AddWindowLimitUsd(v)
+	return _u
+}
+
+// ClearWindowLimitUsd clears the value of the "window_limit_usd" field.
+func (_u *GroupUpdate) ClearWindowLimitUsd() *GroupUpdate {
+	_u.mutation.ClearWindowLimitUsd()
+	return _u
+}
+
+// SetAllowBalanceOverflow sets the "allow_balance_overflow" field.
+func (_u *GroupUpdate) SetAllowBalanceOverflow(v bool) *GroupUpdate {
+	_u.mutation.SetAllowBalanceOverflow(v)
+	return _u
+}
+
+// SetNillableAllowBalanceOverflow sets the "allow_balance_overflow" field if the given value is not nil.
+func (_u *GroupUpdate) SetNillableAllowBalanceOverflow(v *bool) *GroupUpdate {
+	if v != nil {
+		_u.SetAllowBalanceOverflow(*v)
+	}
+	return _u
+}
+
 // SetDefaultValidityDays sets the "default_validity_days" field.
 func (_u *GroupUpdate) SetDefaultValidityDays(v int) *GroupUpdate {
 	_u.mutation.ResetDefaultValidityDays()
@@ -1721,6 +1783,24 @@ func (_u *GroupUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if _u.mutation.MonthlyLimitUsdCleared() {
 		_spec.ClearField(group.FieldMonthlyLimitUsd, field.TypeFloat64)
 	}
+	if value, ok := _u.mutation.WindowHours(); ok {
+		_spec.SetField(group.FieldWindowHours, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedWindowHours(); ok {
+		_spec.AddField(group.FieldWindowHours, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.WindowLimitUsd(); ok {
+		_spec.SetField(group.FieldWindowLimitUsd, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.AddedWindowLimitUsd(); ok {
+		_spec.AddField(group.FieldWindowLimitUsd, field.TypeFloat64, value)
+	}
+	if _u.mutation.WindowLimitUsdCleared() {
+		_spec.ClearField(group.FieldWindowLimitUsd, field.TypeFloat64)
+	}
+	if value, ok := _u.mutation.AllowBalanceOverflow(); ok {
+		_spec.SetField(group.FieldAllowBalanceOverflow, field.TypeBool, value)
+	}
 	if value, ok := _u.mutation.DefaultValidityDays(); ok {
 		_spec.SetField(group.FieldDefaultValidityDays, field.TypeInt, value)
 	}
@@ -2622,6 +2702,68 @@ func (_u *GroupUpdateOne) AddMonthlyLimitUsd(v float64) *GroupUpdateOne {
 // ClearMonthlyLimitUsd clears the value of the "monthly_limit_usd" field.
 func (_u *GroupUpdateOne) ClearMonthlyLimitUsd() *GroupUpdateOne {
 	_u.mutation.ClearMonthlyLimitUsd()
+	return _u
+}
+
+// SetWindowHours sets the "window_hours" field.
+func (_u *GroupUpdateOne) SetWindowHours(v int) *GroupUpdateOne {
+	_u.mutation.ResetWindowHours()
+	_u.mutation.SetWindowHours(v)
+	return _u
+}
+
+// SetNillableWindowHours sets the "window_hours" field if the given value is not nil.
+func (_u *GroupUpdateOne) SetNillableWindowHours(v *int) *GroupUpdateOne {
+	if v != nil {
+		_u.SetWindowHours(*v)
+	}
+	return _u
+}
+
+// AddWindowHours adds value to the "window_hours" field.
+func (_u *GroupUpdateOne) AddWindowHours(v int) *GroupUpdateOne {
+	_u.mutation.AddWindowHours(v)
+	return _u
+}
+
+// SetWindowLimitUsd sets the "window_limit_usd" field.
+func (_u *GroupUpdateOne) SetWindowLimitUsd(v float64) *GroupUpdateOne {
+	_u.mutation.ResetWindowLimitUsd()
+	_u.mutation.SetWindowLimitUsd(v)
+	return _u
+}
+
+// SetNillableWindowLimitUsd sets the "window_limit_usd" field if the given value is not nil.
+func (_u *GroupUpdateOne) SetNillableWindowLimitUsd(v *float64) *GroupUpdateOne {
+	if v != nil {
+		_u.SetWindowLimitUsd(*v)
+	}
+	return _u
+}
+
+// AddWindowLimitUsd adds value to the "window_limit_usd" field.
+func (_u *GroupUpdateOne) AddWindowLimitUsd(v float64) *GroupUpdateOne {
+	_u.mutation.AddWindowLimitUsd(v)
+	return _u
+}
+
+// ClearWindowLimitUsd clears the value of the "window_limit_usd" field.
+func (_u *GroupUpdateOne) ClearWindowLimitUsd() *GroupUpdateOne {
+	_u.mutation.ClearWindowLimitUsd()
+	return _u
+}
+
+// SetAllowBalanceOverflow sets the "allow_balance_overflow" field.
+func (_u *GroupUpdateOne) SetAllowBalanceOverflow(v bool) *GroupUpdateOne {
+	_u.mutation.SetAllowBalanceOverflow(v)
+	return _u
+}
+
+// SetNillableAllowBalanceOverflow sets the "allow_balance_overflow" field if the given value is not nil.
+func (_u *GroupUpdateOne) SetNillableAllowBalanceOverflow(v *bool) *GroupUpdateOne {
+	if v != nil {
+		_u.SetAllowBalanceOverflow(*v)
+	}
 	return _u
 }
 
@@ -4027,6 +4169,24 @@ func (_u *GroupUpdateOne) sqlSave(ctx context.Context) (_node *Group, err error)
 	}
 	if _u.mutation.MonthlyLimitUsdCleared() {
 		_spec.ClearField(group.FieldMonthlyLimitUsd, field.TypeFloat64)
+	}
+	if value, ok := _u.mutation.WindowHours(); ok {
+		_spec.SetField(group.FieldWindowHours, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedWindowHours(); ok {
+		_spec.AddField(group.FieldWindowHours, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.WindowLimitUsd(); ok {
+		_spec.SetField(group.FieldWindowLimitUsd, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.AddedWindowLimitUsd(); ok {
+		_spec.AddField(group.FieldWindowLimitUsd, field.TypeFloat64, value)
+	}
+	if _u.mutation.WindowLimitUsdCleared() {
+		_spec.ClearField(group.FieldWindowLimitUsd, field.TypeFloat64)
+	}
+	if value, ok := _u.mutation.AllowBalanceOverflow(); ok {
+		_spec.SetField(group.FieldAllowBalanceOverflow, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.DefaultValidityDays(); ok {
 		_spec.SetField(group.FieldDefaultValidityDays, field.TypeInt, value)

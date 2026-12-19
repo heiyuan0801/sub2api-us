@@ -36,7 +36,8 @@ var (
 	ErrSubscriptionNotRevoked      = infraerrors.Conflict("SUBSCRIPTION_NOT_REVOKED", "subscription is not revoked")
 	ErrSubscriptionRestoreConflict = infraerrors.Conflict("SUBSCRIPTION_RESTORE_CONFLICT", "subscription already exists for this user and group")
 	ErrGroupNotSubscriptionType    = infraerrors.BadRequest("GROUP_NOT_SUBSCRIPTION_TYPE", "group is not a subscription type")
-	ErrInvalidInput                = infraerrors.BadRequest("INVALID_INPUT", "at least one of resetDaily, resetWeekly, or resetMonthly must be true")
+	ErrInvalidInput                = infraerrors.BadRequest("INVALID_INPUT", "at least one of resetWindow, resetDaily, resetWeekly, or resetMonthly must be true")
+	ErrWindowLimitExceeded         = infraerrors.TooManyRequests("WINDOW_LIMIT_EXCEEDED", "rolling window usage limit exceeded")
 	ErrDailyLimitExceeded          = infraerrors.TooManyRequests("DAILY_LIMIT_EXCEEDED", "daily usage limit exceeded")
 	ErrWeeklyLimitExceeded         = infraerrors.TooManyRequests("WEEKLY_LIMIT_EXCEEDED", "weekly usage limit exceeded")
 	ErrMonthlyLimitExceeded        = infraerrors.TooManyRequests("MONTHLY_LIMIT_EXCEEDED", "monthly usage limit exceeded")
@@ -398,6 +399,8 @@ func renewedSubscriptionTerm(existingSub *UserSubscription, notes string, starts
 	renewed.StartsAt = startsAt
 	renewed.ExpiresAt = expiresAt
 	renewed.Status = SubscriptionStatusActive
+	renewed.WindowStart = nil
+	renewed.WindowUsageUSD = 0
 	renewed.DailyWindowStart = &dailyWindowStart
 	renewed.WeeklyWindowStart = &periodicWindowStart
 	renewed.MonthlyWindowStart = &periodicWindowStart
@@ -435,15 +438,16 @@ func (s *SubscriptionService) createSubscription(ctx context.Context, input *Ass
 	}
 
 	sub := &UserSubscription{
-		UserID:     input.UserID,
-		GroupID:    input.GroupID,
-		StartsAt:   now,
-		ExpiresAt:  expiresAt,
-		Status:     SubscriptionStatusActive,
-		AssignedAt: now,
-		Notes:      input.Notes,
-		CreatedAt:  now,
-		UpdatedAt:  now,
+		UserID:            input.UserID,
+		GroupID:           input.GroupID,
+		StartsAt:          now,
+		ExpiresAt:         expiresAt,
+		Status:            SubscriptionStatusActive,
+		OverflowToBalance: true,
+		AssignedAt:        now,
+		Notes:             input.Notes,
+		CreatedAt:         now,
+		UpdatedAt:         now,
 	}
 	// 只有当 AssignedBy > 0 时才设置（0 表示系统分配，如兑换码）
 	if input.AssignedBy > 0 {
@@ -853,6 +857,11 @@ func normalizeExpiredWindows(subs []UserSubscription) {
 func normalizeExpiredWindowsAt(subs []UserSubscription, now time.Time) {
 	for i := range subs {
 		sub := &subs[i]
+		// 滚动突发窗口过期：清零展示数据
+		if sub.Group != nil && sub.canAutomaticallyResetWindowAt(sub.Group, now) {
+			sub.WindowStart = nil
+			sub.WindowUsageUSD = 0
+		}
 		// 日窗口过期：清零展示数据
 		if sub.canAutomaticallyResetDailyAt(now) {
 			sub.DailyWindowStart = nil
@@ -888,9 +897,16 @@ func startOfDay(t time.Time) time.Time {
 	return time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, t.Location())
 }
 
+func (s *SubscriptionService) currentTime() time.Time {
+	if s != nil && s.now != nil {
+		return s.now()
+	}
+	return time.Now()
+}
+
 // CheckAndActivateWindow 检查并激活窗口（首次使用时）
 func (s *SubscriptionService) CheckAndActivateWindow(ctx context.Context, sub *UserSubscription) error {
-	return s.checkAndActivateWindowAt(ctx, sub, s.now())
+	return s.checkAndActivateWindowAt(ctx, sub, s.currentTime())
 }
 
 func (s *SubscriptionService) checkAndActivateWindowAt(ctx context.Context, sub *UserSubscription, now time.Time) error {
@@ -903,20 +919,57 @@ func (s *SubscriptionService) checkAndActivateWindowAt(ctx context.Context, sub 
 	return s.userSubRepo.ActivateWindows(ctx, sub.ID, timezone.StartOfDay(now), now)
 }
 
+// CheckAndActivateRollingWindow activates the configurable N-hour rolling burst
+// window on first usage when the subscription's group has one configured.
+func (s *SubscriptionService) CheckAndActivateRollingWindow(ctx context.Context, sub *UserSubscription) error {
+	return s.checkAndActivateRollingWindowAt(ctx, sub, s.currentTime())
+}
+
+func (s *SubscriptionService) checkAndActivateRollingWindowAt(ctx context.Context, sub *UserSubscription, now time.Time) error {
+	if sub == nil || sub.IsRollingWindowActivated() || sub.Group == nil || !sub.Group.HasRollingWindowLimit() {
+		return nil
+	}
+	rwRepo, ok := s.userSubRepo.(UserSubscriptionRollingWindowRepository)
+	if !ok {
+		return nil
+	}
+	if err := rwRepo.ActivateRollingWindow(ctx, sub.ID, now); err != nil {
+		return err
+	}
+	t := now
+	sub.WindowStart = &t
+	sub.WindowUsageUSD = 0
+	return nil
+}
+
 // AdminResetQuota manually resets the daily, weekly, and/or monthly usage windows.
 func (s *SubscriptionService) AdminResetQuota(ctx context.Context, subscriptionID int64, resetDaily, resetWeekly, resetMonthly bool) (*UserSubscription, error) {
-	if !resetDaily && !resetWeekly && !resetMonthly {
+	return s.ResetSubscriptionQuota(ctx, subscriptionID, false, resetDaily, resetWeekly, resetMonthly)
+}
+
+// ResetSubscriptionQuota manually resets any combination of the rolling burst,
+// daily, weekly, and monthly usage windows.
+func (s *SubscriptionService) ResetSubscriptionQuota(ctx context.Context, subscriptionID int64, resetWindow, resetDaily, resetWeekly, resetMonthly bool) (*UserSubscription, error) {
+	if !resetWindow && !resetDaily && !resetWeekly && !resetMonthly {
 		return nil, ErrInvalidInput
 	}
 	sub, err := s.userSubRepo.GetByID(ctx, subscriptionID)
 	if err != nil {
 		return nil, err
 	}
-	now := s.now()
+	now := s.currentTime()
 	// 日窗口锚点取当天 0 点：手动重置只清空用量，不改变“每天 0 点刷新”的节奏。
-	// 周/月窗口保持锚定重置时刻（期限对齐滚动窗口语义）。
-	if err := s.userSubRepo.ResetUsageWindows(ctx, sub.ID, resetDaily, resetWeekly, resetMonthly, timezone.StartOfDay(now), now); err != nil {
-		return nil, err
+	// 滚动突发窗口及周/月窗口保持锚定重置时刻（期限对齐滚动窗口语义）。
+	if rwRepo, ok := s.userSubRepo.(UserSubscriptionRollingWindowRepository); ok {
+		if err := rwRepo.ResetUsageWindowsWithRolling(ctx, sub.ID, resetWindow, resetDaily, resetWeekly, resetMonthly, timezone.StartOfDay(now), now); err != nil {
+			return nil, err
+		}
+	} else if resetWindow {
+		return nil, fmt.Errorf("subscription repository does not support rolling window quota reset")
+	} else {
+		if err := s.userSubRepo.ResetUsageWindows(ctx, sub.ID, resetDaily, resetWeekly, resetMonthly, timezone.StartOfDay(now), now); err != nil {
+			return nil, err
+		}
 	}
 	// Invalidate L1 ristretto cache. Ristretto's Del() is asynchronous by design,
 	// so call Wait() immediately after to flush pending operations and guarantee
@@ -929,10 +982,57 @@ func (s *SubscriptionService) AdminResetQuota(ctx context.Context, subscriptionI
 	return s.userSubRepo.GetByID(ctx, subscriptionID)
 }
 
+// SetOverflowToBalance toggles whether a user's own subscription overflows to
+// wallet balance billing (Extra Usage) when a usage window cap is reached.
+func (s *SubscriptionService) SetOverflowToBalance(ctx context.Context, userID, subscriptionID int64, enabled bool) (*UserSubscription, error) {
+	sub, err := s.userSubRepo.GetByID(ctx, subscriptionID)
+	if err != nil {
+		return nil, ErrSubscriptionNotFound
+	}
+	if sub.UserID != userID {
+		return nil, ErrSubscriptionNotFound
+	}
+
+	if rwRepo, ok := s.userSubRepo.(UserSubscriptionRollingWindowRepository); ok {
+		if err := rwRepo.UpdateOverflowToBalance(ctx, sub.ID, enabled); err != nil {
+			return nil, err
+		}
+	} else {
+		sub.OverflowToBalance = enabled
+		if err := s.userSubRepo.Update(ctx, sub); err != nil {
+			return nil, err
+		}
+	}
+
+	s.InvalidateSubCacheSync(sub.UserID, sub.GroupID)
+	if s.billingCacheService != nil {
+		cacheCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		_ = s.billingCacheService.InvalidateSubscription(cacheCtx, sub.UserID, sub.GroupID)
+		cancel()
+	}
+
+	return s.userSubRepo.GetByID(ctx, subscriptionID)
+}
+
 // CheckAndResetWindows 检查并重置过期的窗口
 func (s *SubscriptionService) CheckAndResetWindows(ctx context.Context, sub *UserSubscription) error {
-	now := s.now()
+	now := s.currentTime()
 	needsInvalidateCache := false
+
+	// 滚动突发窗口重置（按整数个 N 小时步进，不越过 ExpiresAt）
+	if sub.Group != nil && sub.Group.HasRollingWindowLimit() {
+		if windowStart, ok := sub.automaticRollingWindowStartAt(sub.Group, now); ok {
+			expectedWindowStart := sub.WindowStart
+			if rwRepo, ok := s.userSubRepo.(UserSubscriptionRollingWindowRepository); ok {
+				if err := rwRepo.ResetRollingWindowUsage(ctx, sub.ID, expectedWindowStart, windowStart); err != nil {
+					return err
+				}
+			}
+			sub.WindowStart = &windowStart
+			sub.WindowUsageUSD = 0
+			needsInvalidateCache = true
+		}
+	}
 
 	// 日窗口重置（每天 0 点刷新，按日历日对齐）
 	if windowStart, ok := sub.automaticDailyWindowStartAt(now); ok {
@@ -985,10 +1085,18 @@ func (s *SubscriptionService) EnsureWindowMaintenance(ctx context.Context, sub *
 	if sub == nil {
 		return nil, ErrSubscriptionNilInput
 	}
+	activated := false
 	if !sub.IsWindowActivated() {
 		if err := s.CheckAndActivateWindow(ctx, sub); err != nil {
 			return nil, err
 		}
+		activated = true
+	}
+	if sub.Group != nil && sub.Group.HasRollingWindowLimit() && !sub.IsRollingWindowActivated() {
+		if err := s.CheckAndActivateRollingWindow(ctx, sub); err != nil {
+			return nil, err
+		}
+		activated = true
 	}
 	if err := s.CheckAndResetWindows(ctx, sub); err != nil {
 		return nil, err
@@ -1001,12 +1109,18 @@ func (s *SubscriptionService) EnsureWindowMaintenance(ctx context.Context, sub *
 		return nil, err
 	}
 	s.InvalidateSubCacheSync(sub.UserID, sub.GroupID)
+	if activated && s.billingCacheService != nil {
+		_ = s.billingCacheService.InvalidateSubscription(ctx, sub.UserID, sub.GroupID)
+	}
 	return refreshed, nil
 }
 
 // CheckUsageLimits 检查使用限额（返回错误如果超限）
 // 用于中间件的快速预检查，additionalCost 通常为 0
 func (s *SubscriptionService) CheckUsageLimits(ctx context.Context, sub *UserSubscription, group *Group, additionalCost float64) error {
+	if !sub.CheckWindowLimit(group, additionalCost) {
+		return ErrWindowLimitExceeded
+	}
 	if !sub.CheckDailyLimit(group, additionalCost) {
 		return ErrDailyLimitExceeded
 	}
@@ -1019,11 +1133,53 @@ func (s *SubscriptionService) CheckUsageLimits(ctx context.Context, sub *UserSub
 	return nil
 }
 
+// OverlayLiveBillingUsage merges fresher Redis billing-cache counters onto a shallow-copied
+// UserSubscription before middleware limit checks. Because subCacheL1 has a short TTL while
+// post-request billing updates Redis immediately, overlaying live Redis usage ensures Extra
+// Usage wallet overflow triggers on the very next request after crossing a window cap instead
+// of passing middleware and hitting HTTP 429 in CheckBillingEligibility.
+func (s *SubscriptionService) OverlayLiveBillingUsage(ctx context.Context, sub *UserSubscription, group *Group) {
+	if s == nil || s.billingCacheService == nil || sub == nil || group == nil {
+		return
+	}
+	cached, ok := s.billingCacheService.PeekCachedSubscription(ctx, sub.UserID, group.ID)
+	if !ok || cached == nil {
+		return
+	}
+	now := s.currentTime()
+	if group.HasRollingWindowLimit() && !sub.canAutomaticallyResetWindowAt(group, now) {
+		if sub.WindowStart == nil || cached.WindowStart == nil || cached.WindowStart.Unix() >= sub.WindowStart.Unix() {
+			if liveWindow := effectiveSubscriptionCacheWindowUsage(cached, group, now); liveWindow > sub.WindowUsageUSD {
+				sub.WindowUsageUSD = liveWindow
+			}
+		}
+	}
+	if !sub.canAutomaticallyResetDailyAt(now) && cached.DailyUsage > sub.DailyUsageUSD {
+		sub.DailyUsageUSD = cached.DailyUsage
+	}
+	if !sub.canAutomaticallyResetWeeklyAt(now) && cached.WeeklyUsage > sub.WeeklyUsageUSD {
+		sub.WeeklyUsageUSD = cached.WeeklyUsage
+	}
+	if !sub.canAutomaticallyResetMonthlyAt(now) && cached.MonthlyUsage > sub.MonthlyUsageUSD {
+		sub.MonthlyUsageUSD = cached.MonthlyUsage
+	}
+}
+
+// CanOverflowToBalance checks whether userID has live spendable balance eligible to accept
+// Extra Usage wallet overflow for group. Returns (canSpend, checked); when checked is false,
+// the caller should fall back to its cached user balance.
+func (s *SubscriptionService) CanOverflowToBalance(ctx context.Context, userID int64, group *Group) (bool, bool) {
+	if s == nil || s.billingCacheService == nil {
+		return false, false
+	}
+	return s.billingCacheService.CanOverflowWithBalance(ctx, userID, group)
+}
+
 // ValidateAndCheckLimits 合并验证+限额检查（中间件热路径专用）
 // 仅做内存检查，不触发 DB 写入。调用方必须在放行请求前同步完成窗口维护。
 // 返回 needsMaintenance 表示是否需要执行窗口维护并回读数据库快照。
 func (s *SubscriptionService) ValidateAndCheckLimits(sub *UserSubscription, group *Group) (needsMaintenance bool, err error) {
-	now := s.now()
+	now := s.currentTime()
 	// 1. 验证订阅状态
 	if sub.Status == SubscriptionStatusExpired {
 		return false, ErrSubscriptionExpired
@@ -1035,8 +1191,18 @@ func (s *SubscriptionService) ValidateAndCheckLimits(sub *UserSubscription, grou
 		return false, ErrSubscriptionExpired
 	}
 
+	// Sync latest group config onto the shallow-copied subscription so
+	// EnsureWindowMaintenance has up-to-date rolling window settings.
+	if group != nil && (sub.Group == nil || sub.Group.ID == group.ID) {
+		sub.Group = group
+	}
+
 	// 2. 内存中修正过期窗口的用量，确保预检查不会误拒绝用户。
 	//    调用方随后同步推进 DB 窗口，并用回读快照重新校验。
+	if sub.canAutomaticallyResetWindowAt(group, now) {
+		sub.WindowUsageUSD = 0
+		needsMaintenance = true
+	}
 	if sub.canAutomaticallyResetDailyAt(now) {
 		sub.DailyUsageUSD = 0
 		needsMaintenance = true
@@ -1049,11 +1215,14 @@ func (s *SubscriptionService) ValidateAndCheckLimits(sub *UserSubscription, grou
 		sub.MonthlyUsageUSD = 0
 		needsMaintenance = true
 	}
-	if !sub.IsWindowActivated() {
+	if !sub.IsWindowActivated() || (group != nil && group.HasRollingWindowLimit() && !sub.IsRollingWindowActivated()) {
 		needsMaintenance = true
 	}
 
-	// 3. 检查用量限额
+	// 3. 检查用量限额（滚动突发窗口优先于日/周/月）
+	if !sub.CheckWindowLimit(group, 0) {
+		return needsMaintenance, ErrWindowLimitExceeded
+	}
 	if !sub.CheckDailyLimit(group, 0) {
 		return needsMaintenance, ErrDailyLimitExceeded
 	}
@@ -1099,6 +1268,11 @@ func (s *SubscriptionService) doWindowMaintenance(sub *UserSubscription) {
 			log.Printf("Failed to activate subscription windows: %v", err)
 		}
 	}
+	if sub.Group != nil && sub.Group.HasRollingWindowLimit() && !sub.IsRollingWindowActivated() {
+		if err := s.CheckAndActivateRollingWindow(ctx, sub); err != nil {
+			log.Printf("Failed to activate subscription rolling window: %v", err)
+		}
+	}
 
 	// 重置过期窗口
 	if err := s.CheckAndResetWindows(ctx, sub); err != nil {
@@ -1116,17 +1290,22 @@ func (s *SubscriptionService) RecordUsage(ctx context.Context, subscriptionID in
 
 // SubscriptionProgress 订阅进度
 type SubscriptionProgress struct {
-	ID            int64                `json:"id"`
-	GroupName     string               `json:"group_name"`
-	ExpiresAt     time.Time            `json:"expires_at"`
-	ExpiresInDays int                  `json:"expires_in_days"`
-	Daily         *UsageWindowProgress `json:"daily,omitempty"`
-	Weekly        *UsageWindowProgress `json:"weekly,omitempty"`
-	Monthly       *UsageWindowProgress `json:"monthly,omitempty"`
+	ID                   int64                `json:"id"`
+	GroupName            string               `json:"group_name"`
+	ExpiresAt            time.Time            `json:"expires_at"`
+	ExpiresInDays        int                  `json:"expires_in_days"`
+	WindowHours          int                  `json:"window_hours,omitempty"`
+	AllowBalanceOverflow bool                 `json:"allow_balance_overflow"`
+	OverflowToBalance    bool                 `json:"overflow_to_balance"`
+	Window               *UsageWindowProgress `json:"window,omitempty"`
+	Daily                *UsageWindowProgress `json:"daily,omitempty"`
+	Weekly               *UsageWindowProgress `json:"weekly,omitempty"`
+	Monthly              *UsageWindowProgress `json:"monthly,omitempty"`
 }
 
 // UsageWindowProgress 使用窗口进度
 type UsageWindowProgress struct {
+	Hours           int       `json:"hours,omitempty"`
 	LimitUSD        float64   `json:"limit_usd"`
 	UsedUSD         float64   `json:"used_usd"`
 	RemainingUSD    float64   `json:"remaining_usd"`
@@ -1156,11 +1335,54 @@ func (s *SubscriptionService) GetSubscriptionProgress(ctx context.Context, subsc
 
 // calculateProgress 根据已加载的订阅和分组数据计算使用进度（纯内存计算，无 DB 查询）
 func (s *SubscriptionService) calculateProgress(sub *UserSubscription, group *Group) *SubscriptionProgress {
+	now := s.currentTime()
 	progress := &SubscriptionProgress{
-		ID:            sub.ID,
-		GroupName:     group.Name,
-		ExpiresAt:     sub.ExpiresAt,
-		ExpiresInDays: sub.DaysRemaining(),
+		ID:                   sub.ID,
+		GroupName:            group.Name,
+		ExpiresAt:            sub.ExpiresAt,
+		ExpiresInDays:        sub.daysRemainingAt(now),
+		WindowHours:          group.WindowHours,
+		AllowBalanceOverflow: group.AllowBalanceOverflow,
+		OverflowToBalance:    sub.OverflowToBalance,
+	}
+
+	// 滚动突发窗口进度（如 5h 窗口）
+	if group.HasRollingWindowLimit() && sub.WindowStart != nil {
+		limit := *group.WindowLimitUSD
+		used := sub.WindowUsageUSD
+		windowStart := *sub.WindowStart
+		var resetsAt time.Time
+		if nextStart, ok := sub.automaticRollingWindowStartAt(group, now); ok {
+			used = 0
+			windowStart = nextStart
+			resetsAt = nextStart.Add(group.RollingWindowDuration())
+		} else if windowResetTime := sub.WindowResetTime(group); windowResetTime != nil {
+			resetsAt = *windowResetTime
+		} else {
+			resetsAt = windowStart.Add(group.RollingWindowDuration())
+		}
+		if !sub.ExpiresAt.IsZero() && resetsAt.After(sub.ExpiresAt) {
+			resetsAt = sub.ExpiresAt
+		}
+		progress.Window = &UsageWindowProgress{
+			Hours:           group.WindowHours,
+			LimitUSD:        limit,
+			UsedUSD:         used,
+			RemainingUSD:    limit - used,
+			Percentage:      (used / limit) * 100,
+			WindowStart:     windowStart,
+			ResetsAt:        resetsAt,
+			ResetsInSeconds: int64(resetsAt.Sub(now).Seconds()),
+		}
+		if progress.Window.RemainingUSD < 0 {
+			progress.Window.RemainingUSD = 0
+		}
+		if progress.Window.Percentage > 100 {
+			progress.Window.Percentage = 100
+		}
+		if progress.Window.ResetsInSeconds < 0 {
+			progress.Window.ResetsInSeconds = 0
+		}
 	}
 
 	// 日进度

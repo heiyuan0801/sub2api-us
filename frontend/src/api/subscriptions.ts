@@ -15,6 +15,11 @@ export interface SubscriptionSummary {
     id: number
     group_name: string
     status: string
+    window_hours?: number
+    window_used_usd?: number
+    window_limit_usd?: number | null
+    allow_balance_overflow?: boolean
+    overflow_to_balance?: boolean
     daily_progress: number | null
     weekly_progress: number | null
     monthly_progress: number | null
@@ -67,10 +72,25 @@ export async function getSubscriptionProgress(
   return response.data
 }
 
+/**
+ * Toggle Extra Usage (wallet balance overflow) for a subscription
+ */
+export async function updateSubscriptionOverflow(
+  subscriptionId: number,
+  overflowToBalance: boolean
+): Promise<UserSubscription> {
+  const response = await apiClient.put<UserSubscription>(
+    `/subscriptions/${subscriptionId}/overflow`,
+    { overflow_to_balance: overflowToBalance }
+  )
+  return response.data
+}
+
 export default {
   getMySubscriptions,
   getActiveSubscriptions,
   getSubscriptionsProgress,
   getSubscriptionSummary,
-  getSubscriptionProgress
+  getSubscriptionProgress,
+  updateSubscriptionOverflow
 }

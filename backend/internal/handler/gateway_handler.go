@@ -2081,17 +2081,30 @@ func (h *GatewayHandler) usageUnrestricted(c *gin.Context, ctx context.Context, 
 		// 订阅信息可能不在 context 中（/v1/usage 路径跳过了中间件的计费检查）
 		subscription, ok := middleware2.GetSubscriptionFromContext(c)
 		if ok {
-			remaining := h.calculateSubscriptionRemaining(apiKey.Group, subscription)
+			subSnapshot := *subscription
+			if apiKey.Group.HasRollingWindowLimit() && subSnapshot.NeedsWindowReset(apiKey.Group) {
+				if resetAt := subSnapshot.WindowResetTime(apiKey.Group); resetAt != nil && resetAt.Before(subSnapshot.ExpiresAt) {
+					subSnapshot.WindowStart = nil
+					subSnapshot.WindowUsageUSD = 0
+				}
+			}
+			remaining := h.calculateSubscriptionRemaining(apiKey.Group, &subSnapshot)
 			resp["remaining"] = remaining
 			resp["subscription"] = gin.H{
-				"daily_usage_usd":     subscription.DailyUsageUSD,
-				"weekly_usage_usd":    subscription.WeeklyUsageUSD,
-				"monthly_usage_usd":   subscription.MonthlyUsageUSD,
-				"daily_limit_usd":     apiKey.Group.DailyLimitUSD,
-				"weekly_limit_usd":    apiKey.Group.WeeklyLimitUSD,
-				"monthly_limit_usd":   apiKey.Group.MonthlyLimitUSD,
-				"weekly_window_start": subscription.WeeklyWindowStart,
-				"expires_at":          subscription.ExpiresAt,
+				"window_hours":           apiKey.Group.WindowHours,
+				"window_usage_usd":       subSnapshot.WindowUsageUSD,
+				"window_limit_usd":       apiKey.Group.WindowLimitUSD,
+				"window_start":           subSnapshot.WindowStart,
+				"allow_balance_overflow": apiKey.Group.AllowBalanceOverflow,
+				"overflow_to_balance":    subSnapshot.OverflowToBalance,
+				"daily_usage_usd":        subSnapshot.DailyUsageUSD,
+				"weekly_usage_usd":       subSnapshot.WeeklyUsageUSD,
+				"monthly_usage_usd":      subSnapshot.MonthlyUsageUSD,
+				"daily_limit_usd":        apiKey.Group.DailyLimitUSD,
+				"weekly_limit_usd":       apiKey.Group.WeeklyLimitUSD,
+				"monthly_limit_usd":      apiKey.Group.MonthlyLimitUSD,
+				"weekly_window_start":    subSnapshot.WeeklyWindowStart,
+				"expires_at":             subSnapshot.ExpiresAt,
 			}
 		}
 
@@ -2141,6 +2154,15 @@ func (h *GatewayHandler) usageUnrestricted(c *gin.Context, ctx context.Context, 
 // 2. 否则返回所有已配置周期中剩余额度的最小值
 func (h *GatewayHandler) calculateSubscriptionRemaining(group *service.Group, sub *service.UserSubscription) float64 {
 	var remainingValues []float64
+
+	// 检查滚动突发窗口限额
+	if group.HasRollingWindowLimit() {
+		remaining := *group.WindowLimitUSD - sub.WindowUsageUSD
+		if remaining <= 0 {
+			return 0
+		}
+		remainingValues = append(remainingValues, remaining)
+	}
 
 	// 检查日限额
 	if group.HasDailyLimit() {
@@ -2826,6 +2848,12 @@ func billingErrorDetails(err error) (status int, code, message string, retryAfte
 		msg := pkgerrors.Message(err)
 		retrySeconds := 60 - int(time.Now().Unix()%60)
 		return http.StatusTooManyRequests, "rate_limit_exceeded", msg, retrySeconds
+	}
+	if errors.Is(err, service.ErrWindowLimitExceeded) ||
+		errors.Is(err, service.ErrDailyLimitExceeded) ||
+		errors.Is(err, service.ErrWeeklyLimitExceeded) ||
+		errors.Is(err, service.ErrMonthlyLimitExceeded) {
+		return http.StatusTooManyRequests, "rate_limit_exceeded", pkgerrors.Message(err), 0
 	}
 	if errors.Is(err, service.ErrUserPlatformDailyQuotaExhausted) ||
 		errors.Is(err, service.ErrUserPlatformWeeklyQuotaExhausted) ||

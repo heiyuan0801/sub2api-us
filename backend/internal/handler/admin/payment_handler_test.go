@@ -50,6 +50,7 @@ func TestSanitizeAdminPaymentOrderForResponseAddsCurrency(t *testing.T) {
 
 func TestAdminSubscriptionPlansForResponseIncludesCompositeGroupInfo(t *testing.T) {
 	weekly := 25.0
+	windowLimit := 2.0
 	now := time.Now()
 	plans := []*dbent.SubscriptionPlan{
 		{
@@ -71,11 +72,14 @@ func TestAdminSubscriptionPlansForResponseIncludesCompositeGroupInfo(t *testing.
 	}
 	groupInfo := map[int64]service.PlanGroupInfo{
 		7: {
-			Platform:       service.PlatformComposite,
-			Name:           "Bucket 2 composite",
-			RateMultiplier: 1.5,
-			WeeklyLimitUSD: &weekly,
-			ModelScopes:    []string{"openai", "claude", "gemini", "grok"},
+			Platform:             service.PlatformComposite,
+			Name:                 "Bucket 2 composite",
+			RateMultiplier:       1.5,
+			WindowHours:          5,
+			WindowLimitUSD:       &windowLimit,
+			AllowBalanceOverflow: true,
+			WeeklyLimitUSD:       &weekly,
+			ModelScopes:          []string{"openai", "claude", "gemini", "grok"},
 		},
 	}
 
@@ -89,6 +93,15 @@ func TestAdminSubscriptionPlansForResponseIncludesCompositeGroupInfo(t *testing.
 	}
 	if got[0].GroupName != "Bucket 2 composite" {
 		t.Fatalf("expected group name to be included, got %q", got[0].GroupName)
+	}
+	if got[0].WindowHours != 5 {
+		t.Fatalf("expected window hours 5, got %d", got[0].WindowHours)
+	}
+	if got[0].WindowLimitUSD == nil || *got[0].WindowLimitUSD != windowLimit {
+		t.Fatalf("expected window limit to be included, got %#v", got[0].WindowLimitUSD)
+	}
+	if !got[0].AllowBalanceOverflow {
+		t.Fatalf("expected allow_balance_overflow=true")
 	}
 	if got[0].WeeklyLimitUSD == nil || *got[0].WeeklyLimitUSD != weekly {
 		t.Fatalf("expected weekly limit to be included, got %#v", got[0].WeeklyLimitUSD)

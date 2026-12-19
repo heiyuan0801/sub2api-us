@@ -17,13 +17,17 @@ type UserSubscription struct {
 	ExpiresAt time.Time
 	Status    string
 
+	WindowStart        *time.Time
 	DailyWindowStart   *time.Time
 	WeeklyWindowStart  *time.Time
 	MonthlyWindowStart *time.Time
 
+	WindowUsageUSD  float64
 	DailyUsageUSD   float64
 	WeeklyUsageUSD  float64
 	MonthlyUsageUSD float64
+
+	OverflowToBalance bool
 
 	AssignedBy *int64
 	AssignedAt time.Time
@@ -65,6 +69,33 @@ func (s *UserSubscription) daysRemainingAt(now time.Time) int {
 
 func (s *UserSubscription) IsWindowActivated() bool {
 	return s.DailyWindowStart != nil || s.WeeklyWindowStart != nil || s.MonthlyWindowStart != nil
+}
+
+func (s *UserSubscription) IsRollingWindowActivated() bool {
+	return s != nil && s.WindowStart != nil
+}
+
+func (s *UserSubscription) NeedsWindowReset(group *Group) bool {
+	return s.NeedsWindowResetAt(group, time.Now())
+}
+
+func (s *UserSubscription) NeedsWindowResetAt(group *Group, now time.Time) bool {
+	if s == nil || s.WindowStart == nil || group == nil || !group.HasRollingWindowLimit() {
+		return false
+	}
+	return !now.Before(s.WindowStart.Add(group.RollingWindowDuration()))
+}
+
+func (s *UserSubscription) canAutomaticallyResetWindowAt(group *Group, now time.Time) bool {
+	_, ok := s.automaticRollingWindowStartAt(group, now)
+	return ok
+}
+
+func (s *UserSubscription) automaticRollingWindowStartAt(group *Group, now time.Time) (time.Time, bool) {
+	if s == nil || s.WindowStart == nil || group == nil || !group.HasRollingWindowLimit() {
+		return time.Time{}, false
+	}
+	return s.automaticWindowStartAt(s.WindowStart, group.RollingWindowDuration(), now)
 }
 
 func (s *UserSubscription) HasOneTimeDailyQuota() bool {
@@ -157,7 +188,7 @@ func (s *UserSubscription) windowResetAnchor(previous time.Time) time.Time {
 // 窗口从锚点按整数个 period 步进，且不越过订阅到期时间，避免最后一个不完整
 // 周期重复发放额度（issue #5051）。日窗口不走此函数，见 automaticDailyWindowStartAt。
 func (s *UserSubscription) automaticWindowStartAt(previous *time.Time, period time.Duration, now time.Time) (time.Time, bool) {
-	if previous == nil {
+	if previous == nil || period <= 0 {
 		return time.Time{}, false
 	}
 
@@ -173,6 +204,14 @@ func (s *UserSubscription) automaticWindowStartAt(previous *time.Time, period ti
 		periods = lastPeriodBeforeExpiry
 	}
 	return anchor.Add(periods * period), true
+}
+
+func (s *UserSubscription) WindowResetTime(group *Group) *time.Time {
+	if s == nil || s.WindowStart == nil || group == nil || !group.HasRollingWindowLimit() {
+		return nil
+	}
+	t := s.windowResetAnchor(*s.WindowStart).Add(group.RollingWindowDuration())
+	return &t
 }
 
 func (s *UserSubscription) DailyResetTime() *time.Time {
@@ -204,9 +243,22 @@ func (s *UserSubscription) MonthlyResetTime() *time.Time {
 	return &t
 }
 
+func (s *UserSubscription) CheckWindowLimit(group *Group, additionalCost float64) bool {
+	if group == nil || !group.HasRollingWindowLimit() {
+		return true
+	}
+	if additionalCost <= 0 {
+		return s.WindowUsageUSD < *group.WindowLimitUSD
+	}
+	return s.WindowUsageUSD+additionalCost <= *group.WindowLimitUSD
+}
+
 func (s *UserSubscription) CheckDailyLimit(group *Group, additionalCost float64) bool {
 	if !group.HasDailyLimit() {
 		return true
+	}
+	if additionalCost <= 0 {
+		return s.DailyUsageUSD < *group.DailyLimitUSD
 	}
 	return s.DailyUsageUSD+additionalCost <= *group.DailyLimitUSD
 }
@@ -215,12 +267,18 @@ func (s *UserSubscription) CheckWeeklyLimit(group *Group, additionalCost float64
 	if !group.HasWeeklyLimit() {
 		return true
 	}
+	if additionalCost <= 0 {
+		return s.WeeklyUsageUSD < *group.WeeklyLimitUSD
+	}
 	return s.WeeklyUsageUSD+additionalCost <= *group.WeeklyLimitUSD
 }
 
 func (s *UserSubscription) CheckMonthlyLimit(group *Group, additionalCost float64) bool {
 	if !group.HasMonthlyLimit() {
 		return true
+	}
+	if additionalCost <= 0 {
+		return s.MonthlyUsageUSD < *group.MonthlyLimitUSD
 	}
 	return s.MonthlyUsageUSD+additionalCost <= *group.MonthlyLimitUSD
 }

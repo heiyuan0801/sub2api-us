@@ -249,6 +249,9 @@ type CreateGroupInput struct {
 	DailyLimitUSD             *float64 // 日限额 (USD)
 	WeeklyLimitUSD            *float64 // 周限额 (USD)
 	MonthlyLimitUSD           *float64 // 月限额 (USD)
+	WindowHours               int      // 滚动突发窗口时长（小时，0=禁用，范围 0-168）
+	WindowLimitUSD            *float64 // 滚动突发窗口限额 (USD)
+	AllowBalanceOverflow      bool     // 订阅限额耗尽后允许超额回退钱包余额计费
 	LongContextPricingEnabled bool
 	ModelPricing              []ChannelModelPricing
 	// 图片生成计费配置（仅 antigravity 平台使用）
@@ -335,6 +338,9 @@ type UpdateGroupInput struct {
 	DailyLimitUSD             *float64 // 日限额 (USD)
 	WeeklyLimitUSD            *float64 // 周限额 (USD)
 	MonthlyLimitUSD           *float64 // 月限额 (USD)
+	WindowHours               *int     // 滚动突发窗口时长（小时，0=禁用，范围 0-168）
+	WindowLimitUSD            *float64 // 滚动突发窗口限额 (USD)，负数清除为 nil
+	AllowBalanceOverflow      *bool    // 订阅限额耗尽后允许超额回退钱包余额计费
 	LongContextPricingEnabled *bool
 	ModelPricing              *[]ChannelModelPricing
 	// 图片生成计费配置（仅 antigravity 平台使用）

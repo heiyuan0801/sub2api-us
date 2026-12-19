@@ -1556,7 +1556,31 @@ export default {
         completedSuccess: 'Tradução em lote concluída: {translated} traduzidos, {skipped} ignorados.',
         completedWithErrors: 'Tradução em lote concluída com erros: {translated} traduzidos, {skipped} ignorados, {failed} falhas.',
         failed: 'Falha na tradução em lote. Verifique as configurações do provedor e tente novamente.'
+      },
+      limitHours: '{hours}h',
+      subscription: {
+        windowHours: 'Janela móvel de pico (horas)',
+        windowHoursHint: 'Defina 0 para desativar. Exemplo: 5h aplica um limite móvel de consumo a cada 5 horas (0–168 horas).',
+        windowOff: 'Desativado',
+        windowHoursOption: '{hours}h',
+        windowHoursInvalid: 'As horas da janela móvel devem ser um número inteiro entre 0 e 168',
+        windowLimit: 'Limite da janela móvel (USD)',
+        windowLimitHint: 'Gasto máximo permitido em cada janela móvel de {hours} horas. Deixe vazio para sem limite.',
+        allowBalanceOverflow: 'Permitir uso extra (transbordamento para saldo)',
+        allowBalanceOverflowHint: 'Quando um limite de cota da assinatura for atingido, usuários com Uso Extra ativado serão cobrados automaticamente do saldo pré-pago em vez de receberem erro HTTP 429.',
+        extraUsageBadge: 'Uso extra'
       }
+    },
+    subscriptions: {
+      window: 'Janela móvel',
+      windowHoursLabel: '{hours}h',
+      resetQuotaSelectWindows: "Selecione quais janelas de cota redefinir para '{user}':",
+      resetRollingWindow: 'Redefinir janela móvel',
+      resetRollingWindowHours: 'Redefinir janela móvel ({hours}h)',
+      resetQuotaSelectAtLeastOne: 'Selecione pelo menos uma janela de cota para redefinir',
+      resetQuotaHint: 'O uso nas janelas selecionadas será zerado e os temporizadores reiniciados.',
+      extraUsageOn: 'Uso extra: ATIVO',
+      extraUsageOff: 'Uso extra: INATIVO'
     },
     channels: {
       form: {
@@ -1916,7 +1940,30 @@ export default {
   payment: {
     methods: {
       waffo: 'Waffo Pancake'
+    },
+    planCard: {
+      windowLimit: 'Janela de pico',
+      extraUsageSupported: 'Suporte a Uso Extra'
+    },
+    admin: {
+      windowLimit: 'Janela de pico',
+      extraUsage: 'Uso Extra',
+      extraUsageSupported: 'Suportado',
+      extraUsageDisabled: 'Desativado'
     }
+  },
+  subscriptionProgress: {
+    windowShort: '{hours}h'
+  },
+  userSubscriptions: {
+    rollingWindow: 'Janela móvel ({hours}h)',
+    extraUsageTitle: 'Uso Extra (transbordamento pré-pago)',
+    extraUsageDesc: 'Quando o limite da assinatura for atingido, as solicitações serão cobradas automaticamente do seu saldo pré-pago em vez de retornar HTTP 429.',
+    extraUsageOn: 'Ativado',
+    extraUsageOff: 'Desativado',
+    extraUsageEnabled: 'Uso Extra ativado — solicitações acima da cota serão cobradas do seu saldo',
+    extraUsageDisabled: 'Uso Extra desativado',
+    extraUsageUpdateFailed: 'Falha ao atualizar a configuração de Uso Extra'
   },
   festival
 }

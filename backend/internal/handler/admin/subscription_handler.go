@@ -235,14 +235,20 @@ func (h *SubscriptionHandler) Extend(c *gin.Context) {
 	}, func(data any) any { return adminSubscriptionResponse(c, data) })
 }
 
-// ResetSubscriptionQuotaRequest represents the reset quota request
+// ResetSubscriptionQuotaRequest represents the reset quota request.
+// Supports both canonical short keys (window/daily/weekly/monthly) and reset_* aliases.
 type ResetSubscriptionQuotaRequest struct {
-	Daily   bool `json:"daily"`
-	Weekly  bool `json:"weekly"`
-	Monthly bool `json:"monthly"`
+	Window       bool `json:"window"`
+	Daily        bool `json:"daily"`
+	Weekly       bool `json:"weekly"`
+	Monthly      bool `json:"monthly"`
+	ResetWindow  bool `json:"reset_window"`
+	ResetDaily   bool `json:"reset_daily"`
+	ResetWeekly  bool `json:"reset_weekly"`
+	ResetMonthly bool `json:"reset_monthly"`
 }
 
-// ResetQuota resets daily, weekly, and/or monthly usage for a subscription.
+// ResetQuota resets rolling window, daily, weekly, and/or monthly usage for a subscription.
 // POST /api/v1/admin/subscriptions/:id/reset-quota
 func (h *SubscriptionHandler) ResetQuota(c *gin.Context) {
 	subscriptionID, err := strconv.ParseInt(c.Param("id"), 10, 64)
@@ -255,11 +261,15 @@ func (h *SubscriptionHandler) ResetQuota(c *gin.Context) {
 		response.BadRequest(c, "Invalid request: "+err.Error())
 		return
 	}
-	if !req.Daily && !req.Weekly && !req.Monthly {
-		response.BadRequest(c, "At least one of 'daily', 'weekly', or 'monthly' must be true")
+	resetWindow := req.Window || req.ResetWindow
+	resetDaily := req.Daily || req.ResetDaily
+	resetWeekly := req.Weekly || req.ResetWeekly
+	resetMonthly := req.Monthly || req.ResetMonthly
+	if !resetWindow && !resetDaily && !resetWeekly && !resetMonthly {
+		response.BadRequest(c, "At least one of 'window', 'daily', 'weekly', or 'monthly' must be true")
 		return
 	}
-	sub, err := h.subscriptionService.AdminResetQuota(c.Request.Context(), subscriptionID, req.Daily, req.Weekly, req.Monthly)
+	sub, err := h.subscriptionService.ResetSubscriptionQuota(c.Request.Context(), subscriptionID, resetWindow, resetDaily, resetWeekly, resetMonthly)
 	if err != nil {
 		response.ErrorFrom(c, err)
 		return

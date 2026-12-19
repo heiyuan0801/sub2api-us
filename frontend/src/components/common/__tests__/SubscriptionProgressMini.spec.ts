@@ -20,4 +20,18 @@ describe('subscription expiry calendar labels', () => {
     await w.get('button').trigger('click')
     expect(w.text()).toContain('subscriptionProgress.' + label)
   })
+
+  it('renders rolling window progress bar instead of unlimited when window limit is configured', async () => {
+    store.activeSubscriptions = [{
+      id: 2,
+      group_id: 2,
+      window_usage_usd: 1.2,
+      expires_at: new Date(2026, 8, 25, 12).toISOString(),
+      group: { name: 'Go Plan', window_hours: 5, window_limit_usd: 2 }
+    }]
+    const w = mount(SubscriptionProgressMini, { global: { stubs: { Icon: true, RouterLink: true } } })
+    await w.get('button').trigger('click')
+    expect(w.text()).toContain('$1.20/$2.00')
+    expect(w.text()).not.toContain('subscriptionProgress.unlimited')
+  })
 })

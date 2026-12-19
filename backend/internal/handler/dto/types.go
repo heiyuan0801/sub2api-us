@@ -109,6 +109,9 @@ type Group struct {
 	CustomDisplayTags []service.GroupDisplayTag `json:"custom_display_tags"`
 
 	SubscriptionType          string   `json:"subscription_type"`
+	WindowHours               int      `json:"window_hours"`
+	WindowLimitUSD            *float64 `json:"window_limit_usd"`
+	AllowBalanceOverflow      bool     `json:"allow_balance_overflow"`
 	DailyLimitUSD             *float64 `json:"daily_limit_usd"`
 	WeeklyLimitUSD            *float64 `json:"weekly_limit_usd"`
 	MonthlyLimitUSD           *float64 `json:"monthly_limit_usd"`
@@ -781,13 +784,16 @@ type UserSubscription struct {
 	ExpiresAt time.Time `json:"expires_at"`
 	Status    string    `json:"status"`
 
+	WindowStart        *time.Time `json:"window_start"`
 	DailyWindowStart   *time.Time `json:"daily_window_start"`
 	WeeklyWindowStart  *time.Time `json:"weekly_window_start"`
 	MonthlyWindowStart *time.Time `json:"monthly_window_start"`
 
-	DailyUsageUSD   float64 `json:"daily_usage_usd"`
-	WeeklyUsageUSD  float64 `json:"weekly_usage_usd"`
-	MonthlyUsageUSD float64 `json:"monthly_usage_usd"`
+	WindowUsageUSD    float64 `json:"window_usage_usd"`
+	DailyUsageUSD     float64 `json:"daily_usage_usd"`
+	WeeklyUsageUSD    float64 `json:"weekly_usage_usd"`
+	MonthlyUsageUSD   float64 `json:"monthly_usage_usd"`
+	OverflowToBalance bool    `json:"overflow_to_balance"`
 
 	CreatedAt time.Time  `json:"created_at"`
 	UpdatedAt time.Time  `json:"updated_at"`

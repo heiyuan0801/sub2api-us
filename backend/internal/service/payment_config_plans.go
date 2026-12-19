@@ -92,10 +92,13 @@ type PlanGroupInfo struct {
 	PeakStart          string   `json:"peak_start"`
 	PeakEnd            string   `json:"peak_end"`
 	PeakRateMultiplier float64  `json:"peak_rate_multiplier"`
-	DailyLimitUSD      *float64 `json:"daily_limit_usd"`
-	WeeklyLimitUSD     *float64 `json:"weekly_limit_usd"`
-	MonthlyLimitUSD    *float64 `json:"monthly_limit_usd"`
-	ModelScopes        []string `json:"supported_model_scopes"`
+	DailyLimitUSD        *float64 `json:"daily_limit_usd"`
+	WeeklyLimitUSD       *float64 `json:"weekly_limit_usd"`
+	MonthlyLimitUSD      *float64 `json:"monthly_limit_usd"`
+	WindowHours          int      `json:"window_hours"`
+	WindowLimitUSD       *float64 `json:"window_limit_usd"`
+	AllowBalanceOverflow bool     `json:"allow_balance_overflow"`
+	ModelScopes          []string `json:"supported_model_scopes"`
 
 	// 不对外输出；handler 按请求语言用它换出 Name 的译文。
 	I18n GroupI18n `json:"-"`
@@ -128,10 +131,13 @@ func (s *PaymentConfigService) GetGroupInfoMap(ctx context.Context, plans []*dbe
 			PeakStart:          g.PeakStart,
 			PeakEnd:            g.PeakEnd,
 			PeakRateMultiplier: g.PeakRateMultiplier,
-			DailyLimitUSD:      g.DailyLimitUsd,
-			WeeklyLimitUSD:     g.WeeklyLimitUsd,
-			MonthlyLimitUSD:    g.MonthlyLimitUsd,
-			ModelScopes:        g.SupportedModelScopes,
+			DailyLimitUSD:        g.DailyLimitUsd,
+			WeeklyLimitUSD:       g.WeeklyLimitUsd,
+			MonthlyLimitUSD:      g.MonthlyLimitUsd,
+			WindowHours:          g.WindowHours,
+			WindowLimitUSD:       g.WindowLimitUsd,
+			AllowBalanceOverflow: g.AllowBalanceOverflow,
+			ModelScopes:          g.SupportedModelScopes,
 			I18n:               g.I18n,
 		}
 	}

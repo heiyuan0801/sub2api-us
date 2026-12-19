@@ -1544,7 +1544,31 @@ export default {
         "completedSuccess": "批次翻譯完成：成功 {translated} 個，略過 {skipped} 個。",
         "completedWithErrors": "批次翻譯完成（部分失敗）：成功 {translated} 個，略過 {skipped} 個，失敗 {failed} 個。",
         "failed": "批次翻譯失敗，請檢查翻譯引擎設定後重試。"
+      },
+      "limitHours": "{hours}小時",
+      "subscription": {
+        "windowHours": "滾動突發視窗（小時）",
+        "windowHoursHint": "設為 0 表示關閉。例如設為 5 小時可限制每 5 小時滾動突發用量（範圍 0–168 小時）。",
+        "windowOff": "關閉",
+        "windowHoursOption": "{hours} 小時",
+        "windowHoursInvalid": "滾動視窗小時數必須為 0 到 168 之間的整數",
+        "windowLimit": "滾動視窗限額（USD）",
+        "windowLimitHint": "每個 {hours} 小時滾動視窗內允許消耗的最高額度，留空表示無限制。",
+        "allowBalanceOverflow": "允許超額用量（錢包餘額溢出）",
+        "allowBalanceOverflowHint": "當訂閱配額（滾動視窗/日/週/月限額）達到上限時，開啟「超額用量」的使用者將自動從預付錢包餘額扣費繼續請求，而不會收到 429 限流錯誤。",
+        "extraUsageBadge": "支援超額用量"
       }
+    },
+    "subscriptions": {
+      "window": "滾動視窗",
+      "windowHoursLabel": "{hours}時",
+      "resetQuotaSelectWindows": "請選擇要為 '{user}' 重置的配額視窗：",
+      "resetRollingWindow": "重置滾動視窗",
+      "resetRollingWindowHours": "重置滾動視窗（{hours} 小時）",
+      "resetQuotaSelectAtLeastOne": "請至少選擇一個要重置的配額視窗",
+      "resetQuotaHint": "所選視窗的已用額度將歸零並重新開始計時。",
+      "extraUsageOn": "超額用量：已開啟",
+      "extraUsageOff": "超額用量：未開啟"
     },
     "channels": {
       "form": {
@@ -1904,7 +1928,30 @@ export default {
   "payment": {
     "methods": {
       "waffo": "Waffo Pancake"
+    },
+    "planCard": {
+      "windowLimit": "突發視窗",
+      "extraUsageSupported": "支援超額用量"
+    },
+    "admin": {
+      "windowLimit": "突發視窗",
+      "extraUsage": "超額用量",
+      "extraUsageSupported": "支援",
+      "extraUsageDisabled": "關閉"
     }
+  },
+  "subscriptionProgress": {
+    "windowShort": "{hours}時"
+  },
+  "userSubscriptions": {
+    "rollingWindow": "滾動突發視窗（{hours} 小時）",
+    "extraUsageTitle": "超額用量（餘額溢出按量計費）",
+    "extraUsageDesc": "當訂閱配額達到上限時，自動使用預付錢包餘額按量繼續計費，而不會觸發 429 限流中斷。",
+    "extraUsageOn": "已開啟",
+    "extraUsageOff": "已關閉",
+    "extraUsageEnabled": "已開啟超額用量，超出訂閱限額後將自動使用錢包餘額繼續計費",
+    "extraUsageDisabled": "已關閉超額用量",
+    "extraUsageUpdateFailed": "更新超額用量設定失敗"
   },
   festival
 }

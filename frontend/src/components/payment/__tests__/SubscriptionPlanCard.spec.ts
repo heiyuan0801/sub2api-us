@@ -22,6 +22,8 @@ const i18n = createI18n({
           quota: "Quota",
           rate: "Rate",
           unlimited: "Unlimited",
+          windowLimit: "Burst Window",
+          extraUsageSupported: "Extra Usage supported",
         },
         subscribeNow: "Subscribe now",
       },
@@ -147,5 +149,30 @@ describe("SubscriptionPlanCard", () => {
       "justify-end",
     ]));
     expect(badge?.element.parentElement?.textContent).toContain("/ 30days");
+  });
+
+  it("displays rolling burst window limit and Extra Usage badge when configured on the plan", () => {
+    const wrapper = mountPlanCard("anthropic", {
+      window_hours: 5,
+      window_limit_usd: 2,
+      allow_balance_overflow: true,
+    });
+
+    expect(wrapper.get('[data-test="plan-window-limit"]').text()).toContain("Burst Window");
+    expect(wrapper.get('[data-test="plan-window-limit"]').text()).toContain("$2 / 5h");
+    expect(wrapper.text()).not.toContain("Unlimited");
+    expect(wrapper.get('[data-test="plan-extra-usage-badge"]').text()).toContain("Extra Usage supported");
+  });
+
+  it("hides rolling window row and Extra Usage badge when not enabled", () => {
+    const wrapper = mountPlanCard("anthropic", {
+      window_hours: 0,
+      window_limit_usd: null,
+      allow_balance_overflow: false,
+    });
+
+    expect(wrapper.find('[data-test="plan-window-limit"]').exists()).toBe(false);
+    expect(wrapper.find('[data-test="plan-extra-usage-badge"]').exists()).toBe(false);
+    expect(wrapper.text()).toContain("Unlimited");
   });
 });

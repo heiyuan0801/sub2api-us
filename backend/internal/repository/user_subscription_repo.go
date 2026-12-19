@@ -22,6 +22,8 @@ func NewUserSubscriptionRepository(client *dbent.Client) service.UserSubscriptio
 	return &userSubscriptionRepository{client: client}
 }
 
+var _ service.UserSubscriptionRollingWindowRepository = (*userSubscriptionRepository)(nil)
+
 func (r *userSubscriptionRepository) Create(ctx context.Context, sub *service.UserSubscription) error {
 	if sub == nil {
 		return service.ErrSubscriptionNilInput
@@ -32,12 +34,15 @@ func (r *userSubscriptionRepository) Create(ctx context.Context, sub *service.Us
 		SetUserID(sub.UserID).
 		SetGroupID(sub.GroupID).
 		SetExpiresAt(sub.ExpiresAt).
+		SetNillableWindowStart(sub.WindowStart).
 		SetNillableDailyWindowStart(sub.DailyWindowStart).
 		SetNillableWeeklyWindowStart(sub.WeeklyWindowStart).
 		SetNillableMonthlyWindowStart(sub.MonthlyWindowStart).
+		SetWindowUsageUsd(sub.WindowUsageUSD).
 		SetDailyUsageUsd(sub.DailyUsageUSD).
 		SetWeeklyUsageUsd(sub.WeeklyUsageUSD).
 		SetMonthlyUsageUsd(sub.MonthlyUsageUSD).
+		SetOverflowToBalance(sub.OverflowToBalance).
 		SetNillableAssignedBy(sub.AssignedBy)
 
 	if sub.StartsAt.IsZero() {
@@ -146,12 +151,19 @@ func (r *userSubscriptionRepository) Update(ctx context.Context, sub *service.Us
 		SetNillableDailyWindowStart(sub.DailyWindowStart).
 		SetNillableWeeklyWindowStart(sub.WeeklyWindowStart).
 		SetNillableMonthlyWindowStart(sub.MonthlyWindowStart).
+		SetWindowUsageUsd(sub.WindowUsageUSD).
 		SetDailyUsageUsd(sub.DailyUsageUSD).
 		SetWeeklyUsageUsd(sub.WeeklyUsageUSD).
 		SetMonthlyUsageUsd(sub.MonthlyUsageUSD).
+		SetOverflowToBalance(sub.OverflowToBalance).
 		SetNillableAssignedBy(sub.AssignedBy).
 		SetAssignedAt(sub.AssignedAt).
 		SetNotes(sub.Notes)
+	if sub.WindowStart != nil {
+		builder = builder.SetWindowStart(*sub.WindowStart)
+	} else {
+		builder = builder.ClearWindowStart()
+	}
 
 	updated, err := builder.Save(ctx)
 	if err == nil {
@@ -384,9 +396,29 @@ func (r *userSubscriptionRepository) ActivateWindows(ctx context.Context, id int
 	return r.translateConditionalWindowReset(ctx, client, id, n, err)
 }
 
+func (r *userSubscriptionRepository) ActivateRollingWindow(ctx context.Context, id int64, windowStart time.Time) error {
+	client := clientFromContext(ctx, r.client)
+	n, err := client.UserSubscription.Update().
+		Where(
+			usersubscription.IDEQ(id),
+			usersubscription.WindowStartIsNil(),
+		).
+		SetWindowStart(windowStart).
+		SetWindowUsageUsd(0).
+		Save(ctx)
+	return r.translateConditionalWindowReset(ctx, client, id, n, err)
+}
+
 func (r *userSubscriptionRepository) ResetUsageWindows(ctx context.Context, id int64, resetDaily, resetWeekly, resetMonthly bool, dailyStart, periodicStart time.Time) error {
+	return r.ResetUsageWindowsWithRolling(ctx, id, false, resetDaily, resetWeekly, resetMonthly, dailyStart, periodicStart)
+}
+
+func (r *userSubscriptionRepository) ResetUsageWindowsWithRolling(ctx context.Context, id int64, resetWindow, resetDaily, resetWeekly, resetMonthly bool, dailyStart, periodicStart time.Time) error {
 	client := clientFromContext(ctx, r.client)
 	update := client.UserSubscription.UpdateOneID(id)
+	if resetWindow {
+		update.SetWindowUsageUsd(0).SetWindowStart(periodicStart)
+	}
 	if resetDaily {
 		update.SetDailyUsageUsd(0).SetDailyWindowStart(dailyStart)
 	}
@@ -398,6 +430,29 @@ func (r *userSubscriptionRepository) ResetUsageWindows(ctx context.Context, id i
 	}
 	_, err := update.Save(ctx)
 	return translatePersistenceError(err, service.ErrSubscriptionNotFound, nil)
+}
+
+func (r *userSubscriptionRepository) UpdateOverflowToBalance(ctx context.Context, id int64, enabled bool) error {
+	client := clientFromContext(ctx, r.client)
+	_, err := client.UserSubscription.UpdateOneID(id).
+		SetOverflowToBalance(enabled).
+		Save(ctx)
+	return translatePersistenceError(err, service.ErrSubscriptionNotFound, nil)
+}
+
+func (r *userSubscriptionRepository) ResetRollingWindowUsage(ctx context.Context, id int64, expectedWindowStart *time.Time, newWindowStart time.Time) error {
+	client := clientFromContext(ctx, r.client)
+	query := client.UserSubscription.Update().Where(usersubscription.IDEQ(id))
+	if expectedWindowStart == nil {
+		query = query.Where(usersubscription.WindowStartIsNil())
+	} else {
+		query = query.Where(usersubscription.WindowStartEQ(*expectedWindowStart))
+	}
+	n, err := query.
+		SetWindowUsageUsd(0).
+		SetWindowStart(newWindowStart).
+		Save(ctx)
+	return r.translateConditionalWindowReset(ctx, client, id, n, err)
 }
 
 func (r *userSubscriptionRepository) ResetDailyUsage(ctx context.Context, id int64, expectedWindowStart *time.Time, newWindowStart time.Time) error {
@@ -472,6 +527,7 @@ func (r *userSubscriptionRepository) IncrementUsage(ctx context.Context, id int6
 	const updateSQL = `
 		UPDATE user_subscriptions us
 		SET
+			window_usage_usd = us.window_usage_usd + $1,
 			daily_usage_usd = us.daily_usage_usd + $1,
 			weekly_usage_usd = us.weekly_usage_usd + $1,
 			monthly_usage_usd = us.monthly_usage_usd + $1,
@@ -647,12 +703,15 @@ func userSubscriptionEntityToServiceWithStatusMapping(m *dbent.UserSubscription,
 		StartsAt:           m.StartsAt,
 		ExpiresAt:          m.ExpiresAt,
 		Status:             status,
+		WindowStart:        m.WindowStart,
 		DailyWindowStart:   m.DailyWindowStart,
 		WeeklyWindowStart:  m.WeeklyWindowStart,
 		MonthlyWindowStart: m.MonthlyWindowStart,
+		WindowUsageUSD:     m.WindowUsageUsd,
 		DailyUsageUSD:      m.DailyUsageUsd,
 		WeeklyUsageUSD:     m.WeeklyUsageUsd,
 		MonthlyUsageUSD:    m.MonthlyUsageUsd,
+		OverflowToBalance:  m.OverflowToBalance,
 		AssignedBy:         m.AssignedBy,
 		AssignedAt:         m.AssignedAt,
 		Notes:              derefString(m.Notes),

@@ -1544,7 +1544,31 @@ export default {
         "completedSuccess": "一括翻訳が完了しました：{translated} 件翻訳、{skipped} 件スキップ。",
         "completedWithErrors": "一括翻訳が完了しました（エラーあり）：{translated} 件翻訳、{skipped} 件スキップ、{failed} 件失敗。",
         "failed": "一括翻訳に失敗しました。翻訳設定を確認して再試行してください。"
+      },
+      "limitHours": "{hours}時間",
+      "subscription": {
+        "windowHours": "ローリングバースト枠（時間）",
+        "windowHoursHint": "0 で無効化。例：5時間にすると、5時間ごとのローリング上限を適用します（0〜168時間）。",
+        "windowOff": "オフ",
+        "windowHoursOption": "{hours}時間",
+        "windowHoursInvalid": "ローリングウィンドウの時間数は 0〜168 の整数で入力してください",
+        "windowLimit": "ローリング枠の上限（USD）",
+        "windowLimitHint": "{hours}時間のローリング枠内で許可される最大利用額です。空欄の場合は無制限になります。",
+        "allowBalanceOverflow": "追加利用を許可（残高オーバーフロー）",
+        "allowBalanceOverflowHint": "サブスクリプションの上限に達した際、追加利用を有効にしたユーザーは HTTP 429 を返さず自動的にプリペイド残高から課金して継続できます。",
+        "extraUsageBadge": "追加利用対応"
       }
+    },
+    "subscriptions": {
+      "window": "ローリング枠",
+      "windowHoursLabel": "{hours}h",
+      "resetQuotaSelectWindows": "'{user}' のリセット対象クォータ枠を選択してください：",
+      "resetRollingWindow": "ローリング枠をリセット",
+      "resetRollingWindowHours": "ローリング枠をリセット（{hours}時間）",
+      "resetQuotaSelectAtLeastOne": "リセットするクォータ枠を少なくとも1つ選択してください",
+      "resetQuotaHint": "選択した枠の利用額は 0 にリセットされ、タイマーが再開されます。",
+      "extraUsageOn": "追加利用：オン",
+      "extraUsageOff": "追加利用：オフ"
     },
     "channels": {
       "form": {
@@ -1904,7 +1928,30 @@ export default {
   "payment": {
     "methods": {
       "waffo": "Waffo Pancake"
+    },
+    "planCard": {
+      "windowLimit": "バースト枠",
+      "extraUsageSupported": "追加利用対応"
+    },
+    "admin": {
+      "windowLimit": "バースト枠",
+      "extraUsage": "追加利用",
+      "extraUsageSupported": "対応",
+      "extraUsageDisabled": "無効"
     }
+  },
+  "subscriptionProgress": {
+    "windowShort": "{hours}h"
+  },
+  "userSubscriptions": {
+    "rollingWindow": "ローリング枠（{hours}時間）",
+    "extraUsageTitle": "追加利用（従量課金オーバーフロー）",
+    "extraUsageDesc": "サブスクリプションの上限に達した場合、HTTP 429 を返さずにプリペイド残高から自動的に従量課金して継続利用します。",
+    "extraUsageOn": "有効",
+    "extraUsageOff": "オフ",
+    "extraUsageEnabled": "追加利用を有効にしました — 上限超過時は残高から課金されます",
+    "extraUsageDisabled": "追加利用を無効にしました",
+    "extraUsageUpdateFailed": "追加利用設定の更新に失敗しました"
   },
   festival
 }

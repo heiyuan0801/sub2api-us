@@ -43,3 +43,14 @@ type UserSubscriptionRepository interface {
 
 	BatchUpdateExpiredStatus(ctx context.Context) (int64, error)
 }
+
+// UserSubscriptionRollingWindowRepository extends UserSubscriptionRepository with
+// atomic rolling burst window maintenance and Extra Usage overflow preference
+// updates. Kept as an optional extension interface so existing lightweight test
+// stubs outside service/repository remain source-compatible.
+type UserSubscriptionRollingWindowRepository interface {
+	ActivateRollingWindow(ctx context.Context, id int64, windowStart time.Time) error
+	ResetRollingWindowUsage(ctx context.Context, id int64, expectedWindowStart *time.Time, newWindowStart time.Time) error
+	ResetUsageWindowsWithRolling(ctx context.Context, id int64, resetWindow, resetDaily, resetWeekly, resetMonthly bool, dailyStart, periodicStart time.Time) error
+	UpdateOverflowToBalance(ctx context.Context, id int64, enabled bool) error
+}

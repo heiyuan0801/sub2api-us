@@ -145,6 +145,21 @@ func MonthlyLimitUsd(v float64) predicate.Group {
 	return predicate.Group(sql.FieldEQ(FieldMonthlyLimitUsd, v))
 }
 
+// WindowHours applies equality check predicate on the "window_hours" field. It's identical to WindowHoursEQ.
+func WindowHours(v int) predicate.Group {
+	return predicate.Group(sql.FieldEQ(FieldWindowHours, v))
+}
+
+// WindowLimitUsd applies equality check predicate on the "window_limit_usd" field. It's identical to WindowLimitUsdEQ.
+func WindowLimitUsd(v float64) predicate.Group {
+	return predicate.Group(sql.FieldEQ(FieldWindowLimitUsd, v))
+}
+
+// AllowBalanceOverflow applies equality check predicate on the "allow_balance_overflow" field. It's identical to AllowBalanceOverflowEQ.
+func AllowBalanceOverflow(v bool) predicate.Group {
+	return predicate.Group(sql.FieldEQ(FieldAllowBalanceOverflow, v))
+}
+
 // DefaultValidityDays applies equality check predicate on the "default_validity_days" field. It's identical to DefaultValidityDaysEQ.
 func DefaultValidityDays(v int) predicate.Group {
 	return predicate.Group(sql.FieldEQ(FieldDefaultValidityDays, v))
@@ -1273,6 +1288,106 @@ func MonthlyLimitUsdIsNil() predicate.Group {
 // MonthlyLimitUsdNotNil applies the NotNil predicate on the "monthly_limit_usd" field.
 func MonthlyLimitUsdNotNil() predicate.Group {
 	return predicate.Group(sql.FieldNotNull(FieldMonthlyLimitUsd))
+}
+
+// WindowHoursEQ applies the EQ predicate on the "window_hours" field.
+func WindowHoursEQ(v int) predicate.Group {
+	return predicate.Group(sql.FieldEQ(FieldWindowHours, v))
+}
+
+// WindowHoursNEQ applies the NEQ predicate on the "window_hours" field.
+func WindowHoursNEQ(v int) predicate.Group {
+	return predicate.Group(sql.FieldNEQ(FieldWindowHours, v))
+}
+
+// WindowHoursIn applies the In predicate on the "window_hours" field.
+func WindowHoursIn(vs ...int) predicate.Group {
+	return predicate.Group(sql.FieldIn(FieldWindowHours, vs...))
+}
+
+// WindowHoursNotIn applies the NotIn predicate on the "window_hours" field.
+func WindowHoursNotIn(vs ...int) predicate.Group {
+	return predicate.Group(sql.FieldNotIn(FieldWindowHours, vs...))
+}
+
+// WindowHoursGT applies the GT predicate on the "window_hours" field.
+func WindowHoursGT(v int) predicate.Group {
+	return predicate.Group(sql.FieldGT(FieldWindowHours, v))
+}
+
+// WindowHoursGTE applies the GTE predicate on the "window_hours" field.
+func WindowHoursGTE(v int) predicate.Group {
+	return predicate.Group(sql.FieldGTE(FieldWindowHours, v))
+}
+
+// WindowHoursLT applies the LT predicate on the "window_hours" field.
+func WindowHoursLT(v int) predicate.Group {
+	return predicate.Group(sql.FieldLT(FieldWindowHours, v))
+}
+
+// WindowHoursLTE applies the LTE predicate on the "window_hours" field.
+func WindowHoursLTE(v int) predicate.Group {
+	return predicate.Group(sql.FieldLTE(FieldWindowHours, v))
+}
+
+// WindowLimitUsdEQ applies the EQ predicate on the "window_limit_usd" field.
+func WindowLimitUsdEQ(v float64) predicate.Group {
+	return predicate.Group(sql.FieldEQ(FieldWindowLimitUsd, v))
+}
+
+// WindowLimitUsdNEQ applies the NEQ predicate on the "window_limit_usd" field.
+func WindowLimitUsdNEQ(v float64) predicate.Group {
+	return predicate.Group(sql.FieldNEQ(FieldWindowLimitUsd, v))
+}
+
+// WindowLimitUsdIn applies the In predicate on the "window_limit_usd" field.
+func WindowLimitUsdIn(vs ...float64) predicate.Group {
+	return predicate.Group(sql.FieldIn(FieldWindowLimitUsd, vs...))
+}
+
+// WindowLimitUsdNotIn applies the NotIn predicate on the "window_limit_usd" field.
+func WindowLimitUsdNotIn(vs ...float64) predicate.Group {
+	return predicate.Group(sql.FieldNotIn(FieldWindowLimitUsd, vs...))
+}
+
+// WindowLimitUsdGT applies the GT predicate on the "window_limit_usd" field.
+func WindowLimitUsdGT(v float64) predicate.Group {
+	return predicate.Group(sql.FieldGT(FieldWindowLimitUsd, v))
+}
+
+// WindowLimitUsdGTE applies the GTE predicate on the "window_limit_usd" field.
+func WindowLimitUsdGTE(v float64) predicate.Group {
+	return predicate.Group(sql.FieldGTE(FieldWindowLimitUsd, v))
+}
+
+// WindowLimitUsdLT applies the LT predicate on the "window_limit_usd" field.
+func WindowLimitUsdLT(v float64) predicate.Group {
+	return predicate.Group(sql.FieldLT(FieldWindowLimitUsd, v))
+}
+
+// WindowLimitUsdLTE applies the LTE predicate on the "window_limit_usd" field.
+func WindowLimitUsdLTE(v float64) predicate.Group {
+	return predicate.Group(sql.FieldLTE(FieldWindowLimitUsd, v))
+}
+
+// WindowLimitUsdIsNil applies the IsNil predicate on the "window_limit_usd" field.
+func WindowLimitUsdIsNil() predicate.Group {
+	return predicate.Group(sql.FieldIsNull(FieldWindowLimitUsd))
+}
+
+// WindowLimitUsdNotNil applies the NotNil predicate on the "window_limit_usd" field.
+func WindowLimitUsdNotNil() predicate.Group {
+	return predicate.Group(sql.FieldNotNull(FieldWindowLimitUsd))
+}
+
+// AllowBalanceOverflowEQ applies the EQ predicate on the "allow_balance_overflow" field.
+func AllowBalanceOverflowEQ(v bool) predicate.Group {
+	return predicate.Group(sql.FieldEQ(FieldAllowBalanceOverflow, v))
+}
+
+// AllowBalanceOverflowNEQ applies the NEQ predicate on the "allow_balance_overflow" field.
+func AllowBalanceOverflowNEQ(v bool) predicate.Group {
+	return predicate.Group(sql.FieldNEQ(FieldAllowBalanceOverflow, v))
 }
 
 // DefaultValidityDaysEQ applies the EQ predicate on the "default_validity_days" field.

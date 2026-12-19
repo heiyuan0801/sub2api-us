@@ -722,6 +722,9 @@ export interface Group {
   is_exclusive: boolean
   status: 'active' | 'inactive'
   subscription_type: SubscriptionType
+  window_hours?: number
+  window_limit_usd?: number | null
+  allow_balance_overflow?: boolean
   daily_limit_usd: number | null
   weekly_limit_usd: number | null
   monthly_limit_usd: number | null
@@ -957,6 +960,9 @@ export interface CreateGroupRequest {
   rate_multiplier?: number
   is_exclusive?: boolean
   subscription_type?: SubscriptionType
+  window_hours?: number
+  window_limit_usd?: number | null
+  allow_balance_overflow?: boolean
   daily_limit_usd?: number | null
   weekly_limit_usd?: number | null
   monthly_limit_usd?: number | null
@@ -1028,6 +1034,9 @@ export interface UpdateGroupRequest {
   is_exclusive?: boolean
   status?: 'active' | 'inactive'
   subscription_type?: SubscriptionType
+  window_hours?: number
+  window_limit_usd?: number | null
+  allow_balance_overflow?: boolean
   daily_limit_usd?: number | null
   weekly_limit_usd?: number | null
   monthly_limit_usd?: number | null
@@ -2387,6 +2396,9 @@ export interface UserSubscription {
   group_id: number
   status: 'active' | 'expired' | 'revoked' | 'suspended'
   starts_at: string
+  window_start?: string | null
+  window_usage_usd?: number
+  overflow_to_balance?: boolean
   daily_usage_usd: number
   weekly_usage_usd: number
   monthly_usage_usd: number
@@ -2401,8 +2413,26 @@ export interface UserSubscription {
   group?: Group
 }
 
+export interface UsageWindowProgress {
+  hours?: number
+  limit_usd?: number
+  used_usd?: number
+  remaining_usd?: number
+  used?: number
+  limit?: number | null
+  percentage: number
+  window_start?: string | null
+  resets_at?: string | null
+  reset_at?: string | null
+  resets_in_seconds?: number | null
+  remaining_seconds?: number | null
+  reset_in_seconds?: number | null
+}
+
 export interface SubscriptionProgress {
   subscription_id: number
+  window_hours?: number
+  window?: UsageWindowProgress | null
   daily: {
     used: number
     limit: number | null
@@ -2423,6 +2453,8 @@ export interface SubscriptionProgress {
   } | null
   expires_at: string | null
   days_remaining: number | null
+  allow_balance_overflow?: boolean
+  overflow_to_balance?: boolean
 }
 
 export interface AssignSubscriptionRequest {

@@ -196,28 +196,39 @@ func APIKeyAuthWithSubscriptionGoogle(apiKeyService *service.APIKeyService, subs
 				return
 			}
 
+			subscriptionService.OverlayLiveBillingUsage(c.Request.Context(), subscription, apiKey.Group)
 			needsMaintenance, err := subscriptionService.ValidateAndCheckLimits(subscription, apiKey.Group)
 			if needsMaintenance {
-				refreshed, maintenanceErr := subscriptionService.EnsureWindowMaintenance(c.Request.Context(), subscription)
+				maintSub := *subscription
+				if apiKey.Group != nil {
+					maintSub.Group = apiKey.Group
+				}
+				refreshed, maintenanceErr := subscriptionService.EnsureWindowMaintenance(c.Request.Context(), &maintSub)
 				if maintenanceErr != nil {
 					abortWithGoogleError(c, 500, "Failed to maintain subscription usage windows")
 					return
 				}
 				subscription = refreshed
+				subscriptionService.OverlayLiveBillingUsage(c.Request.Context(), subscription, apiKey.Group)
 				_, err = subscriptionService.ValidateAndCheckLimits(subscription, apiKey.Group)
 			}
 			if err != nil {
-				status := 403
-				if errors.Is(err, service.ErrDailyLimitExceeded) ||
-					errors.Is(err, service.ErrWeeklyLimitExceeded) ||
-					errors.Is(err, service.ErrMonthlyLimitExceeded) {
-					status = 429
+				if canOverflowSubscriptionToBalance(c.Request.Context(), subscriptionService, apiKey, subscription, cfg, err) {
+					subscription = nil
+					c.Header(headerSubscriptionOverflow, "balance")
+				} else {
+					status := 403
+					if isSubscriptionUsageLimitError(err) {
+						status = 429
+					}
+					abortWithGoogleError(c, status, err.Error())
+					return
 				}
-				abortWithGoogleError(c, status, err.Error())
-				return
 			}
 
-			c.Set(string(ContextKeySubscription), subscription)
+			if subscription != nil {
+				c.Set(string(ContextKeySubscription), subscription)
+			}
 		} else if !aggregateDiscovery {
 			if apiKeyBalanceBelowAuthThreshold(apiKey.User.Balance, cfg) {
 				abortWithGoogleError(c, 403, "Insufficient account balance")

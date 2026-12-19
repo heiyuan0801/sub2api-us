@@ -1556,7 +1556,31 @@ export default {
         completedSuccess: 'Traduction par lot terminée : {translated} traduits, {skipped} ignorés.',
         completedWithErrors: 'Traduction par lot terminée avec erreurs : {translated} traduits, {skipped} ignorés, {failed} en échec.',
         failed: 'Échec de la traduction par lot. Vérifiez les paramètres du fournisseur et réessayez.'
+      },
+      limitHours: '{hours} h',
+      subscription: {
+        windowHours: 'Fenêtre glissante de rafale (heures)',
+        windowHoursHint: 'Définir sur 0 pour désactiver. Exemple : 5 h applique un plafond glissant sur 5 heures (0 à 168 heures).',
+        windowOff: 'Désactivé',
+        windowHoursOption: '{hours} h',
+        windowHoursInvalid: 'Le nombre d’heures de la fenêtre glissante doit être un entier entre 0 et 168',
+        windowLimit: 'Plafond de fenêtre glissante (USD)',
+        windowLimitHint: 'Dépense maximale autorisée par fenêtre glissante de {hours} heures. Laissez vide pour aucune limite.',
+        allowBalanceOverflow: 'Autoriser la consommation supplémentaire (débordement sur solde)',
+        allowBalanceOverflowHint: 'Lorsqu’un quota d’abonnement est atteint, les utilisateurs ayant activé la consommation supplémentaire sont automatiquement facturés sur leur solde prépayé au lieu de recevoir une erreur HTTP 429.',
+        extraUsageBadge: 'Conso. supp.'
       }
+    },
+    subscriptions: {
+      window: 'Fenêtre glissante',
+      windowHoursLabel: '{hours}h',
+      resetQuotaSelectWindows: "Sélectionnez les fenêtres de quota à réinitialiser pour '{user}' :",
+      resetRollingWindow: 'Réinitialiser la fenêtre glissante',
+      resetRollingWindowHours: 'Réinitialiser la fenêtre glissante ({hours} h)',
+      resetQuotaSelectAtLeastOne: 'Sélectionnez au moins une fenêtre de quota à réinitialiser',
+      resetQuotaHint: 'L’utilisation des fenêtres sélectionnées sera remise à zéro et leurs compteurs redémarrés.',
+      extraUsageOn: 'Conso. supp. : ACTIVE',
+      extraUsageOff: 'Conso. supp. : INACTIVE'
     },
     channels: {
       form: {
@@ -1916,7 +1940,30 @@ export default {
   payment: {
     methods: {
       waffo: 'Waffo Pancake'
+    },
+    planCard: {
+      windowLimit: 'Fenêtre de rafale',
+      extraUsageSupported: 'Conso. supp. prise en charge'
+    },
+    admin: {
+      windowLimit: 'Fenêtre de rafale',
+      extraUsage: 'Conso. supp.',
+      extraUsageSupported: 'Prise en charge',
+      extraUsageDisabled: 'Désactivée'
     }
+  },
+  subscriptionProgress: {
+    windowShort: '{hours}h'
+  },
+  userSubscriptions: {
+    rollingWindow: 'Fenêtre glissante ({hours} h)',
+    extraUsageTitle: 'Consommation supplémentaire (débordement sur solde)',
+    extraUsageDesc: 'Lorsque votre plafond d’abonnement est atteint, les requêtes sont automatiquement facturées sur votre solde prépayé au lieu de renvoyer HTTP 429.',
+    extraUsageOn: 'Activée',
+    extraUsageOff: 'Désactivée',
+    extraUsageEnabled: 'Consommation supplémentaire activée — les requêtes hors quota seront facturées sur votre solde',
+    extraUsageDisabled: 'Consommation supplémentaire désactivée',
+    extraUsageUpdateFailed: 'Échec de la mise à jour de la consommation supplémentaire'
   },
   festival
 }

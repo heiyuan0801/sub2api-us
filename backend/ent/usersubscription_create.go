@@ -105,6 +105,20 @@ func (_c *UserSubscriptionCreate) SetNillableStatus(v *string) *UserSubscription
 	return _c
 }
 
+// SetWindowStart sets the "window_start" field.
+func (_c *UserSubscriptionCreate) SetWindowStart(v time.Time) *UserSubscriptionCreate {
+	_c.mutation.SetWindowStart(v)
+	return _c
+}
+
+// SetNillableWindowStart sets the "window_start" field if the given value is not nil.
+func (_c *UserSubscriptionCreate) SetNillableWindowStart(v *time.Time) *UserSubscriptionCreate {
+	if v != nil {
+		_c.SetWindowStart(*v)
+	}
+	return _c
+}
+
 // SetDailyWindowStart sets the "daily_window_start" field.
 func (_c *UserSubscriptionCreate) SetDailyWindowStart(v time.Time) *UserSubscriptionCreate {
 	_c.mutation.SetDailyWindowStart(v)
@@ -147,6 +161,20 @@ func (_c *UserSubscriptionCreate) SetNillableMonthlyWindowStart(v *time.Time) *U
 	return _c
 }
 
+// SetWindowUsageUsd sets the "window_usage_usd" field.
+func (_c *UserSubscriptionCreate) SetWindowUsageUsd(v float64) *UserSubscriptionCreate {
+	_c.mutation.SetWindowUsageUsd(v)
+	return _c
+}
+
+// SetNillableWindowUsageUsd sets the "window_usage_usd" field if the given value is not nil.
+func (_c *UserSubscriptionCreate) SetNillableWindowUsageUsd(v *float64) *UserSubscriptionCreate {
+	if v != nil {
+		_c.SetWindowUsageUsd(*v)
+	}
+	return _c
+}
+
 // SetDailyUsageUsd sets the "daily_usage_usd" field.
 func (_c *UserSubscriptionCreate) SetDailyUsageUsd(v float64) *UserSubscriptionCreate {
 	_c.mutation.SetDailyUsageUsd(v)
@@ -185,6 +213,20 @@ func (_c *UserSubscriptionCreate) SetMonthlyUsageUsd(v float64) *UserSubscriptio
 func (_c *UserSubscriptionCreate) SetNillableMonthlyUsageUsd(v *float64) *UserSubscriptionCreate {
 	if v != nil {
 		_c.SetMonthlyUsageUsd(*v)
+	}
+	return _c
+}
+
+// SetOverflowToBalance sets the "overflow_to_balance" field.
+func (_c *UserSubscriptionCreate) SetOverflowToBalance(v bool) *UserSubscriptionCreate {
+	_c.mutation.SetOverflowToBalance(v)
+	return _c
+}
+
+// SetNillableOverflowToBalance sets the "overflow_to_balance" field if the given value is not nil.
+func (_c *UserSubscriptionCreate) SetNillableOverflowToBalance(v *bool) *UserSubscriptionCreate {
+	if v != nil {
+		_c.SetOverflowToBalance(*v)
 	}
 	return _c
 }
@@ -330,6 +372,10 @@ func (_c *UserSubscriptionCreate) defaults() error {
 		v := usersubscription.DefaultStatus
 		_c.mutation.SetStatus(v)
 	}
+	if _, ok := _c.mutation.WindowUsageUsd(); !ok {
+		v := usersubscription.DefaultWindowUsageUsd
+		_c.mutation.SetWindowUsageUsd(v)
+	}
 	if _, ok := _c.mutation.DailyUsageUsd(); !ok {
 		v := usersubscription.DefaultDailyUsageUsd
 		_c.mutation.SetDailyUsageUsd(v)
@@ -341,6 +387,10 @@ func (_c *UserSubscriptionCreate) defaults() error {
 	if _, ok := _c.mutation.MonthlyUsageUsd(); !ok {
 		v := usersubscription.DefaultMonthlyUsageUsd
 		_c.mutation.SetMonthlyUsageUsd(v)
+	}
+	if _, ok := _c.mutation.OverflowToBalance(); !ok {
+		v := usersubscription.DefaultOverflowToBalance
+		_c.mutation.SetOverflowToBalance(v)
 	}
 	if _, ok := _c.mutation.AssignedAt(); !ok {
 		if usersubscription.DefaultAssignedAt == nil {
@@ -380,6 +430,9 @@ func (_c *UserSubscriptionCreate) check() error {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "UserSubscription.status": %w`, err)}
 		}
 	}
+	if _, ok := _c.mutation.WindowUsageUsd(); !ok {
+		return &ValidationError{Name: "window_usage_usd", err: errors.New(`ent: missing required field "UserSubscription.window_usage_usd"`)}
+	}
 	if _, ok := _c.mutation.DailyUsageUsd(); !ok {
 		return &ValidationError{Name: "daily_usage_usd", err: errors.New(`ent: missing required field "UserSubscription.daily_usage_usd"`)}
 	}
@@ -388,6 +441,9 @@ func (_c *UserSubscriptionCreate) check() error {
 	}
 	if _, ok := _c.mutation.MonthlyUsageUsd(); !ok {
 		return &ValidationError{Name: "monthly_usage_usd", err: errors.New(`ent: missing required field "UserSubscription.monthly_usage_usd"`)}
+	}
+	if _, ok := _c.mutation.OverflowToBalance(); !ok {
+		return &ValidationError{Name: "overflow_to_balance", err: errors.New(`ent: missing required field "UserSubscription.overflow_to_balance"`)}
 	}
 	if _, ok := _c.mutation.AssignedAt(); !ok {
 		return &ValidationError{Name: "assigned_at", err: errors.New(`ent: missing required field "UserSubscription.assigned_at"`)}
@@ -449,6 +505,10 @@ func (_c *UserSubscriptionCreate) createSpec() (*UserSubscription, *sqlgraph.Cre
 		_spec.SetField(usersubscription.FieldStatus, field.TypeString, value)
 		_node.Status = value
 	}
+	if value, ok := _c.mutation.WindowStart(); ok {
+		_spec.SetField(usersubscription.FieldWindowStart, field.TypeTime, value)
+		_node.WindowStart = &value
+	}
 	if value, ok := _c.mutation.DailyWindowStart(); ok {
 		_spec.SetField(usersubscription.FieldDailyWindowStart, field.TypeTime, value)
 		_node.DailyWindowStart = &value
@@ -461,6 +521,10 @@ func (_c *UserSubscriptionCreate) createSpec() (*UserSubscription, *sqlgraph.Cre
 		_spec.SetField(usersubscription.FieldMonthlyWindowStart, field.TypeTime, value)
 		_node.MonthlyWindowStart = &value
 	}
+	if value, ok := _c.mutation.WindowUsageUsd(); ok {
+		_spec.SetField(usersubscription.FieldWindowUsageUsd, field.TypeFloat64, value)
+		_node.WindowUsageUsd = value
+	}
 	if value, ok := _c.mutation.DailyUsageUsd(); ok {
 		_spec.SetField(usersubscription.FieldDailyUsageUsd, field.TypeFloat64, value)
 		_node.DailyUsageUsd = value
@@ -472,6 +536,10 @@ func (_c *UserSubscriptionCreate) createSpec() (*UserSubscription, *sqlgraph.Cre
 	if value, ok := _c.mutation.MonthlyUsageUsd(); ok {
 		_spec.SetField(usersubscription.FieldMonthlyUsageUsd, field.TypeFloat64, value)
 		_node.MonthlyUsageUsd = value
+	}
+	if value, ok := _c.mutation.OverflowToBalance(); ok {
+		_spec.SetField(usersubscription.FieldOverflowToBalance, field.TypeBool, value)
+		_node.OverflowToBalance = value
 	}
 	if value, ok := _c.mutation.AssignedAt(); ok {
 		_spec.SetField(usersubscription.FieldAssignedAt, field.TypeTime, value)
@@ -690,6 +758,24 @@ func (u *UserSubscriptionUpsert) UpdateStatus() *UserSubscriptionUpsert {
 	return u
 }
 
+// SetWindowStart sets the "window_start" field.
+func (u *UserSubscriptionUpsert) SetWindowStart(v time.Time) *UserSubscriptionUpsert {
+	u.Set(usersubscription.FieldWindowStart, v)
+	return u
+}
+
+// UpdateWindowStart sets the "window_start" field to the value that was provided on create.
+func (u *UserSubscriptionUpsert) UpdateWindowStart() *UserSubscriptionUpsert {
+	u.SetExcluded(usersubscription.FieldWindowStart)
+	return u
+}
+
+// ClearWindowStart clears the value of the "window_start" field.
+func (u *UserSubscriptionUpsert) ClearWindowStart() *UserSubscriptionUpsert {
+	u.SetNull(usersubscription.FieldWindowStart)
+	return u
+}
+
 // SetDailyWindowStart sets the "daily_window_start" field.
 func (u *UserSubscriptionUpsert) SetDailyWindowStart(v time.Time) *UserSubscriptionUpsert {
 	u.Set(usersubscription.FieldDailyWindowStart, v)
@@ -744,6 +830,24 @@ func (u *UserSubscriptionUpsert) ClearMonthlyWindowStart() *UserSubscriptionUpse
 	return u
 }
 
+// SetWindowUsageUsd sets the "window_usage_usd" field.
+func (u *UserSubscriptionUpsert) SetWindowUsageUsd(v float64) *UserSubscriptionUpsert {
+	u.Set(usersubscription.FieldWindowUsageUsd, v)
+	return u
+}
+
+// UpdateWindowUsageUsd sets the "window_usage_usd" field to the value that was provided on create.
+func (u *UserSubscriptionUpsert) UpdateWindowUsageUsd() *UserSubscriptionUpsert {
+	u.SetExcluded(usersubscription.FieldWindowUsageUsd)
+	return u
+}
+
+// AddWindowUsageUsd adds v to the "window_usage_usd" field.
+func (u *UserSubscriptionUpsert) AddWindowUsageUsd(v float64) *UserSubscriptionUpsert {
+	u.Add(usersubscription.FieldWindowUsageUsd, v)
+	return u
+}
+
 // SetDailyUsageUsd sets the "daily_usage_usd" field.
 func (u *UserSubscriptionUpsert) SetDailyUsageUsd(v float64) *UserSubscriptionUpsert {
 	u.Set(usersubscription.FieldDailyUsageUsd, v)
@@ -795,6 +899,18 @@ func (u *UserSubscriptionUpsert) UpdateMonthlyUsageUsd() *UserSubscriptionUpsert
 // AddMonthlyUsageUsd adds v to the "monthly_usage_usd" field.
 func (u *UserSubscriptionUpsert) AddMonthlyUsageUsd(v float64) *UserSubscriptionUpsert {
 	u.Add(usersubscription.FieldMonthlyUsageUsd, v)
+	return u
+}
+
+// SetOverflowToBalance sets the "overflow_to_balance" field.
+func (u *UserSubscriptionUpsert) SetOverflowToBalance(v bool) *UserSubscriptionUpsert {
+	u.Set(usersubscription.FieldOverflowToBalance, v)
+	return u
+}
+
+// UpdateOverflowToBalance sets the "overflow_to_balance" field to the value that was provided on create.
+func (u *UserSubscriptionUpsert) UpdateOverflowToBalance() *UserSubscriptionUpsert {
+	u.SetExcluded(usersubscription.FieldOverflowToBalance)
 	return u
 }
 
@@ -996,6 +1112,27 @@ func (u *UserSubscriptionUpsertOne) UpdateStatus() *UserSubscriptionUpsertOne {
 	})
 }
 
+// SetWindowStart sets the "window_start" field.
+func (u *UserSubscriptionUpsertOne) SetWindowStart(v time.Time) *UserSubscriptionUpsertOne {
+	return u.Update(func(s *UserSubscriptionUpsert) {
+		s.SetWindowStart(v)
+	})
+}
+
+// UpdateWindowStart sets the "window_start" field to the value that was provided on create.
+func (u *UserSubscriptionUpsertOne) UpdateWindowStart() *UserSubscriptionUpsertOne {
+	return u.Update(func(s *UserSubscriptionUpsert) {
+		s.UpdateWindowStart()
+	})
+}
+
+// ClearWindowStart clears the value of the "window_start" field.
+func (u *UserSubscriptionUpsertOne) ClearWindowStart() *UserSubscriptionUpsertOne {
+	return u.Update(func(s *UserSubscriptionUpsert) {
+		s.ClearWindowStart()
+	})
+}
+
 // SetDailyWindowStart sets the "daily_window_start" field.
 func (u *UserSubscriptionUpsertOne) SetDailyWindowStart(v time.Time) *UserSubscriptionUpsertOne {
 	return u.Update(func(s *UserSubscriptionUpsert) {
@@ -1059,6 +1196,27 @@ func (u *UserSubscriptionUpsertOne) ClearMonthlyWindowStart() *UserSubscriptionU
 	})
 }
 
+// SetWindowUsageUsd sets the "window_usage_usd" field.
+func (u *UserSubscriptionUpsertOne) SetWindowUsageUsd(v float64) *UserSubscriptionUpsertOne {
+	return u.Update(func(s *UserSubscriptionUpsert) {
+		s.SetWindowUsageUsd(v)
+	})
+}
+
+// AddWindowUsageUsd adds v to the "window_usage_usd" field.
+func (u *UserSubscriptionUpsertOne) AddWindowUsageUsd(v float64) *UserSubscriptionUpsertOne {
+	return u.Update(func(s *UserSubscriptionUpsert) {
+		s.AddWindowUsageUsd(v)
+	})
+}
+
+// UpdateWindowUsageUsd sets the "window_usage_usd" field to the value that was provided on create.
+func (u *UserSubscriptionUpsertOne) UpdateWindowUsageUsd() *UserSubscriptionUpsertOne {
+	return u.Update(func(s *UserSubscriptionUpsert) {
+		s.UpdateWindowUsageUsd()
+	})
+}
+
 // SetDailyUsageUsd sets the "daily_usage_usd" field.
 func (u *UserSubscriptionUpsertOne) SetDailyUsageUsd(v float64) *UserSubscriptionUpsertOne {
 	return u.Update(func(s *UserSubscriptionUpsert) {
@@ -1119,6 +1277,20 @@ func (u *UserSubscriptionUpsertOne) AddMonthlyUsageUsd(v float64) *UserSubscript
 func (u *UserSubscriptionUpsertOne) UpdateMonthlyUsageUsd() *UserSubscriptionUpsertOne {
 	return u.Update(func(s *UserSubscriptionUpsert) {
 		s.UpdateMonthlyUsageUsd()
+	})
+}
+
+// SetOverflowToBalance sets the "overflow_to_balance" field.
+func (u *UserSubscriptionUpsertOne) SetOverflowToBalance(v bool) *UserSubscriptionUpsertOne {
+	return u.Update(func(s *UserSubscriptionUpsert) {
+		s.SetOverflowToBalance(v)
+	})
+}
+
+// UpdateOverflowToBalance sets the "overflow_to_balance" field to the value that was provided on create.
+func (u *UserSubscriptionUpsertOne) UpdateOverflowToBalance() *UserSubscriptionUpsertOne {
+	return u.Update(func(s *UserSubscriptionUpsert) {
+		s.UpdateOverflowToBalance()
 	})
 }
 
@@ -1494,6 +1666,27 @@ func (u *UserSubscriptionUpsertBulk) UpdateStatus() *UserSubscriptionUpsertBulk 
 	})
 }
 
+// SetWindowStart sets the "window_start" field.
+func (u *UserSubscriptionUpsertBulk) SetWindowStart(v time.Time) *UserSubscriptionUpsertBulk {
+	return u.Update(func(s *UserSubscriptionUpsert) {
+		s.SetWindowStart(v)
+	})
+}
+
+// UpdateWindowStart sets the "window_start" field to the value that was provided on create.
+func (u *UserSubscriptionUpsertBulk) UpdateWindowStart() *UserSubscriptionUpsertBulk {
+	return u.Update(func(s *UserSubscriptionUpsert) {
+		s.UpdateWindowStart()
+	})
+}
+
+// ClearWindowStart clears the value of the "window_start" field.
+func (u *UserSubscriptionUpsertBulk) ClearWindowStart() *UserSubscriptionUpsertBulk {
+	return u.Update(func(s *UserSubscriptionUpsert) {
+		s.ClearWindowStart()
+	})
+}
+
 // SetDailyWindowStart sets the "daily_window_start" field.
 func (u *UserSubscriptionUpsertBulk) SetDailyWindowStart(v time.Time) *UserSubscriptionUpsertBulk {
 	return u.Update(func(s *UserSubscriptionUpsert) {
@@ -1557,6 +1750,27 @@ func (u *UserSubscriptionUpsertBulk) ClearMonthlyWindowStart() *UserSubscription
 	})
 }
 
+// SetWindowUsageUsd sets the "window_usage_usd" field.
+func (u *UserSubscriptionUpsertBulk) SetWindowUsageUsd(v float64) *UserSubscriptionUpsertBulk {
+	return u.Update(func(s *UserSubscriptionUpsert) {
+		s.SetWindowUsageUsd(v)
+	})
+}
+
+// AddWindowUsageUsd adds v to the "window_usage_usd" field.
+func (u *UserSubscriptionUpsertBulk) AddWindowUsageUsd(v float64) *UserSubscriptionUpsertBulk {
+	return u.Update(func(s *UserSubscriptionUpsert) {
+		s.AddWindowUsageUsd(v)
+	})
+}
+
+// UpdateWindowUsageUsd sets the "window_usage_usd" field to the value that was provided on create.
+func (u *UserSubscriptionUpsertBulk) UpdateWindowUsageUsd() *UserSubscriptionUpsertBulk {
+	return u.Update(func(s *UserSubscriptionUpsert) {
+		s.UpdateWindowUsageUsd()
+	})
+}
+
 // SetDailyUsageUsd sets the "daily_usage_usd" field.
 func (u *UserSubscriptionUpsertBulk) SetDailyUsageUsd(v float64) *UserSubscriptionUpsertBulk {
 	return u.Update(func(s *UserSubscriptionUpsert) {
@@ -1617,6 +1831,20 @@ func (u *UserSubscriptionUpsertBulk) AddMonthlyUsageUsd(v float64) *UserSubscrip
 func (u *UserSubscriptionUpsertBulk) UpdateMonthlyUsageUsd() *UserSubscriptionUpsertBulk {
 	return u.Update(func(s *UserSubscriptionUpsert) {
 		s.UpdateMonthlyUsageUsd()
+	})
+}
+
+// SetOverflowToBalance sets the "overflow_to_balance" field.
+func (u *UserSubscriptionUpsertBulk) SetOverflowToBalance(v bool) *UserSubscriptionUpsertBulk {
+	return u.Update(func(s *UserSubscriptionUpsert) {
+		s.SetOverflowToBalance(v)
+	})
+}
+
+// UpdateOverflowToBalance sets the "overflow_to_balance" field to the value that was provided on create.
+func (u *UserSubscriptionUpsertBulk) UpdateOverflowToBalance() *UserSubscriptionUpsertBulk {
+	return u.Update(func(s *UserSubscriptionUpsert) {
+		s.UpdateOverflowToBalance()
 	})
 }
 

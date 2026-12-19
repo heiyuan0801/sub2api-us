@@ -1556,7 +1556,31 @@ export default {
         completedSuccess: 'Stapelübersetzung abgeschlossen: {translated} übersetzt, {skipped} übersprungen.',
         completedWithErrors: 'Stapelübersetzung mit Fehlern abgeschlossen: {translated} übersetzt, {skipped} übersprungen, {failed} fehlgeschlagen.',
         failed: 'Stapelübersetzung fehlgeschlagen. Prüfen Sie die Anbietereinstellungen und versuchen Sie es erneut.'
+      },
+      limitHours: '{hours} Std.',
+      subscription: {
+        windowHours: 'Rollierendes Burst-Fenster (Stunden)',
+        windowHoursHint: 'Auf 0 setzen zum Deaktivieren. Beispiel: 5 Std. begrenzt den rollierenden 5-Stunden-Spitzenverbrauch (0–168 Stunden).',
+        windowOff: 'Aus',
+        windowHoursOption: '{hours} Std.',
+        windowHoursInvalid: 'Die Fensterstunden müssen eine ganze Zahl zwischen 0 und 168 sein',
+        windowLimit: 'Limit für rollierendes Fenster (USD)',
+        windowLimitHint: 'Maximal zulässiger Verbrauch pro rollierendem {hours}-Stunden-Fenster. Leer lassen für kein Limit.',
+        allowBalanceOverflow: 'Zusatznutzung erlauben (Guthaben-Überlauf)',
+        allowBalanceOverflowHint: 'Wenn ein Abo-Kontingent erreicht ist, werden Anfragen für Nutzer mit aktivierter Zusatznutzung automatisch über das Prepaid-Guthaben abgerechnet statt HTTP 429 zurückzugeben.',
+        extraUsageBadge: 'Zusatznutzung'
       }
+    },
+    subscriptions: {
+      window: 'Rollierendes Fenster',
+      windowHoursLabel: '{hours}h',
+      resetQuotaSelectWindows: "Wählen Sie die Kontingentfenster zum Zurücksetzen für '{user}':",
+      resetRollingWindow: 'Rollierendes Fenster zurücksetzen',
+      resetRollingWindowHours: 'Rollierendes Fenster zurücksetzen ({hours} Std.)',
+      resetQuotaSelectAtLeastOne: 'Wählen Sie mindestens ein Kontingentfenster zum Zurücksetzen aus',
+      resetQuotaHint: 'Der Verbrauch in den ausgewählten Fenstern wird auf Null gesetzt und die Timer werden neu gestartet.',
+      extraUsageOn: 'Zusatznutzung: EIN',
+      extraUsageOff: 'Zusatznutzung: AUS'
     },
     channels: {
       form: {
@@ -1916,7 +1940,30 @@ export default {
   payment: {
     methods: {
       waffo: 'Waffo Pancake'
+    },
+    planCard: {
+      windowLimit: 'Burst-Fenster',
+      extraUsageSupported: 'Zusatznutzung unterstützt'
+    },
+    admin: {
+      windowLimit: 'Burst-Fenster',
+      extraUsage: 'Zusatznutzung',
+      extraUsageSupported: 'Unterstützt',
+      extraUsageDisabled: 'Deaktiviert'
     }
+  },
+  subscriptionProgress: {
+    windowShort: '{hours}h'
+  },
+  userSubscriptions: {
+    rollingWindow: 'Rollierendes Fenster ({hours} Std.)',
+    extraUsageTitle: 'Zusatznutzung (Nutzungsbasierter Überlauf)',
+    extraUsageDesc: 'Wenn ein Abo-Kontingent erreicht ist, werden Anfragen automatisch über Ihr Prepaid-Guthaben abgerechnet statt HTTP 429 zurückzugeben.',
+    extraUsageOn: 'Aktiviert',
+    extraUsageOff: 'Aus',
+    extraUsageEnabled: 'Zusatznutzung aktiviert — Anfragen über dem Kontingent werden über Ihr Guthaben abgerechnet',
+    extraUsageDisabled: 'Zusatznutzung deaktiviert',
+    extraUsageUpdateFailed: 'Einstellung für Zusatznutzung konnte nicht aktualisiert werden'
   },
   festival
 }

@@ -296,10 +296,13 @@ type AdminSubscriptionPlanResult struct {
 	GroupID         int64     `json:"group_id"`
 	GroupPlatform   string    `json:"group_platform,omitempty"`
 	GroupName       string    `json:"group_name,omitempty"`
-	RateMultiplier  float64   `json:"rate_multiplier,omitempty"`
-	DailyLimitUSD   *float64  `json:"daily_limit_usd,omitempty"`
-	WeeklyLimitUSD  *float64  `json:"weekly_limit_usd,omitempty"`
-	MonthlyLimitUSD *float64  `json:"monthly_limit_usd,omitempty"`
+	RateMultiplier       float64   `json:"rate_multiplier,omitempty"`
+	WindowHours          int       `json:"window_hours"`
+	WindowLimitUSD       *float64  `json:"window_limit_usd,omitempty"`
+	AllowBalanceOverflow bool      `json:"allow_balance_overflow"`
+	DailyLimitUSD        *float64  `json:"daily_limit_usd,omitempty"`
+	WeeklyLimitUSD       *float64  `json:"weekly_limit_usd,omitempty"`
+	MonthlyLimitUSD      *float64  `json:"monthly_limit_usd,omitempty"`
 	ModelScopes     []string  `json:"supported_model_scopes,omitempty"`
 	Name            string    `json:"name"`
 	Description     string    `json:"description"`
@@ -329,10 +332,13 @@ func adminSubscriptionPlansForResponse(plans []*dbent.SubscriptionPlan, groupInf
 			GroupID:          p.GroupID,
 			GroupPlatform:    gi.Platform,
 			GroupName:        gi.Name,
-			RateMultiplier:   gi.RateMultiplier,
-			DailyLimitUSD:    gi.DailyLimitUSD,
-			WeeklyLimitUSD:   gi.WeeklyLimitUSD,
-			MonthlyLimitUSD:  gi.MonthlyLimitUSD,
+			RateMultiplier:       gi.RateMultiplier,
+			WindowHours:          gi.WindowHours,
+			WindowLimitUSD:       gi.WindowLimitUSD,
+			AllowBalanceOverflow: gi.AllowBalanceOverflow,
+			DailyLimitUSD:        gi.DailyLimitUSD,
+			WeeklyLimitUSD:       gi.WeeklyLimitUSD,
+			MonthlyLimitUSD:      gi.MonthlyLimitUSD,
 			ModelScopes:      gi.ModelScopes,
 			Name:             p.Name,
 			Description:      p.Description,

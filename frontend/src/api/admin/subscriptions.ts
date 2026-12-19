@@ -19,6 +19,7 @@ export interface SubscriptionBulkActionRequest {
   subscription_ids: number[]
   action: SubscriptionBulkAction
   days?: number
+  window?: boolean
   daily?: boolean
   weekly?: boolean
   monthly?: boolean
@@ -170,15 +171,26 @@ export async function restore(id: number): Promise<UserSubscription> {
   return data
 }
 
+export interface ResetSubscriptionQuotaOptions {
+  window?: boolean
+  daily?: boolean
+  weekly?: boolean
+  monthly?: boolean
+  reset_window?: boolean
+  reset_daily?: boolean
+  reset_weekly?: boolean
+  reset_monthly?: boolean
+}
+
 /**
- * Reset daily, weekly, and/or monthly usage quota for a subscription
+ * Reset rolling window, daily, weekly, and/or monthly usage quota for a subscription
  * @param id - Subscription ID
  * @param options - Which windows to reset
  * @returns Updated subscription
  */
 export async function resetQuota(
   id: number,
-  options: { daily: boolean; weekly: boolean; monthly: boolean }
+  options: ResetSubscriptionQuotaOptions
 ): Promise<UserSubscription> {
   const { data } = await apiClient.post<UserSubscription>(
     `/admin/subscriptions/${id}/reset-quota`,

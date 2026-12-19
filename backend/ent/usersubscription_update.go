@@ -127,6 +127,26 @@ func (_u *UserSubscriptionUpdate) SetNillableStatus(v *string) *UserSubscription
 	return _u
 }
 
+// SetWindowStart sets the "window_start" field.
+func (_u *UserSubscriptionUpdate) SetWindowStart(v time.Time) *UserSubscriptionUpdate {
+	_u.mutation.SetWindowStart(v)
+	return _u
+}
+
+// SetNillableWindowStart sets the "window_start" field if the given value is not nil.
+func (_u *UserSubscriptionUpdate) SetNillableWindowStart(v *time.Time) *UserSubscriptionUpdate {
+	if v != nil {
+		_u.SetWindowStart(*v)
+	}
+	return _u
+}
+
+// ClearWindowStart clears the value of the "window_start" field.
+func (_u *UserSubscriptionUpdate) ClearWindowStart() *UserSubscriptionUpdate {
+	_u.mutation.ClearWindowStart()
+	return _u
+}
+
 // SetDailyWindowStart sets the "daily_window_start" field.
 func (_u *UserSubscriptionUpdate) SetDailyWindowStart(v time.Time) *UserSubscriptionUpdate {
 	_u.mutation.SetDailyWindowStart(v)
@@ -184,6 +204,27 @@ func (_u *UserSubscriptionUpdate) SetNillableMonthlyWindowStart(v *time.Time) *U
 // ClearMonthlyWindowStart clears the value of the "monthly_window_start" field.
 func (_u *UserSubscriptionUpdate) ClearMonthlyWindowStart() *UserSubscriptionUpdate {
 	_u.mutation.ClearMonthlyWindowStart()
+	return _u
+}
+
+// SetWindowUsageUsd sets the "window_usage_usd" field.
+func (_u *UserSubscriptionUpdate) SetWindowUsageUsd(v float64) *UserSubscriptionUpdate {
+	_u.mutation.ResetWindowUsageUsd()
+	_u.mutation.SetWindowUsageUsd(v)
+	return _u
+}
+
+// SetNillableWindowUsageUsd sets the "window_usage_usd" field if the given value is not nil.
+func (_u *UserSubscriptionUpdate) SetNillableWindowUsageUsd(v *float64) *UserSubscriptionUpdate {
+	if v != nil {
+		_u.SetWindowUsageUsd(*v)
+	}
+	return _u
+}
+
+// AddWindowUsageUsd adds value to the "window_usage_usd" field.
+func (_u *UserSubscriptionUpdate) AddWindowUsageUsd(v float64) *UserSubscriptionUpdate {
+	_u.mutation.AddWindowUsageUsd(v)
 	return _u
 }
 
@@ -247,6 +288,20 @@ func (_u *UserSubscriptionUpdate) SetNillableMonthlyUsageUsd(v *float64) *UserSu
 // AddMonthlyUsageUsd adds value to the "monthly_usage_usd" field.
 func (_u *UserSubscriptionUpdate) AddMonthlyUsageUsd(v float64) *UserSubscriptionUpdate {
 	_u.mutation.AddMonthlyUsageUsd(v)
+	return _u
+}
+
+// SetOverflowToBalance sets the "overflow_to_balance" field.
+func (_u *UserSubscriptionUpdate) SetOverflowToBalance(v bool) *UserSubscriptionUpdate {
+	_u.mutation.SetOverflowToBalance(v)
+	return _u
+}
+
+// SetNillableOverflowToBalance sets the "overflow_to_balance" field if the given value is not nil.
+func (_u *UserSubscriptionUpdate) SetNillableOverflowToBalance(v *bool) *UserSubscriptionUpdate {
+	if v != nil {
+		_u.SetOverflowToBalance(*v)
+	}
 	return _u
 }
 
@@ -480,6 +535,12 @@ func (_u *UserSubscriptionUpdate) sqlSave(ctx context.Context) (_node int, err e
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(usersubscription.FieldStatus, field.TypeString, value)
 	}
+	if value, ok := _u.mutation.WindowStart(); ok {
+		_spec.SetField(usersubscription.FieldWindowStart, field.TypeTime, value)
+	}
+	if _u.mutation.WindowStartCleared() {
+		_spec.ClearField(usersubscription.FieldWindowStart, field.TypeTime)
+	}
 	if value, ok := _u.mutation.DailyWindowStart(); ok {
 		_spec.SetField(usersubscription.FieldDailyWindowStart, field.TypeTime, value)
 	}
@@ -498,6 +559,12 @@ func (_u *UserSubscriptionUpdate) sqlSave(ctx context.Context) (_node int, err e
 	if _u.mutation.MonthlyWindowStartCleared() {
 		_spec.ClearField(usersubscription.FieldMonthlyWindowStart, field.TypeTime)
 	}
+	if value, ok := _u.mutation.WindowUsageUsd(); ok {
+		_spec.SetField(usersubscription.FieldWindowUsageUsd, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.AddedWindowUsageUsd(); ok {
+		_spec.AddField(usersubscription.FieldWindowUsageUsd, field.TypeFloat64, value)
+	}
 	if value, ok := _u.mutation.DailyUsageUsd(); ok {
 		_spec.SetField(usersubscription.FieldDailyUsageUsd, field.TypeFloat64, value)
 	}
@@ -515,6 +582,9 @@ func (_u *UserSubscriptionUpdate) sqlSave(ctx context.Context) (_node int, err e
 	}
 	if value, ok := _u.mutation.AddedMonthlyUsageUsd(); ok {
 		_spec.AddField(usersubscription.FieldMonthlyUsageUsd, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.OverflowToBalance(); ok {
+		_spec.SetField(usersubscription.FieldOverflowToBalance, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.AssignedAt(); ok {
 		_spec.SetField(usersubscription.FieldAssignedAt, field.TypeTime, value)
@@ -773,6 +843,26 @@ func (_u *UserSubscriptionUpdateOne) SetNillableStatus(v *string) *UserSubscript
 	return _u
 }
 
+// SetWindowStart sets the "window_start" field.
+func (_u *UserSubscriptionUpdateOne) SetWindowStart(v time.Time) *UserSubscriptionUpdateOne {
+	_u.mutation.SetWindowStart(v)
+	return _u
+}
+
+// SetNillableWindowStart sets the "window_start" field if the given value is not nil.
+func (_u *UserSubscriptionUpdateOne) SetNillableWindowStart(v *time.Time) *UserSubscriptionUpdateOne {
+	if v != nil {
+		_u.SetWindowStart(*v)
+	}
+	return _u
+}
+
+// ClearWindowStart clears the value of the "window_start" field.
+func (_u *UserSubscriptionUpdateOne) ClearWindowStart() *UserSubscriptionUpdateOne {
+	_u.mutation.ClearWindowStart()
+	return _u
+}
+
 // SetDailyWindowStart sets the "daily_window_start" field.
 func (_u *UserSubscriptionUpdateOne) SetDailyWindowStart(v time.Time) *UserSubscriptionUpdateOne {
 	_u.mutation.SetDailyWindowStart(v)
@@ -830,6 +920,27 @@ func (_u *UserSubscriptionUpdateOne) SetNillableMonthlyWindowStart(v *time.Time)
 // ClearMonthlyWindowStart clears the value of the "monthly_window_start" field.
 func (_u *UserSubscriptionUpdateOne) ClearMonthlyWindowStart() *UserSubscriptionUpdateOne {
 	_u.mutation.ClearMonthlyWindowStart()
+	return _u
+}
+
+// SetWindowUsageUsd sets the "window_usage_usd" field.
+func (_u *UserSubscriptionUpdateOne) SetWindowUsageUsd(v float64) *UserSubscriptionUpdateOne {
+	_u.mutation.ResetWindowUsageUsd()
+	_u.mutation.SetWindowUsageUsd(v)
+	return _u
+}
+
+// SetNillableWindowUsageUsd sets the "window_usage_usd" field if the given value is not nil.
+func (_u *UserSubscriptionUpdateOne) SetNillableWindowUsageUsd(v *float64) *UserSubscriptionUpdateOne {
+	if v != nil {
+		_u.SetWindowUsageUsd(*v)
+	}
+	return _u
+}
+
+// AddWindowUsageUsd adds value to the "window_usage_usd" field.
+func (_u *UserSubscriptionUpdateOne) AddWindowUsageUsd(v float64) *UserSubscriptionUpdateOne {
+	_u.mutation.AddWindowUsageUsd(v)
 	return _u
 }
 
@@ -893,6 +1004,20 @@ func (_u *UserSubscriptionUpdateOne) SetNillableMonthlyUsageUsd(v *float64) *Use
 // AddMonthlyUsageUsd adds value to the "monthly_usage_usd" field.
 func (_u *UserSubscriptionUpdateOne) AddMonthlyUsageUsd(v float64) *UserSubscriptionUpdateOne {
 	_u.mutation.AddMonthlyUsageUsd(v)
+	return _u
+}
+
+// SetOverflowToBalance sets the "overflow_to_balance" field.
+func (_u *UserSubscriptionUpdateOne) SetOverflowToBalance(v bool) *UserSubscriptionUpdateOne {
+	_u.mutation.SetOverflowToBalance(v)
+	return _u
+}
+
+// SetNillableOverflowToBalance sets the "overflow_to_balance" field if the given value is not nil.
+func (_u *UserSubscriptionUpdateOne) SetNillableOverflowToBalance(v *bool) *UserSubscriptionUpdateOne {
+	if v != nil {
+		_u.SetOverflowToBalance(*v)
+	}
 	return _u
 }
 
@@ -1156,6 +1281,12 @@ func (_u *UserSubscriptionUpdateOne) sqlSave(ctx context.Context) (_node *UserSu
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(usersubscription.FieldStatus, field.TypeString, value)
 	}
+	if value, ok := _u.mutation.WindowStart(); ok {
+		_spec.SetField(usersubscription.FieldWindowStart, field.TypeTime, value)
+	}
+	if _u.mutation.WindowStartCleared() {
+		_spec.ClearField(usersubscription.FieldWindowStart, field.TypeTime)
+	}
 	if value, ok := _u.mutation.DailyWindowStart(); ok {
 		_spec.SetField(usersubscription.FieldDailyWindowStart, field.TypeTime, value)
 	}
@@ -1174,6 +1305,12 @@ func (_u *UserSubscriptionUpdateOne) sqlSave(ctx context.Context) (_node *UserSu
 	if _u.mutation.MonthlyWindowStartCleared() {
 		_spec.ClearField(usersubscription.FieldMonthlyWindowStart, field.TypeTime)
 	}
+	if value, ok := _u.mutation.WindowUsageUsd(); ok {
+		_spec.SetField(usersubscription.FieldWindowUsageUsd, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.AddedWindowUsageUsd(); ok {
+		_spec.AddField(usersubscription.FieldWindowUsageUsd, field.TypeFloat64, value)
+	}
 	if value, ok := _u.mutation.DailyUsageUsd(); ok {
 		_spec.SetField(usersubscription.FieldDailyUsageUsd, field.TypeFloat64, value)
 	}
@@ -1191,6 +1328,9 @@ func (_u *UserSubscriptionUpdateOne) sqlSave(ctx context.Context) (_node *UserSu
 	}
 	if value, ok := _u.mutation.AddedMonthlyUsageUsd(); ok {
 		_spec.AddField(usersubscription.FieldMonthlyUsageUsd, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.OverflowToBalance(); ok {
+		_spec.SetField(usersubscription.FieldOverflowToBalance, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.AssignedAt(); ok {
 		_spec.SetField(usersubscription.FieldAssignedAt, field.TypeTime, value)

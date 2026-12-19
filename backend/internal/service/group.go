@@ -39,11 +39,14 @@ type Group struct {
 	// an already committed one-click copy. It must never be mapped to API DTOs.
 	DuplicateOperationID string
 
-	SubscriptionType    string
-	DailyLimitUSD       *float64
-	WeeklyLimitUSD      *float64
-	MonthlyLimitUSD     *float64
-	DefaultValidityDays int
+	SubscriptionType     string
+	DailyLimitUSD        *float64
+	WeeklyLimitUSD       *float64
+	MonthlyLimitUSD      *float64
+	WindowHours          int
+	WindowLimitUSD       *float64
+	AllowBalanceOverflow bool
+	DefaultValidityDays  int
 
 	// 图片生成计费配置（antigravity 和 gemini 平台使用）
 	AllowImageGeneration         bool
@@ -172,6 +175,21 @@ func (g *Group) HasWeeklyLimit() bool {
 
 func (g *Group) HasMonthlyLimit() bool {
 	return g.MonthlyLimitUSD != nil && *g.MonthlyLimitUSD > 0
+}
+
+// MaxRollingWindowHours is the maximum allowed duration (in hours) for a
+// configurable rolling burst window (7 days = 168 hours).
+const MaxRollingWindowHours = 168
+
+func (g *Group) HasRollingWindowLimit() bool {
+	return g != nil && g.WindowHours > 0 && g.WindowLimitUSD != nil && *g.WindowLimitUSD > 0
+}
+
+func (g *Group) RollingWindowDuration() time.Duration {
+	if g == nil || g.WindowHours <= 0 {
+		return 0
+	}
+	return time.Duration(g.WindowHours) * time.Hour
 }
 
 // GetImagePrice 根据 image_size 返回对应的图片生成价格

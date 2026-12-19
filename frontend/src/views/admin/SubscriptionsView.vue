@@ -245,6 +245,43 @@
 
           <template #cell-usage="{ row }">
             <div class="min-w-[280px] space-y-2">
+              <!-- Rolling Window Usage -->
+              <div v-if="hasRollingWindowLimit(row.group)" class="usage-row" data-test="admin-sub-window-usage">
+                <div class="flex items-center gap-2">
+                  <span class="usage-label">{{ t('admin.subscriptions.windowHoursLabel', { hours: row.group?.window_hours }) }}</span>
+                  <div class="h-1.5 flex-1 rounded-full bg-muted">
+                    <div
+                      class="h-1.5 rounded-full transition-all"
+                      :class="getProgressClass(row.window_usage_usd, row.group?.window_limit_usd ?? null)"
+                      :style="{
+                        width: getProgressWidth(row.window_usage_usd, row.group?.window_limit_usd ?? null)
+                      }"
+                    ></div>
+                  </div>
+                  <span class="usage-amount">
+                    ${{ row.window_usage_usd?.toFixed(2) || '0.00' }}
+                    <span class="text-muted-foreground">/</span>
+                    ${{ row.group?.window_limit_usd?.toFixed(2) }}
+                  </span>
+                </div>
+                <div class="reset-info" v-if="row.window_start">
+                  <svg
+                    class="h-3 w-3"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    stroke-width="2"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+                    />
+                  </svg>
+                  <span>{{ formatWindowResetTime(row) }}</span>
+                </div>
+              </div>
+
               <!-- Daily Usage -->
               <div v-if="row.group?.daily_limit_usd" class="usage-row">
                 <div class="flex items-center gap-2">
@@ -358,16 +395,30 @@
 
               <!-- No Limits - Unlimited badge -->
               <div
-                v-if="
-                  !row.group?.daily_limit_usd &&
-                  !row.group?.weekly_limit_usd &&
-                  !row.group?.monthly_limit_usd
-                "
+                v-if="!hasAnySubscriptionLimit(row.group)"
                 class="flex items-center gap-2 rounded-lg border border-emerald-500/20 bg-emerald-500/10 px-3 py-1.5"
               >
                 <span class="text-base text-emerald-600 dark:text-emerald-400">∞</span>
                 <span class="text-xs font-medium text-emerald-700 dark:text-emerald-300">
                   {{ t('admin.subscriptions.unlimited') }}
+                </span>
+              </div>
+
+              <!-- Extra Usage Overflow Indicator -->
+              <div v-if="row.group?.allow_balance_overflow" class="pt-0.5">
+                <span
+                  :class="[
+                    'inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium',
+                    row.overflow_to_balance
+                      ? 'border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                      : 'border-border bg-muted/60 text-muted-foreground'
+                  ]"
+                >
+                  {{
+                    row.overflow_to_balance
+                      ? t('admin.subscriptions.extraUsageOn')
+                      : t('admin.subscriptions.extraUsageOff')
+                  }}
                 </span>
               </div>
             </div>
@@ -746,16 +797,106 @@
       @cancel="showRestoreDialog = false"
     />
 
-    <!-- Reset Quota Confirmation Dialog -->
-    <ConfirmDialog
+    <!-- Reset Quota Dialog -->
+    <BaseDialog
       :show="showResetQuotaConfirm"
       :title="t('admin.subscriptions.resetQuotaTitle')"
-      :message="t('admin.subscriptions.resetQuotaConfirm', { user: resettingSubscription?.user?.email })"
-      :confirm-text="t('admin.subscriptions.resetQuota')"
-      :cancel-text="t('common.cancel')"
-      @confirm="confirmResetQuota"
-      @cancel="showResetQuotaConfirm = false"
-    />
+      width="narrow"
+      :show-close-button="!resettingQuota"
+      :close-on-escape="!resettingQuota"
+      @close="closeResetQuotaModal"
+    >
+      <form
+        v-if="resettingSubscription"
+        id="reset-quota-form"
+        class="space-y-4"
+        @submit.prevent="confirmResetQuota"
+      >
+        <p class="text-sm text-muted-foreground">
+          {{
+            t('admin.subscriptions.resetQuotaSelectWindows', {
+              user: resettingSubscription.user?.email || `#${resettingSubscription.user_id}`
+            })
+          }}
+        </p>
+        <div class="space-y-2.5 rounded-xl border border-border/70 bg-muted/30 p-3.5">
+          <label class="flex cursor-pointer items-center gap-2.5 text-sm text-foreground">
+            <input
+              v-model="resetQuotaForm.window"
+              type="checkbox"
+              name="reset_window"
+              :disabled="resettingQuota"
+              class="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
+            />
+            <span>
+              {{
+                resettingSubscription.group?.window_hours && resettingSubscription.group.window_hours > 0
+                  ? t('admin.subscriptions.resetRollingWindowHours', {
+                      hours: resettingSubscription.group.window_hours
+                    })
+                  : t('admin.subscriptions.resetRollingWindow')
+              }}
+            </span>
+          </label>
+          <label class="flex cursor-pointer items-center gap-2.5 text-sm text-foreground">
+            <input
+              v-model="resetQuotaForm.daily"
+              type="checkbox"
+              name="reset_daily"
+              :disabled="resettingQuota"
+              class="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
+            />
+            <span>{{ t('admin.subscriptions.daily') }}</span>
+          </label>
+          <label class="flex cursor-pointer items-center gap-2.5 text-sm text-foreground">
+            <input
+              v-model="resetQuotaForm.weekly"
+              type="checkbox"
+              name="reset_weekly"
+              :disabled="resettingQuota"
+              class="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
+            />
+            <span>{{ t('admin.subscriptions.weekly') }}</span>
+          </label>
+          <label class="flex cursor-pointer items-center gap-2.5 text-sm text-foreground">
+            <input
+              v-model="resetQuotaForm.monthly"
+              type="checkbox"
+              name="reset_monthly"
+              :disabled="resettingQuota"
+              class="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
+            />
+            <span>{{ t('admin.subscriptions.monthly') }}</span>
+          </label>
+        </div>
+        <p class="text-xs text-muted-foreground">
+          {{ t('admin.subscriptions.resetQuotaHint') }}
+        </p>
+        <p v-if="!hasSelectedResetWindow" role="alert" class="text-xs text-destructive">
+          {{ t('admin.subscriptions.resetQuotaSelectAtLeastOne') }}
+        </p>
+      </form>
+      <template #footer>
+        <div v-if="resettingSubscription" class="flex justify-end gap-3">
+          <button
+            type="button"
+            class="btn btn-secondary"
+            :disabled="resettingQuota"
+            @click="closeResetQuotaModal"
+          >
+            {{ t('common.cancel') }}
+          </button>
+          <button
+            type="submit"
+            form="reset-quota-form"
+            class="btn btn-primary"
+            :disabled="resettingQuota || !hasSelectedResetWindow"
+          >
+            {{ resettingQuota ? t('common.processing') : t('admin.subscriptions.resetQuota') }}
+          </button>
+        </div>
+      </template>
+    </BaseDialog>
     <!-- Subscription Guide Modal -->
     <teleport to="body">
       <transition name="modal">
@@ -865,6 +1006,9 @@ import Icon from '@/components/icons/Icon.vue'
 import {
   getRemainingDurationParts,
   getRemainingExpiryDuration,
+  getRollingWindowResetAt,
+  hasAnySubscriptionLimit,
+  hasRollingWindowLimit,
   isOneTimeDailyQuota,
   type RemainingDurationParts
 } from '@/utils/subscriptionQuota'
@@ -1101,6 +1245,17 @@ const assignForm = reactive({
 const extendForm = reactive({
   days: 30
 })
+
+const resetQuotaForm = reactive({
+  window: true,
+  daily: true,
+  weekly: true,
+  monthly: true
+})
+
+const hasSelectedResetWindow = computed(
+  () => resetQuotaForm.window || resetQuotaForm.daily || resetQuotaForm.weekly || resetQuotaForm.monthly
+)
 
 // Group options for filter (all groups)
 const groupOptions = computed(() => [
@@ -1470,15 +1625,31 @@ const confirmRestore = async () => {
 
 const handleResetQuota = (subscription: UserSubscription) => {
   resettingSubscription.value = subscription
+  resetQuotaForm.window =
+    hasRollingWindowLimit(subscription.group) || Boolean(subscription.window_start)
+  resetQuotaForm.daily = true
+  resetQuotaForm.weekly = true
+  resetQuotaForm.monthly = true
   showResetQuotaConfirm.value = true
+}
+
+const closeResetQuotaModal = () => {
+  if (resettingQuota.value) return
+  showResetQuotaConfirm.value = false
+  resettingSubscription.value = null
 }
 
 const confirmResetQuota = async () => {
   if (!resettingSubscription.value) return
-  if (resettingQuota.value) return
+  if (resettingQuota.value || !hasSelectedResetWindow.value) return
   resettingQuota.value = true
   try {
-    await adminAPI.subscriptions.resetQuota(resettingSubscription.value.id, { daily: true, weekly: true, monthly: true })
+    await adminAPI.subscriptions.resetQuota(resettingSubscription.value.id, {
+      window: resetQuotaForm.window,
+      daily: resetQuotaForm.daily,
+      weekly: resetQuotaForm.weekly,
+      monthly: resetQuotaForm.monthly
+    })
     appStore.showSuccess(t('admin.subscriptions.quotaResetSuccess'))
     showResetQuotaConfirm.value = false
     resettingSubscription.value = null
@@ -1558,6 +1729,17 @@ const formatQuotaEndDuration = (parts: RemainingDurationParts): string => {
   }
 
   return t('admin.subscriptions.quotaEndsInMinutes', { minutes: parts.minutes })
+}
+
+const formatWindowResetTime = (subscription: UserSubscription): string => {
+  const resetAt = getRollingWindowResetAt(
+    subscription.window_start,
+    subscription.group?.window_hours,
+    subscription.expires_at
+  )
+  if (!resetAt) return t('admin.subscriptions.windowNotActive')
+  const parts = getRemainingDurationParts(resetAt)
+  return parts ? formatResetDuration(parts) : t('admin.subscriptions.windowNotActive')
 }
 
 const formatDailyUsageWindow = (subscription: UserSubscription): string => {

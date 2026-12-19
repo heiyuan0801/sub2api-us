@@ -22477,6 +22477,11 @@ type GroupMutation struct {
 	addweekly_limit_usd                     *float64
 	monthly_limit_usd                       *float64
 	addmonthly_limit_usd                    *float64
+	window_hours                            *int
+	addwindow_hours                         *int
+	window_limit_usd                        *float64
+	addwindow_limit_usd                     *float64
+	allow_balance_overflow                  *bool
 	default_validity_days                   *int
 	adddefault_validity_days                *int
 	allow_image_generation                  *bool
@@ -23639,6 +23644,168 @@ func (m *GroupMutation) ResetMonthlyLimitUsd() {
 	m.monthly_limit_usd = nil
 	m.addmonthly_limit_usd = nil
 	delete(m.clearedFields, group.FieldMonthlyLimitUsd)
+}
+
+// SetWindowHours sets the "window_hours" field.
+func (m *GroupMutation) SetWindowHours(i int) {
+	m.window_hours = &i
+	m.addwindow_hours = nil
+}
+
+// WindowHours returns the value of the "window_hours" field in the mutation.
+func (m *GroupMutation) WindowHours() (r int, exists bool) {
+	v := m.window_hours
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldWindowHours returns the old "window_hours" field's value of the Group entity.
+// If the Group object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GroupMutation) OldWindowHours(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldWindowHours is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldWindowHours requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldWindowHours: %w", err)
+	}
+	return oldValue.WindowHours, nil
+}
+
+// AddWindowHours adds i to the "window_hours" field.
+func (m *GroupMutation) AddWindowHours(i int) {
+	if m.addwindow_hours != nil {
+		*m.addwindow_hours += i
+	} else {
+		m.addwindow_hours = &i
+	}
+}
+
+// AddedWindowHours returns the value that was added to the "window_hours" field in this mutation.
+func (m *GroupMutation) AddedWindowHours() (r int, exists bool) {
+	v := m.addwindow_hours
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetWindowHours resets all changes to the "window_hours" field.
+func (m *GroupMutation) ResetWindowHours() {
+	m.window_hours = nil
+	m.addwindow_hours = nil
+}
+
+// SetWindowLimitUsd sets the "window_limit_usd" field.
+func (m *GroupMutation) SetWindowLimitUsd(f float64) {
+	m.window_limit_usd = &f
+	m.addwindow_limit_usd = nil
+}
+
+// WindowLimitUsd returns the value of the "window_limit_usd" field in the mutation.
+func (m *GroupMutation) WindowLimitUsd() (r float64, exists bool) {
+	v := m.window_limit_usd
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldWindowLimitUsd returns the old "window_limit_usd" field's value of the Group entity.
+// If the Group object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GroupMutation) OldWindowLimitUsd(ctx context.Context) (v *float64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldWindowLimitUsd is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldWindowLimitUsd requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldWindowLimitUsd: %w", err)
+	}
+	return oldValue.WindowLimitUsd, nil
+}
+
+// AddWindowLimitUsd adds f to the "window_limit_usd" field.
+func (m *GroupMutation) AddWindowLimitUsd(f float64) {
+	if m.addwindow_limit_usd != nil {
+		*m.addwindow_limit_usd += f
+	} else {
+		m.addwindow_limit_usd = &f
+	}
+}
+
+// AddedWindowLimitUsd returns the value that was added to the "window_limit_usd" field in this mutation.
+func (m *GroupMutation) AddedWindowLimitUsd() (r float64, exists bool) {
+	v := m.addwindow_limit_usd
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearWindowLimitUsd clears the value of the "window_limit_usd" field.
+func (m *GroupMutation) ClearWindowLimitUsd() {
+	m.window_limit_usd = nil
+	m.addwindow_limit_usd = nil
+	m.clearedFields[group.FieldWindowLimitUsd] = struct{}{}
+}
+
+// WindowLimitUsdCleared returns if the "window_limit_usd" field was cleared in this mutation.
+func (m *GroupMutation) WindowLimitUsdCleared() bool {
+	_, ok := m.clearedFields[group.FieldWindowLimitUsd]
+	return ok
+}
+
+// ResetWindowLimitUsd resets all changes to the "window_limit_usd" field.
+func (m *GroupMutation) ResetWindowLimitUsd() {
+	m.window_limit_usd = nil
+	m.addwindow_limit_usd = nil
+	delete(m.clearedFields, group.FieldWindowLimitUsd)
+}
+
+// SetAllowBalanceOverflow sets the "allow_balance_overflow" field.
+func (m *GroupMutation) SetAllowBalanceOverflow(b bool) {
+	m.allow_balance_overflow = &b
+}
+
+// AllowBalanceOverflow returns the value of the "allow_balance_overflow" field in the mutation.
+func (m *GroupMutation) AllowBalanceOverflow() (r bool, exists bool) {
+	v := m.allow_balance_overflow
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAllowBalanceOverflow returns the old "allow_balance_overflow" field's value of the Group entity.
+// If the Group object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GroupMutation) OldAllowBalanceOverflow(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAllowBalanceOverflow is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAllowBalanceOverflow requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAllowBalanceOverflow: %w", err)
+	}
+	return oldValue.AllowBalanceOverflow, nil
+}
+
+// ResetAllowBalanceOverflow resets all changes to the "allow_balance_overflow" field.
+func (m *GroupMutation) ResetAllowBalanceOverflow() {
+	m.allow_balance_overflow = nil
 }
 
 // SetDefaultValidityDays sets the "default_validity_days" field.
@@ -26506,7 +26673,7 @@ func (m *GroupMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *GroupMutation) Fields() []string {
-	fields := make([]string, 0, 71)
+	fields := make([]string, 0, 74)
 	if m.created_at != nil {
 		fields = append(fields, group.FieldCreatedAt)
 	}
@@ -26569,6 +26736,15 @@ func (m *GroupMutation) Fields() []string {
 	}
 	if m.monthly_limit_usd != nil {
 		fields = append(fields, group.FieldMonthlyLimitUsd)
+	}
+	if m.window_hours != nil {
+		fields = append(fields, group.FieldWindowHours)
+	}
+	if m.window_limit_usd != nil {
+		fields = append(fields, group.FieldWindowLimitUsd)
+	}
+	if m.allow_balance_overflow != nil {
+		fields = append(fields, group.FieldAllowBalanceOverflow)
 	}
 	if m.default_validity_days != nil {
 		fields = append(fields, group.FieldDefaultValidityDays)
@@ -26770,6 +26946,12 @@ func (m *GroupMutation) Field(name string) (ent.Value, bool) {
 		return m.WeeklyLimitUsd()
 	case group.FieldMonthlyLimitUsd:
 		return m.MonthlyLimitUsd()
+	case group.FieldWindowHours:
+		return m.WindowHours()
+	case group.FieldWindowLimitUsd:
+		return m.WindowLimitUsd()
+	case group.FieldAllowBalanceOverflow:
+		return m.AllowBalanceOverflow()
 	case group.FieldDefaultValidityDays:
 		return m.DefaultValidityDays()
 	case group.FieldAllowImageGeneration:
@@ -26921,6 +27103,12 @@ func (m *GroupMutation) OldField(ctx context.Context, name string) (ent.Value, e
 		return m.OldWeeklyLimitUsd(ctx)
 	case group.FieldMonthlyLimitUsd:
 		return m.OldMonthlyLimitUsd(ctx)
+	case group.FieldWindowHours:
+		return m.OldWindowHours(ctx)
+	case group.FieldWindowLimitUsd:
+		return m.OldWindowLimitUsd(ctx)
+	case group.FieldAllowBalanceOverflow:
+		return m.OldAllowBalanceOverflow(ctx)
 	case group.FieldDefaultValidityDays:
 		return m.OldDefaultValidityDays(ctx)
 	case group.FieldAllowImageGeneration:
@@ -27176,6 +27364,27 @@ func (m *GroupMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetMonthlyLimitUsd(v)
+		return nil
+	case group.FieldWindowHours:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetWindowHours(v)
+		return nil
+	case group.FieldWindowLimitUsd:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetWindowLimitUsd(v)
+		return nil
+	case group.FieldAllowBalanceOverflow:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAllowBalanceOverflow(v)
 		return nil
 	case group.FieldDefaultValidityDays:
 		v, ok := value.(int)
@@ -27550,6 +27759,12 @@ func (m *GroupMutation) AddedFields() []string {
 	if m.addmonthly_limit_usd != nil {
 		fields = append(fields, group.FieldMonthlyLimitUsd)
 	}
+	if m.addwindow_hours != nil {
+		fields = append(fields, group.FieldWindowHours)
+	}
+	if m.addwindow_limit_usd != nil {
+		fields = append(fields, group.FieldWindowLimitUsd)
+	}
 	if m.adddefault_validity_days != nil {
 		fields = append(fields, group.FieldDefaultValidityDays)
 	}
@@ -27634,6 +27849,10 @@ func (m *GroupMutation) AddedField(name string) (ent.Value, bool) {
 		return m.AddedWeeklyLimitUsd()
 	case group.FieldMonthlyLimitUsd:
 		return m.AddedMonthlyLimitUsd()
+	case group.FieldWindowHours:
+		return m.AddedWindowHours()
+	case group.FieldWindowLimitUsd:
+		return m.AddedWindowLimitUsd()
 	case group.FieldDefaultValidityDays:
 		return m.AddedDefaultValidityDays()
 	case group.FieldImageRateMultiplier:
@@ -27721,6 +27940,20 @@ func (m *GroupMutation) AddField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.AddMonthlyLimitUsd(v)
+		return nil
+	case group.FieldWindowHours:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddWindowHours(v)
+		return nil
+	case group.FieldWindowLimitUsd:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddWindowLimitUsd(v)
 		return nil
 	case group.FieldDefaultValidityDays:
 		v, ok := value.(int)
@@ -27902,6 +28135,9 @@ func (m *GroupMutation) ClearedFields() []string {
 	if m.FieldCleared(group.FieldMonthlyLimitUsd) {
 		fields = append(fields, group.FieldMonthlyLimitUsd)
 	}
+	if m.FieldCleared(group.FieldWindowLimitUsd) {
+		fields = append(fields, group.FieldWindowLimitUsd)
+	}
 	if m.FieldCleared(group.FieldImagePrice1k) {
 		fields = append(fields, group.FieldImagePrice1k)
 	}
@@ -27981,6 +28217,9 @@ func (m *GroupMutation) ClearField(name string) error {
 		return nil
 	case group.FieldMonthlyLimitUsd:
 		m.ClearMonthlyLimitUsd()
+		return nil
+	case group.FieldWindowLimitUsd:
+		m.ClearWindowLimitUsd()
 		return nil
 	case group.FieldImagePrice1k:
 		m.ClearImagePrice1k()
@@ -28100,6 +28339,15 @@ func (m *GroupMutation) ResetField(name string) error {
 		return nil
 	case group.FieldMonthlyLimitUsd:
 		m.ResetMonthlyLimitUsd()
+		return nil
+	case group.FieldWindowHours:
+		m.ResetWindowHours()
+		return nil
+	case group.FieldWindowLimitUsd:
+		m.ResetWindowLimitUsd()
+		return nil
+	case group.FieldAllowBalanceOverflow:
+		m.ResetAllowBalanceOverflow()
 		return nil
 	case group.FieldDefaultValidityDays:
 		m.ResetDefaultValidityDays()
@@ -61335,15 +61583,19 @@ type UserSubscriptionMutation struct {
 	starts_at               *time.Time
 	expires_at              *time.Time
 	status                  *string
+	window_start            *time.Time
 	daily_window_start      *time.Time
 	weekly_window_start     *time.Time
 	monthly_window_start    *time.Time
+	window_usage_usd        *float64
+	addwindow_usage_usd     *float64
 	daily_usage_usd         *float64
 	adddaily_usage_usd      *float64
 	weekly_usage_usd        *float64
 	addweekly_usage_usd     *float64
 	monthly_usage_usd       *float64
 	addmonthly_usage_usd    *float64
+	overflow_to_balance     *bool
 	assigned_at             *time.Time
 	notes                   *string
 	clearedFields           map[string]struct{}
@@ -61760,6 +62012,55 @@ func (m *UserSubscriptionMutation) ResetStatus() {
 	m.status = nil
 }
 
+// SetWindowStart sets the "window_start" field.
+func (m *UserSubscriptionMutation) SetWindowStart(t time.Time) {
+	m.window_start = &t
+}
+
+// WindowStart returns the value of the "window_start" field in the mutation.
+func (m *UserSubscriptionMutation) WindowStart() (r time.Time, exists bool) {
+	v := m.window_start
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldWindowStart returns the old "window_start" field's value of the UserSubscription entity.
+// If the UserSubscription object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserSubscriptionMutation) OldWindowStart(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldWindowStart is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldWindowStart requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldWindowStart: %w", err)
+	}
+	return oldValue.WindowStart, nil
+}
+
+// ClearWindowStart clears the value of the "window_start" field.
+func (m *UserSubscriptionMutation) ClearWindowStart() {
+	m.window_start = nil
+	m.clearedFields[usersubscription.FieldWindowStart] = struct{}{}
+}
+
+// WindowStartCleared returns if the "window_start" field was cleared in this mutation.
+func (m *UserSubscriptionMutation) WindowStartCleared() bool {
+	_, ok := m.clearedFields[usersubscription.FieldWindowStart]
+	return ok
+}
+
+// ResetWindowStart resets all changes to the "window_start" field.
+func (m *UserSubscriptionMutation) ResetWindowStart() {
+	m.window_start = nil
+	delete(m.clearedFields, usersubscription.FieldWindowStart)
+}
+
 // SetDailyWindowStart sets the "daily_window_start" field.
 func (m *UserSubscriptionMutation) SetDailyWindowStart(t time.Time) {
 	m.daily_window_start = &t
@@ -61905,6 +62206,62 @@ func (m *UserSubscriptionMutation) MonthlyWindowStartCleared() bool {
 func (m *UserSubscriptionMutation) ResetMonthlyWindowStart() {
 	m.monthly_window_start = nil
 	delete(m.clearedFields, usersubscription.FieldMonthlyWindowStart)
+}
+
+// SetWindowUsageUsd sets the "window_usage_usd" field.
+func (m *UserSubscriptionMutation) SetWindowUsageUsd(f float64) {
+	m.window_usage_usd = &f
+	m.addwindow_usage_usd = nil
+}
+
+// WindowUsageUsd returns the value of the "window_usage_usd" field in the mutation.
+func (m *UserSubscriptionMutation) WindowUsageUsd() (r float64, exists bool) {
+	v := m.window_usage_usd
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldWindowUsageUsd returns the old "window_usage_usd" field's value of the UserSubscription entity.
+// If the UserSubscription object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserSubscriptionMutation) OldWindowUsageUsd(ctx context.Context) (v float64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldWindowUsageUsd is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldWindowUsageUsd requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldWindowUsageUsd: %w", err)
+	}
+	return oldValue.WindowUsageUsd, nil
+}
+
+// AddWindowUsageUsd adds f to the "window_usage_usd" field.
+func (m *UserSubscriptionMutation) AddWindowUsageUsd(f float64) {
+	if m.addwindow_usage_usd != nil {
+		*m.addwindow_usage_usd += f
+	} else {
+		m.addwindow_usage_usd = &f
+	}
+}
+
+// AddedWindowUsageUsd returns the value that was added to the "window_usage_usd" field in this mutation.
+func (m *UserSubscriptionMutation) AddedWindowUsageUsd() (r float64, exists bool) {
+	v := m.addwindow_usage_usd
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetWindowUsageUsd resets all changes to the "window_usage_usd" field.
+func (m *UserSubscriptionMutation) ResetWindowUsageUsd() {
+	m.window_usage_usd = nil
+	m.addwindow_usage_usd = nil
 }
 
 // SetDailyUsageUsd sets the "daily_usage_usd" field.
@@ -62073,6 +62430,42 @@ func (m *UserSubscriptionMutation) AddedMonthlyUsageUsd() (r float64, exists boo
 func (m *UserSubscriptionMutation) ResetMonthlyUsageUsd() {
 	m.monthly_usage_usd = nil
 	m.addmonthly_usage_usd = nil
+}
+
+// SetOverflowToBalance sets the "overflow_to_balance" field.
+func (m *UserSubscriptionMutation) SetOverflowToBalance(b bool) {
+	m.overflow_to_balance = &b
+}
+
+// OverflowToBalance returns the value of the "overflow_to_balance" field in the mutation.
+func (m *UserSubscriptionMutation) OverflowToBalance() (r bool, exists bool) {
+	v := m.overflow_to_balance
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOverflowToBalance returns the old "overflow_to_balance" field's value of the UserSubscription entity.
+// If the UserSubscription object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserSubscriptionMutation) OldOverflowToBalance(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOverflowToBalance is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOverflowToBalance requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOverflowToBalance: %w", err)
+	}
+	return oldValue.OverflowToBalance, nil
+}
+
+// ResetOverflowToBalance resets all changes to the "overflow_to_balance" field.
+func (m *UserSubscriptionMutation) ResetOverflowToBalance() {
+	m.overflow_to_balance = nil
 }
 
 // SetAssignedBy sets the "assigned_by" field.
@@ -62391,7 +62784,7 @@ func (m *UserSubscriptionMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *UserSubscriptionMutation) Fields() []string {
-	fields := make([]string, 0, 17)
+	fields := make([]string, 0, 20)
 	if m.created_at != nil {
 		fields = append(fields, usersubscription.FieldCreatedAt)
 	}
@@ -62416,6 +62809,9 @@ func (m *UserSubscriptionMutation) Fields() []string {
 	if m.status != nil {
 		fields = append(fields, usersubscription.FieldStatus)
 	}
+	if m.window_start != nil {
+		fields = append(fields, usersubscription.FieldWindowStart)
+	}
 	if m.daily_window_start != nil {
 		fields = append(fields, usersubscription.FieldDailyWindowStart)
 	}
@@ -62425,6 +62821,9 @@ func (m *UserSubscriptionMutation) Fields() []string {
 	if m.monthly_window_start != nil {
 		fields = append(fields, usersubscription.FieldMonthlyWindowStart)
 	}
+	if m.window_usage_usd != nil {
+		fields = append(fields, usersubscription.FieldWindowUsageUsd)
+	}
 	if m.daily_usage_usd != nil {
 		fields = append(fields, usersubscription.FieldDailyUsageUsd)
 	}
@@ -62433,6 +62832,9 @@ func (m *UserSubscriptionMutation) Fields() []string {
 	}
 	if m.monthly_usage_usd != nil {
 		fields = append(fields, usersubscription.FieldMonthlyUsageUsd)
+	}
+	if m.overflow_to_balance != nil {
+		fields = append(fields, usersubscription.FieldOverflowToBalance)
 	}
 	if m.assigned_by_user != nil {
 		fields = append(fields, usersubscription.FieldAssignedBy)
@@ -62467,18 +62869,24 @@ func (m *UserSubscriptionMutation) Field(name string) (ent.Value, bool) {
 		return m.ExpiresAt()
 	case usersubscription.FieldStatus:
 		return m.Status()
+	case usersubscription.FieldWindowStart:
+		return m.WindowStart()
 	case usersubscription.FieldDailyWindowStart:
 		return m.DailyWindowStart()
 	case usersubscription.FieldWeeklyWindowStart:
 		return m.WeeklyWindowStart()
 	case usersubscription.FieldMonthlyWindowStart:
 		return m.MonthlyWindowStart()
+	case usersubscription.FieldWindowUsageUsd:
+		return m.WindowUsageUsd()
 	case usersubscription.FieldDailyUsageUsd:
 		return m.DailyUsageUsd()
 	case usersubscription.FieldWeeklyUsageUsd:
 		return m.WeeklyUsageUsd()
 	case usersubscription.FieldMonthlyUsageUsd:
 		return m.MonthlyUsageUsd()
+	case usersubscription.FieldOverflowToBalance:
+		return m.OverflowToBalance()
 	case usersubscription.FieldAssignedBy:
 		return m.AssignedBy()
 	case usersubscription.FieldAssignedAt:
@@ -62510,18 +62918,24 @@ func (m *UserSubscriptionMutation) OldField(ctx context.Context, name string) (e
 		return m.OldExpiresAt(ctx)
 	case usersubscription.FieldStatus:
 		return m.OldStatus(ctx)
+	case usersubscription.FieldWindowStart:
+		return m.OldWindowStart(ctx)
 	case usersubscription.FieldDailyWindowStart:
 		return m.OldDailyWindowStart(ctx)
 	case usersubscription.FieldWeeklyWindowStart:
 		return m.OldWeeklyWindowStart(ctx)
 	case usersubscription.FieldMonthlyWindowStart:
 		return m.OldMonthlyWindowStart(ctx)
+	case usersubscription.FieldWindowUsageUsd:
+		return m.OldWindowUsageUsd(ctx)
 	case usersubscription.FieldDailyUsageUsd:
 		return m.OldDailyUsageUsd(ctx)
 	case usersubscription.FieldWeeklyUsageUsd:
 		return m.OldWeeklyUsageUsd(ctx)
 	case usersubscription.FieldMonthlyUsageUsd:
 		return m.OldMonthlyUsageUsd(ctx)
+	case usersubscription.FieldOverflowToBalance:
+		return m.OldOverflowToBalance(ctx)
 	case usersubscription.FieldAssignedBy:
 		return m.OldAssignedBy(ctx)
 	case usersubscription.FieldAssignedAt:
@@ -62593,6 +63007,13 @@ func (m *UserSubscriptionMutation) SetField(name string, value ent.Value) error 
 		}
 		m.SetStatus(v)
 		return nil
+	case usersubscription.FieldWindowStart:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetWindowStart(v)
+		return nil
 	case usersubscription.FieldDailyWindowStart:
 		v, ok := value.(time.Time)
 		if !ok {
@@ -62614,6 +63035,13 @@ func (m *UserSubscriptionMutation) SetField(name string, value ent.Value) error 
 		}
 		m.SetMonthlyWindowStart(v)
 		return nil
+	case usersubscription.FieldWindowUsageUsd:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetWindowUsageUsd(v)
+		return nil
 	case usersubscription.FieldDailyUsageUsd:
 		v, ok := value.(float64)
 		if !ok {
@@ -62634,6 +63062,13 @@ func (m *UserSubscriptionMutation) SetField(name string, value ent.Value) error 
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetMonthlyUsageUsd(v)
+		return nil
+	case usersubscription.FieldOverflowToBalance:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOverflowToBalance(v)
 		return nil
 	case usersubscription.FieldAssignedBy:
 		v, ok := value.(int64)
@@ -62664,6 +63099,9 @@ func (m *UserSubscriptionMutation) SetField(name string, value ent.Value) error 
 // this mutation.
 func (m *UserSubscriptionMutation) AddedFields() []string {
 	var fields []string
+	if m.addwindow_usage_usd != nil {
+		fields = append(fields, usersubscription.FieldWindowUsageUsd)
+	}
 	if m.adddaily_usage_usd != nil {
 		fields = append(fields, usersubscription.FieldDailyUsageUsd)
 	}
@@ -62681,6 +63119,8 @@ func (m *UserSubscriptionMutation) AddedFields() []string {
 // was not set, or was not defined in the schema.
 func (m *UserSubscriptionMutation) AddedField(name string) (ent.Value, bool) {
 	switch name {
+	case usersubscription.FieldWindowUsageUsd:
+		return m.AddedWindowUsageUsd()
 	case usersubscription.FieldDailyUsageUsd:
 		return m.AddedDailyUsageUsd()
 	case usersubscription.FieldWeeklyUsageUsd:
@@ -62696,6 +63136,13 @@ func (m *UserSubscriptionMutation) AddedField(name string) (ent.Value, bool) {
 // type.
 func (m *UserSubscriptionMutation) AddField(name string, value ent.Value) error {
 	switch name {
+	case usersubscription.FieldWindowUsageUsd:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddWindowUsageUsd(v)
+		return nil
 	case usersubscription.FieldDailyUsageUsd:
 		v, ok := value.(float64)
 		if !ok {
@@ -62728,6 +63175,9 @@ func (m *UserSubscriptionMutation) ClearedFields() []string {
 	if m.FieldCleared(usersubscription.FieldDeletedAt) {
 		fields = append(fields, usersubscription.FieldDeletedAt)
 	}
+	if m.FieldCleared(usersubscription.FieldWindowStart) {
+		fields = append(fields, usersubscription.FieldWindowStart)
+	}
 	if m.FieldCleared(usersubscription.FieldDailyWindowStart) {
 		fields = append(fields, usersubscription.FieldDailyWindowStart)
 	}
@@ -62759,6 +63209,9 @@ func (m *UserSubscriptionMutation) ClearField(name string) error {
 	switch name {
 	case usersubscription.FieldDeletedAt:
 		m.ClearDeletedAt()
+		return nil
+	case usersubscription.FieldWindowStart:
+		m.ClearWindowStart()
 		return nil
 	case usersubscription.FieldDailyWindowStart:
 		m.ClearDailyWindowStart()
@@ -62807,6 +63260,9 @@ func (m *UserSubscriptionMutation) ResetField(name string) error {
 	case usersubscription.FieldStatus:
 		m.ResetStatus()
 		return nil
+	case usersubscription.FieldWindowStart:
+		m.ResetWindowStart()
+		return nil
 	case usersubscription.FieldDailyWindowStart:
 		m.ResetDailyWindowStart()
 		return nil
@@ -62816,6 +63272,9 @@ func (m *UserSubscriptionMutation) ResetField(name string) error {
 	case usersubscription.FieldMonthlyWindowStart:
 		m.ResetMonthlyWindowStart()
 		return nil
+	case usersubscription.FieldWindowUsageUsd:
+		m.ResetWindowUsageUsd()
+		return nil
 	case usersubscription.FieldDailyUsageUsd:
 		m.ResetDailyUsageUsd()
 		return nil
@@ -62824,6 +63283,9 @@ func (m *UserSubscriptionMutation) ResetField(name string) error {
 		return nil
 	case usersubscription.FieldMonthlyUsageUsd:
 		m.ResetMonthlyUsageUsd()
+		return nil
+	case usersubscription.FieldOverflowToBalance:
+		m.ResetOverflowToBalance()
 		return nil
 	case usersubscription.FieldAssignedBy:
 		m.ResetAssignedBy()

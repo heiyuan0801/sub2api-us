@@ -206,6 +206,9 @@ export interface SubscriptionPlan {
   peak_start?: string
   peak_end?: string
   peak_rate_multiplier?: number
+  window_hours?: number
+  window_limit_usd?: number | null
+  allow_balance_overflow?: boolean
   daily_limit_usd?: number | null
   weekly_limit_usd?: number | null
   monthly_limit_usd?: number | null

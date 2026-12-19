@@ -43,12 +43,15 @@ var (
 
 // subscriptionCacheData 订阅缓存数据结构（内部使用）
 type subscriptionCacheData struct {
-	Status       string
-	ExpiresAt    time.Time
-	DailyUsage   float64
-	WeeklyUsage  float64
-	MonthlyUsage float64
-	Version      int64
+	Status            string
+	ExpiresAt         time.Time
+	WindowStart       *time.Time
+	WindowUsage       float64
+	DailyUsage        float64
+	WeeklyUsage       float64
+	MonthlyUsage      float64
+	OverflowToBalance bool
+	Version           int64
 }
 
 // 缓存写入任务类型
@@ -546,25 +549,78 @@ func (s *BillingCacheService) GetSubscriptionStatus(ctx context.Context, userID,
 	return data, nil
 }
 
+// PeekCachedSubscription reads the Redis subscription billing cache without DB fallback.
+// Returns (data, true) only on a live cache hit; misses and errors fail open as (nil, false).
+func (s *BillingCacheService) PeekCachedSubscription(ctx context.Context, userID, groupID int64) (*subscriptionCacheData, bool) {
+	if s == nil || s.cache == nil {
+		return nil, false
+	}
+	cacheData, err := s.cache.GetSubscriptionCache(ctx, userID, groupID)
+	if err != nil || cacheData == nil {
+		return nil, false
+	}
+	return s.convertFromPortsData(cacheData), true
+}
+
+// CanOverflowWithBalance checks whether userID currently has spendable wallet balance
+// eligible for balance-mode billing in group (matching checkBalanceEligibility semantics:
+// live Redis/DB balance, MinimumBalanceReserve, and trial-credit group restrictions).
+// Returns (canSpend, checked). When checked is false, the caller should fall back to its
+// local balance snapshot.
+func (s *BillingCacheService) CanOverflowWithBalance(ctx context.Context, userID int64, group *Group) (bool, bool) {
+	if s == nil || (s.cache == nil && s.userRepo == nil) {
+		return false, false
+	}
+	var (
+		balance float64
+		err     error
+	)
+	if s.cache != nil {
+		balance, err = s.cache.GetUserBalance(ctx, userID)
+		if err != nil && s.userRepo != nil {
+			balance, err = s.GetUserBalance(ctx, userID)
+		}
+	} else {
+		balance, err = s.getUserBalanceFromDB(ctx, userID)
+	}
+	if err != nil {
+		return false, false
+	}
+	if s.balanceBelowEligibilityThreshold(balance) {
+		return false, true
+	}
+	spendable, _, err := s.effectiveSpendableBalance(ctx, userID, balance, group)
+	if err != nil {
+		return false, false
+	}
+	return !s.balanceBelowEligibilityThreshold(spendable), true
+}
+
 func (s *BillingCacheService) convertFromPortsData(data *SubscriptionCacheData) *subscriptionCacheData {
 	return &subscriptionCacheData{
-		Status:       data.Status,
-		ExpiresAt:    data.ExpiresAt,
-		DailyUsage:   data.DailyUsage,
-		WeeklyUsage:  data.WeeklyUsage,
-		MonthlyUsage: data.MonthlyUsage,
-		Version:      data.Version,
+		Status:            data.Status,
+		ExpiresAt:         data.ExpiresAt,
+		WindowStart:       data.WindowStart,
+		WindowUsage:       data.WindowUsage,
+		DailyUsage:        data.DailyUsage,
+		WeeklyUsage:       data.WeeklyUsage,
+		MonthlyUsage:      data.MonthlyUsage,
+		OverflowToBalance: data.OverflowToBalance,
+		Version:           data.Version,
 	}
 }
 
 func (s *BillingCacheService) convertToPortsData(data *subscriptionCacheData) *SubscriptionCacheData {
 	return &SubscriptionCacheData{
-		Status:       data.Status,
-		ExpiresAt:    data.ExpiresAt,
-		DailyUsage:   data.DailyUsage,
-		WeeklyUsage:  data.WeeklyUsage,
-		MonthlyUsage: data.MonthlyUsage,
-		Version:      data.Version,
+		Status:            data.Status,
+		ExpiresAt:         data.ExpiresAt,
+		WindowStart:       data.WindowStart,
+		WindowUsage:       data.WindowUsage,
+		DailyUsage:        data.DailyUsage,
+		WeeklyUsage:       data.WeeklyUsage,
+		MonthlyUsage:      data.MonthlyUsage,
+		OverflowToBalance: data.OverflowToBalance,
+		Version:           data.Version,
 	}
 }
 
@@ -576,12 +632,15 @@ func (s *BillingCacheService) getSubscriptionFromDB(ctx context.Context, userID,
 	}
 
 	return &subscriptionCacheData{
-		Status:       sub.Status,
-		ExpiresAt:    sub.ExpiresAt,
-		DailyUsage:   sub.DailyUsageUSD,
-		WeeklyUsage:  sub.WeeklyUsageUSD,
-		MonthlyUsage: sub.MonthlyUsageUSD,
-		Version:      sub.UpdatedAt.Unix(),
+		Status:            sub.Status,
+		ExpiresAt:         sub.ExpiresAt,
+		WindowStart:       sub.WindowStart,
+		WindowUsage:       sub.WindowUsageUSD,
+		DailyUsage:        sub.DailyUsageUSD,
+		WeeklyUsage:       sub.WeeklyUsageUSD,
+		MonthlyUsage:      sub.MonthlyUsageUSD,
+		OverflowToBalance: sub.OverflowToBalance,
+		Version:           sub.UpdatedAt.Unix(),
 	}, nil
 }
 
@@ -939,7 +998,7 @@ func (s *BillingCacheService) ReserveFixedCharge(ctx context.Context, user *User
 		return nil, err
 	}
 	var subscriptionPending, apiKeyPending float64
-	if subscriptionBill && (group.HasDailyLimit() || group.HasWeeklyLimit() || group.HasMonthlyLimit()) {
+	if subscriptionBill && (group.HasRollingWindowLimit() || group.HasDailyLimit() || group.HasWeeklyLimit() || group.HasMonthlyLimit()) {
 		res, subscriptionPending, err = s.reserveInflightScope(ctx, res, user.ID, inflightSubscriptionScope(subscription.ID), amount)
 		if err != nil {
 			return nil, err
@@ -973,6 +1032,12 @@ func (s *BillingCacheService) checkFixedChargeSubscription(ctx context.Context, 
 	subData, err := read(ctx, userID, group.ID)
 	if err != nil {
 		return ErrBillingServiceUnavailable.WithCause(err)
+	}
+	if group.HasRollingWindowLimit() {
+		windowUsage := effectiveSubscriptionCacheWindowUsage(subData, group, time.Now())
+		if windowUsage+pending > *group.WindowLimitUSD {
+			return ErrWindowLimitExceeded
+		}
 	}
 	if group.HasDailyLimit() && subData.DailyUsage+pending > *group.DailyLimitUSD {
 		return ErrDailyLimitExceeded
@@ -1215,7 +1280,14 @@ func (s *BillingCacheService) checkSubscriptionEligibility(ctx context.Context, 
 		return ErrSubscriptionInvalid
 	}
 
-	// 检查限额（使用传入的Group限额配置）
+	// 检查限额（使用传入的Group限额配置，滚动突发窗口优先）
+	if group.HasRollingWindowLimit() {
+		windowUsage := effectiveSubscriptionCacheWindowUsage(subData, group, time.Now())
+		if windowUsage >= *group.WindowLimitUSD {
+			return ErrWindowLimitExceeded
+		}
+	}
+
 	if group.HasDailyLimit() && subData.DailyUsage >= *group.DailyLimitUSD {
 		return ErrDailyLimitExceeded
 	}
@@ -1229,6 +1301,19 @@ func (s *BillingCacheService) checkSubscriptionEligibility(ctx context.Context, 
 	}
 
 	return nil
+}
+
+func effectiveSubscriptionCacheWindowUsage(subData *subscriptionCacheData, group *Group, now time.Time) float64 {
+	if subData == nil || group == nil || !group.HasRollingWindowLimit() {
+		return 0
+	}
+	if subData.WindowStart != nil {
+		next := subData.WindowStart.Add(group.RollingWindowDuration())
+		if !now.Before(next) && next.Before(subData.ExpiresAt) {
+			return 0
+		}
+	}
+	return subData.WindowUsage
 }
 
 type billingCircuitBreakerState int

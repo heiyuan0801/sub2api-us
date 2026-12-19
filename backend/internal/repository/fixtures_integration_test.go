@@ -98,7 +98,12 @@ func mustCreateGroup(t *testing.T, client *dbent.Client, g *service.Group) *serv
 		SetProfitControlEnabled(g.ProfitControlEnabled).
 		SetProfitMinMargin(g.ProfitMinMargin).
 		SetProfitSafetyBuffer(g.ProfitSafetyBuffer).
-		SetRequirePrivacySet(g.RequirePrivacySet)
+		SetRequirePrivacySet(g.RequirePrivacySet).
+		SetWindowHours(g.WindowHours).
+		SetAllowBalanceOverflow(g.AllowBalanceOverflow)
+	if g.WindowLimitUSD != nil {
+		create.SetWindowLimitUsd(*g.WindowLimitUSD)
+	}
 	if g.Description != "" {
 		create.SetDescription(g.Description)
 	}
@@ -407,9 +412,14 @@ func mustCreateSubscription(t *testing.T, client *dbent.Client, s *service.UserS
 		SetStatus(s.Status).
 		SetAssignedAt(s.AssignedAt).
 		SetNotes(s.Notes).
+		SetWindowUsageUsd(s.WindowUsageUSD).
 		SetDailyUsageUsd(s.DailyUsageUSD).
 		SetWeeklyUsageUsd(s.WeeklyUsageUSD).
-		SetMonthlyUsageUsd(s.MonthlyUsageUSD)
+		SetMonthlyUsageUsd(s.MonthlyUsageUSD).
+		SetOverflowToBalance(s.OverflowToBalance)
+	if s.WindowStart != nil {
+		create.SetWindowStart(*s.WindowStart)
+	}
 
 	if s.AssignedBy != nil {
 		create.SetAssignedBy(*s.AssignedBy)

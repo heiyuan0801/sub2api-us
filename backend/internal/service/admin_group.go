@@ -464,9 +464,13 @@ func (s *adminServiceImpl) CreateGroup(ctx context.Context, input *CreateGroupIn
 	}
 
 	// 限额字段：nil/负数 表示"无限制"，0 表示"不允许用量"，正数表示具体限额
+	if input.WindowHours < 0 || input.WindowHours > MaxRollingWindowHours {
+		return nil, infraerrors.BadRequest("INVALID_WINDOW_HOURS", fmt.Sprintf("window_hours must be between 0 and %d", MaxRollingWindowHours))
+	}
 	dailyLimit := normalizeLimit(input.DailyLimitUSD)
 	weeklyLimit := normalizeLimit(input.WeeklyLimitUSD)
 	monthlyLimit := normalizeLimit(input.MonthlyLimitUSD)
+	windowLimit := normalizeLimit(input.WindowLimitUSD)
 
 	// 图片价格：负数表示清除（使用默认价格），0 保留（表示免费）
 	imagePrice1K := normalizePrice(input.ImagePrice1K)
@@ -618,6 +622,9 @@ func (s *adminServiceImpl) CreateGroup(ctx context.Context, input *CreateGroupIn
 		DailyLimitUSD:                   dailyLimit,
 		WeeklyLimitUSD:                  weeklyLimit,
 		MonthlyLimitUSD:                 monthlyLimit,
+		WindowHours:                     input.WindowHours,
+		WindowLimitUSD:                  windowLimit,
+		AllowBalanceOverflow:            input.AllowBalanceOverflow,
 		LongContextPricingEnabled:       input.LongContextPricingEnabled,
 		ModelPricing:                    modelPricing,
 		AllowImageGeneration:            allowImageGeneration,
@@ -883,6 +890,18 @@ func (s *adminServiceImpl) UpdateGroup(ctx context.Context, id int64, input *Upd
 	}
 	if input.MonthlyLimitUSD != nil {
 		group.MonthlyLimitUSD = normalizeLimit(input.MonthlyLimitUSD)
+	}
+	if input.WindowHours != nil {
+		if *input.WindowHours < 0 || *input.WindowHours > MaxRollingWindowHours {
+			return nil, infraerrors.BadRequest("INVALID_WINDOW_HOURS", fmt.Sprintf("window_hours must be between 0 and %d", MaxRollingWindowHours))
+		}
+		group.WindowHours = *input.WindowHours
+	}
+	if input.WindowLimitUSD != nil {
+		group.WindowLimitUSD = normalizeLimit(input.WindowLimitUSD)
+	}
+	if input.AllowBalanceOverflow != nil {
+		group.AllowBalanceOverflow = *input.AllowBalanceOverflow
 	}
 	// 图片生成计费配置：负数表示清除（使用默认价格）
 	if input.AllowImageGeneration != nil {

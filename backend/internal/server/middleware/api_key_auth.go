@@ -19,6 +19,10 @@ import (
 
 const maxAPIKeyAuthorizationHeaderBytes = service.MaxAPIKeyCredentialBytes + 128
 
+// headerSubscriptionOverflow marks requests that overflowed an active subscription's
+// usage window limit onto the user's prepaid wallet balance (Extra Usage).
+const headerSubscriptionOverflow = "X-Subscription-Overflow"
+
 // statusClientClosedRequest 非标准状态码 499：客户端在响应前断开。
 const statusClientClosedRequest = 499
 
@@ -258,27 +262,36 @@ func apiKeyAuthWithSubscription(apiKeyService *service.APIKeyService, subscripti
 
 			// 订阅模式：验证订阅限额
 			if subscription != nil {
+				subscriptionService.OverlayLiveBillingUsage(c.Request.Context(), subscription, apiKey.Group)
 				needsMaintenance, validateErr := subscriptionService.ValidateAndCheckLimits(subscription, apiKey.Group)
 				if needsMaintenance {
-					refreshed, maintenanceErr := subscriptionService.EnsureWindowMaintenance(c.Request.Context(), subscription)
+					maintSub := *subscription
+					if apiKey.Group != nil {
+						maintSub.Group = apiKey.Group
+					}
+					refreshed, maintenanceErr := subscriptionService.EnsureWindowMaintenance(c.Request.Context(), &maintSub)
 					if maintenanceErr != nil {
 						AbortWithError(c, 500, "SUBSCRIPTION_MAINTENANCE_FAILED", "Failed to maintain subscription usage windows")
 						return
 					}
 					subscription = refreshed
+					subscriptionService.OverlayLiveBillingUsage(c.Request.Context(), subscription, apiKey.Group)
 					_, validateErr = subscriptionService.ValidateAndCheckLimits(subscription, apiKey.Group)
 				}
 				if validateErr != nil {
-					code := "SUBSCRIPTION_INVALID"
-					status := 403
-					if errors.Is(validateErr, service.ErrDailyLimitExceeded) ||
-						errors.Is(validateErr, service.ErrWeeklyLimitExceeded) ||
-						errors.Is(validateErr, service.ErrMonthlyLimitExceeded) {
-						code = "USAGE_LIMIT_EXCEEDED"
-						status = 429
+					if canOverflowSubscriptionToBalance(c.Request.Context(), subscriptionService, apiKey, subscription, cfg, validateErr) {
+						subscription = nil
+						c.Header(headerSubscriptionOverflow, "balance")
+					} else {
+						code := "SUBSCRIPTION_INVALID"
+						status := 403
+						if isSubscriptionUsageLimitError(validateErr) {
+							code = "USAGE_LIMIT_EXCEEDED"
+							status = 429
+						}
+						AbortWithError(c, status, code, validateErr.Error())
+						return
 					}
-					AbortWithError(c, status, code, validateErr.Error())
-					return
 				}
 			} else {
 				// 非订阅模式 或 订阅模式但 subscriptionService 未注入：回退到余额检查
@@ -418,6 +431,34 @@ func setGroupContext(c *gin.Context, group *service.Group) {
 // 否则已配置该值的存量部署升级后，0 < balance < reserve 的用户会在所有端点被静默 403。
 func apiKeyBalanceBelowAuthThreshold(balance float64, _ *config.Config) bool {
 	return balance <= 0
+}
+
+func isSubscriptionUsageLimitError(err error) bool {
+	return errors.Is(err, service.ErrWindowLimitExceeded) ||
+		errors.Is(err, service.ErrDailyLimitExceeded) ||
+		errors.Is(err, service.ErrWeeklyLimitExceeded) ||
+		errors.Is(err, service.ErrMonthlyLimitExceeded)
+}
+
+// canOverflowSubscriptionToBalance returns true ONLY when an active subscription hits
+// a rolling/daily/weekly/monthly usage limit (never expired/suspended), both group and
+// user subscription allow wallet overflow, and the user has sufficient spendable wallet balance.
+func canOverflowSubscriptionToBalance(ctx context.Context, subscriptionService *service.SubscriptionService, apiKey *service.APIKey, subscription *service.UserSubscription, cfg *config.Config, validateErr error) bool {
+	if !isSubscriptionUsageLimitError(validateErr) {
+		return false
+	}
+	if apiKey == nil || apiKey.Group == nil || apiKey.User == nil || subscription == nil {
+		return false
+	}
+	if !apiKey.Group.AllowBalanceOverflow || !subscription.OverflowToBalance {
+		return false
+	}
+	if subscriptionService != nil {
+		if canSpend, checked := subscriptionService.CanOverflowToBalance(ctx, apiKey.User.ID, apiKey.Group); checked {
+			return canSpend
+		}
+	}
+	return !apiKeyBalanceBelowAuthThreshold(apiKey.User.Balance, cfg)
 }
 
 func abortIfAPIKeyGroupUnavailable(c *gin.Context, apiKey *service.APIKey) bool {

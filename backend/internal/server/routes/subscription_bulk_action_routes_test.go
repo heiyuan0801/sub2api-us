@@ -48,3 +48,32 @@ func TestSubscriptionBulkActionRoutesRequireAdminAuthentication(t *testing.T) {
 		}
 	}
 }
+
+func TestUserSubscriptionOverflowRouteRequiresJWTAuthentication(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	router := gin.New()
+	handlers := &handler.Handlers{Subscription: handler.NewSubscriptionHandler(nil)}
+	jwtAuth := servermiddleware.JWTAuthMiddleware(func(c *gin.Context) {
+		if c.GetHeader("Authorization") == "" {
+			servermiddleware.AbortWithError(c, http.StatusUnauthorized, "UNAUTHORIZED", "Authorization required")
+			return
+		}
+		c.Next()
+	})
+	auditLog := servermiddleware.AuditLogMiddleware(func(c *gin.Context) { c.Next() })
+	RegisterUserRoutes(router.Group("/api/v1"), handlers, jwtAuth, auditLog, nil, nil)
+
+	found := false
+	for _, r := range router.Routes() {
+		if r.Method == http.MethodPut && r.Path == "/api/v1/subscriptions/:id/overflow" {
+			found = true
+			break
+		}
+	}
+	require.True(t, found, "PUT /api/v1/subscriptions/:id/overflow must be registered")
+
+	recorder := httptest.NewRecorder()
+	request := httptest.NewRequest(http.MethodPut, "/api/v1/subscriptions/1/overflow", nil)
+	router.ServeHTTP(recorder, request)
+	require.Equal(t, http.StatusUnauthorized, recorder.Code)
+}

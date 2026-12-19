@@ -1556,7 +1556,31 @@ export default {
         completedSuccess: 'Traducción masiva completada: {translated} traducidos, {skipped} omitidos.',
         completedWithErrors: 'Traducción masiva completada con errores: {translated} traducidos, {skipped} omitidos, {failed} fallidos.',
         failed: 'Error en la traducción masiva. Verifica la configuración del proveedor e inténtalo de nuevo.'
+      },
+      limitHours: '{hours} h',
+      subscription: {
+        windowHours: 'Ventana móvil de ráfaga (horas)',
+        windowHoursHint: 'Establece 0 para desactivar. Ejemplo: 5 h aplica un límite móvil de ráfaga de 5 horas (0–168 horas).',
+        windowOff: 'Desactivado',
+        windowHoursOption: '{hours} h',
+        windowHoursInvalid: 'Las horas de la ventana móvil deben ser un número entero entre 0 y 168',
+        windowLimit: 'Límite de ventana móvil (USD)',
+        windowLimitHint: 'Gasto máximo permitido en cada ventana móvil de {hours} horas. Déjalo vacío para sin límite.',
+        allowBalanceOverflow: 'Permitir uso adicional (desbordamiento de saldo)',
+        allowBalanceOverflowHint: 'Cuando se alcanza un límite de cuota de suscripción, los usuarios que activen Uso adicional facturarán automáticamente a su saldo prepago en lugar de recibir errores HTTP 429.',
+        extraUsageBadge: 'Uso adicional'
       }
+    },
+    subscriptions: {
+      window: 'Ventana móvil',
+      windowHoursLabel: '{hours}h',
+      resetQuotaSelectWindows: "Selecciona las ventanas de cuota a restablecer para '{user}':",
+      resetRollingWindow: 'Restablecer ventana móvil',
+      resetRollingWindowHours: 'Restablecer ventana móvil ({hours} h)',
+      resetQuotaSelectAtLeastOne: 'Selecciona al menos una ventana de cuota para restablecer',
+      resetQuotaHint: 'El consumo en las ventanas seleccionadas se pondrá a cero y sus temporizadores se reiniciarán.',
+      extraUsageOn: 'Uso adicional: ACTIVO',
+      extraUsageOff: 'Uso adicional: INACTIVO'
     },
     channels: {
       form: {
@@ -1916,7 +1940,30 @@ export default {
   payment: {
     methods: {
       waffo: 'Waffo Pancake'
+    },
+    planCard: {
+      windowLimit: 'Ventana de ráfaga',
+      extraUsageSupported: 'Uso adicional disponible'
+    },
+    admin: {
+      windowLimit: 'Ventana de ráfaga',
+      extraUsage: 'Uso adicional',
+      extraUsageSupported: 'Disponible',
+      extraUsageDisabled: 'Desactivado'
     }
+  },
+  subscriptionProgress: {
+    windowShort: '{hours}h'
+  },
+  userSubscriptions: {
+    rollingWindow: 'Ventana móvil ({hours} h)',
+    extraUsageTitle: 'Uso adicional (desbordamiento por pago según uso)',
+    extraUsageDesc: 'Cuando se alcanza el límite de tu suscripción, las solicitudes se facturan automáticamente a tu saldo prepago en lugar de devolver HTTP 429.',
+    extraUsageOn: 'Activado',
+    extraUsageOff: 'Desactivado',
+    extraUsageEnabled: 'Uso adicional activado — las solicitudes que excedan la cuota se cobrarán de tu saldo',
+    extraUsageDisabled: 'Uso adicional desactivado',
+    extraUsageUpdateFailed: 'No se pudo actualizar la configuración de uso adicional'
   },
   festival
 }

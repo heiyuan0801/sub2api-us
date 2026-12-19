@@ -210,6 +210,10 @@
                       {{ planPeakRateLabel(selectedPlan) }}
                     </div>
                   </div>
+                  <div v-if="hasRollingWindowLimit(selectedPlan)">
+                    <span class="text-xs text-muted-foreground">{{ t('payment.planCard.windowLimit') }}</span>
+                    <div class="text-lg font-semibold tabular-nums text-foreground">${{ selectedPlan.window_limit_usd }} / {{ selectedPlan.window_hours }}h</div>
+                  </div>
                   <div v-if="selectedPlan.daily_limit_usd != null">
                     <span class="text-xs text-muted-foreground">{{ t('payment.planCard.dailyLimit') }}</span>
                     <div class="text-lg font-semibold tabular-nums text-foreground">${{ selectedPlan.daily_limit_usd }}</div>
@@ -222,9 +226,14 @@
                     <span class="text-xs text-muted-foreground">{{ t('payment.planCard.monthlyLimit') }}</span>
                     <div class="text-lg font-semibold tabular-nums text-foreground">${{ selectedPlan.monthly_limit_usd }}</div>
                   </div>
-                  <div v-if="selectedPlan.daily_limit_usd == null && selectedPlan.weekly_limit_usd == null && selectedPlan.monthly_limit_usd == null">
+                  <div v-if="!hasRollingWindowLimit(selectedPlan) && selectedPlan.daily_limit_usd == null && selectedPlan.weekly_limit_usd == null && selectedPlan.monthly_limit_usd == null">
                     <span class="text-xs text-muted-foreground">{{ t('payment.planCard.quota') }}</span>
                     <div class="text-lg font-semibold text-foreground">{{ t('payment.planCard.unlimited') }}</div>
+                  </div>
+                  <div v-if="selectedPlan.allow_balance_overflow" class="col-span-2 pt-1">
+                    <span class="inline-flex items-center gap-1 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+                      {{ t('payment.planCard.extraUsageSupported') }}
+                    </span>
                   </div>
                 </div>
               </div>
@@ -284,7 +293,9 @@
                       <div class="flex flex-wrap gap-x-3 text-[11px] tabular-nums text-muted-foreground">
                         <span>{{ t('payment.planCard.rate') }}: ×{{ sub.group?.rate_multiplier ?? 1 }}</span>
                         <span v-if="subscriptionHasPeakRate(sub)">{{ t('payment.planCard.peakRate') }}: {{ subscriptionPeakRateLabel(sub) }}</span>
-                        <span v-if="sub.group?.daily_limit_usd == null && sub.group?.weekly_limit_usd == null && sub.group?.monthly_limit_usd == null">{{ t('payment.planCard.quota') }}: {{ t('payment.planCard.unlimited') }}</span>
+                        <span v-if="hasRollingWindowLimit(sub.group)">{{ t('payment.planCard.windowLimit') }}: ${{ sub.group!.window_limit_usd }} / {{ sub.group!.window_hours }}h</span>
+                        <span v-if="!hasRollingWindowLimit(sub.group) && sub.group?.daily_limit_usd == null && sub.group?.weekly_limit_usd == null && sub.group?.monthly_limit_usd == null">{{ t('payment.planCard.quota') }}: {{ t('payment.planCard.unlimited') }}</span>
+                        <span v-if="sub.group?.allow_balance_overflow" class="text-emerald-600 dark:text-emerald-400">{{ t('payment.planCard.extraUsageSupported') }}</span>
                         <span v-if="sub.expires_at">{{ t('userSubscriptions.daysRemaining', { days: getDaysRemaining(sub.expires_at) }) }}</span>
                         <span v-else>{{ t('userSubscriptions.noExpiration') }}</span>
                       </div>
@@ -350,6 +361,7 @@ import { paymentAPI } from '@/api/payment'
 import { extractApiErrorMessage, extractI18nErrorMessage } from '@/utils/apiError'
 import { isMobileDevice } from '@/utils/device'
 import { hasPeakRate, formatPeakRateWindow, serverTimezoneLabel, type PeakRateFields } from '@/utils/peak-rate'
+import { hasRollingWindowLimit } from '@/utils/subscriptionQuota'
 import type { SubscriptionPlan, CheckoutInfoResponse, CreateOrderResult, OrderType } from '@/types/payment'
 import { formatBalanceRechargeMultiplier, formatRechargeBonusNumber, hasActiveFirstRechargeBonus, normalizeFirstRechargeBonusMode, normalizeRechargeBonusMode, normalizeRechargeBonusTiers, quoteRechargeBonus, roundRechargeAmount, type FirstRechargeBonusOption } from '@/utils/rechargeBonus'
 import AppLayout from '@/components/layout/AppLayout.vue'

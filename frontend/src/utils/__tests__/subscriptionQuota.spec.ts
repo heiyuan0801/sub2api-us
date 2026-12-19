@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
-import { getExpirationDateRelation, getRemainingExpiryDuration } from '../subscriptionQuota'
+import {
+  getExpirationDateRelation,
+  getRemainingExpiryDuration,
+  getRollingWindowResetAt,
+  hasAnySubscriptionLimit,
+  hasRollingWindowLimit
+} from '../subscriptionQuota'
 
 describe('subscription expiry timing', () => {
   it('uses local calendar dates for today and tomorrow', () => {
@@ -60,5 +66,30 @@ describe('subscription expiry timing', () => {
       unit: 'days',
       days: 2
     })
+  })
+})
+
+describe('rolling window quota helpers', () => {
+  it('detects rolling window limits only when both window_hours and window_limit_usd are positive', () => {
+    expect(hasRollingWindowLimit({ window_hours: 5, window_limit_usd: 2 })).toBe(true)
+    expect(hasRollingWindowLimit({ window_hours: 0, window_limit_usd: 2 })).toBe(false)
+    expect(hasRollingWindowLimit({ window_hours: 5, window_limit_usd: null })).toBe(false)
+    expect(hasRollingWindowLimit({ window_hours: 5, window_limit_usd: 0 })).toBe(false)
+    expect(hasRollingWindowLimit(null)).toBe(false)
+  })
+
+  it('includes rolling window limit when checking whether any subscription limit is configured', () => {
+    expect(hasAnySubscriptionLimit({ window_hours: 5, window_limit_usd: 2, daily_limit_usd: null })).toBe(true)
+    expect(hasAnySubscriptionLimit({ window_hours: 0, window_limit_usd: null, daily_limit_usd: null })).toBe(false)
+    expect(hasAnySubscriptionLimit({ window_hours: 0, daily_limit_usd: 10 })).toBe(true)
+  })
+
+  it('computes rolling window reset time and caps it at subscription expiration', () => {
+    const start = '2026-07-01T10:00:00.000Z'
+    expect(getRollingWindowResetAt(start, 5)?.toISOString()).toBe('2026-07-01T15:00:00.000Z')
+    expect(getRollingWindowResetAt(start, 5, '2026-07-01T13:00:00.000Z')?.toISOString()).toBe('2026-07-01T13:00:00.000Z')
+    expect(getRollingWindowResetAt(start, 5, '2026-07-02T00:00:00.000Z')?.toISOString()).toBe('2026-07-01T15:00:00.000Z')
+    expect(getRollingWindowResetAt(null, 5)).toBeNull()
+    expect(getRollingWindowResetAt(start, 0)).toBeNull()
   })
 })
