@@ -446,6 +446,7 @@ export default {
       popupBlocked: 'Popup blocked by browser. Please allow popups to print or save as PDF.',
     },
     result: {
+      title: 'Payment result',
       success: 'Payment Successful',
       subscriptionSuccess: 'Subscription Successful',
       processing: 'Payment Processing',
