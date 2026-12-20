@@ -7,6 +7,7 @@ import { apiClient } from './client'
 import type {
   PaymentConfig,
   SubscriptionPlan,
+  PublicSubscriptionPlansResponse,
   MethodLimitsResponse,
   CheckoutInfoResponse,
   CreateOrderRequest,
@@ -39,6 +40,13 @@ export const paymentAPI = {
   /** Get available subscription plans */
   getPlans() {
     return apiClient.get<SubscriptionPlan[]>('/payment/plans')
+  },
+
+  /** Get public subscription plans enriched with included models & deduction rates */
+  getPublicPlans(options?: { signal?: AbortSignal }) {
+    return apiClient.get<PublicSubscriptionPlansResponse>('/public/subscription-plans', {
+      signal: options?.signal
+    })
   },
 
   /** Get all checkout page data in a single call */

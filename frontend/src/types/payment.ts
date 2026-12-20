@@ -2,6 +2,8 @@
  * Payment System Type Definitions
  */
 
+import type { PlazaModel } from '@/api/modelPlaza'
+
 // ==================== Enums / Union Types ====================
 
 export type OrderStatus =
@@ -233,6 +235,24 @@ export interface SubscriptionPlan {
   visibility_scope?: PlanVisibilityScope
   visibility_user_ids?: number[]
   visibility_group_ids?: number[]
+}
+
+export interface PublicSubscriptionPlan extends Omit<SubscriptionPlan, 'for_sale' | 'sort_order' | 'waffo_product_id'> {
+  group_description?: string
+  image_rate_independent?: boolean
+  image_rate_multiplier?: number
+  video_rate_independent?: boolean
+  video_rate_multiplier?: number
+  long_context_pricing_enabled?: boolean
+  product_name?: string
+  models: PlazaModel[]
+}
+
+export interface PublicSubscriptionPlansResponse {
+  subscription_enabled: boolean
+  payment_enabled: boolean
+  subscription_usd_to_cny_rate: number
+  plans: PublicSubscriptionPlan[]
 }
 
 export interface PaymentChannel {

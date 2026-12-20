@@ -18,6 +18,7 @@ import (
 const (
 	seoHomePath          = "/home"
 	seoMarketPath        = "/model-plaza"
+	seoPlansPath         = "/plans"
 	seoModelsPrefix      = "/models/"
 	seoDocsPath          = "/docs"
 	seoBlogPath          = "/blog"
@@ -72,6 +73,8 @@ var knownSPARoutes = map[string]struct{}{
 	"/key-usage":                      {},
 	seoTokushohoPath:                  {},
 	seoMarketPath:                     {},
+	seoPlansPath:                      {},
+	"/subscription-pricing":           {},
 	"/dashboard":                      {},
 	"/notifications":                  {},
 	"/tickets":                        {},
@@ -421,6 +424,10 @@ func (s *PublicSEO) PageMetadata(request *http.Request) (PageMetadata, bool) {
 		path = seoMarketPath
 		translated = true
 		meta.Title, meta.Description = language.market.title, language.market.description
+	case seoPlansPath, "/subscription-pricing":
+		path = seoPlansPath
+		translated = true
+		meta.Title, meta.Description = language.plans.title, language.plans.description
 	case seoQuickstartPath:
 		translated = true
 		meta.Title, meta.Description = language.quickstart.title, language.quickstart.description
@@ -999,7 +1006,7 @@ func seoJSONLD(settings PublicSEOSettings, language seoLanguage, path string, me
 		path == seoRefundPolicyPath,
 		path == seoTokushohoPath:
 		pageType = "WebPage"
-	case path == seoMarketPath, path == seoDocsPath, strings.HasPrefix(path, seoPricingPrefix):
+	case path == seoMarketPath, path == seoPlansPath, path == seoDocsPath, strings.HasPrefix(path, seoPricingPrefix):
 		pageType = "CollectionPage"
 	case path == seoBlogPath:
 		pageType = "Blog"
@@ -1159,6 +1166,7 @@ func (s *PublicSEO) Sitemap(w http.ResponseWriter, request *http.Request) {
 			paths = append(paths, seoMarketPath)
 		}
 		paths = append(paths,
+			seoPlansPath,
 			seoQuickstartPath,
 			seoStatusPath,
 			seoSupportPath,

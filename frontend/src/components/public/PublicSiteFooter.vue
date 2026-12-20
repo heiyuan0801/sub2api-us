@@ -40,6 +40,9 @@
           <RouterLink v-if="showModels" :to="localizedPublicPath('/model-plaza', locale)">
             {{ t('publicSite.nav.models') }}
           </RouterLink>
+          <RouterLink v-if="showSubscriptions" :to="localizedPublicPath('/plans', locale)">
+            {{ t('publicSite.nav.subscriptions') }}
+          </RouterLink>
           <RouterLink v-if="showModels" :to="localizedPublicPath('/pricing/deepseek', locale)">
             DeepSeek API Pricing
           </RouterLink>
@@ -193,6 +196,7 @@ const showTokushoho = computed(() =>
 const documents = computed(() => settings.value?.login_agreement_documents ?? [])
 const copy = computed(() => landingCopy(locale.value))
 const showModels = computed(() => isFeatureFlagEnabled(FeatureFlags.modelPlaza) && (authStore.isAuthenticated || settings.value?.model_plaza_require_auth !== true))
+const showSubscriptions = computed(() => isFeatureFlagEnabled(FeatureFlags.subscription))
 const showMonitor = computed(() => isFeatureFlagEnabled(FeatureFlags.channelMonitor))
 const dashboardTarget = computed(() => authStore.isAuthenticated ? (authStore.isAdmin ? '/admin/dashboard' : '/dashboard') : '/login')
 const currentYear = new Date().getFullYear()

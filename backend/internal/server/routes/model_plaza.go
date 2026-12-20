@@ -37,5 +37,8 @@ func RegisterModelPlazaRoutes(
 	public.Use(middleware.BackendModeUserGuard(settingService))
 	{
 		public.GET("/groups", h.ModelPlaza.GetPublicGroups)
+		if h.Payment != nil {
+			public.GET("/subscription-plans", h.Payment.GetPublicPlans)
+		}
 	}
 }

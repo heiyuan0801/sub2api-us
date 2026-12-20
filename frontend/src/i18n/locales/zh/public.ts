@@ -19,6 +19,10 @@ export default {
       title: '统一 AI API 模型定价与低价大模型价格对比',
       description: '实时对比公开模型的统一 AI API 输入、输出与缓存 Token 单价，公开透明 1:1 美元按量计费与折扣倍率。',
     },
+    plans: {
+      title: 'AI API 订阅套餐与包含模型定价',
+      description: '查看全部可购 AI API 订阅套餐、套餐包含的模型清单、滚动周期额度与各模型折后扣费单价，轻松对比选择最适合的包月方案。',
+    },
     docs: {
       title: 'API 文档',
       description: '了解如何接入统一 AI API、配置 OpenAI/Anthropic/Gemini SDK、连接编程助手并管理 API 密钥。',

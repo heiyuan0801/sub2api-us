@@ -332,7 +332,6 @@ func initializeApplication(buildInfo handler.BuildInfo) (*Application, error) {
 		return nil, err
 	}
 	passkeyHandler := handler.NewPasskeyHandler(passkeyService, authService, settingService)
-	handlerPaymentHandler := handler.NewPaymentHandler(paymentService, paymentConfigService)
 	subscriptionHandler := handler.ProvideSubscriptionHandler(subscriptionService, paymentService)
 	paymentWebhookHandler := handler.NewPaymentWebhookHandler(paymentService, registry)
 	autoTopUpService := service.ProvideAutoTopUpService(client, paymentService, defaultLoadBalancer, userRepository, redisClient, balanceNotifyService)
@@ -343,6 +342,7 @@ func initializeApplication(buildInfo handler.BuildInfo) (*Application, error) {
 	gdprHandler := handler.NewGDPRHandler(gdprService, trialCreditService)
 	availableChannelHandler := handler.NewAvailableChannelHandler(channelService, apiKeyService, settingService)
 	modelPlazaService := service.NewModelPlazaService(channelRepository, groupRepository, pricingService, billingService, modelPricingResolver)
+	handlerPaymentHandler := handler.ProvidePaymentHandler(paymentService, paymentConfigService, modelPlazaService, settingService)
 	modelPlazaHandler := handler.NewModelPlazaHandler(modelPlazaService, apiKeyService, settingService, channelMonitorV2Service)
 	imageTaskStore := repository.ProvideImageTaskStore(redisClient, db, configConfig, manager)
 	imageTaskService := service.ProvideImageTaskService(imageTaskStore, imageStorageSettingService)

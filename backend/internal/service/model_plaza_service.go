@@ -120,6 +120,352 @@ func (s *ModelPlazaService) ListAllActiveGroups(ctx context.Context) ([]PlazaGro
 	return s.listGroups(ctx, true)
 }
 
+// CompositeRouteSummary carries the enabled composite routing rules needed
+// to surface models exposed by a composite subscription group.
+type CompositeRouteSummary struct {
+	PublicModel    string
+	MatchType      string
+	TargetPlatform string
+	UpstreamModel  string
+}
+
+// ListModelsForSubscriptionGroups resolves the concrete models and effective
+// subscription deduction pricing for each requested active group ID.
+//
+// Unlike ListGroups (which only enumerates bound channels), subscription groups
+// — especially composite subscription groups — may define models via:
+//  1. Active channels bound to the group (same rules as Model Plaza);
+//  2. Group-level ModelPricing overrides (concrete non-wildcard model names);
+//  3. Enabled composite_model_routes (exact public models, or prefix expansion
+//     from active channels when no explicit model with that prefix was added);
+//  4. Concrete non-wildcard entries in an enabled group ModelAllowlist.
+//
+// When a group enables ModelAllowlist, all surfaced models are filtered by it.
+func (s *ModelPlazaService) ListModelsForSubscriptionGroups(
+	ctx context.Context,
+	groupIDs []int64,
+	routesByGroup map[int64][]CompositeRouteSummary,
+) (map[int64][]PlazaModel, error) {
+	out := make(map[int64][]PlazaModel, len(groupIDs))
+	if s == nil || s.groupRepo == nil || len(groupIDs) == 0 {
+		return out, nil
+	}
+	wanted := make(map[int64]bool, len(groupIDs))
+	for _, id := range groupIDs {
+		if id > 0 {
+			wanted[id] = true
+		}
+	}
+	if len(wanted) == 0 {
+		return out, nil
+	}
+
+	var channels []Channel
+	if s.channelRepo != nil {
+		var err error
+		channels, err = s.channelRepo.ListAll(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("list channels: %w", err)
+		}
+	}
+	groups, err := s.groupRepo.ListActive(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("list active groups: %w", err)
+	}
+
+	sort.SliceStable(channels, func(i, j int) bool {
+		return strings.ToLower(channels[i].Name) < strings.ToLower(channels[j].Name)
+	})
+
+	groupEnt := make(map[int64]*Group, len(wanted))
+	groupPlatforms := make(map[int64]string, len(groups))
+	for i := range groups {
+		g := &groups[i]
+		if status := strings.TrimSpace(g.Status); status != "" && status != StatusActive {
+			continue
+		}
+		groupPlatforms[g.ID] = g.Platform
+		if wanted[g.ID] {
+			groupEnt[g.ID] = g
+			out[g.ID] = []PlazaModel{}
+		}
+	}
+	if len(groupEnt) == 0 {
+		return out, nil
+	}
+
+	type modelKey struct {
+		platform  string
+		nameLower string
+	}
+	type channelCatalogEntry struct {
+		name          string
+		platform      string
+		pricing       *ChannelModelPricing
+		firstListedAt time.Time
+	}
+
+	modelIdx := make(map[int64]map[modelKey]int, len(groupEnt))
+	channelCatalogByPlatform := make(map[string][]channelCatalogEntry)
+	channelCatalogSeen := make(map[modelKey]bool)
+
+	upsertModel := func(gid int64, m PlazaModel) {
+		g := groupEnt[gid]
+		if g == nil || strings.TrimSpace(m.Name) == "" {
+			return
+		}
+		if g.ModelAllowlistEnabled() && !g.ModelAllowlist.Allows(m.Name) {
+			return
+		}
+		idx := modelIdx[gid]
+		if idx == nil {
+			idx = make(map[modelKey]int)
+			modelIdx[gid] = idx
+		}
+		key := modelKey{platform: m.Platform, nameLower: strings.ToLower(m.Name)}
+		if at, seen := idx[key]; seen {
+			if out[gid][at].Pricing == nil && m.Pricing != nil {
+				out[gid][at].Pricing = m.Pricing
+			}
+			if out[gid][at].FirstListedAt.IsZero() && !m.FirstListedAt.IsZero() {
+				out[gid][at].FirstListedAt = m.FirstListedAt
+			}
+			return
+		}
+		idx[key] = len(out[gid])
+		out[gid] = append(out[gid], m)
+	}
+
+	// Source 1: Bound active channels (+ global active-channel index for composite prefix routes).
+	for i := range channels {
+		ch := &channels[i]
+		if ch.Status != StatusActive {
+			continue
+		}
+		ch.normalizeBillingModelSource()
+		supported := ch.SupportedModels()
+		fillGlobalPricingFallback(s.pricingService, supported)
+
+		for j := range supported {
+			m := supported[j]
+			firstListedAt := ch.ModelFirstListedAt[NormalizeModelListingKey(m.Platform, m.Name)]
+			if isConcreteRequestPlatform(m.Platform) {
+				catKey := modelKey{platform: m.Platform, nameLower: strings.ToLower(m.Name)}
+				if !channelCatalogSeen[catKey] {
+					channelCatalogSeen[catKey] = true
+					channelCatalogByPlatform[m.Platform] = append(channelCatalogByPlatform[m.Platform], channelCatalogEntry{
+						name:          m.Name,
+						platform:      m.Platform,
+						pricing:       m.Pricing,
+						firstListedAt: firstListedAt,
+					})
+				}
+			}
+		}
+
+		for _, gid := range ch.GroupIDs {
+			g, ok := groupEnt[gid]
+			if !ok {
+				continue
+			}
+			for j := range supported {
+				m := supported[j]
+				if g.Platform == PlatformComposite {
+					if !isConcreteRequestPlatform(m.Platform) {
+						continue
+					}
+				} else if m.Platform != g.Platform {
+					continue
+				}
+				firstListedAt := ch.ModelFirstListedAt[NormalizeModelListingKey(m.Platform, m.Name)]
+				upsertModel(gid, PlazaModel{
+					Name:          m.Name,
+					Platform:      m.Platform,
+					Pricing:       m.Pricing,
+					FirstListedAt: firstListedAt,
+				})
+			}
+		}
+	}
+
+	// Source 2: Group-level ModelPricing concrete model names.
+	// Source 3: Enabled composite_model_routes (exact + fallback prefix expansion).
+	// Source 4: Concrete non-wildcard entries from an enabled group ModelAllowlist.
+	exactUpstreamAlias := make(map[int64]map[string]string)
+	for gid, g := range groupEnt {
+		routes := routesByGroup[gid]
+		for i := range g.ModelPricing {
+			entry := g.ModelPricing[i]
+			for _, rawModel := range entry.Models {
+				modelName := strings.TrimSpace(rawModel)
+				if modelName == "" || strings.Contains(modelName, "*") {
+					continue
+				}
+				platform := resolveSubscriptionModelPlatform(g, entry.Platform, modelName, routes)
+				pricingCopy := entry
+				upsertModel(gid, PlazaModel{
+					Name:     modelName,
+					Platform: platform,
+					Pricing:  &pricingCopy,
+				})
+			}
+		}
+
+		if g.Platform == PlatformComposite {
+			for _, route := range routes {
+				publicModel := strings.TrimSpace(route.PublicModel)
+				if publicModel == "" {
+					continue
+				}
+				targetPlatform := strings.TrimSpace(route.TargetPlatform)
+				matchType := strings.ToLower(strings.TrimSpace(route.MatchType))
+				if matchType == "" || matchType == CompositeRouteMatchExact {
+					if strings.Contains(publicModel, "*") {
+						continue
+					}
+					if targetPlatform == "" {
+						targetPlatform = resolveSubscriptionModelPlatform(g, "", publicModel, nil)
+					}
+					if upstream := strings.TrimSpace(route.UpstreamModel); upstream != "" && !strings.EqualFold(upstream, publicModel) {
+						if exactUpstreamAlias[gid] == nil {
+							exactUpstreamAlias[gid] = make(map[string]string)
+						}
+						exactUpstreamAlias[gid][strings.ToLower(publicModel)] = upstream
+					}
+					upsertModel(gid, PlazaModel{
+						Name:     publicModel,
+						Platform: targetPlatform,
+					})
+					continue
+				}
+				if matchType == CompositeRouteMatchPrefix {
+					prefix := strings.TrimSuffix(publicModel, "*")
+					prefixLower := strings.ToLower(strings.TrimSpace(prefix))
+					if prefixLower == "" {
+						continue
+					}
+					alreadyCovered := false
+					for _, existing := range out[gid] {
+						if (targetPlatform == "" || existing.Platform == targetPlatform) &&
+							strings.HasPrefix(strings.ToLower(existing.Name), prefixLower) {
+							alreadyCovered = true
+							break
+						}
+					}
+					if alreadyCovered {
+						continue
+					}
+					for _, entry := range channelCatalogByPlatform[targetPlatform] {
+						if strings.HasPrefix(strings.ToLower(entry.name), prefixLower) {
+							upsertModel(gid, PlazaModel{
+								Name:          entry.name,
+								Platform:      entry.platform,
+								Pricing:       entry.pricing,
+								FirstListedAt: entry.firstListedAt,
+							})
+						}
+					}
+				}
+			}
+		}
+
+		if g.ModelAllowlistEnabled() {
+			for _, rawModel := range g.ModelAllowlist.Models {
+				modelName := strings.TrimSpace(rawModel)
+				if modelName == "" || strings.Contains(modelName, "*") {
+					continue
+				}
+				platform := resolveSubscriptionModelPlatform(g, "", modelName, routes)
+				upsertModel(gid, PlazaModel{
+					Name:     modelName,
+					Platform: platform,
+				})
+			}
+		}
+	}
+
+	pricingSnapshot := populateChannelCache(channels, groupPlatforms)
+	officialMemo := make(map[string]*PlazaOfficialPricing)
+	for gid, g := range groupEnt {
+		models := out[gid]
+		if len(models) == 0 {
+			continue
+		}
+		sort.SliceStable(models, func(i, j int) bool {
+			if models[i].Name != models[j].Name {
+				return models[i].Name < models[j].Name
+			}
+			return models[i].Platform < models[j].Platform
+		})
+		aliases := exactUpstreamAlias[gid]
+		for j := range models {
+			s.fillDisplayPricing(ctx, pricingSnapshot, &models[j], g)
+			models[j].OfficialPricing = s.lookupOfficialPricing(ctx, models[j].Name, officialMemo)
+			if upstream := aliases[strings.ToLower(models[j].Name)]; upstream != "" {
+				if pricingNeedsFallback(models[j].Pricing) {
+					aliasProbe := PlazaModel{Name: upstream, Platform: models[j].Platform}
+					s.fillDisplayPricing(ctx, pricingSnapshot, &aliasProbe, g)
+					if !pricingNeedsFallback(aliasProbe.Pricing) {
+						models[j].Pricing = aliasProbe.Pricing
+						models[j].LongContextBasis = aliasProbe.LongContextBasis
+						models[j].TimePricing = aliasProbe.TimePricing
+					}
+				}
+				if models[j].OfficialPricing == nil {
+					models[j].OfficialPricing = s.lookupOfficialPricing(ctx, upstream, officialMemo)
+				}
+			}
+		}
+		out[gid] = models
+	}
+
+	return out, nil
+}
+
+func resolveSubscriptionModelPlatform(g *Group, entryPlatform, modelName string, routes []CompositeRouteSummary) string {
+	if g != nil && g.Platform != PlatformComposite && isConcreteRequestPlatform(g.Platform) {
+		return g.Platform
+	}
+	if p := strings.TrimSpace(entryPlatform); isConcreteRequestPlatform(p) {
+		return p
+	}
+	modelLower := strings.ToLower(strings.TrimSpace(modelName))
+	var bestPrefixPlatform string
+	bestPrefixLen := -1
+	for _, route := range routes {
+		target := strings.TrimSpace(route.TargetPlatform)
+		if !isConcreteRequestPlatform(target) {
+			continue
+		}
+		pubLower := strings.ToLower(strings.TrimSpace(route.PublicModel))
+		if pubLower == "" {
+			continue
+		}
+		matchType := strings.ToLower(strings.TrimSpace(route.MatchType))
+		if matchType == "" || matchType == CompositeRouteMatchExact {
+			if pubLower == modelLower {
+				return target
+			}
+		} else if matchType == CompositeRouteMatchPrefix {
+			prefix := strings.TrimSuffix(pubLower, "*")
+			if prefix != "" && strings.HasPrefix(modelLower, prefix) && len(prefix) > bestPrefixLen {
+				bestPrefixLen = len(prefix)
+				bestPrefixPlatform = target
+			}
+		}
+	}
+	if bestPrefixPlatform != "" {
+		return bestPrefixPlatform
+	}
+	if detected, ok := DetectModelPlatform(modelName); ok {
+		return detected
+	}
+	if g != nil {
+		return g.Platform
+	}
+	return ""
+}
+
 func (s *ModelPlazaService) listGroups(ctx context.Context, includeEmpty bool) ([]PlazaGroup, error) {
 	if s == nil || s.groupRepo == nil {
 		return []PlazaGroup{}, nil

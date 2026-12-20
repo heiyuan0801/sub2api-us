@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	dbent "github.com/Wei-Shaw/sub2api/ent"
+	"github.com/Wei-Shaw/sub2api/ent/compositemodelroute"
 	"github.com/Wei-Shaw/sub2api/ent/group"
 	"github.com/Wei-Shaw/sub2api/ent/paymentorder"
 	"github.com/Wei-Shaw/sub2api/ent/subscriptionplan"
@@ -88,22 +89,28 @@ func validPlanPrice(value float64) bool {
 
 // PlanGroupInfo holds the group details needed for subscription plan display.
 type PlanGroupInfo struct {
-	Platform           string   `json:"platform"`
-	Name               string   `json:"name"`
-	RateMultiplier     float64  `json:"rate_multiplier"`
-	PeakRateEnabled    bool     `json:"peak_rate_enabled"`
-	PeakStart          string   `json:"peak_start"`
-	PeakEnd            string   `json:"peak_end"`
-	PeakRateMultiplier float64  `json:"peak_rate_multiplier"`
-	DailyLimitUSD        *float64 `json:"daily_limit_usd"`
-	WeeklyLimitUSD       *float64 `json:"weekly_limit_usd"`
-	MonthlyLimitUSD      *float64 `json:"monthly_limit_usd"`
-	WindowHours          int      `json:"window_hours"`
-	WindowLimitUSD       *float64 `json:"window_limit_usd"`
-	AllowBalanceOverflow bool     `json:"allow_balance_overflow"`
-	ModelScopes          []string `json:"supported_model_scopes"`
+	Platform                  string   `json:"platform"`
+	Name                      string   `json:"name"`
+	Description               string   `json:"description"`
+	RateMultiplier            float64  `json:"rate_multiplier"`
+	PeakRateEnabled           bool     `json:"peak_rate_enabled"`
+	PeakStart                 string   `json:"peak_start"`
+	PeakEnd                   string   `json:"peak_end"`
+	PeakRateMultiplier        float64  `json:"peak_rate_multiplier"`
+	DailyLimitUSD             *float64 `json:"daily_limit_usd"`
+	WeeklyLimitUSD            *float64 `json:"weekly_limit_usd"`
+	MonthlyLimitUSD           *float64 `json:"monthly_limit_usd"`
+	WindowHours               int      `json:"window_hours"`
+	WindowLimitUSD            *float64 `json:"window_limit_usd"`
+	AllowBalanceOverflow      bool     `json:"allow_balance_overflow"`
+	ImageRateIndependent      bool     `json:"image_rate_independent"`
+	ImageRateMultiplier       float64  `json:"image_rate_multiplier"`
+	VideoRateIndependent      bool     `json:"video_rate_independent"`
+	VideoRateMultiplier       float64  `json:"video_rate_multiplier"`
+	LongContextPricingEnabled bool     `json:"long_context_pricing_enabled"`
+	ModelScopes               []string `json:"supported_model_scopes"`
 
-	// 不对外输出；handler 按请求语言用它换出 Name 的译文。
+	// 不对外输出；handler 按请求语言用它换出 Name / Description 的译文。
 	I18n GroupI18n `json:"-"`
 }
 
@@ -126,25 +133,123 @@ func (s *PaymentConfigService) GetGroupInfoMap(ctx context.Context, plans []*dbe
 	}
 	m := make(map[int64]PlanGroupInfo, len(groups))
 	for _, g := range groups {
+		desc := ""
+		if g.Description != nil {
+			desc = *g.Description
+		}
 		m[int64(g.ID)] = PlanGroupInfo{
-			Platform:           g.Platform,
-			Name:               g.Name,
-			RateMultiplier:     g.RateMultiplier,
-			PeakRateEnabled:    g.PeakRateEnabled,
-			PeakStart:          g.PeakStart,
-			PeakEnd:            g.PeakEnd,
-			PeakRateMultiplier: g.PeakRateMultiplier,
-			DailyLimitUSD:        g.DailyLimitUsd,
-			WeeklyLimitUSD:       g.WeeklyLimitUsd,
-			MonthlyLimitUSD:      g.MonthlyLimitUsd,
-			WindowHours:          g.WindowHours,
-			WindowLimitUSD:       g.WindowLimitUsd,
-			AllowBalanceOverflow: g.AllowBalanceOverflow,
-			ModelScopes:          g.SupportedModelScopes,
-			I18n:               g.I18n,
+			Platform:                  g.Platform,
+			Name:                      g.Name,
+			Description:               desc,
+			RateMultiplier:            g.RateMultiplier,
+			PeakRateEnabled:           g.PeakRateEnabled,
+			PeakStart:                 g.PeakStart,
+			PeakEnd:                   g.PeakEnd,
+			PeakRateMultiplier:        g.PeakRateMultiplier,
+			DailyLimitUSD:             g.DailyLimitUsd,
+			WeeklyLimitUSD:            g.WeeklyLimitUsd,
+			MonthlyLimitUSD:           g.MonthlyLimitUsd,
+			WindowHours:               g.WindowHours,
+			WindowLimitUSD:            g.WindowLimitUsd,
+			AllowBalanceOverflow:      g.AllowBalanceOverflow,
+			ImageRateIndependent:      g.ImageRateIndependent,
+			ImageRateMultiplier:       g.ImageRateMultiplier,
+			VideoRateIndependent:      g.VideoRateIndependent,
+			VideoRateMultiplier:       g.VideoRateMultiplier,
+			LongContextPricingEnabled: g.LongContextPricingEnabled,
+			ModelScopes:               g.SupportedModelScopes,
+			I18n:                      g.I18n,
 		}
 	}
 	return m
+}
+
+// ListPublicPlansForSale returns purchasable subscription plans visible on the
+// public subscription pricing page.
+//
+// When userID > 0, visibility matches ListPlansForSale (including user/group
+// targeted plans). When userID <= 0 (anonymous visitor), only plans with
+// visibility_scope "" or "all" on active subscription groups are returned.
+func (s *PaymentConfigService) ListPublicPlansForSale(ctx context.Context, userID int64) ([]*dbent.SubscriptionPlan, error) {
+	if userID > 0 {
+		return s.ListPlansForSale(ctx, userID)
+	}
+	plans, err := s.entClient.SubscriptionPlan.Query().Where(subscriptionplan.ForSaleEQ(true)).
+		Order(subscriptionplan.BySortOrder(), subscriptionplan.ByID()).All(ctx)
+	if err != nil || len(plans) == 0 {
+		return plans, err
+	}
+	candidateGroupIDs := make([]int64, 0, len(plans))
+	publicPlans := make([]*dbent.SubscriptionPlan, 0, len(plans))
+	for _, plan := range plans {
+		if !canSeePaymentPlan(plan, 0, nil) {
+			continue
+		}
+		publicPlans = append(publicPlans, plan)
+		candidateGroupIDs = append(candidateGroupIDs, plan.GroupID)
+	}
+	if len(publicPlans) == 0 {
+		return []*dbent.SubscriptionPlan{}, nil
+	}
+	activeIDs, err := s.entClient.Group.Query().Where(
+		group.IDIn(candidateGroupIDs...), group.StatusEQ(StatusActive), group.SubscriptionTypeEQ(SubscriptionTypeSubscription),
+	).IDs(ctx)
+	if err != nil {
+		return nil, err
+	}
+	activeGroups := make(map[int64]bool, len(activeIDs))
+	for _, id := range activeIDs {
+		activeGroups[id] = true
+	}
+	result := make([]*dbent.SubscriptionPlan, 0, len(publicPlans))
+	for _, plan := range publicPlans {
+		if activeGroups[plan.GroupID] {
+			result = append(result, plan)
+		}
+	}
+	return result, nil
+}
+
+// ListEnabledCompositeRoutesByGroupIDs returns enabled composite model routes
+// grouped by group_id, ordered by priority then ID.
+func (s *PaymentConfigService) ListEnabledCompositeRoutesByGroupIDs(ctx context.Context, groupIDs []int64) (map[int64][]CompositeRouteSummary, error) {
+	out := make(map[int64][]CompositeRouteSummary)
+	if s == nil || s.entClient == nil || len(groupIDs) == 0 {
+		return out, nil
+	}
+	dedup := make([]int64, 0, len(groupIDs))
+	seen := make(map[int64]bool, len(groupIDs))
+	for _, id := range groupIDs {
+		if id > 0 && !seen[id] {
+			seen[id] = true
+			dedup = append(dedup, id)
+		}
+	}
+	if len(dedup) == 0 {
+		return out, nil
+	}
+	rows, err := s.entClient.CompositeModelRoute.Query().
+		Where(
+			compositemodelroute.GroupIDIn(dedup...),
+			compositemodelroute.EnabledEQ(true),
+		).
+		Order(
+			dbent.Asc(compositemodelroute.FieldPriority),
+			dbent.Asc(compositemodelroute.FieldID),
+		).
+		All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for _, row := range rows {
+		out[row.GroupID] = append(out[row.GroupID], CompositeRouteSummary{
+			PublicModel:    row.PublicModel,
+			MatchType:      row.MatchType,
+			TargetPlatform: row.TargetPlatform,
+			UpstreamModel:  row.UpstreamModel,
+		})
+	}
+	return out, nil
 }
 
 func (s *PaymentConfigService) ListPlans(ctx context.Context) ([]*dbent.SubscriptionPlan, error) {

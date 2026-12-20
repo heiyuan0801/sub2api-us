@@ -19,6 +19,10 @@ export default {
       title: 'Unified AI API Pricing & Cheap LLM Comparison',
       description: 'Compare live unified AI API input, output, and cache token prices across public models — transparent 1:1 USD pay-as-you-go rates, real-time discounts, and Zero Data Retention.',
     },
+    plans: {
+      title: 'AI API Subscription Plans & Included Models',
+      description: 'Compare monthly AI API subscription plans, included models, rolling burst limits, and discounted deduction rates across DeepSeek, GPT, Claude, GLM, and more.',
+    },
     docs: {
       title: 'API Documentation',
       description: 'Connect to the unified AI API, configure OpenAI, Anthropic, and Gemini SDKs, integrate coding agents, and manage scoped API keys.',

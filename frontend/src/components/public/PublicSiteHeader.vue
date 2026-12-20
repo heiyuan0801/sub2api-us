@@ -32,6 +32,15 @@
           {{ t('publicSite.nav.models') }}
         </RouterLink>
         <RouterLink
+          v-if="showSubscriptions"
+          :to="localizedPublicPath('/plans', locale)"
+          class="nav-link"
+          @pointerenter="onPrefetch(localizedPublicPath('/plans', locale))"
+          @focus="onPrefetch(localizedPublicPath('/plans', locale))"
+        >
+          {{ t('publicSite.nav.subscriptions') }}
+        </RouterLink>
+        <RouterLink
           to="/playground"
           class="nav-link"
           @pointerenter="onPrefetch('/playground')"
@@ -185,6 +194,16 @@
           @click="mobileOpen = false"
         >
           {{ t('publicSite.nav.models') }}
+        </RouterLink>
+        <RouterLink
+          v-if="showSubscriptions"
+          :to="localizedPublicPath('/plans', locale)"
+          class="mobile-nav-link"
+          @pointerenter="onPrefetch(localizedPublicPath('/plans', locale))"
+          @focus="onPrefetch(localizedPublicPath('/plans', locale))"
+          @click="mobileOpen = false"
+        >
+          {{ t('publicSite.nav.subscriptions') }}
         </RouterLink>
         <RouterLink
           to="/playground"
@@ -345,6 +364,7 @@ const statusPageUrl = computed(() => sanitizeUrl(settings.value?.status_page_url
 const docUrl = computed(() => sanitizeUrl(settings.value?.doc_url || appStore.docUrl || ''))
 const registrationEnabled = computed(() => settings.value?.registration_enabled === true)
 const showModels = computed(() => isFeatureFlagEnabled(FeatureFlags.modelPlaza) && (authStore.isAuthenticated || settings.value?.model_plaza_require_auth !== true))
+const showSubscriptions = computed(() => isFeatureFlagEnabled(FeatureFlags.subscription))
 const showMonitor = computed(() => isFeatureFlagEnabled(FeatureFlags.channelMonitor))
 const dashboardPath = computed(() => authStore.isAdmin ? '/admin/dashboard' : '/dashboard')
 const dashboardTarget = computed(() => authStore.isAuthenticated ? dashboardPath.value : { path: '/login', query: { redirect: '/dashboard' } })

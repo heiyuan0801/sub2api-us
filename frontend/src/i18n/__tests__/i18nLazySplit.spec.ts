@@ -61,6 +61,8 @@ describe('i18n lazy loading behavior', () => {
     expect(isPublicLocalePath('/')).toBe(true)
     expect(isPublicLocalePath('/home')).toBe(true)
     expect(isPublicLocalePath('/model-plaza')).toBe(true)
+    expect(isPublicLocalePath('/plans')).toBe(true)
+    expect(isPublicLocalePath('/subscription-pricing')).toBe(true)
     expect(isPublicLocalePath('/models/claude-sonnet-4')).toBe(true)
     expect(isPublicLocalePath('/quickstart')).toBe(true)
     expect(isPublicLocalePath('/docs')).toBe(true)

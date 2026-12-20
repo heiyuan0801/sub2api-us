@@ -345,6 +345,17 @@ const routes: RouteRecordRaw[] = [
       titleKey: 'modelPlaza.title'
     }
   },
+  {
+    path: '/plans',
+    alias: '/subscription-pricing',
+    name: 'SubscriptionPricing',
+    component: () => import('@/views/public/SubscriptionPricingView.vue'),
+    meta: {
+      requiresAuth: false,
+      title: 'Subscription Plans',
+      titleKey: 'publicSite.subscriptionPlans.documentTitle'
+    }
+  },
 
   // ==================== User Routes ====================
   {

@@ -2,6 +2,7 @@ package handler
 
 import (
 	"fmt"
+	"log/slog"
 	"strconv"
 	"strings"
 	"time"
@@ -19,8 +20,10 @@ import (
 
 // PaymentHandler handles user-facing payment requests.
 type PaymentHandler struct {
-	paymentService *service.PaymentService
-	configService  *service.PaymentConfigService
+	paymentService    *service.PaymentService
+	configService     *service.PaymentConfigService
+	modelPlazaService *service.ModelPlazaService
+	settingService    *service.SettingService
 }
 
 // NewPaymentHandler creates a new PaymentHandler.
@@ -29,6 +32,229 @@ func NewPaymentHandler(paymentService *service.PaymentService, configService *se
 		paymentService: paymentService,
 		configService:  configService,
 	}
+}
+
+// SetModelPlazaService wires the optional ModelPlazaService used to attach
+// concrete models and deduction pricing to public subscription plans.
+func (h *PaymentHandler) SetModelPlazaService(modelPlazaService *service.ModelPlazaService) {
+	if h != nil {
+		h.modelPlazaService = modelPlazaService
+	}
+}
+
+// SetSettingService wires the optional SettingService used to check public
+// subscription and payment feature switches.
+func (h *PaymentHandler) SetSettingService(settingService *service.SettingService) {
+	if h != nil {
+		h.settingService = settingService
+	}
+}
+
+type publicSubscriptionPlan struct {
+	ID                        int64             `json:"id"`
+	GroupID                   int64             `json:"group_id"`
+	GroupPlatform             string            `json:"group_platform"`
+	GroupName                 string            `json:"group_name"`
+	GroupDescription          string            `json:"group_description"`
+	RateMultiplier            float64           `json:"rate_multiplier"`
+	PeakRateEnabled           bool              `json:"peak_rate_enabled"`
+	PeakStart                 string            `json:"peak_start"`
+	PeakEnd                   string            `json:"peak_end"`
+	PeakRateMultiplier        float64           `json:"peak_rate_multiplier"`
+	WindowHours               int               `json:"window_hours"`
+	WindowLimitUSD            *float64          `json:"window_limit_usd"`
+	AllowBalanceOverflow      bool              `json:"allow_balance_overflow"`
+	DailyLimitUSD             *float64          `json:"daily_limit_usd"`
+	WeeklyLimitUSD            *float64          `json:"weekly_limit_usd"`
+	MonthlyLimitUSD           *float64          `json:"monthly_limit_usd"`
+	ImageRateIndependent      bool              `json:"image_rate_independent"`
+	ImageRateMultiplier       float64           `json:"image_rate_multiplier"`
+	VideoRateIndependent      bool              `json:"video_rate_independent"`
+	VideoRateMultiplier       float64           `json:"video_rate_multiplier"`
+	LongContextPricingEnabled bool              `json:"long_context_pricing_enabled"`
+	ModelScopes               []string          `json:"supported_model_scopes"`
+	Name                      string            `json:"name"`
+	Description               string            `json:"description"`
+	Price                     float64           `json:"price"`
+	OriginalPrice             *float64          `json:"original_price,omitempty"`
+	Currency                  string            `json:"currency,omitempty"`
+	ValidityDays              int               `json:"validity_days"`
+	ValidityUnit              string            `json:"validity_unit"`
+	Features                  []string          `json:"features"`
+	ProductName               string            `json:"product_name"`
+	WaffoRecurring            bool              `json:"waffo_recurring"`
+	DisplayTags               []string          `json:"display_tags"`
+	Models                    []modelPlazaModel `json:"models"`
+}
+
+type publicSubscriptionPlansResponse struct {
+	SubscriptionEnabled      bool                     `json:"subscription_enabled"`
+	PaymentEnabled           bool                     `json:"payment_enabled"`
+	SubscriptionUSDToCNYRate float64                  `json:"subscription_usd_to_cny_rate"`
+	Plans                    []publicSubscriptionPlan `json:"plans"`
+}
+
+// GetPublicPlans returns purchasable subscription plans enriched with the
+// concrete models and effective subscription deduction pricing for each plan's group.
+// GET /api/v1/public/subscription-plans
+func (h *PaymentHandler) GetPublicPlans(c *gin.Context) {
+	c.Header("Cache-Control", "private, no-store")
+	c.Writer.Header().Add("Vary", "Accept-Language")
+
+	ctx := c.Request.Context()
+	subscriptionEnabled := true
+	paymentEnabled := true
+	if h.settingService != nil {
+		pubSettings, err := h.settingService.GetPublicSettings(ctx)
+		if err != nil {
+			response.ErrorFrom(c, err)
+			return
+		}
+		if pubSettings != nil {
+			subscriptionEnabled = pubSettings.SubscriptionEnabled
+			paymentEnabled = pubSettings.PaymentEnabled
+		}
+	}
+
+	if !subscriptionEnabled || h.configService == nil {
+		response.Success(c, publicSubscriptionPlansResponse{
+			SubscriptionEnabled: subscriptionEnabled,
+			PaymentEnabled:      paymentEnabled,
+			Plans:               []publicSubscriptionPlan{},
+		})
+		return
+	}
+
+	var userID int64
+	if subject, ok := middleware2.GetAuthSubjectFromContext(c); ok {
+		userID = subject.UserID
+	}
+
+	plans, err := h.configService.ListPublicPlansForSale(ctx, userID)
+	if err != nil {
+		response.ErrorFrom(c, err)
+		return
+	}
+
+	var usdToCNYRate float64
+	if cfg, cfgErr := h.configService.GetCheckoutConfig(ctx); cfgErr == nil && cfg != nil {
+		usdToCNYRate = cfg.SubscriptionUSDToCNYRate
+	}
+
+	if len(plans) == 0 {
+		response.Success(c, publicSubscriptionPlansResponse{
+			SubscriptionEnabled:      subscriptionEnabled,
+			PaymentEnabled:           paymentEnabled,
+			SubscriptionUSDToCNYRate: usdToCNYRate,
+			Plans:                    []publicSubscriptionPlan{},
+		})
+		return
+	}
+
+	groupInfo := h.configService.GetGroupInfoMap(ctx, plans)
+	groupIDs := make([]int64, 0, len(plans))
+	compositeGroupIDs := make([]int64, 0, len(plans))
+	seenGroup := make(map[int64]bool, len(plans))
+	for _, p := range plans {
+		if seenGroup[p.GroupID] {
+			continue
+		}
+		seenGroup[p.GroupID] = true
+		groupIDs = append(groupIDs, p.GroupID)
+		if gi, ok := groupInfo[p.GroupID]; ok && gi.Platform == service.PlatformComposite {
+			compositeGroupIDs = append(compositeGroupIDs, p.GroupID)
+		}
+	}
+
+	var modelsByGroup map[int64][]service.PlazaModel
+	if h.modelPlazaService != nil && len(groupIDs) > 0 {
+		var routesByGroup map[int64][]service.CompositeRouteSummary
+		if len(compositeGroupIDs) > 0 {
+			routes, routeErr := h.configService.ListEnabledCompositeRoutesByGroupIDs(ctx, compositeGroupIDs)
+			if routeErr != nil {
+				slog.Warn("public_subscription_plans_composite_routes_failed", "error", routeErr)
+			} else {
+				routesByGroup = routes
+			}
+		}
+		resolvedModels, modelErr := h.modelPlazaService.ListModelsForSubscriptionGroups(ctx, groupIDs, routesByGroup)
+		if modelErr != nil {
+			slog.Warn("public_subscription_plans_models_failed", "error", modelErr)
+		} else {
+			modelsByGroup = resolvedModels
+		}
+	}
+
+	acceptLanguage := c.GetHeader("Accept-Language")
+	result := make([]publicSubscriptionPlan, 0, len(plans))
+	for _, p := range plans {
+		gi := groupInfo[p.GroupID]
+		locName, locDesc := gi.I18n.Localize(acceptLanguage, gi.Name, gi.Description)
+		rawModels := modelsByGroup[p.GroupID]
+		modelDTOs := make([]modelPlazaModel, 0, len(rawModels))
+		for i := range rawModels {
+			m := &rawModels[i]
+			modelDTOs = append(modelDTOs, modelPlazaModel{
+				Name:             m.Name,
+				Platform:         m.Platform,
+				Pricing:          toUserPricing(m.Pricing),
+				OfficialPricing:  toModelPlazaOfficialPricing(m.OfficialPricing),
+				LongContextBasis: string(m.LongContextBasis),
+				TimePricing:      toModelPlazaTimePricing(m.TimePricing),
+			})
+		}
+		tags := p.DisplayTags
+		if tags == nil {
+			tags = []string{}
+		}
+		scopes := gi.ModelScopes
+		if scopes == nil {
+			scopes = []string{}
+		}
+		result = append(result, publicSubscriptionPlan{
+			ID:                        int64(p.ID),
+			GroupID:                   p.GroupID,
+			GroupPlatform:             gi.Platform,
+			GroupName:                 locName,
+			GroupDescription:          locDesc,
+			RateMultiplier:            gi.RateMultiplier,
+			PeakRateEnabled:           gi.PeakRateEnabled,
+			PeakStart:                 gi.PeakStart,
+			PeakEnd:                   gi.PeakEnd,
+			PeakRateMultiplier:        gi.PeakRateMultiplier,
+			WindowHours:               gi.WindowHours,
+			WindowLimitUSD:            gi.WindowLimitUSD,
+			AllowBalanceOverflow:      gi.AllowBalanceOverflow,
+			DailyLimitUSD:             gi.DailyLimitUSD,
+			WeeklyLimitUSD:            gi.WeeklyLimitUSD,
+			MonthlyLimitUSD:           gi.MonthlyLimitUSD,
+			ImageRateIndependent:      gi.ImageRateIndependent,
+			ImageRateMultiplier:       gi.ImageRateMultiplier,
+			VideoRateIndependent:      gi.VideoRateIndependent,
+			VideoRateMultiplier:       gi.VideoRateMultiplier,
+			LongContextPricingEnabled: gi.LongContextPricingEnabled,
+			ModelScopes:               scopes,
+			Name:                      p.Name,
+			Description:               p.Description,
+			Price:                     p.Price,
+			OriginalPrice:             p.OriginalPrice,
+			Currency:                  p.Currency,
+			ValidityDays:              p.ValidityDays,
+			ValidityUnit:              p.ValidityUnit,
+			Features:                  parseFeatures(p.Features),
+			ProductName:               p.ProductName,
+			WaffoRecurring:            strings.TrimSpace(p.WaffoProductID) != "",
+			DisplayTags:               tags,
+			Models:                    modelDTOs,
+		})
+	}
+
+	response.Success(c, publicSubscriptionPlansResponse{
+		SubscriptionEnabled:      subscriptionEnabled,
+		PaymentEnabled:           paymentEnabled,
+		SubscriptionUSDToCNYRate: usdToCNYRate,
+		Plans:                    result,
+	})
 }
 
 // GetPaymentConfig returns the payment system configuration.

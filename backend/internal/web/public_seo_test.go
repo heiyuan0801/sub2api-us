@@ -376,8 +376,8 @@ func TestPublicSEODiscovery(t *testing.T) {
 		return settings, settingErr
 	}, "", docs, nil)
 
-	// Base localized static paths: /home + 7 portal pages + compare hubs + tool guides + /docs.
-	portalCount := 7 + len(seoCompareCompetitors) + len(seoToolGuides)
+	// Base localized static paths: /home + 8 portal pages (including /plans) + compare hubs + tool guides + /docs.
+	portalCount := 8 + len(seoCompareCompetitors) + len(seoToolGuides)
 	const docsArticleCount = 1 // /docs/getting-started (single-locale)
 
 	readSitemap := func(want int) string {
@@ -404,7 +404,7 @@ func TestPublicSEODiscovery(t *testing.T) {
 				require.Contains(t, w.Body.String(), `<xhtml:link hreflang="zh-Hans" href="https://gateway.example/home?lang=zh" rel="alternate"></xhtml:link>`)
 			}
 			require.Equal(t, "https://gateway.example/home", result.Entries[0].URL)
-			for _, portalPath := range []string{"/quickstart", "/status", "/support", "/terms", "/privacy", "/refund-policy", "/legal/tokushoho"} {
+			for _, portalPath := range []string{"/plans", "/quickstart", "/status", "/support", "/terms", "/privacy", "/refund-policy", "/legal/tokushoho"} {
 				require.Contains(t, w.Body.String(), "<loc>https://gateway.example"+portalPath+"</loc>")
 				require.Contains(t, w.Body.String(), `<xhtml:link hreflang="ja" href="https://gateway.example`+portalPath+`?lang=ja" rel="alternate"></xhtml:link>`)
 			}

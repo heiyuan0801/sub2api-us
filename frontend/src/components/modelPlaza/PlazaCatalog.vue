@@ -7,9 +7,20 @@
             <h1>{{ t('publicSite.market.heading') }}</h1>
             <p>{{ embedded ? t('publicSite.market.featuredDescription') : t('seo.market.description') }}</p>
           </div>
-          <RouterLink :to="localizedPublicPath('/docs/api', locale)" class="market-guide">
-            <Icon name="document" size="sm" />{{ t('publicSite.nav.apiDocs') }}<Icon name="chevronRight" size="xs" />
-          </RouterLink>
+          <div class="catalog-intro-actions">
+            <RouterLink
+              v-if="!embedded && showSubscriptions"
+              :to="localizedPublicPath('/plans', locale)"
+              class="market-guide"
+              @pointerenter="prefetchPath(localizedPublicPath('/plans', locale))"
+              @focus="prefetchPath(localizedPublicPath('/plans', locale))"
+            >
+              <Icon name="sparkles" size="sm" />{{ t('publicSite.nav.subscriptions') }}<Icon name="chevronRight" size="xs" />
+            </RouterLink>
+            <RouterLink :to="localizedPublicPath('/docs/api', locale)" class="market-guide">
+              <Icon name="document" size="sm" />{{ t('publicSite.nav.apiDocs') }}<Icon name="chevronRight" size="xs" />
+            </RouterLink>
+          </div>
         </div>
         <div v-if="loading && !error" class="catalog-discovery catalog-discovery-skeleton" data-testid="market-filters-skeleton" aria-hidden="true">
           <div class="catalog-search catalog-skeleton-box" />
@@ -344,6 +355,8 @@ import PlatformIcon from '@/components/common/PlatformIcon.vue'
 import Icon from '@/components/icons/Icon.vue'
 import { useClipboard } from '@/composables/useClipboard'
 import { prefetchPath } from '@/composables/useRoutePrefetch'
+import { useAppStore } from '@/stores/app'
+import { FeatureFlags, resolveFeatureFlag } from '@/utils/featureFlags'
 import { platformLabel } from '@/utils/platformColors'
 import { BILLING_MODE_IMAGE, BILLING_MODE_TOKEN, BILLING_MODE_VIDEO } from '@/constants/channel'
 import { localizedPublicPath } from '@/i18n/localeConfig'
@@ -361,6 +374,8 @@ const emit = defineEmits<{ retry: [] }>()
 interface CatalogEntry { key: string; group: ModelPlazaGroup; model: PlazaModel; prices: ReturnType<typeof catalogPrices> }
 const { t, n, locale } = useI18n()
 const route = useRoute()
+const appStore = useAppStore()
+const showSubscriptions = computed(() => resolveFeatureFlag(appStore.cachedPublicSettings, FeatureFlags.subscription))
 const { copyToClipboard } = useClipboard()
 const selectedPlatform = ref('all')
 const selectedMode = ref('all')
@@ -648,6 +663,7 @@ onUnmounted(() => window.removeEventListener('keydown', onShortcut))
 .model-catalog-embedded .catalog-page { max-width:none; padding:0; }
 .catalog-hero { margin-bottom:18px; }
 .catalog-intro { display:flex; justify-content:space-between; align-items:flex-end; gap:20px; }
+.catalog-intro-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; flex:none; }
 .catalog-hero h1 { margin:0; font-size:clamp(30px,3.6vw,48px); font-weight:650; letter-spacing:-.035em; line-height:1.1; }
 .model-catalog-embedded .catalog-hero h1 { font-size:clamp(24px,3vw,34px); }
 .catalog-intro p { max-width:58ch; margin:9px 0 0; color:var(--muted); font-size:15px; line-height:1.55; }

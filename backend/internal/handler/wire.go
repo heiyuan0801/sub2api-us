@@ -265,6 +265,20 @@ func ProvideHandlers(
 	}
 }
 
+// ProvidePaymentHandler constructs PaymentHandler and wires the optional
+// ModelPlazaService and SettingService for public subscription plan browsing.
+func ProvidePaymentHandler(
+	paymentService *service.PaymentService,
+	configService *service.PaymentConfigService,
+	modelPlazaService *service.ModelPlazaService,
+	settingService *service.SettingService,
+) *PaymentHandler {
+	h := NewPaymentHandler(paymentService, configService)
+	h.SetModelPlazaService(modelPlazaService)
+	h.SetSettingService(settingService)
+	return h
+}
+
 // ProviderSet is the Wire provider set for all handlers
 var ProviderSet = wire.NewSet(
 	NewRewardActivityHandler,
@@ -287,7 +301,7 @@ var ProviderSet = wire.NewSet(
 	NewTotpHandler,
 	NewPasskeyHandler,
 	ProvideSettingHandler,
-	NewPaymentHandler,
+	ProvidePaymentHandler,
 	NewPaymentWebhookHandler,
 	NewAutoTopUpHandler,
 	NewTeamHandler,

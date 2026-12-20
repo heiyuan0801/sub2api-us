@@ -20,6 +20,7 @@ var routePreloadChunkPrefixes = []struct {
 }{
 	{routeKey: "home", prefix: "HomeView"},
 	{routeKey: "model-plaza", prefix: "ModelPlazaView"},
+	{routeKey: "subscription-pricing", prefix: "SubscriptionPricingView"},
 	{routeKey: "model-detail", prefix: "ModelDetailView"},
 	{routeKey: "provider-pricing", prefix: "ProviderPricingView"},
 	{routeKey: "quickstart", prefix: "QuickstartView"},
@@ -219,6 +220,8 @@ func routePreloadKey(requestPath string) string {
 		return "home"
 	case clean == "/model-plaza", clean == "/model-market", clean == "/pricing":
 		return "model-plaza"
+	case clean == "/plans", clean == "/subscription-pricing":
+		return "subscription-pricing"
 	case strings.HasPrefix(clean, "/pricing/") && len(clean) > len("/pricing/"):
 		return "provider-pricing"
 	case strings.HasPrefix(clean, "/models/") && len(clean) > len("/models/"):
