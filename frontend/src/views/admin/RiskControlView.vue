@@ -1160,7 +1160,7 @@
               {{ engineLabel(inputDetailRow.engine_meta.engine) }} · {{ inputDetailRow.engine_meta.model || '-' }} · {{ inputDetailRow.engine_meta.rules_version || '-' }}
               <span v-if="inputDetailRow.engine_meta.skipped_images"> · {{ t('admin.riskControl.skippedImages', { count: inputDetailRow.engine_meta.skipped_images }) }}</span>
             </template>
-            <template v-else>{{ ['cyber_policy', 'image_safety', 'keyword_block', 'hash_block'].includes(inputDetailRow.action) ? '-' : t('admin.riskControl.legacyAuditSource') }}</template>
+            <template v-else>{{ ['cyber_policy', 'claude_safeguard', 'image_safety', 'openai_safety', 'keyword_block', 'hash_block'].includes(inputDetailRow.action) ? '-' : t('admin.riskControl.legacyAuditSource') }}</template>
           </div>
           <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div class="rounded-xl border border-border/70 bg-muted/40 p-4">
@@ -1202,6 +1202,15 @@
               </span>
             </div>
             <pre class="mt-4 max-h-[420px] overflow-auto whitespace-pre-wrap break-words rounded-xl border border-border/70 bg-neutral-950 p-4 font-mono text-sm leading-6 text-neutral-100">{{ inputDetailText }}</pre>
+          </div>
+
+          <div
+            v-if="inputDetailSecondaryError"
+            data-test="input-detail-upstream-error"
+            class="rounded-xl border border-gray-100 bg-white p-4 shadow-sm dark:border-dark-700 dark:bg-dark-800"
+          >
+            <p class="text-sm font-semibold text-gray-900 dark:text-white">{{ t('admin.riskControl.inputDetailUpstreamError') }}</p>
+            <pre class="mt-3 max-h-[280px] overflow-auto whitespace-pre-wrap break-words rounded-lg bg-gray-950 p-4 text-xs leading-6 text-gray-200 shadow-inner dark:bg-black/50">{{ inputDetailSecondaryError }}</pre>
           </div>
         </div>
 
@@ -1753,9 +1762,15 @@ const riskThresholdRows = computed<RiskThresholdRow[]>(() => (
   }))
 ))
 
-const inputDetailText = computed(() => {
+const inputDetailText = computed<string>(() => {
   if (!inputDetailRow.value) return '-'
   return inputDetailRow.value.input_excerpt || inputDetailRow.value.error || '-'
+})
+
+const inputDetailSecondaryError = computed<string>(() => {
+  if (!inputDetailRow.value) return ''
+  if (!inputDetailRow.value.input_excerpt || !inputDetailRow.value.error) return ''
+  return inputDetailRow.value.error
 })
 
 const queueUsagePercent = computed(() => `${Math.min(100, Math.max(0, status.value?.queue_usage_percent ?? 0)).toFixed(1)}%`)
@@ -2321,7 +2336,9 @@ function modeDescription(mode: ModerationMode): string {
 
 function resultLabel(row: ContentModerationLog): string {
   if (row.action === 'cyber_policy') return t('admin.riskControl.action.cyberPolicy')
+  if (row.action === 'claude_safeguard') return t('admin.riskControl.action.claudeSafeguard')
   if (row.action === 'image_safety') return t('admin.riskControl.action.imageSafety')
+  if (row.action === 'openai_safety') return t('admin.riskControl.action.openaiSafety')
   if (row.action === 'keyword_block') return t('admin.riskControl.action.keywordBlock')
   if (row.action === 'block') return t('admin.riskControl.action.block')
   if (row.action === 'error' || row.error) return t('admin.riskControl.action.error')
@@ -2330,9 +2347,9 @@ function resultLabel(row: ContentModerationLog): string {
 }
 
 function resultBadgeClass(row: ContentModerationLog): string {
-  if (row.action === 'block' || row.action === 'keyword_block' || row.action === 'cyber_policy') return 'bg-destructive/15 text-destructive'
-  // Image safety rejections are recorded with the upstream error message.
-  if (row.action === 'image_safety') return 'bg-pink-500/15 text-pink-700 dark:text-pink-300'
+  if (row.action === 'block' || row.action === 'keyword_block' || row.action === 'cyber_policy' || row.action === 'claude_safeguard') return 'bg-destructive/15 text-destructive'
+  // image_safety / openai_safety store the upstream rejection in `error`; they are log-only hits, not audit failures.
+  if (row.action === 'image_safety' || row.action === 'openai_safety') return 'bg-pink-500/15 text-pink-700 dark:text-pink-300'
   if (row.action === 'error' || row.error) return 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
   if (row.flagged) return 'bg-pink-500/15 text-pink-700 dark:text-pink-300'
   return 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'

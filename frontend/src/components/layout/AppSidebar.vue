@@ -573,6 +573,14 @@ const flagOpsMonitoring = () => adminSettingsStore.opsMonitoringEnabled
 const flagAdminPayment = () => adminSettingsStore.paymentEnabled
 const flagBatchImageAccess = () => canUseBatchImage.value
 
+// 简易模式不显示管理员的个人区，两种布局仍使用相同的渠道入口和开关。
+function channelNavItems(): NavItem[] {
+  return [
+    { path: '/available-channels', label: t('nav.availableChannels'), icon: Radio, featureFlag: flagAvailableChannels, group: 'services' },
+    { path: '/monitor', label: t('nav.channelStatus'), icon: Signal, featureFlag: flagChannelMonitor, group: 'services' },
+  ]
+}
+
 // buildSelfNavItems 构造用户自己的导航项（用户端主菜单和管理员的"我的账户"子菜单共享这组声明）。
 // withDashboard=true 时包含仪表盘（用户端），false 时不含（管理员的个人区已经有独立仪表盘入口）。
 //
@@ -589,8 +597,7 @@ function buildSelfNavItems(withDashboard: boolean): NavItem[] {
     { path: '/teams', label: t('nav.teams'), icon: Users, group: 'workspace' },
     { path: '/usage', label: t('nav.usage'), icon: FileText, hideInSimpleMode: true, group: 'workspace' },
     { path: '/batch-image', label: t('nav.batchImage'), icon: Image, hideInSimpleMode: true, featureFlag: flagBatchImageAccess, group: 'workspace' },
-    { path: '/available-channels', label: t('nav.availableChannels'), icon: Radio, hideInSimpleMode: true, featureFlag: flagAvailableChannels, group: 'services' },
-    { path: '/monitor', label: t('nav.channelStatus'), icon: Signal, featureFlag: flagChannelMonitor, group: 'services' },
+    ...channelNavItems(),
     { path: '/notifications', label: t('operations.notifications'), icon: Bell, group: 'services' },
     { path: '/tickets', label: t('nav.supportTickets'), icon: LifeBuoy, group: 'services' },
     { path: '/subscriptions', label: t('nav.mySubscriptions'), icon: CreditCard, hideInSimpleMode: true, featureFlag: flagSubscription, group: 'billing' },
@@ -651,8 +658,7 @@ const userNavGroups = computed((): NavSection[] => {
 })
 
 // Personal navigation items (for admin's "My Account" section, without Dashboard).
-// Admins access 可用渠道 from this section just like regular users — there is no
-// separate admin entry, since the page is purely a user-facing view.
+// In simple mode the channel links move into the single admin menu.
 const personalNavItems = computed((): NavItem[] => finalizeNav(buildSelfNavItems(false)))
 
 const isPersonalSectionExpanded = computed(() => {
@@ -680,6 +686,10 @@ const customMenuItemsForAdmin = computed(() => {
 
 // Grouped admin navigation sections (only non-empty sections are rendered)
 const adminNavGroups = computed((): NavSection[] => {
+  const monitor: NavItem = {
+    path: '/admin/channels/monitor', label: t('nav.channelMonitor'), icon: Signal, featureFlag: flagChannelMonitor
+  }
+
   const overviewItems: NavItem[] = [
     { path: '/admin/dashboard', label: t('nav.dashboard'), icon: Activity },
     { path: '/admin/cluster', label: t('cluster.title'), icon: Cpu },
@@ -698,7 +708,7 @@ const adminNavGroups = computed((): NavSection[] => {
       expandOnly: true,
       children: [
         { path: '/admin/channels/pricing', label: t('nav.channelPricing'), icon: Tag },
-        { path: '/admin/channels/monitor', label: t('nav.channelMonitor'), icon: Signal, featureFlag: flagChannelMonitor },
+        monitor,
       ],
     },
     // 「仅充值」站点连管理端的「订阅管理」入口也一并收起（路由本身不拦截）。
@@ -766,10 +776,12 @@ const adminNavGroups = computed((): NavSection[] => {
   const visibleSystem = applyFeatureFlags(systemBaseItems)
   let systemItems: NavItem[]
 
-  // 简单模式下，在系统设置前插入 API密钥
+  // 简易模式保留监控配置，不展开渠道定价、订阅等完整管理菜单。
   if (authStore.isSimpleMode) {
     const filtered = visibleSystem.filter(item => !item.hideInSimpleMode)
+    if (flagChannelMonitor()) filtered.push(monitor)
     filtered.push({ path: '/keys', label: t('nav.apiKeys'), icon: KeyRound })
+    filtered.push(...applyFeatureFlags(channelNavItems()))
     if (flagMCP()) filtered.push({ path: '/settings/mcp', label: t('mcp.title'), icon: MCPIcon })
     filtered.push({ path: '/admin/settings', label: t('nav.settings'), icon: Settings })
     for (const cm of customMenuItemsForAdmin.value) {

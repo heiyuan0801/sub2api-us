@@ -576,6 +576,7 @@ export interface ApiError {
 export interface PaginatedResponse<T> {
   items: T[]
   total: number
+  total_is_lower_bound?: boolean
   page: number
   page_size: number
   pages: number
@@ -740,6 +741,7 @@ export interface Group {
   image_price_1k: number | null
   image_price_2k: number | null
   image_price_4k: number | null
+  image_price_8k: number | null
   video_rate_independent: boolean
   video_rate_multiplier: number
   video_price_480p: number | null
@@ -981,6 +983,7 @@ export interface CreateGroupRequest {
   image_price_1k?: number | null
   image_price_2k?: number | null
   image_price_4k?: number | null
+  image_price_8k?: number | null
   video_rate_independent?: boolean
   video_rate_multiplier?: number
   video_price_480p?: number | null
@@ -1055,6 +1058,7 @@ export interface UpdateGroupRequest {
   image_price_1k?: number | null
   image_price_2k?: number | null
   image_price_4k?: number | null
+  image_price_8k?: number | null
   video_rate_independent?: boolean
   video_rate_multiplier?: number
   video_price_480p?: number | null
@@ -2438,29 +2442,18 @@ export interface UsageWindowProgress {
 }
 
 export interface SubscriptionProgress {
-  subscription_id: number
+  id?: number
+  subscription_id?: number
+  group_name?: string
   window_hours?: number
   window?: UsageWindowProgress | null
-  daily: {
-    used: number
-    limit: number | null
-    percentage: number
-    reset_in_seconds: number | null
-  } | null
-  weekly: {
-    used: number
-    limit: number | null
-    percentage: number
-    reset_in_seconds: number | null
-  } | null
-  monthly: {
-    used: number
-    limit: number | null
-    percentage: number
-    reset_in_seconds: number | null
-  } | null
+  // Inactive and reset windows may be omitted or null in the response.
+  daily?: UsageWindowProgress | null
+  weekly?: UsageWindowProgress | null
+  monthly?: UsageWindowProgress | null
   expires_at: string | null
-  days_remaining: number | null
+  days_remaining?: number | null
+  expires_in_days?: number | null
   allow_balance_overflow?: boolean
   overflow_to_balance?: boolean
 }

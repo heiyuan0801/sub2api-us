@@ -5,7 +5,9 @@
         {{ t('pagination.previous') }}
       </AButton>
       <span class="text-xs tabular-nums text-[var(--app-text-secondary)]">
-        {{ t('pagination.pageOf', { page, total: totalPages }) }}
+        {{ totalIsLowerBound
+          ? t('pagination.pageOfAtLeast', { page, total: totalPages })
+          : t('pagination.pageOf', { page, total: totalPages }) }}
       </span>
       <AButton size="small" type="outline" :disabled="page >= totalPages" @click="goToPage(page + 1)">
         {{ t('pagination.next') }}
@@ -19,7 +21,7 @@
           <strong class="text-[var(--app-text-primary)]">{{ fromItem }}</strong>
           {{ t('pagination.to') }}
           <strong class="text-[var(--app-text-primary)]">{{ toItem }}</strong>
-          {{ t('pagination.of') }}
+          {{ totalIsLowerBound ? t('pagination.ofAtLeast') : t('pagination.of') }}
           <strong class="text-[var(--app-text-primary)]">{{ total }}</strong>
           {{ t('pagination.results') }}
         </p>
@@ -101,12 +103,14 @@ const { t } = useI18n()
 
 const props = withDefaults(defineProps<{
   total: number
+  totalIsLowerBound?: boolean
   page: number
   pageSize: number
   pageSizeOptions?: number[]
   showPageSizeSelector?: boolean
   showJump?: boolean
 }>(), {
+  totalIsLowerBound: false,
   pageSizeOptions: () => getConfiguredTablePageSizeOptions(),
   showPageSizeSelector: true,
   showJump: false

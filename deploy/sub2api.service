@@ -10,6 +10,7 @@ User=sub2api-us
 Group=sub2api-us
 WorkingDirectory=/opt/sub2api-us
 ExecStart=/opt/sub2api-us/sub2api
+ExecReload=/bin/kill -USR2 $MAINPID
 Restart=always
 RestartSec=5
 StandardOutput=journal

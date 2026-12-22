@@ -111,8 +111,7 @@ func (s *FrontendServer) Middleware(providers ...PageMetadataProvider) gin.Handl
 			cleanPath = "index.html"
 		}
 
-		// For index.html or SPA routes, serve with injected settings
-		if cleanPath == "index.html" || !s.fileExists(cleanPath) {
+		serveSPA := func() {
 			var meta *PageMetadata
 			for _, provider := range providers {
 				if value, ok := provider(c.Request); ok {
@@ -130,11 +129,27 @@ func (s *FrontendServer) Middleware(providers ...PageMetadataProvider) gin.Handl
 				return
 			}
 			s.serveIndexHTML(c, meta)
+		}
+
+		// For index.html, always serve with injected settings and SEO metadata
+		if cleanPath == "index.html" {
+			serveSPA()
 			return
 		}
 
 		// Try local override first
 		if s.tryServeOverride(c, cleanPath) {
+			return
+		}
+
+		// Missing embedded files: return 404 + no-store for /assets/* so version
+		// transitions never serve or cache index.html as a JS/CSS bundle.
+		if !s.fileExists(cleanPath) {
+			if isEmbeddedAssetPath(cleanPath) {
+				serveMissingAsset(c)
+				return
+			}
+			serveSPA()
 			return
 		}
 
@@ -392,23 +407,34 @@ func ServeEmbeddedFrontend() gin.HandlerFunc {
 			cleanPath = "index.html"
 		}
 
-		if file, err := distFS.Open(cleanPath); err == nil {
-			_ = file.Close()
-			// Try local override first
+		if cleanPath != "index.html" {
 			if tryServeOverrideFile(c, overrideDir, cleanPath) {
 				return
 			}
 			if staticCache.serve(c, distFS, cleanPath) {
 				return
 			}
-			applyStaticAssetCacheHeaders(c.Writer.Header(), cleanPath)
-			fileServer.ServeHTTP(c.Writer, c.Request)
-			c.Abort()
-			return
+			if file, err := distFS.Open(cleanPath); err == nil {
+				_ = file.Close()
+				applyStaticAssetCacheHeaders(c.Writer.Header(), cleanPath)
+				fileServer.ServeHTTP(c.Writer, c.Request)
+				c.Abort()
+				return
+			}
+			if isEmbeddedAssetPath(cleanPath) {
+				serveMissingAsset(c)
+				return
+			}
 		}
 
 		serveIndexHTML(c, distFS)
 	}
+}
+
+func serveMissingAsset(c *gin.Context) {
+	c.Header("Cache-Control", missingAssetCacheControl)
+	c.String(http.StatusNotFound, "asset not found")
+	c.Abort()
 }
 
 // tryServeOverrideFile is a standalone version of tryServeOverride for legacy usage.

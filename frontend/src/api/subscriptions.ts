@@ -11,8 +11,10 @@ import type { UserSubscription, SubscriptionProgress } from '@/types'
  */
 export interface SubscriptionSummary {
   active_count: number
+  total_used_usd: number
   subscriptions: Array<{
     id: number
+    group_id: number
     group_name: string
     status: string
     window_hours?: number
@@ -20,11 +22,17 @@ export interface SubscriptionSummary {
     window_limit_usd?: number | null
     allow_balance_overflow?: boolean
     overflow_to_balance?: boolean
-    daily_progress: number | null
-    weekly_progress: number | null
-    monthly_progress: number | null
-    expires_at: string | null
-    days_remaining: number | null
+    daily_used_usd?: number
+    daily_limit_usd?: number
+    weekly_used_usd?: number
+    weekly_limit_usd?: number
+    monthly_used_usd?: number
+    monthly_limit_usd?: number
+    daily_progress?: number | null
+    weekly_progress?: number | null
+    monthly_progress?: number | null
+    expires_at?: string | null
+    days_remaining?: number | null
   }>
 }
 
@@ -44,11 +52,14 @@ export async function getActiveSubscriptions(): Promise<UserSubscription[]> {
   return response.data
 }
 
-/**
- * Get progress for all user's active subscriptions
- */
-export async function getSubscriptionsProgress(): Promise<SubscriptionProgress[]> {
-  const response = await apiClient.get<SubscriptionProgress[]>('/subscriptions/progress')
+export interface SubscriptionProgressInfo {
+  subscription: UserSubscription
+  progress: SubscriptionProgress
+}
+
+/** Get the active subscriptions and progress calculated from the same snapshot. */
+export async function getSubscriptionsProgress(): Promise<SubscriptionProgressInfo[]> {
+  const response = await apiClient.get<SubscriptionProgressInfo[]>('/subscriptions/progress')
   return response.data
 }
 
