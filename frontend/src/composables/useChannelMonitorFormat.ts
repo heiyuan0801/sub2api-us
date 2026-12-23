@@ -57,14 +57,28 @@ export function useChannelMonitorFormat() {
   function statusBadgeClass(s: MonitorStatus | ''): string {
     switch (s) {
       case STATUS_OPERATIONAL:
-        return 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
+        return 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200/80 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/25'
       case STATUS_DEGRADED:
-        return 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300'
+        return 'bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-200/80 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/25'
       case STATUS_FAILED:
-        return 'bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-300'
       case STATUS_ERROR:
+        return 'bg-rose-50 text-rose-700 ring-1 ring-inset ring-rose-200/80 dark:bg-rose-500/15 dark:text-rose-300 dark:ring-rose-500/25'
       default:
         return NEUTRAL_BADGE
+    }
+  }
+
+  function statusDotClass(s: MonitorStatus | ''): string {
+    switch (s) {
+      case STATUS_OPERATIONAL:
+        return 'bg-emerald-500'
+      case STATUS_DEGRADED:
+        return 'bg-amber-500'
+      case STATUS_FAILED:
+      case STATUS_ERROR:
+        return 'bg-rose-500'
+      default:
+        return 'bg-slate-400 dark:bg-slate-500'
     }
   }
 
@@ -234,6 +248,7 @@ export function useChannelMonitorFormat() {
   return {
     statusLabel,
     statusBadgeClass,
+    statusDotClass,
     providerLabel,
     checkModeLabel,
     formatMonitorModel,
@@ -244,6 +259,102 @@ export function useChannelMonitorFormat() {
     formatPercent,
     formatAvailability,
     formatRelativeTime,
+  }
+}
+
+/**
+ * Format an ISO timestamp as compact `MM/DD HH:mm` (e.g. `12/23 22:45`).
+ * Returns `'-'` when input is empty or invalid.
+ */
+export function formatShortDateTime(iso: string | null | undefined): string {
+  if (!iso) return '-'
+  const ts = Date.parse(iso)
+  if (Number.isNaN(ts)) return '-'
+  const d = new Date(ts)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
+/**
+ * Semantic Tailwind text color class for latency readings.
+ * Dialog latency: <1500ms emerald, 1500-4000ms amber, >4000ms rose.
+ * Endpoint PING:  <300ms emerald,  300-800ms amber,   >800ms rose.
+ */
+export function latencyToneClass(
+  ms: number | null | undefined,
+  kind: 'dialog' | 'ping' = 'dialog',
+): string {
+  if (ms == null || Number.isNaN(ms)) {
+    return 'text-[var(--app-text-muted)]'
+  }
+  const fastThreshold = kind === 'ping' ? 300 : 1500
+  const slowThreshold = kind === 'ping' ? 800 : 4000
+  if (ms < fastThreshold) return 'text-emerald-600 dark:text-emerald-400'
+  if (ms <= slowThreshold) return 'text-amber-600 dark:text-amber-400'
+  return 'text-rose-600 dark:text-rose-400'
+}
+
+/**
+ * Solid vertical accent bar color for platform section headers in the row view.
+ */
+export function providerAccentBarClass(provider: string): string {
+  switch (provider) {
+    case PROVIDER_OPENAI:
+      return 'bg-emerald-500'
+    case PROVIDER_ANTHROPIC:
+      return 'bg-orange-500'
+    case PROVIDER_GEMINI:
+      return 'bg-sky-500'
+    case PROVIDER_GROK:
+      return 'bg-zinc-600 dark:bg-zinc-400'
+    case PROVIDER_ANTIGRAVITY:
+      return 'bg-purple-500'
+    case PROVIDER_KIMI:
+      return 'bg-pink-500'
+    case PROVIDER_ZHIPU:
+      return 'bg-indigo-500'
+    case PROVIDER_DEEPSEEK:
+      return 'bg-teal-500'
+    case PROVIDER_MINIMAX:
+      return 'bg-rose-500'
+    case PROVIDER_OPENCODE_GO:
+      return 'bg-amber-500'
+    case PROVIDER_OLLAMA_CLOUD:
+      return 'bg-stone-500'
+    default:
+      return 'bg-slate-400'
+  }
+}
+
+/**
+ * Text tint class for provider brand icons.
+ */
+export function providerIconTintClass(provider: string): string {
+  switch (provider) {
+    case PROVIDER_OPENAI:
+      return 'text-emerald-600 dark:text-emerald-300'
+    case PROVIDER_ANTHROPIC:
+      return 'text-orange-600 dark:text-orange-300'
+    case PROVIDER_GEMINI:
+      return 'text-sky-600 dark:text-sky-300'
+    case PROVIDER_GROK:
+      return 'text-zinc-700 dark:text-zinc-200'
+    case PROVIDER_ANTIGRAVITY:
+      return 'text-purple-600 dark:text-purple-300'
+    case PROVIDER_KIMI:
+      return 'text-pink-600 dark:text-pink-300'
+    case PROVIDER_ZHIPU:
+      return 'text-indigo-600 dark:text-indigo-300'
+    case PROVIDER_DEEPSEEK:
+      return 'text-teal-600 dark:text-teal-300'
+    case PROVIDER_MINIMAX:
+      return 'text-rose-600 dark:text-rose-300'
+    case PROVIDER_OPENCODE_GO:
+      return 'text-amber-700 dark:text-amber-300'
+    case PROVIDER_OLLAMA_CLOUD:
+      return 'text-stone-600 dark:text-stone-300'
+    default:
+      return 'text-gray-500 dark:text-gray-300'
   }
 }
 

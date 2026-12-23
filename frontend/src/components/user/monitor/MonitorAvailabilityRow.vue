@@ -1,24 +1,25 @@
 <template>
-  <div class="mt-3 flex items-end justify-between">
-    <div class="text-[11px] uppercase tracking-widest text-gray-400">
+  <div class="mt-3 flex items-end justify-between gap-2">
+    <div class="text-[11px] uppercase tracking-widest text-[var(--app-text-muted)]">
       {{ windowLabel }}
     </div>
     <div class="flex items-baseline gap-0.5">
       <span
-        class="text-3xl font-bold tabular-nums leading-none"
+        class="text-2xl font-bold tabular-nums leading-none sm:text-[26px]"
         :style="colorStyle"
       >
         {{ displayValue }}
       </span>
       <span
-        class="text-base font-semibold leading-none"
+        v-if="hasNumericValue"
+        class="text-sm font-semibold leading-none"
         :style="colorStyle"
       >%</span>
     </div>
   </div>
   <div
     v-if="samplesLabel"
-    class="mt-1 text-[11px] text-gray-400 text-right"
+    class="mt-1 text-right text-[11px] text-[var(--app-text-muted)]"
   >
     {{ samplesLabel }}
   </div>
@@ -37,9 +38,13 @@ const props = defineProps<{
 
 const { t } = useI18n()
 
+const hasNumericValue = computed(
+  () => props.value !== null && !Number.isNaN(props.value)
+)
+
 const displayValue = computed(() => {
-  if (props.value === null || Number.isNaN(props.value)) return t('monitorCommon.latencyEmpty')
-  return props.value.toFixed(2)
+  if (!hasNumericValue.value) return t('monitorCommon.latencyEmpty')
+  return (props.value as number).toFixed(2)
 })
 
 const colorStyle = computed(() => {

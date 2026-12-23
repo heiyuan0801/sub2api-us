@@ -628,7 +628,13 @@ export default {
     relativeSecondsAgo: '{n} 秒前',
     relativeMinutesAgo: '{n} 分钟前',
     relativeHoursAgo: '{n} 小时前',
-    relativeDaysAgo: '{n} 天前'
+    relativeDaysAgo: '{n} 天前',
+    copyModel: '复制模型 ID',
+    copiedModel: '已复制',
+    dialogLatencyShort: '对话',
+    pingShort: 'PING',
+    noRecord: '无记录',
+    extraModelIssues: '{n} 个附加模型异常'
   },
 
   // Channel Status (user-facing read-only view)
@@ -638,12 +644,13 @@ export default {
     opensInNewTab: '（在新标签页打开）',
     title: '渠道状态',
     description: '查看渠道可用性、延迟和近期状态',
-    searchPlaceholder: '搜索渠道...',
+    searchPlaceholder: '搜索渠道、分组或模型...',
     allProviders: '全部供应商',
     loadError: '加载渠道状态失败',
     detailLoadError: '加载渠道详情失败',
     detailTitle: '渠道详情',
     closeDetail: '关闭',
+    adminSettings: '管理监控配置',
     windowTab: {
       '7d': '7 天',
       '15d': '15 天',
@@ -653,6 +660,54 @@ export default {
       operational: 'OPERATIONAL',
       degraded: 'DEGRADED',
       unavailable: 'UNAVAILABLE'
+    },
+    kpi: {
+      healthyChannels: '健康渠道',
+      healthyRatio: '{healthy} / {total} 正常',
+      issuesBadge: '{n} 项异常',
+      avgAvailability: '{window}平均可用率',
+      avgLatency: '平均对话延迟',
+      avgPingSub: '平均 PING {ms} ms',
+      lastChecked: '最近检测',
+      noChecksYet: '暂无检测记录'
+    },
+    toolbar: {
+      allStatus: '全部',
+      issuesOnly: '异常与降级',
+      sortDefault: '默认排序',
+      sortIssuesFirst: '异常优先',
+      sortLatencyAsc: '延迟由低到高',
+      sortAvailabilityDesc: '可用率由高到低',
+      viewRows: '列表视图',
+      viewCards: '卡片视图',
+      resetFilters: '重置筛选',
+      noMatchTitle: '没有匹配的渠道',
+      noMatchDescription: '请尝试调整供应商、状态筛选或搜索关键词。'
+    },
+    table: {
+      colGroup: '分组 / 渠道',
+      colModel: '测试模型',
+      colStatus: '最近判定',
+      colHeartbeat: '近 {n} 次检测 · 旧 → 新',
+      colMetrics: '可用率 / 延迟',
+      colLastChecked: '最近检测',
+      groupType: '{provider} 类型',
+      groupSummary: '{total} 组 · {healthy} 组正常',
+      showingCount: '显示 {shown} / {total} 组',
+      legendOperational: '绿色正常',
+      legendDegraded: '黄色降级',
+      legendFailed: '红色失败',
+      legendEmpty: '灰色无记录',
+      clickForDetails: '点击行查看多模型与延迟趋势详情'
+    },
+    detail: {
+      trendTitle: '近期延迟趋势（近 {n} 次）',
+      p50Latency: 'P50 对话延迟',
+      p95Latency: 'P95 对话延迟',
+      avgPing: '平均端点 PING',
+      latestStatus: '最新状态',
+      noTrendData: '暂无可用于绘制延迟趋势图的近期探测样本。',
+      modelsSection: '监控模型明细'
     },
     columns: {
       name: '名称',

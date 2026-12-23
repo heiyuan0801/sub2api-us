@@ -623,7 +623,13 @@ export default {
     relativeSecondsAgo: '{n}s ago',
     relativeMinutesAgo: '{n}m ago',
     relativeHoursAgo: '{n}h ago',
-    relativeDaysAgo: '{n}d ago'
+    relativeDaysAgo: '{n}d ago',
+    copyModel: 'Copy model ID',
+    copiedModel: 'Copied',
+    dialogLatencyShort: 'Dialog',
+    pingShort: 'PING',
+    noRecord: 'No record',
+    extraModelIssues: '{n} extra model issue(s)'
   },
 
   // Channel Status (user-facing read-only view)
@@ -633,12 +639,13 @@ export default {
     opensInNewTab: '(opens in a new tab)',
     title: 'Channel Status',
     description: 'Inspect channel availability, latency and recent status',
-    searchPlaceholder: 'Search channels...',
+    searchPlaceholder: 'Search channels, groups or models...',
     allProviders: 'All Providers',
     loadError: 'Failed to load channel status',
     detailLoadError: 'Failed to load channel detail',
     detailTitle: 'Channel Detail',
     closeDetail: 'Close',
+    adminSettings: 'Monitor Settings',
     windowTab: {
       '7d': '7 days',
       '15d': '15 days',
@@ -648,6 +655,54 @@ export default {
       operational: 'OPERATIONAL',
       degraded: 'DEGRADED',
       unavailable: 'UNAVAILABLE'
+    },
+    kpi: {
+      healthyChannels: 'Healthy Channels',
+      healthyRatio: '{healthy} / {total} online',
+      issuesBadge: '{n} issue(s)',
+      avgAvailability: '{window} Avg Availability',
+      avgLatency: 'Avg Dialog Latency',
+      avgPingSub: 'Avg PING {ms} ms',
+      lastChecked: 'Latest Check',
+      noChecksYet: 'No probes yet'
+    },
+    toolbar: {
+      allStatus: 'All',
+      issuesOnly: 'Issues',
+      sortDefault: 'Default Order',
+      sortIssuesFirst: 'Issues First',
+      sortLatencyAsc: 'Lowest Latency',
+      sortAvailabilityDesc: 'Highest Availability',
+      viewRows: 'List View',
+      viewCards: 'Card View',
+      resetFilters: 'Reset Filters',
+      noMatchTitle: 'No matching channels',
+      noMatchDescription: 'Try adjusting your provider, status, or search filter.'
+    },
+    table: {
+      colGroup: 'Channel / Group',
+      colModel: 'Test Model',
+      colStatus: 'Latest Status',
+      colHeartbeat: 'Last {n} Checks · Old → New',
+      colMetrics: 'Uptime / Latency',
+      colLastChecked: 'Last Check',
+      groupType: '{provider} Channels',
+      groupSummary: '{total} channels · {healthy} operational',
+      showingCount: 'Showing {shown} / {total} channels',
+      legendOperational: 'Operational',
+      legendDegraded: 'Degraded',
+      legendFailed: 'Failed',
+      legendEmpty: 'No record',
+      clickForDetails: 'Click row to inspect details'
+    },
+    detail: {
+      trendTitle: 'Recent Latency Trend ({n} probes)',
+      p50Latency: 'P50 Dialog Latency',
+      p95Latency: 'P95 Dialog Latency',
+      avgPing: 'Avg Endpoint PING',
+      latestStatus: 'Latest Status',
+      noTrendData: 'No recent probe samples available for trend chart.',
+      modelsSection: 'Monitored Models'
     },
     columns: {
       name: 'Name',

@@ -1,5 +1,5 @@
 <template>
-  <section class="mb-5 rounded-2xl border border-[var(--app-border-subtle)] bg-[var(--app-surface-card)] px-4 py-3.5 shadow-sm sm:px-5 sm:py-4">
+  <section class="mb-4 rounded-2xl border border-[var(--app-border-subtle)] bg-[var(--app-surface-card)] px-4 py-3.5 shadow-sm sm:px-5 sm:py-4">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div class="min-w-0 space-y-1">
         <div class="flex flex-wrap items-center gap-2">
@@ -19,9 +19,12 @@
             {{ overallLabel }}
           </span>
         </div>
+        <p class="hidden text-xs text-[var(--app-text-muted)] sm:block">
+          {{ t('channelStatus.description') }}
+        </p>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2.5">
+      <div class="flex flex-wrap items-center gap-2">
         <div
           role="tablist"
           class="inline-flex rounded-lg border border-[var(--app-border-subtle)] bg-[var(--app-surface-subtle)] p-0.5 text-xs"
@@ -63,6 +66,17 @@
           @update:enabled="autoRefresh.setEnabled"
           @update:interval="autoRefresh.setInterval"
         />
+
+        <router-link
+          v-if="isAdmin"
+          to="/admin/channels/monitor"
+          class="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-[var(--app-border-subtle)] bg-[var(--app-surface-card)] px-2.5 text-xs font-medium text-[var(--app-text-secondary)] transition-colors hover:border-[var(--app-border-strong)] hover:text-[var(--app-text-primary)]"
+          :title="t('channelStatus.adminSettings')"
+        >
+          <Icon name="cog" size="sm" aria-hidden="true" />
+          <span class="hidden md:inline">{{ t('channelStatus.adminSettings') }}</span>
+        </router-link>
+
         <WebsiteStatusLink />
       </div>
     </div>
@@ -72,13 +86,16 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { getActivePinia } from 'pinia'
 import ATag from '@arco-design/web-vue/es/tag'
 import '@arco-design/web-vue/es/tag/style/css.js'
 import Icon from '@/components/icons/Icon.vue'
 import AutoRefreshButton from '@/components/common/AutoRefreshButton.vue'
 import WebsiteStatusLink from './WebsiteStatusLink.vue'
+import { useAuthStore } from '@/stores/auth'
+
 export type MonitorWindow = '7d' | '15d' | '30d'
-export type OverallStatus = 'operational' | 'degraded'
+export type OverallStatus = 'operational' | 'degraded' | 'unavailable'
 
 const props = defineProps<{
   overallStatus: OverallStatus
@@ -102,6 +119,15 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 
+const isAdmin = computed(() => {
+  if (!getActivePinia()) return false
+  try {
+    return useAuthStore().isAdmin
+  } catch {
+    return false
+  }
+})
+
 const windowOptions = computed<{ value: MonitorWindow; label: string }[]>(() => [
   { value: '7d', label: t('channelStatus.windowTab.7d') },
   { value: '15d', label: t('channelStatus.windowTab.15d') },
@@ -113,10 +139,12 @@ const overallLabel = computed(() => t(`channelStatus.overall.${props.overallStat
 const overallChipClass = computed(() => {
   switch (props.overallStatus) {
     case 'operational':
-      return 'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:border-emerald-800/60 dark:bg-emerald-500/15 dark:text-emerald-300'
+      return 'border border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800/60 dark:bg-emerald-500/15 dark:text-emerald-300'
+    case 'unavailable':
+      return 'border border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-800/60 dark:bg-rose-500/15 dark:text-rose-300'
     case 'degraded':
     default:
-      return 'bg-amber-50 text-amber-700 border border-amber-200 dark:border-amber-800/60 dark:bg-amber-500/15 dark:text-amber-300'
+      return 'border border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800/60 dark:bg-amber-500/15 dark:text-amber-300'
   }
 })
 
@@ -124,6 +152,8 @@ const overallDotClass = computed(() => {
   switch (props.overallStatus) {
     case 'operational':
       return 'bg-emerald-500'
+    case 'unavailable':
+      return 'bg-rose-500 animate-pulse'
     case 'degraded':
     default:
       return 'bg-amber-500 animate-pulse'
