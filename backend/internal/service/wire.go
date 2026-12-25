@@ -1111,6 +1111,7 @@ var ProviderSet = wire.NewSet(
 	NewGDPRService,
 	ProvidePaymentOrderExpiryService,
 	ProvideSupportTicketEmailWorker,
+	NewSupportTicketAIService,
 	ProvideBlogTranslationWorker,
 	ProvideDocsTranslationWorker,
 	ProvidePlanPriceWorker,

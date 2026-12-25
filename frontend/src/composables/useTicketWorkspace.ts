@@ -42,7 +42,8 @@ function hasDetailChanged(
     prevTicket.status !== nextTicket.status ||
     prevTicket.updated_at !== nextTicket.updated_at ||
     prevTicket.subject !== nextTicket.subject ||
-    prevTicket.request_id !== nextTicket.request_id
+    prevTicket.request_id !== nextTicket.request_id ||
+    prevTicket.ai_triage?.diagnosed_at !== nextTicket.ai_triage?.diagnosed_at
   ) {
     return true
   }

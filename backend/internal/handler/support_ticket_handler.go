@@ -15,10 +15,11 @@ import (
 
 type SupportTicketHandler struct {
 	tickets service.SupportTicketRepository
+	ai      *service.SupportTicketAIService
 }
 
-func NewSupportTicketHandler(tickets service.SupportTicketRepository) *SupportTicketHandler {
-	return &SupportTicketHandler{tickets: tickets}
+func NewSupportTicketHandler(tickets service.SupportTicketRepository, ai *service.SupportTicketAIService) *SupportTicketHandler {
+	return &SupportTicketHandler{tickets: tickets, ai: ai}
 }
 
 func (h *SupportTicketHandler) List(staff bool) gin.HandlerFunc {
@@ -62,6 +63,9 @@ func (h *SupportTicketHandler) Create(c *gin.Context) {
 	default:
 		detail, err := h.tickets.Create(c.Request.Context(), actor.UserID, input)
 		if !response.ErrorFrom(c, err) {
+			if h.ai != nil && detail != nil {
+				h.ai.TriggerAutoReply(detail.Ticket.ID, true)
+			}
 			response.Created(c, detail)
 		}
 	}
@@ -92,6 +96,9 @@ func (h *SupportTicketHandler) Reply(staff bool) gin.HandlerFunc {
 		}
 		detail, err := h.tickets.Reply(c.Request.Context(), actor, id, input.NewSupportTicketMessage)
 		if !response.ErrorFrom(c, err) {
+			if !staff && h.ai != nil && detail != nil {
+				h.ai.TriggerAutoReply(detail.Ticket.ID, false)
+			}
 			response.Success(c, detail)
 		}
 	}
@@ -130,6 +137,94 @@ func (h *SupportTicketHandler) Close(staff bool) gin.HandlerFunc {
 		if !response.ErrorFrom(c, err) {
 			response.Success(c, detail)
 		}
+	}
+}
+
+func (h *SupportTicketHandler) GetAISettings(c *gin.Context) {
+	if _, ok := supportTicketActor(c, true); !ok {
+		return
+	}
+	if h.ai == nil {
+		response.Error(c, http.StatusServiceUnavailable, "AI assistant service is unavailable")
+		return
+	}
+	settings, err := h.ai.GetSettings(c.Request.Context())
+	if !response.ErrorFrom(c, err) {
+		response.Success(c, settings)
+	}
+}
+
+func (h *SupportTicketHandler) UpdateAISettings(c *gin.Context) {
+	if _, ok := supportTicketActor(c, true); !ok {
+		return
+	}
+	if h.ai == nil {
+		response.Error(c, http.StatusServiceUnavailable, "AI assistant service is unavailable")
+		return
+	}
+	var input service.SupportTicketAISettingsInput
+	if err := c.ShouldBindJSON(&input); err != nil {
+		response.BadRequest(c, "Invalid AI settings payload")
+		return
+	}
+	settings, err := h.ai.UpdateSettings(c.Request.Context(), input)
+	if !response.ErrorFrom(c, err) {
+		response.Success(c, settings)
+	}
+}
+
+func (h *SupportTicketHandler) TestAISettings(c *gin.Context) {
+	if _, ok := supportTicketActor(c, true); !ok {
+		return
+	}
+	if h.ai == nil {
+		response.Error(c, http.StatusServiceUnavailable, "AI assistant service is unavailable")
+		return
+	}
+	var override *service.SupportTicketAISettingsInput
+	if c.Request.ContentLength > 0 {
+		var input service.SupportTicketAISettingsInput
+		if err := c.ShouldBindJSON(&input); err != nil {
+			response.BadRequest(c, "Invalid AI settings test payload")
+			return
+		}
+		override = &input
+	}
+	result, err := h.ai.TestConnection(c.Request.Context(), override)
+	if !response.ErrorFrom(c, err) {
+		response.Success(c, result)
+	}
+}
+
+func (h *SupportTicketHandler) AIReply(c *gin.Context) {
+	_, id, ok := supportTicketTarget(c, true)
+	if !ok {
+		return
+	}
+	if h.ai == nil {
+		response.Error(c, http.StatusServiceUnavailable, "AI assistant service is unavailable")
+		return
+	}
+	var req struct {
+		Mode string `json:"mode"`
+	}
+	if c.Request.ContentLength > 0 {
+		if err := c.ShouldBindJSON(&req); err != nil {
+			response.BadRequest(c, "Invalid AI reply request")
+			return
+		}
+	}
+	mode := strings.TrimSpace(strings.ToLower(req.Mode))
+	if mode == "" {
+		mode = "draft"
+	}
+	if mode != "draft" && mode != "send" {
+		response.BadRequest(c, "Mode must be draft or send")
+		return
+	}
+	result, err := h.ai.GenerateReply(c.Request.Context(), id, mode == "send")
+	if !response.ErrorFrom(c, err) {
+		response.Success(c, result)
 	}
 }
 

@@ -3,12 +3,13 @@ package repository
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 
 	"github.com/Wei-Shaw/sub2api/internal/service"
 )
 
-const supportTicketColumns = `id, user_id, subject, request_id, status, created_at, updated_at`
+const supportTicketColumns = `id, user_id, subject, request_id, status, ai_triage, created_at, updated_at`
 const supportTicketListScope = ` FROM support_tickets WHERE ($1 OR user_id = $2) AND ($3 = '' OR status = $3)`
 const supportTicketDetailScope = ` FROM support_tickets WHERE id = $1 AND ($2 OR user_id = $3)`
 
@@ -36,7 +37,7 @@ func (r *supportTicketRepository) List(ctx context.Context, actor service.Suppor
 	}
 	defer func() { _ = rows.Close() }()
 	for rows.Next() {
-		item, err := scanSupportTicket(rows)
+		item, err := scanSupportTicket(rows, actor.Staff)
 		if err != nil {
 			return nil, 0, err
 		}
@@ -70,7 +71,7 @@ func (r *supportTicketRepository) Create(ctx context.Context, userID int64, inpu
 		if err != nil {
 			return 0, err
 		}
-		err = insertSupportTicketMessage(ctx, tx, id, userID, "user", service.SupportTicketEmailCreated, input.NewSupportTicketMessage)
+		err = insertSupportTicketMessage(ctx, tx, id, sql.NullInt64{Int64: userID, Valid: true}, service.SupportTicketRoleUser, service.SupportTicketEmailCreated, input.NewSupportTicketMessage)
 		return id, err
 	})
 }
@@ -85,16 +86,65 @@ func (r *supportTicketRepository) Reply(ctx context.Context, actor service.Suppo
 		if status == service.SupportTicketClosed {
 			return 0, service.ErrSupportTicketClosed
 		}
-		role, newStatus, emailEvent := "user", service.SupportTicketOpen, service.SupportTicketEmailUserReply
+		role, newStatus, emailEvent := service.SupportTicketRoleUser, service.SupportTicketOpen, service.SupportTicketEmailUserReply
 		if actor.Staff {
-			role, newStatus, emailEvent = "staff", service.SupportTicketAnswered, service.SupportTicketEmailStaffReply
+			role, newStatus, emailEvent = service.SupportTicketRoleStaff, service.SupportTicketAnswered, service.SupportTicketEmailStaffReply
 		}
-		if err := insertSupportTicketMessage(ctx, tx, id, actor.UserID, role, emailEvent, input); err != nil {
+		if err := insertSupportTicketMessage(ctx, tx, id, sql.NullInt64{Int64: actor.UserID, Valid: actor.UserID > 0}, role, emailEvent, input); err != nil {
 			return 0, err
 		}
 		_, err := tx.ExecContext(ctx, `UPDATE support_tickets SET status = $2, updated_at = clock_timestamp() WHERE id = $1`, id, newStatus)
 		return id, err
 	})
+}
+
+func (r *supportTicketRepository) SaveAssistantReply(ctx context.Context, id int64, body string, triage *service.SupportTicketAITriage, keepOpen bool) (*service.SupportTicketDetail, error) {
+	actor := service.SupportTicketActor{Staff: true}
+	return r.mutate(ctx, actor, func(tx *sql.Tx) (int64, error) {
+		var status string
+		if err := tx.QueryRowContext(ctx, `SELECT status FROM support_tickets WHERE id = $1 FOR UPDATE`, id).Scan(&status); err != nil {
+			return 0, supportTicketLookupError(err)
+		}
+		if status == service.SupportTicketClosed {
+			return 0, service.ErrSupportTicketClosed
+		}
+		if err := insertSupportTicketMessage(ctx, tx, id, sql.NullInt64{}, service.SupportTicketRoleAssistant, service.SupportTicketEmailStaffReply, service.NewSupportTicketMessage{Body: body}); err != nil {
+			return 0, err
+		}
+		newStatus := service.SupportTicketAnswered
+		if keepOpen {
+			newStatus = service.SupportTicketOpen
+		}
+		triageJSON, err := marshalAITriage(triage)
+		if err != nil {
+			return 0, err
+		}
+		if triageJSON.Valid {
+			_, err = tx.ExecContext(ctx, `UPDATE support_tickets SET status = $2, ai_triage = $3::jsonb, updated_at = clock_timestamp() WHERE id = $1`, id, newStatus, triageJSON.String)
+		} else {
+			_, err = tx.ExecContext(ctx, `UPDATE support_tickets SET status = $2, updated_at = clock_timestamp() WHERE id = $1`, id, newStatus)
+		}
+		return id, err
+	})
+}
+
+func (r *supportTicketRepository) SaveAITriage(ctx context.Context, id int64, triage *service.SupportTicketAITriage) error {
+	triageJSON, err := marshalAITriage(triage)
+	if err != nil || !triageJSON.Valid {
+		return err
+	}
+	res, err := r.db.ExecContext(ctx, `UPDATE support_tickets SET ai_triage = $2::jsonb WHERE id = $1`, id, triageJSON.String)
+	if err != nil {
+		return err
+	}
+	affected, err := res.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if affected == 0 {
+		return service.ErrSupportTicketNotFound
+	}
+	return nil
 }
 
 func (r *supportTicketRepository) Close(ctx context.Context, actor service.SupportTicketActor, id int64) (*service.SupportTicketDetail, error) {
@@ -107,7 +157,7 @@ func (r *supportTicketRepository) Close(ctx context.Context, actor service.Suppo
 	})
 }
 
-func insertSupportTicketMessage(ctx context.Context, tx *sql.Tx, ticketID, authorID int64, role, emailEvent string, input service.NewSupportTicketMessage) error {
+func insertSupportTicketMessage(ctx context.Context, tx *sql.Tx, ticketID int64, authorID sql.NullInt64, role, emailEvent string, input service.NewSupportTicketMessage) error {
 	var messageID int64
 	if err := tx.QueryRowContext(ctx, `INSERT INTO support_ticket_messages (ticket_id, author_id, role, body, created_at)
 		VALUES ($1, $2, $3, $4, clock_timestamp()) RETURNING id`, ticketID, authorID, role, input.Body).Scan(&messageID); err != nil {
@@ -162,7 +212,7 @@ func (r *supportTicketRepository) mutate(ctx context.Context, actor service.Supp
 }
 
 func loadSupportTicket(ctx context.Context, tx *sql.Tx, actor service.SupportTicketActor, id int64) (*service.SupportTicketDetail, error) {
-	ticket, err := scanSupportTicket(tx.QueryRowContext(ctx, `SELECT `+supportTicketColumns+supportTicketDetailScope, id, actor.Staff, actor.UserID))
+	ticket, err := scanSupportTicket(tx.QueryRowContext(ctx, `SELECT `+supportTicketColumns+supportTicketDetailScope, id, actor.Staff, actor.UserID), actor.Staff)
 	if err != nil {
 		return nil, supportTicketLookupError(err)
 	}
@@ -214,10 +264,31 @@ func loadSupportTicketAttachments(ctx context.Context, tx *sql.Tx, ticketID int6
 	return rows.Err()
 }
 
-func scanSupportTicket(row interface{ Scan(...any) error }) (service.SupportTicket, error) {
+func scanSupportTicket(row interface{ Scan(...any) error }, includeTriage bool) (service.SupportTicket, error) {
 	var ticket service.SupportTicket
-	err := row.Scan(&ticket.ID, &ticket.UserID, &ticket.Subject, &ticket.RequestID, &ticket.Status, &ticket.CreatedAt, &ticket.UpdatedAt)
-	return ticket, err
+	var triageRaw sql.NullString
+	err := row.Scan(&ticket.ID, &ticket.UserID, &ticket.Subject, &ticket.RequestID, &ticket.Status, &triageRaw, &ticket.CreatedAt, &ticket.UpdatedAt)
+	if err != nil {
+		return ticket, err
+	}
+	if includeTriage && triageRaw.Valid && triageRaw.String != "" {
+		var parsed service.SupportTicketAITriage
+		if jsonErr := json.Unmarshal([]byte(triageRaw.String), &parsed); jsonErr == nil {
+			ticket.AITriage = &parsed
+		}
+	}
+	return ticket, nil
+}
+
+func marshalAITriage(triage *service.SupportTicketAITriage) (sql.NullString, error) {
+	if triage == nil {
+		return sql.NullString{}, nil
+	}
+	data, err := json.Marshal(triage)
+	if err != nil {
+		return sql.NullString{}, err
+	}
+	return sql.NullString{String: string(data), Valid: true}, nil
 }
 
 func supportTicketLookupError(err error) error {

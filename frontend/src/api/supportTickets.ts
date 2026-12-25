@@ -1,7 +1,142 @@
 import { apiClient } from './client'
 
 export type SupportTicketStatus = 'open' | 'answered' | 'closed'
-export type SupportTicketMessageRole = 'user' | 'staff'
+export type SupportTicketMessageRole = 'user' | 'staff' | 'assistant'
+export type SupportTicketAIProviderMode = 'systemone' | 'openai' | 'hybrid'
+
+export interface SupportTicketAITriage {
+  provider_mode: SupportTicketAIProviderMode | string
+  model?: string
+  category?: string
+  root_cause?: string
+  urgency?: string
+  language?: string
+  needs_human: boolean
+  confidence?: number
+  diagnostics_checked?: string[]
+  summary?: string
+  diagnosed_at: string
+}
+
+export interface SupportTicketAISettings {
+  enabled: boolean
+  auto_reply_on_create: boolean
+  auto_reply_on_user_reply: boolean
+  keep_open_on_ai_reply: boolean
+  max_auto_replies_per_ticket: number
+  provider_mode: SupportTicketAIProviderMode
+  systemone_url: string
+  systemone_model: string
+  has_systemone_api_key: boolean
+  openai_base_url: string
+  openai_model: string
+  has_openai_api_key: boolean
+  system_prompt: string
+}
+
+export interface SupportTicketAISettingsInput {
+  enabled: boolean
+  auto_reply_on_create: boolean
+  auto_reply_on_user_reply: boolean
+  keep_open_on_ai_reply: boolean
+  max_auto_replies_per_ticket: number
+  provider_mode: SupportTicketAIProviderMode
+  systemone_url: string
+  systemone_model: string
+  systemone_api_key?: string
+  openai_base_url: string
+  openai_model: string
+  openai_api_key?: string
+  system_prompt: string
+}
+
+export interface TicketDiagAccount {
+  status: string
+  balance_usd: number
+  concurrency: number
+  active_api_keys: number
+  disabled_api_keys: number
+  total_api_keys: number
+}
+
+export interface TicketDiagErrorLog {
+  created_at: string
+  request_id?: string
+  model?: string
+  platform?: string
+  status_code: number
+  upstream_status_code?: number
+  error_phase?: string
+  error_type?: string
+  is_business_limited?: boolean
+  error_message?: string
+  upstream_error_message?: string
+}
+
+export interface TicketDiagUsageLog {
+  created_at: string
+  request_id?: string
+  model: string
+  input_tokens: number
+  output_tokens: number
+  cache_read_tokens: number
+  duration_ms?: number
+  first_token_ms?: number
+  actual_cost_usd: number
+}
+
+export interface TicketDiagPaymentOrder {
+  created_at: string
+  status: string
+  order_type: string
+  payment_type: string
+  amount_usd: number
+  pay_amount_usd: number
+  failed_reason?: string
+}
+
+export interface TicketDiagChannelHealth {
+  provider: string
+  model: string
+  status: string
+  latency_ms?: number
+  checked_at?: string
+}
+
+export interface SupportTicketDiagnostics {
+  user_account?: TicketDiagAccount
+  matched_request_id?: string
+  matched_error?: TicketDiagErrorLog
+  matched_usage?: TicketDiagUsageLog
+  recent_errors?: TicketDiagErrorLog[]
+  recent_usage?: TicketDiagUsageLog[]
+  recent_orders?: TicketDiagPaymentOrder[]
+  channel_issues?: TicketDiagChannelHealth[]
+  checked_scopes?: string[]
+}
+
+export interface SupportTicketAIReplyResult {
+  mode: 'draft' | 'send'
+  reply: string
+  triage?: SupportTicketAITriage | null
+  diagnostics?: SupportTicketDiagnostics | null
+  detail?: SupportTicketDetailResponse
+}
+
+export interface SupportTicketAIProviderTest {
+  ok: boolean
+  model?: string
+  latency_ms: number
+  summary?: string
+  error?: string
+}
+
+export interface SupportTicketAITestResult {
+  ok: boolean
+  provider_mode: SupportTicketAIProviderMode | string
+  systemone?: SupportTicketAIProviderTest
+  openai?: SupportTicketAIProviderTest
+}
 
 export interface SupportTicketAttachment {
   id: number
@@ -18,6 +153,7 @@ export interface SupportTicket {
   subject: string
   request_id: string
   status: SupportTicketStatus
+  ai_triage?: SupportTicketAITriage | null
   created_at: string
   updated_at: string
 }
@@ -274,6 +410,38 @@ export const adminTicketsAPI = {
     const { data } = await apiClient.get<Blob>(
       `/admin/support/tickets/${ticketId}/attachments/${attachmentId}`,
       { responseType: 'blob', signal }
+    )
+    return data
+  },
+
+  async getAISettings(config?: { signal?: AbortSignal }): Promise<SupportTicketAISettings> {
+    const { data } = await apiClient.get<SupportTicketAISettings>(
+      '/admin/support/tickets/ai-settings',
+      config
+    )
+    return data
+  },
+
+  async updateAISettings(payload: SupportTicketAISettingsInput): Promise<SupportTicketAISettings> {
+    const { data } = await apiClient.put<SupportTicketAISettings>(
+      '/admin/support/tickets/ai-settings',
+      payload
+    )
+    return data
+  },
+
+  async testAISettings(payload?: SupportTicketAISettingsInput): Promise<SupportTicketAITestResult> {
+    const { data } = await apiClient.post<SupportTicketAITestResult>(
+      '/admin/support/tickets/ai-settings/test',
+      payload ?? {}
+    )
+    return data
+  },
+
+  async aiReply(id: number, mode: 'draft' | 'send'): Promise<SupportTicketAIReplyResult> {
+    const { data } = await apiClient.post<SupportTicketAIReplyResult>(
+      `/admin/support/tickets/${id}/ai-reply`,
+      { mode }
     )
     return data
   },

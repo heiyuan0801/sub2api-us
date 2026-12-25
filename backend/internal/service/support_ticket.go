@@ -11,6 +11,10 @@ const (
 	SupportTicketOpen     = "open"
 	SupportTicketAnswered = "answered"
 	SupportTicketClosed   = "closed"
+
+	SupportTicketRoleUser      = "user"
+	SupportTicketRoleStaff     = "staff"
+	SupportTicketRoleAssistant = "assistant"
 )
 
 var (
@@ -19,14 +23,31 @@ var (
 	ErrTicketImageNotFound   = infraerrors.NotFound("SUPPORT_TICKET_IMAGE_NOT_FOUND", "Ticket image not found")
 )
 
+// SupportTicketAITriage captures structured AI classification & diagnostic metadata
+// attached to a ticket. Exposed only to administrators (stripped from user views).
+type SupportTicketAITriage struct {
+	ProviderMode       string    `json:"provider_mode"`
+	Model              string    `json:"model,omitempty"`
+	Category           string    `json:"category,omitempty"`
+	RootCause          string    `json:"root_cause,omitempty"`
+	Urgency            string    `json:"urgency,omitempty"`
+	Language           string    `json:"language,omitempty"`
+	NeedsHuman         bool      `json:"needs_human"`
+	Confidence         float64   `json:"confidence,omitempty"`
+	DiagnosticsChecked []string  `json:"diagnostics_checked,omitempty"`
+	Summary            string    `json:"summary,omitempty"`
+	DiagnosedAt        time.Time `json:"diagnosed_at"`
+}
+
 type SupportTicket struct {
-	ID        int64     `json:"id"`
-	UserID    int64     `json:"user_id"`
-	Subject   string    `json:"subject"`
-	RequestID string    `json:"request_id"`
-	Status    string    `json:"status"`
-	CreatedAt time.Time `json:"created_at"`
-	UpdatedAt time.Time `json:"updated_at"`
+	ID        int64                  `json:"id"`
+	UserID    int64                  `json:"user_id"`
+	Subject   string                 `json:"subject"`
+	RequestID string                 `json:"request_id"`
+	Status    string                 `json:"status"`
+	AITriage  *SupportTicketAITriage `json:"ai_triage,omitempty"`
+	CreatedAt time.Time              `json:"created_at"`
+	UpdatedAt time.Time              `json:"updated_at"`
 }
 
 type SupportTicketMessage struct {
@@ -79,4 +100,6 @@ type SupportTicketRepository interface {
 	Reply(ctx context.Context, actor SupportTicketActor, id int64, input NewSupportTicketMessage) (*SupportTicketDetail, error)
 	Close(ctx context.Context, actor SupportTicketActor, id int64) (*SupportTicketDetail, error)
 	GetAttachment(ctx context.Context, actor SupportTicketActor, ticketID, attachmentID int64) (*SupportTicketImage, error)
+	SaveAssistantReply(ctx context.Context, id int64, body string, triage *SupportTicketAITriage, keepOpen bool) (*SupportTicketDetail, error)
+	SaveAITriage(ctx context.Context, id int64, triage *SupportTicketAITriage) error
 }

@@ -53,6 +53,20 @@
           {{ t('tickets.createNew') }}
         </AButton>
 
+        <AButton
+          v-else
+          type="outline"
+          size="small"
+          long
+          data-testid="admin-tickets-ai-settings-btn"
+          @click="$emit('open-ai-settings')"
+        >
+          <template #icon>
+            <Bot :size="14" aria-hidden="true" />
+          </template>
+          {{ t('tickets.ai.settingsButton') }}
+        </AButton>
+
         <AAlert
           v-if="listError"
           type="error"
@@ -123,14 +137,25 @@
                 </span>
               </div>
 
-              <ATag
-                :color="statusTagColor(row.status)"
-                size="small"
-                class="shrink-0"
-                :data-testid="mode === 'admin' ? `admin-ticket-status-${row.id}` : `ticket-row-status-${row.id}`"
-              >
-                {{ t(`tickets.status.${row.status}`) }}
-              </ATag>
+              <div class="flex shrink-0 items-center gap-1">
+                <ATag
+                  v-if="mode === 'admin' && row.ai_triage?.needs_human"
+                  color="orangered"
+                  size="small"
+                  class="shrink-0"
+                  :data-testid="`admin-ticket-ai-human-${row.id}`"
+                >
+                  {{ t('tickets.ai.needsHuman') }}
+                </ATag>
+                <ATag
+                  :color="statusTagColor(row.status)"
+                  size="small"
+                  class="shrink-0"
+                  :data-testid="mode === 'admin' ? `admin-ticket-status-${row.id}` : `ticket-row-status-${row.id}`"
+                >
+                  {{ t(`tickets.status.${row.status}`) }}
+                </ATag>
+              </div>
             </div>
 
             <p
@@ -357,6 +382,45 @@
               </dd>
             </div>
           </dl>
+
+          <!-- Admin-only AI Triage Summary Strip -->
+          <div
+            v-if="mode === 'admin' && activeTicket.ai_triage"
+            class="flex flex-wrap items-center gap-1.5 rounded-lg border border-violet-500/25 bg-violet-500/5 px-2.5 py-1.5 text-xs"
+            data-testid="ticket-ai-triage-strip"
+          >
+            <span class="inline-flex items-center gap-1 font-medium text-violet-700 dark:text-violet-300">
+              <Sparkles :size="12" aria-hidden="true" />
+              {{ t('tickets.ai.triageBadge') }}
+            </span>
+
+            <ATag v-if="activeTicket.ai_triage.category" color="purple" size="small">
+              {{ formatTriageLabel('categories', activeTicket.ai_triage.category) }}
+            </ATag>
+
+            <ATag v-if="activeTicket.ai_triage.root_cause" color="arcoblue" size="small">
+              {{ formatTriageLabel('rootCauses', activeTicket.ai_triage.root_cause) }}
+            </ATag>
+
+            <ATag v-if="activeTicket.ai_triage.urgency" color="gray" size="small">
+              {{ formatTriageLabel('urgencies', activeTicket.ai_triage.urgency) }}
+            </ATag>
+
+            <ATag
+              :color="activeTicket.ai_triage.needs_human ? 'orangered' : 'green'"
+              size="small"
+            >
+              {{ activeTicket.ai_triage.needs_human ? t('tickets.ai.needsHuman') : t('tickets.ai.selfService') }}
+            </ATag>
+
+            <span
+              v-if="activeTicket.ai_triage.model"
+              class="ml-auto max-w-[200px] truncate font-mono text-[11px] text-[var(--app-text-muted)]"
+              :title="activeTicket.ai_triage.model"
+            >
+              {{ activeTicket.ai_triage.model }}
+            </span>
+          </div>
         </header>
 
         <!-- Error alert -->
@@ -418,7 +482,15 @@
                   isSelfMessage(msg) ? 'flex-row-reverse' : 'flex-row',
                 ]"
               >
-                <span class="font-medium text-[var(--app-text-secondary)]">
+                <span
+                  :class="[
+                    'inline-flex items-center gap-1 font-medium',
+                    msg.role === 'assistant'
+                      ? 'rounded-full bg-violet-500/12 px-2 py-0.5 text-[11px] text-violet-700 dark:text-violet-300'
+                      : 'text-[var(--app-text-secondary)]',
+                  ]"
+                >
+                  <Bot v-if="msg.role === 'assistant'" :size="12" aria-hidden="true" />
                   {{ senderDisplayLabel(msg) }}
                 </span>
                 <time class="tabular-nums text-[var(--app-text-muted)]">
@@ -429,9 +501,13 @@
               <div
                 :class="[
                   'max-w-[92%] space-y-2.5 border px-3.5 py-2.5 sm:max-w-[80%]',
-                  isSelfMessage(msg)
-                    ? 'rounded-2xl rounded-br-sm border-[rgba(var(--primary-6),0.26)] bg-[rgba(var(--primary-6),0.09)]'
-                    : 'rounded-2xl rounded-bl-sm border-[var(--app-border-subtle)] bg-[var(--app-surface-subtle)]',
+                  msg.role === 'assistant'
+                    ? isSelfMessage(msg)
+                      ? 'rounded-2xl rounded-br-sm border-violet-500/30 bg-violet-500/8 dark:bg-violet-500/12'
+                      : 'rounded-2xl rounded-bl-sm border-violet-500/30 bg-violet-500/8 dark:bg-violet-500/12'
+                    : isSelfMessage(msg)
+                      ? 'rounded-2xl rounded-br-sm border-[rgba(var(--primary-6),0.26)] bg-[rgba(var(--primary-6),0.09)]'
+                      : 'rounded-2xl rounded-bl-sm border-[var(--app-border-subtle)] bg-[var(--app-surface-subtle)]',
                 ]"
               >
                 <!-- Pure plain-text rendering only (never v-html); preserves multiline error/stack indentation -->
@@ -543,6 +619,64 @@
               {{ t('tickets.replyReopensHint') }}
             </p>
 
+            <!-- Admin Live Diagnostic Evidence Summary collected by AI -->
+            <div
+              v-if="mode === 'admin' && aiDiagnostics"
+              class="space-y-1.5 rounded-xl border border-violet-500/25 bg-violet-500/5 px-3 py-2 text-xs"
+              data-testid="ticket-ai-diagnostics-panel"
+            >
+              <div class="flex items-center justify-between gap-2">
+                <span class="inline-flex items-center gap-1.5 font-medium text-violet-700 dark:text-violet-300">
+                  <Sparkles :size="13" aria-hidden="true" />
+                  {{ t('tickets.ai.diagPanelTitle') }}
+                </span>
+                <button
+                  type="button"
+                  class="text-[11px] text-[var(--app-text-muted)] hover:text-[var(--app-text-primary)]"
+                  @click="$emit('dismiss-ai-diagnostics')"
+                >
+                  {{ t('tickets.ai.diagDismiss') }}
+                </button>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[var(--app-text-secondary)]">
+                <span v-if="aiDiagnostics.user_account">
+                  {{
+                    t('tickets.ai.diagAccount', {
+                      status: aiDiagnostics.user_account.status,
+                      balance: aiDiagnostics.user_account.balance_usd.toFixed(4),
+                      concurrency: aiDiagnostics.user_account.concurrency,
+                      keys: aiDiagnostics.user_account.active_api_keys,
+                    })
+                  }}
+                </span>
+                <span v-if="aiDiagnostics.matched_request_id" class="font-mono">
+                  {{ t('tickets.ai.diagMatchedRequest', { id: aiDiagnostics.matched_request_id }) }}
+                  <template v-if="aiDiagnostics.matched_error">
+                    (HTTP {{ aiDiagnostics.matched_error.status_code }} {{ aiDiagnostics.matched_error.model }})
+                  </template>
+                </span>
+                <span v-if="(aiDiagnostics.recent_errors?.length ?? 0) > 0">
+                  {{ t('tickets.ai.diagRecentErrors', { count: aiDiagnostics.recent_errors?.length ?? 0 }) }}
+                </span>
+                <span v-else>
+                  {{ t('tickets.ai.diagNoErrors') }}
+                </span>
+                <span v-if="(aiDiagnostics.recent_usage?.length ?? 0) > 0">
+                  {{ t('tickets.ai.diagRecentUsage', { count: aiDiagnostics.recent_usage?.length ?? 0 }) }}
+                </span>
+                <span v-if="(aiDiagnostics.recent_orders?.length ?? 0) > 0">
+                  {{ t('tickets.ai.diagRecentOrders', { count: aiDiagnostics.recent_orders?.length ?? 0 }) }}
+                </span>
+                <span
+                  v-if="(aiDiagnostics.channel_issues?.length ?? 0) > 0"
+                  class="font-medium text-amber-600 dark:text-amber-400"
+                >
+                  {{ t('tickets.ai.diagChannelIssues', { count: aiDiagnostics.channel_issues?.length ?? 0 }) }}
+                </span>
+              </div>
+            </div>
+
             <!-- Pending uploaded/pasted image thumbnails -->
             <TicketPendingImageList
               :items="imageDraft.items.value"
@@ -631,20 +765,54 @@
                 </span>
               </div>
 
-              <AButton
-                type="primary"
-                size="small"
-                class="min-h-[34px] shrink-0 px-4"
-                :loading="submitting"
-                :disabled="closing"
-                data-testid="ticket-reply-submit-btn"
-                @click="submitReply"
-              >
-                <template #icon>
-                  <Send :size="14" aria-hidden="true" />
+              <div class="flex flex-wrap items-center gap-2">
+                <template v-if="mode === 'admin'">
+                  <AButton
+                    type="outline"
+                    size="small"
+                    class="min-h-[34px] shrink-0"
+                    :loading="aiGenerating === 'draft'"
+                    :disabled="submitting || closing || aiGenerating !== ''"
+                    data-testid="ticket-ai-draft-btn"
+                    @click="$emit('ai-reply', 'draft')"
+                  >
+                    <template #icon>
+                      <Sparkles :size="14" aria-hidden="true" />
+                    </template>
+                    {{ t('tickets.ai.draftButton') }}
+                  </AButton>
+
+                  <AButton
+                    type="outline"
+                    size="small"
+                    class="min-h-[34px] shrink-0"
+                    :loading="aiGenerating === 'send'"
+                    :disabled="submitting || closing || aiGenerating !== ''"
+                    data-testid="ticket-ai-send-btn"
+                    @click="$emit('ai-reply', 'send')"
+                  >
+                    <template #icon>
+                      <Bot :size="14" aria-hidden="true" />
+                    </template>
+                    {{ t('tickets.ai.sendButton') }}
+                  </AButton>
                 </template>
-                {{ mode === 'admin' ? t('tickets.sendStaffReply') : t('tickets.sendReply') }}
-              </AButton>
+
+                <AButton
+                  type="primary"
+                  size="small"
+                  class="min-h-[34px] shrink-0 px-4"
+                  :loading="submitting"
+                  :disabled="closing || aiGenerating !== ''"
+                  data-testid="ticket-reply-submit-btn"
+                  @click="submitReply"
+                >
+                  <template #icon>
+                    <Send :size="14" aria-hidden="true" />
+                  </template>
+                  {{ mode === 'admin' ? t('tickets.sendStaffReply') : t('tickets.sendReply') }}
+                </AButton>
+              </div>
             </div>
           </div>
         </footer>
@@ -666,11 +834,13 @@ import { useI18n } from 'vue-i18n'
 import {
   ArrowDown,
   ArrowLeft,
+  Bot,
   ChevronLeft,
   ChevronRight,
   ImagePlus,
   MessageSquare,
   Send,
+  Sparkles,
 } from '@lucide/vue'
 import AAlert from '@arco-design/web-vue/es/alert'
 import AButton from '@arco-design/web-vue/es/button'
@@ -689,6 +859,7 @@ import {
   TICKET_LIMITS,
   type SupportTicket,
   type SupportTicketAttachment,
+  type SupportTicketDiagnostics,
   type SupportTicketMessage,
   type SupportTicketStatus,
   type TicketReplyPayload,
@@ -728,6 +899,10 @@ const props = withDefaults(
     closing?: boolean
     detailError?: string
     replySuccessToken?: number
+    aiGenerating?: '' | 'draft' | 'send'
+    aiDraftText?: string
+    aiDraftToken?: number
+    aiDiagnostics?: SupportTicketDiagnostics | null
   }>(),
   {
     listLoading: false,
@@ -738,6 +913,10 @@ const props = withDefaults(
     closing: false,
     detailError: '',
     replySuccessToken: 0,
+    aiGenerating: '',
+    aiDraftText: '',
+    aiDraftToken: 0,
+    aiDiagnostics: null,
   }
 )
 
@@ -746,6 +925,9 @@ const emit = defineEmits<{
   (e: 'filter-change', value: SupportTicketStatus | ''): void
   (e: 'refresh'): void
   (e: 'create'): void
+  (e: 'open-ai-settings'): void
+  (e: 'ai-reply', mode: 'draft' | 'send'): void
+  (e: 'dismiss-ai-diagnostics'): void
   (e: 'select-ticket', ticket: SupportTicket): void
   (e: 'back'): void
   (e: 'update:page', page: number): void
@@ -806,10 +988,15 @@ const statusTagColor = (status: SupportTicketStatus) => {
 }
 
 const isSelfMessage = (msg: SupportTicketMessage): boolean => {
-  return props.mode === 'admin' ? msg.role === 'staff' : msg.role === 'user'
+  return props.mode === 'admin'
+    ? msg.role === 'staff' || msg.role === 'assistant'
+    : msg.role === 'user'
 }
 
 const senderDisplayLabel = (msg: SupportTicketMessage): string => {
+  if (msg.role === 'assistant') {
+    return t('tickets.roles.assistant')
+  }
   if (isSelfMessage(msg)) {
     return props.mode === 'admin'
       ? `${t('tickets.roles.staff')} (${t('tickets.roles.me')})`
@@ -822,6 +1009,15 @@ const senderDisplayLabel = (msg: SupportTicketMessage): string => {
     return `${t('tickets.roles.user')} #${props.activeTicket.user_id}`
   }
   return t('tickets.roles.user')
+}
+
+const formatTriageLabel = (
+  group: 'categories' | 'rootCauses' | 'urgencies',
+  code: string
+): string => {
+  const key = `tickets.ai.${group}.${code}`
+  const translated = t(key)
+  return translated === key ? code : translated
 }
 
 const handleStatusSelect = (value: unknown) => {
@@ -1092,6 +1288,17 @@ watch(
     }
   },
   { flush: 'post' }
+)
+
+// Inject AI-generated reply draft when admin clicks "AI Diagnose & Draft"
+watch(
+  () => props.aiDraftToken,
+  (nextVal, prevVal) => {
+    if (nextVal !== prevVal && nextVal > 0 && props.aiDraftText) {
+      replyDraft.value = props.aiDraftText
+      replyValidationError.value = ''
+    }
+  }
 )
 
 watch(replyDraft, () => {
