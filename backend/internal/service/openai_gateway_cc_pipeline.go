@@ -292,7 +292,13 @@ func (s *OpenAIGatewayService) sendCCUpstreamRequest(
 	}
 	resp, err := s.doOpenAIUpstream(upstreamReq, proxyURL, account)
 	if err != nil {
+		logger.FromContext(ctx).Info("chat upstream attempt failed", zap.String("attempt_result", "transport"), zap.Int64("account_id", account.ID))
 		return nil, s.handleOpenAIUpstreamTransportError(ctx, c, account, err, false)
+	}
+	// Capture only observed HTTP responses. The final gateway status may
+	// differ after failover or a terminal SSE error. Do not log payloads.
+	if resp.StatusCode >= 500 || resp.StatusCode == http.StatusTooManyRequests {
+		logger.FromContext(ctx).Info("chat upstream attempt failed", zap.String("attempt_result", "http"), zap.Int("observed_upstream_http", resp.StatusCode), zap.Int64("account_id", account.ID))
 	}
 	return resp, nil
 }

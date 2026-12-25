@@ -301,7 +301,7 @@
             </thead>
             <tbody class="divide-y divide-[var(--app-border-subtle)]/75 bg-[var(--app-surface-card)]">
               <tr
-                v-for="m in detail.models"
+                v-for="m in currentModels"
                 :key="m.model"
                 class="transition-colors hover:bg-[var(--app-surface-subtle)]/45"
               >
@@ -395,6 +395,7 @@ import {
   type UserMonitorDetail,
   type UserMonitorView,
 } from '@/api/channelMonitor'
+import { currentStatus } from '@/utils/channelHealth'
 import BaseDialog from '@/components/common/BaseDialog.vue'
 import Icon from '@/components/icons/Icon.vue'
 import ProviderIcon from '@/components/user/monitor/ProviderIcon.vue'
@@ -410,6 +411,7 @@ const props = defineProps<{
   monitorId: number | null
   title: string
   monitor?: UserMonitorView | null
+  nowMs?: number
 }>()
 
 defineEmits<{
@@ -430,6 +432,18 @@ const {
 } = useChannelMonitorFormat()
 
 const detail = ref<UserMonitorDetail | null>(null)
+const currentModels = computed(() => (detail.value?.models ?? []).map(m => {
+  const fresh = props.monitor
+  const extra = fresh?.extra_models?.find(e => e.model === m.model)
+  const latest = fresh?.primary_model === m.model
+    ? { checked_at: fresh.primary_checked_at, status: fresh.primary_status, latency_ms: fresh.primary_latency_ms }
+    : extra
+  if (latest?.checked_at && (!m.latest_checked_at || Date.parse(latest.checked_at) >= Date.parse(m.latest_checked_at))) {
+    return { ...m, latest_status: latest.status, latest_latency_ms: latest.latency_ms }
+  }
+  const status = currentStatus(m.latest_status, m.latest_checked_at, fresh?.valid_for_seconds, props.nowMs ?? Date.now())
+  return { ...m, latest_status: status, latest_latency_ms: status ? m.latest_latency_ms : null }
+}))
 const loading = ref(false)
 const hoveredPointIdx = ref<number | null>(null)
 const copiedModel = ref<string | null>(null)

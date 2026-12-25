@@ -283,14 +283,16 @@ type ChannelMonitorV2ModelRow struct {
 }
 
 type ChannelMonitorV2MatrixRow struct {
-	Platform     string                       `json:"platform"`
-	GroupID      *int64                       `json:"group_id,omitempty"`
-	GroupName    string                       `json:"group_name,omitempty"`
-	Model        string                       `json:"model,omitempty"`
-	IsImageModel bool                         `json:"is_image_model,omitempty"`
-	Metrics      ChannelMonitorV2Metric       `json:"metrics"`
-	Health       ChannelMonitorV2Health       `json:"health"`
-	Buckets      []ChannelMonitorV2TrendPoint `json:"buckets"`
+	UnratedModelErrors []string                     `json:"unrated_model_errors,omitempty"`
+	AffectedModels     []string                     `json:"affected_models,omitempty"`
+	Platform           string                       `json:"platform"`
+	GroupID            *int64                       `json:"group_id,omitempty"`
+	GroupName          string                       `json:"group_name,omitempty"`
+	Model              string                       `json:"model,omitempty"`
+	IsImageModel       bool                         `json:"is_image_model,omitempty"`
+	Metrics            ChannelMonitorV2Metric       `json:"metrics"`
+	Health             ChannelMonitorV2Health       `json:"health"`
+	Buckets            []ChannelMonitorV2TrendPoint `json:"buckets"`
 }
 
 // ChannelMonitorV2IsImageModel describes dedicated image-generation families

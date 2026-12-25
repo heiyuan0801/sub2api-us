@@ -229,6 +229,14 @@
             </div>
 
             <div class="monitor-view-modes">
+              <button
+                v-if="trendView === 'pulse'"
+                type="button"
+                data-testid="model-breakdown"
+                class="btn btn-secondary btn-sm"
+                :aria-pressed="byModel"
+                @click="byModel = !byModel"
+              >{{ t(byModel ? 'channelMonitorV2.showGroups' : 'channelMonitorV2.showModels') }}</button>
               <div class="tabs inline-flex" role="group" :aria-label="t('channelMonitorV2.trendView.label')">
                 <button
                   type="button"
@@ -273,12 +281,12 @@
           <!-- Row 2: Search + Multi-select & Status/Sort Controls -->
           <div class="availability-toolbar monitor-toolbar" data-testid="monitor-filter-toolbar">
             <form class="availability-search" role="search" @submit.prevent="applySearch">
-              <label for="monitor-group-search" class="sr-only">{{ t('channelMonitorV2.channels.search') }}</label>
+              <label for="monitor-group-search" class="sr-only">{{ t(byModel ? 'channelMonitorV2.availability.searchPlaceholder' : 'channelMonitorV2.channels.search') }}</label>
               <AInput
                 v-model="searchDraft"
                 :input-attrs="{ id: 'monitor-group-search', type: 'search' }"
                 class="availability-search-input"
-                :placeholder="t('channelMonitorV2.channels.search')"
+                :placeholder="t(byModel ? 'channelMonitorV2.availability.searchPlaceholder' : 'channelMonitorV2.channels.search')"
                 @update:model-value="onSearchInput"
               />
               <AButton html-type="submit" type="primary" class="shrink-0">
@@ -349,7 +357,7 @@
             </div>
             <div class="ml-auto flex flex-wrap items-center gap-x-3 gap-y-1">
               <span v-if="summary.total > 0" class="tabular-nums">
-                {{ t('channelMonitorV2.channels.summaryCounts', { total: summary.total }) }}
+                {{ t(byModel ? 'channelMonitorV2.modelCount' : 'channelMonitorV2.channels.summaryCounts', { total: summary.total }) }}
               </span>
               <span v-if="summary.noData || summary.insufficient" class="tabular-nums">
                 {{ t('channelMonitorV2.availability.pendingSummary', { empty: summary.noData, insufficient: summary.insufficient }) }}
@@ -624,12 +632,14 @@ import {
 } from '@/features/channel-monitor-v2/monitorFormat'
 
 type Tab = 'errors' | 'users'
-const MATRIX_GROUP_BY = 'platform_group' as const
 type HealthMode = 'overall' | 'success' | 'ttft' | 'cache'
 type TrendView = 'pulse' | 'line'
 
 const route = useRoute()
 const router = useRouter()
+const MATRIX_GROUP_BY = 'platform_group' as const
+const byModel = ref(route.query.breakdown === 'model')
+const matrixGroupBy = computed(() => byModel.value ? 'platform_group_model' as const : MATRIX_GROUP_BY)
 const authStore = useAuthStore()
 const appStore = useAppStore()
 const { t, te, locale } = useI18n()
@@ -770,7 +780,7 @@ const bootstrapPercent = computed(() => {
   if (typeof raw !== 'number' || Number.isNaN(raw)) return 0
   return Math.min(100, Math.max(0, Math.round(raw)))
 })
-const matrixRows = computed(() => (matrix.value?.items || []).filter(row => row.group_id && row.group_id > 0 && !row.model))
+const matrixRows = computed(() => (matrix.value?.items || []).filter(row => row.group_id && row.group_id > 0 && Boolean(row.model) === byModel.value))
 
 function hasMetricData(metrics: MonitorMetric, row?: { metrics: MonitorMetric; buckets?: unknown[] }) {
   return metrics.has_data ?? Boolean(row?.buckets?.length || metrics.request_count > 0 || metrics.ttft.p50_ms != null || metrics.duration.p50_ms != null || (metrics.success_rate ?? 0) > 0 || metrics.error_rate > 0)
@@ -793,7 +803,7 @@ function parseStatus(value: unknown): AvailabilityStatus {
 const searchedMatrixRows = computed(() => {
   const query = appliedSearch.value.toLocaleLowerCase()
   return matrixRows.value.filter(row =>
-    !query || [row.platform, providerLabel(row.platform), row.group_name].some(value => value?.toLocaleLowerCase().includes(query))
+    !query || [row.platform, providerLabel(row.platform), row.group_name, row.model, ...(row.affected_models ?? []), ...(row.unrated_model_errors ?? [])].some(value => value?.toLocaleLowerCase().includes(query))
   )
 })
 const visibleMatrixRows = computed(() => sortMonitorRows(searchedMatrixRows.value.filter(row =>
@@ -848,7 +858,7 @@ async function loadIncident() {
   const scoped: MonitorFilter = {
     range: filter.value.range, platforms: [row.platform],
     groupIds: row.group_id ? [row.group_id] : [...filter.value.groupIds],
-    models: [], ...incidentWindow.value,
+    models: row.model ? [row.model] : [], ...incidentWindow.value,
   }
   incidentLoading.value = true
   incidentError.value = ''
@@ -857,7 +867,7 @@ async function loadIncident() {
   incidentHealth.value = null
   try {
     const [metrics, errors] = await Promise.all([
-      api.getMatrix(scoped, MATRIX_GROUP_BY, isAdmin.value, request.signal),
+      api.getMatrix(scoped, row.model ? 'platform_group_model' : 'platform_group', isAdmin.value, request.signal),
       api.getErrors(scoped, isAdmin.value, request.signal),
     ])
     if (id !== incidentSequence) return
@@ -925,6 +935,7 @@ function syncQuery() {
       platform: filter.value.platforms.join(',') || undefined,
       group: filter.value.groupIds.join(',') || undefined,
       group_by: MATRIX_GROUP_BY,
+      breakdown: byModel.value ? 'model' : undefined,
       health_mode: healthMode.value,
       trend_view: trendView.value === 'line' ? 'line' : undefined,
       tab: activeTab.value,
@@ -947,7 +958,7 @@ async function loadDimensions(signal?: AbortSignal, id = sequence) {
 async function loadMetrics(signal?: AbortSignal, id = sequence) {
   const [nextSnapshot, nextMatrix] = await Promise.all([
     api.getSnapshot(filter.value, isAdmin.value, signal),
-    api.getMatrix(filter.value, MATRIX_GROUP_BY, isAdmin.value, signal),
+    api.getMatrix(filter.value, matrixGroupBy.value, isAdmin.value, signal),
   ])
   if (id !== sequence) return
   now.value = Date.now()
@@ -1118,6 +1129,12 @@ watch(
   },
   { deep: true }
 )
+watch(byModel, () => {
+  closeIncident()
+  matrix.value = null
+  syncQuery()
+  void reloadMetricsOnly(true)
+})
 watch(healthMode, syncQuery)
 watch(trendView, syncQuery)
 watch(activeTab, () => {

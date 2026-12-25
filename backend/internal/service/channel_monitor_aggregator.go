@@ -7,7 +7,7 @@ import (
 )
 
 // 渠道监控聚合层：把 latest + availability 拼成 admin/user 视图所需的 summary / detail。
-// 所有方法都遵守"失败仅日志，返回零值"的原则，避免 N+1 查询失败拖垮列表渲染。
+// 用户端需要区分最新检测读取失败与尚无检测记录。
 
 // BatchMonitorStatusSummary 批量聚合多个监控的 latest + 7d 可用率（admin/user list 用，消除 N+1）。
 // 失败时返回空 map，错误仅日志，不影响列表渲染。
@@ -31,6 +31,11 @@ func (s *ChannelMonitorService) BatchMonitorStatusSummary(
 		slog.Warn("channel_monitor: batch load latest failed", "error", err)
 		latestMap = map[int64][]*ChannelMonitorLatest{}
 	}
+	return s.summariesFromLatest(ctx, ids, primaryByID, extrasByID, latestMap)
+}
+
+func (s *ChannelMonitorService) summariesFromLatest(ctx context.Context, ids []int64, primaryByID map[int64]string, extrasByID map[int64][]string, latestMap map[int64][]*ChannelMonitorLatest) map[int64]MonitorStatusSummary {
+	out := make(map[int64]MonitorStatusSummary, len(ids))
 	availMap, err := s.repo.ComputeAvailabilityForMonitors(ctx, ids, monitorAvailability7Days)
 	if err != nil {
 		slog.Warn("channel_monitor: batch compute availability failed", "error", err)
@@ -65,8 +70,11 @@ func (s *ChannelMonitorService) ListUserView(ctx context.Context) ([]*UserMonito
 	}
 
 	ids, primaryByID, extrasByID := collectMonitorIndexes(monitors)
-	summaries := s.BatchMonitorStatusSummary(ctx, ids, primaryByID, extrasByID)
-	latestMap := s.batchLatest(ctx, ids)
+	latestMap, err := s.repo.ListLatestForMonitorIDs(ctx, ids)
+	if err != nil {
+		return nil, fmt.Errorf("list latest monitor results: %w", err)
+	}
+	summaries := s.summariesFromLatest(ctx, ids, primaryByID, extrasByID, latestMap)
 	timelineMap := s.batchTimeline(ctx, ids, primaryByID)
 
 	views := make([]*UserMonitorView, 0, len(monitors))
@@ -90,17 +98,6 @@ func collectMonitorIndexes(monitors []*ChannelMonitor) ([]int64, map[int64]strin
 	return ids, primaryByID, extrasByID
 }
 
-// batchLatest 批量取 latest per model，失败仅日志（与现有 BatchMonitorStatusSummary 一致，不阻断列表渲染）。
-func (s *ChannelMonitorService) batchLatest(ctx context.Context, ids []int64) map[int64][]*ChannelMonitorLatest {
-	latestMap, err := s.repo.ListLatestForMonitorIDs(ctx, ids)
-	if err != nil {
-		slog.Warn("channel_monitor: user view batch latest failed", "error", err)
-		return map[int64][]*ChannelMonitorLatest{}
-	}
-	return latestMap
-}
-
-// batchTimeline 批量取每个 monitor 主模型最近 monitorTimelineMaxPoints 条历史。
 func (s *ChannelMonitorService) batchTimeline(
 	ctx context.Context,
 	ids []int64,
@@ -215,6 +212,7 @@ func buildStatusSummary(
 		entry := ExtraModelStatus{Model: model}
 		if l, ok := latestByModel[model]; ok {
 			entry.Status = l.Status
+			entry.CheckedAt = &l.CheckedAt
 			entry.LatencyMs = l.LatencyMs
 		}
 		summary.ExtraModels = append(summary.ExtraModels, entry)
@@ -230,7 +228,11 @@ func buildUserViewFromSummary(
 	primaryLatest *ChannelMonitorLatest,
 	timelineEntries []*ChannelMonitorHistoryEntry,
 ) *UserMonitorView {
+	// Allow two missed schedules including jitter and the runner's full probe budget.
+	budget := monitorRequestTimeout + monitorPingTimeout + monitorRunOneBuffer
 	view := &UserMonitorView{
+		CheckMode:        defaultCheckMode(m.CheckMode),
+		ValidForSeconds:  2*(m.IntervalSeconds+m.JitterSeconds) + int(budget.Seconds()),
 		ID:               m.ID,
 		Name:             m.Name,
 		Provider:         m.Provider,
@@ -243,6 +245,7 @@ func buildUserViewFromSummary(
 		Timeline:         buildTimelinePoints(timelineEntries),
 	}
 	if primaryLatest != nil {
+		view.PrimaryCheckedAt = &primaryLatest.CheckedAt
 		view.PrimaryPingLatencyMs = primaryLatest.PingLatencyMs
 		view.LatestQuota = primaryLatest.Quota
 	}
@@ -276,6 +279,7 @@ func mergeModelDetails(
 	for _, model := range all {
 		d := ModelDetail{Model: model}
 		if l, ok := latestByModel[model]; ok {
+			d.LatestCheckedAt = &l.CheckedAt
 			d.LatestStatus = l.Status
 			d.LatestLatencyMs = l.LatencyMs
 		}

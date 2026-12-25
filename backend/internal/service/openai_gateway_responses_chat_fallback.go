@@ -349,13 +349,23 @@ func (s *OpenAIGatewayService) streamChatCompletionsAsResponses(
 	}, nil
 }
 
+// Count the first useful Chat Completions delta, including reasoning and tool
+// output. Role announcements, blank deltas, usage and finish markers carry no token.
 func chatChunkStartsResponsesOutput(chunk *apicompat.ChatCompletionsChunk) bool {
 	if chunk == nil {
 		return false
 	}
 	for _, choice := range chunk.Choices {
-		if choice.Delta.Content != nil || choice.Delta.ReasoningContent != nil || len(choice.Delta.ToolCalls) > 0 {
-			return true
+		d := choice.Delta
+		for _, v := range []*string{d.Content, d.ReasoningContent, d.Reasoning, d.Refusal} {
+			if v != nil && *v != "" {
+				return true
+			}
+		}
+		for _, call := range d.ToolCalls {
+			if call.Function.Name != "" || call.Function.Arguments != "" {
+				return true
+			}
 		}
 	}
 	return false

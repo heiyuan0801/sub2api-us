@@ -20,9 +20,11 @@ import (
 
 	"github.com/Wei-Shaw/sub2api/internal/pkg/ctxkey"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/ip"
+	"github.com/Wei-Shaw/sub2api/internal/pkg/logger"
 	middleware2 "github.com/Wei-Shaw/sub2api/internal/server/middleware"
 	"github.com/Wei-Shaw/sub2api/internal/service"
 	"github.com/gin-gonic/gin"
+	"go.uber.org/zap"
 )
 
 const (
@@ -1318,8 +1320,16 @@ func OpsErrorLoggerMiddleware(ops *service.OpsService) gin.HandlerFunc {
 			entry.ClientIP = &clientIP
 		}
 
+		if parsed.StreamFailure && c.Writer.Status() < 400 {
+			logOpsInBandStatus(c, c.Writer.Status(), status)
+		}
 		enqueueOpsErrorLog(ops, entry)
 	}
+}
+
+// Keep wire and logical status separate without changing historical Ops/SLA semantics.
+func logOpsInBandStatus(c *gin.Context, wire, logical int) {
+	logger.FromContext(c.Request.Context()).Info("gateway in-band failure", zap.Int("wire_http", wire), zap.Int("logical_status", logical))
 }
 
 func logOpsRecoveredUpstream(c *gin.Context, ops *service.OpsService, finalStatus int) {
@@ -1623,6 +1633,9 @@ func logOpsStreamErrorValue(c *gin.Context, ops *service.OpsService, wireStatus 
 		entry.ClientIP = &clientIP
 	}
 
+	if wireStatus < 400 && classifyStatus >= 400 {
+		logOpsInBandStatus(c, wireStatus, classifyStatus)
+	}
 	enqueueOpsErrorLog(ops, entry)
 }
 

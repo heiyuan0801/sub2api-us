@@ -25,12 +25,12 @@ type SupportTicketDiagnostics struct {
 }
 
 type TicketDiagAccount struct {
-	Status           string  `json:"status"`
-	BalanceUSD       float64 `json:"balance_usd"`
-	Concurrency      int     `json:"concurrency"`
-	ActiveAPIKeys    int     `json:"active_api_keys"`
-	DisabledAPIKeys  int     `json:"disabled_api_keys"`
-	TotalAPIKeys     int     `json:"total_api_keys"`
+	Status          string  `json:"status"`
+	BalanceUSD      float64 `json:"balance_usd"`
+	Concurrency     int     `json:"concurrency"`
+	ActiveAPIKeys   int     `json:"active_api_keys"`
+	DisabledAPIKeys int     `json:"disabled_api_keys"`
+	TotalAPIKeys    int     `json:"total_api_keys"`
 }
 
 type TicketDiagErrorLog struct {
@@ -55,7 +55,7 @@ type TicketDiagUsageLog struct {
 	OutputTokens    int       `json:"output_tokens"`
 	CacheReadTokens int       `json:"cache_read_tokens"`
 	DurationMs      int       `json:"duration_ms,omitempty"`
-	FirstTokenMs    int       `json:"first_token_ms,omitempty"`
+	FirstTokenMs    *int      `json:"first_token_ms,omitempty"`
 	ActualCostUSD   float64   `json:"actual_cost_usd"`
 }
 
@@ -70,15 +70,15 @@ type TicketDiagPaymentOrder struct {
 }
 
 type TicketDiagChannelHealth struct {
-	Provider   string `json:"provider"`
-	Model      string `json:"model"`
-	Status     string `json:"status"`
-	LatencyMs  int    `json:"latency_ms,omitempty"`
-	CheckedAt  string `json:"checked_at,omitempty"`
+	Provider  string `json:"provider"`
+	Model     string `json:"model"`
+	Status    string `json:"status"`
+	LatencyMs int    `json:"latency_ms,omitempty"`
+	CheckedAt string `json:"checked_at,omitempty"`
 }
 
 var (
-	diagRequestIDPattern = regexp.MustCompile(`(?i)\b(?:client:[a-f0-9-]{8,64}|req_[a-z0-9_-]{8,64}|chatcmpl-[a-z0-9_-]{8,64}|msg_[a-z0-9_-]{8,64}|[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})\b`)
+	diagRequestIDPattern = regexp.MustCompile(`(?i)\b(?:(?:client|local):[a-z0-9_.-]{8,64}|req_[a-z0-9_-]{8,64}|chatcmpl-[a-z0-9_-]{8,64}|msg_[a-z0-9_-]{8,64}|[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})\b`)
 	diagURLSanitizer     = regexp.MustCompile(`https?://[^\s"'<>]+`)
 	diagSecretSanitizer  = regexp.MustCompile(`\b(?:sk|adm|pk|rk)[-_][A-Za-z0-9_-]{10,}\b`)
 	diagIPv4Sanitizer    = regexp.MustCompile(`\b(?:\d{1,3}\.){3}\d{1,3}\b`)
@@ -98,6 +98,28 @@ func sanitizeDiagText(raw string, maxRunes int) string {
 		return string(runes[:maxRunes]) + "..."
 	}
 	return s
+}
+
+func (u TicketDiagUsageLog) ttftLabel() string {
+	if u.FirstTokenMs == nil {
+		return "—"
+	}
+	return fmt.Sprintf("%dms", *u.FirstTokenMs)
+}
+
+// Preserve the exact billing key, including any special durable-event prefix.
+// Look up context aliases only for unprefixed IDs. Never change a billing key.
+func diagnosticRequestIDs(id string) (client, local string) {
+	if strings.HasPrefix(id, "client:") {
+		return strings.TrimPrefix(id, "client:"), ""
+	}
+	if strings.HasPrefix(id, "local:") {
+		return "", strings.TrimPrefix(id, "local:")
+	}
+	if strings.Contains(id, ":") {
+		return "", ""
+	}
+	return id, id
 }
 
 func extractCandidateRequestID(detail *SupportTicketDetail) string {
@@ -181,7 +203,13 @@ func (s *SupportTicketAIService) collectTicketDiagnostics(
 	}
 
 	if want("channel_status") {
-		if issues := s.queryDiagChannelIssues(ctx); len(issues) > 0 {
+		var model string
+		if diag.MatchedError != nil {
+			model = diag.MatchedError.Model
+		} else if diag.MatchedUsage != nil {
+			model = diag.MatchedUsage.Model
+		}
+		if issues := s.queryDiagChannelIssues(ctx, model); len(issues) > 0 {
 			diag.ChannelIssues = issues
 		}
 		diag.CheckedScopes = append(diag.CheckedScopes, "channel_status")
@@ -222,6 +250,7 @@ func (s *SupportTicketAIService) queryDiagErrorByRequestID(ctx context.Context, 
 	qCtx, cancel := context.WithTimeout(ctx, 4*time.Second)
 	defer cancel()
 
+	client, local := diagnosticRequestIDs(requestID)
 	var e TicketDiagErrorLog
 	var reqID, model, platform, phase, errType, errMsg, upMsg sql.NullString
 	var statusCode, upStatus sql.NullInt64
@@ -231,10 +260,12 @@ func (s *SupportTicketAIService) queryDiagErrorByRequestID(ctx context.Context, 
 		       status_code, upstream_status_code, error_phase, error_type,
 		       is_business_limited, error_message, upstream_error_message
 		FROM ops_error_logs
-		WHERE user_id = $1 AND (request_id = $2 OR client_request_id = $2)
-		ORDER BY created_at DESC
+		WHERE user_id = $1
+          AND (request_id = $2 OR client_request_id = NULLIF($3, '') OR request_id = NULLIF($4, ''))
+          AND NOT (status_code BETWEEN 200 AND 299 AND COALESCE(error_message, '') LIKE 'Recovered %')
+        ORDER BY (client_request_id = $3) DESC NULLS LAST, created_at DESC, id DESC
 		LIMIT 1`,
-		userID, requestID,
+		userID, requestID, client, local,
 	).Scan(&e.CreatedAt, &reqID, &model, &platform, &statusCode, &upStatus, &phase, &errType, &bizLimited, &errMsg, &upMsg)
 	if err != nil {
 		return nil
@@ -256,24 +287,28 @@ func (s *SupportTicketAIService) queryDiagUsageByRequestID(ctx context.Context, 
 	qCtx, cancel := context.WithTimeout(ctx, 4*time.Second)
 	defer cancel()
 
+	client, local := diagnosticRequestIDs(requestID)
 	var u TicketDiagUsageLog
 	var reqID sql.NullString
 	var durMs, ftMs sql.NullInt64
 	err := s.db.QueryRowContext(qCtx, `
-		SELECT created_at, request_id, model, input_tokens, output_tokens, cache_read_tokens,
+		SELECT created_at, request_id, COALESCE(NULLIF(requested_model, ''), model), input_tokens, output_tokens, cache_read_tokens,
 		       duration_ms, first_token_ms, actual_cost
 		FROM usage_logs
-		WHERE user_id = $1 AND request_id = $2
-		ORDER BY created_at DESC
+		WHERE user_id = $1 AND request_id IN ($2, 'client:' || NULLIF($3, ''), 'local:' || NULLIF($4, ''))
+        ORDER BY (request_id = $2) DESC, created_at DESC, id DESC
 		LIMIT 1`,
-		userID, requestID,
+		userID, requestID, client, local,
 	).Scan(&u.CreatedAt, &reqID, &u.Model, &u.InputTokens, &u.OutputTokens, &u.CacheReadTokens, &durMs, &ftMs, &u.ActualCostUSD)
 	if err != nil {
 		return nil
 	}
 	u.RequestID = reqID.String
 	u.DurationMs = int(durMs.Int64)
-	u.FirstTokenMs = int(ftMs.Int64)
+	if ftMs.Valid {
+		ms := int(ftMs.Int64)
+		u.FirstTokenMs = &ms
+	}
 	return &u
 }
 
@@ -287,6 +322,7 @@ func (s *SupportTicketAIService) queryDiagRecentErrors(ctx context.Context, user
 		       is_business_limited, error_message, upstream_error_message
 		FROM ops_error_logs
 		WHERE user_id = $1 AND created_at >= NOW() - INTERVAL '72 hours'
+          AND NOT (status_code BETWEEN 200 AND 299 AND COALESCE(error_message, '') LIKE 'Recovered %')
 		ORDER BY created_at DESC
 		LIMIT 8`,
 		userID,
@@ -325,7 +361,7 @@ func (s *SupportTicketAIService) queryDiagRecentUsage(ctx context.Context, userI
 	defer cancel()
 
 	rows, err := s.db.QueryContext(qCtx, `
-		SELECT created_at, request_id, model, input_tokens, output_tokens, cache_read_tokens,
+		SELECT created_at, request_id, COALESCE(NULLIF(requested_model, ''), model), input_tokens, output_tokens, cache_read_tokens,
 		       duration_ms, first_token_ms, actual_cost
 		FROM usage_logs
 		WHERE user_id = $1 AND created_at >= NOW() - INTERVAL '72 hours'
@@ -348,7 +384,10 @@ func (s *SupportTicketAIService) queryDiagRecentUsage(ctx context.Context, userI
 		}
 		u.RequestID = reqID.String
 		u.DurationMs = int(durMs.Int64)
-		u.FirstTokenMs = int(ftMs.Int64)
+		if ftMs.Valid {
+			ms := int(ftMs.Int64)
+			u.FirstTokenMs = &ms
+		}
 		out = append(out, u)
 	}
 	return out
@@ -384,18 +423,41 @@ func (s *SupportTicketAIService) queryDiagRecentOrders(ctx context.Context, user
 	return out
 }
 
-func (s *SupportTicketAIService) queryDiagChannelIssues(ctx context.Context) []TicketDiagChannelHealth {
+func (s *SupportTicketAIService) queryDiagChannelIssues(ctx context.Context, model string) []TicketDiagChannelHealth {
 	qCtx, cancel := context.WithTimeout(ctx, 4*time.Second)
 	defer cancel()
 
+	// Never treat dormant V1 histories as evidence for the V2 traffic dashboard.
+	if s.settings == nil {
+		return nil
+	}
+	settings, err := s.settings.GetMultiple(qCtx, []string{SettingKeyChannelMonitorEnabled, SettingKeyChannelMonitorMode})
+	if err != nil || isFalseSettingValue(settings[SettingKeyChannelMonitorEnabled]) || normalizeChannelMonitorMode(settings[SettingKeyChannelMonitorMode]) != ChannelMonitorModeV1 {
+		return nil
+	}
+
+	// Select the latest check before filtering failures so recovery clears the alert.
+	// Ignore removed models, old samples and pure quota monitors.
 	rows, err := s.db.QueryContext(qCtx, `
-		SELECT DISTINCT ON (m.id)
-		       m.provider, m.primary_model, h.status, COALESCE(h.latency_ms, 0), h.checked_at
+		SELECT m.provider, configured.model, h.status, COALESCE(h.latency_ms,0), h.checked_at
 		FROM channel_monitors m
-		JOIN channel_monitor_histories h ON h.monitor_id = m.id AND h.model = m.primary_model
-		WHERE m.enabled = TRUE AND h.checked_at >= NOW() - INTERVAL '2 hours'
-		ORDER BY m.id, h.checked_at DESC`,
-	)
+		CROSS JOIN LATERAL (
+		  SELECT m.primary_model AS model
+		  UNION SELECT jsonb_array_elements_text(
+		    CASE WHEN jsonb_typeof(m.extra_models) = 'array' THEN m.extra_models ELSE '[]'::jsonb END
+		  )
+		) configured
+		JOIN LATERAL (
+		  SELECT status, latency_ms, checked_at FROM channel_monitor_histories
+		  WHERE monitor_id = m.id AND model = configured.model
+		  ORDER BY checked_at DESC, id DESC LIMIT 1
+		) h ON TRUE
+		WHERE m.enabled AND m.check_mode <> 'quota' AND h.status IN ('degraded','error','failed')
+		  AND ($1 = '' OR configured.model = $1)
+		  AND h.checked_at > NOW() - (2 * (m.interval_seconds + m.jitter_seconds) + $2::int) * INTERVAL '1 second'
+		  AND h.checked_at <= NOW()
+		ORDER BY h.checked_at DESC, m.id, configured.model LIMIT 6`,
+		model, int((monitorRequestTimeout + monitorPingTimeout + monitorRunOneBuffer).Seconds()))
 	if err != nil {
 		return nil
 	}
@@ -408,14 +470,8 @@ func (s *SupportTicketAIService) queryDiagChannelIssues(ctx context.Context) []T
 		if err := rows.Scan(&ch.Provider, &ch.Model, &ch.Status, &ch.LatencyMs, &checkedAt); err != nil {
 			continue
 		}
-		if ch.Status == "operational" {
-			continue
-		}
 		ch.CheckedAt = checkedAt.UTC().Format("2006-01-02 15:04 UTC")
 		out = append(out, ch)
-		if len(out) >= 6 {
-			break
-		}
 	}
 	return out
 }
@@ -433,19 +489,19 @@ func (d *SupportTicketDiagnostics) FormatSummary() string {
 			d.UserAccount.ActiveAPIKeys, d.UserAccount.DisabledAPIKeys)
 	}
 	if d.MatchedRequestID != "" {
-		fmt.Fprintf(&b, "Matched Request ID (%s):\n", d.MatchedRequestID)
+		fmt.Fprintf(&b, "Request ID lookup (%s):\n", d.MatchedRequestID)
 		if d.MatchedError != nil {
-			fmt.Fprintf(&b, "  - ErrorLog: time=%s model=%s status=%d upstream_status=%d phase=%s type=%s biz_limited=%v msg=%q upstream_msg=%q\n",
+			fmt.Fprintf(&b, "  - ErrorLog: time=%s model=%s status=%d recorded_upstream_status=%d phase=%s type=%s biz_limited=%v msg=%q upstream_msg=%q\n",
 				d.MatchedError.CreatedAt.UTC().Format("2006-01-02 15:04:05Z"),
 				d.MatchedError.Model, d.MatchedError.StatusCode, d.MatchedError.UpstreamStatusCode,
 				d.MatchedError.ErrorPhase, d.MatchedError.ErrorType, d.MatchedError.IsBusinessLimited,
 				d.MatchedError.ErrorMessage, d.MatchedError.UpstreamErrorDetail)
 		}
 		if d.MatchedUsage != nil {
-			fmt.Fprintf(&b, "  - UsageLog: time=%s model=%s in=%d out=%d cache_read=%d ttft=%dms dur=%dms cost=$%.6f\n",
+			fmt.Fprintf(&b, "  - UsageLog: time=%s model=%s in=%d out=%d cache_read=%d ttft=%s dur=%dms cost=$%.6f\n",
 				d.MatchedUsage.CreatedAt.UTC().Format("2006-01-02 15:04:05Z"),
 				d.MatchedUsage.Model, d.MatchedUsage.InputTokens, d.MatchedUsage.OutputTokens,
-				d.MatchedUsage.CacheReadTokens, d.MatchedUsage.FirstTokenMs, d.MatchedUsage.DurationMs, d.MatchedUsage.ActualCostUSD)
+				d.MatchedUsage.CacheReadTokens, d.MatchedUsage.ttftLabel(), d.MatchedUsage.DurationMs, d.MatchedUsage.ActualCostUSD)
 		}
 		if d.MatchedError == nil && d.MatchedUsage == nil {
 			b.WriteString("  - No matching usage or error log found under this user account.\n")
@@ -459,14 +515,14 @@ func (d *SupportTicketDiagnostics) FormatSummary() string {
 				e.ErrorType, e.ErrorPhase, diagFirstNonEmpty(e.ErrorMessage, e.UpstreamErrorDetail))
 		}
 	} else {
-		b.WriteString("Recent Error Logs (last 72h): none found.\n")
+		b.WriteString("No recent error evidence available.\n")
 	}
 	if len(d.RecentUsage) > 0 {
 		fmt.Fprintf(&b, "Recent Successful Usage Logs (last 72h, %d shown):\n", len(d.RecentUsage))
 		for _, u := range d.RecentUsage {
-			fmt.Fprintf(&b, "  - %s model=%s in=%d out=%d ttft=%dms dur=%dms cost=$%.5f\n",
+			fmt.Fprintf(&b, "  - %s model=%s in=%d out=%d ttft=%s dur=%dms cost=$%.5f\n",
 				u.CreatedAt.UTC().Format("01-02 15:04Z"), u.Model, u.InputTokens, u.OutputTokens,
-				u.FirstTokenMs, u.DurationMs, u.ActualCostUSD)
+				u.ttftLabel(), u.DurationMs, u.ActualCostUSD)
 		}
 	} else {
 		b.WriteString("Recent Successful Usage Logs (last 72h): none found.\n")

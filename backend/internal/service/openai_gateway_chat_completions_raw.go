@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -9,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Wei-Shaw/sub2api/internal/pkg/apicompat"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/logger"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/openai"
 	"github.com/Wei-Shaw/sub2api/internal/util/responseheaders"
@@ -397,11 +399,11 @@ func (s *OpenAIGatewayService) streamRawChatCompletions(
 			if trimmedPayload != "[DONE]" {
 				observer.ObserveOpenAI([]byte(payload), strings.TrimSpace(gjson.Get(payload, "type").String()))
 				MarkOpenAIUpstreamSafetyEvent(c, http.StatusOK, []byte(payload), requestID)
-				usageOnlyChunk := isOpenAIChatUsageOnlyStreamChunk(payload)
+
 				if u := extractCCStreamUsage(payload); u != nil {
 					usage = *u
 				}
-				if firstTokenMs == nil && !usageOnlyChunk {
+				if firstTokenMs == nil && rawChatStartsTTFT(payload) {
 					elapsed := int(time.Since(startTime).Milliseconds())
 					firstTokenMs = &elapsed
 				}
@@ -553,6 +555,12 @@ func ensureOpenAIChatStreamUsage(body []byte) ([]byte, error) {
 		return body, err
 	}
 	return updated, nil
+}
+
+// Only decode the preamble until TTFT is known. Preserve the original wire bytes.
+func rawChatStartsTTFT(payload string) bool {
+	var chunk apicompat.ChatCompletionsChunk
+	return !gjson.Get(payload, "error").IsObject() && json.Unmarshal([]byte(payload), &chunk) == nil && chatChunkStartsResponsesOutput(&chunk)
 }
 
 func isOpenAIChatUsageOnlyStreamChunk(payload string) bool {

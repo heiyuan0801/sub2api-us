@@ -93,9 +93,10 @@ import Icon from '@/components/icons/Icon.vue'
 import AutoRefreshButton from '@/components/common/AutoRefreshButton.vue'
 import WebsiteStatusLink from './WebsiteStatusLink.vue'
 import { useAuthStore } from '@/stores/auth'
+import type { OverallStatus } from '@/utils/channelHealth'
 
 export type MonitorWindow = '7d' | '15d' | '30d'
-export type OverallStatus = 'operational' | 'degraded' | 'unavailable'
+export type { OverallStatus }
 
 const props = defineProps<{
   overallStatus: OverallStatus
@@ -138,6 +139,8 @@ const overallLabel = computed(() => t(`channelStatus.overall.${props.overallStat
 
 const overallChipClass = computed(() => {
   switch (props.overallStatus) {
+    case 'unknown':
+      return 'border border-[var(--app-border-subtle)] text-[var(--app-text-muted)]'
     case 'operational':
       return 'border border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800/60 dark:bg-emerald-500/15 dark:text-emerald-300'
     case 'unavailable':
@@ -150,6 +153,8 @@ const overallChipClass = computed(() => {
 
 const overallDotClass = computed(() => {
   switch (props.overallStatus) {
+    case 'unknown':
+      return 'bg-[var(--app-text-muted)]'
     case 'operational':
       return 'bg-emerald-500'
     case 'unavailable':

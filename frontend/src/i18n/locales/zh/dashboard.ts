@@ -656,17 +656,21 @@ export default {
       '15d': '15 天',
       '30d': '30 天'
     },
+    shortStatus: { operational: '正常', degraded: '异常', unavailable: '失败', unknown: '未知' },
+    lastSnapshot: '正在显示上次快照。',
     overall: {
-      operational: 'OPERATIONAL',
-      degraded: 'DEGRADED',
-      unavailable: 'UNAVAILABLE'
+      operational: '正常',
+      degraded: '部分异常或响应慢',
+      unavailable: '全部检测失败',
+      unknown: '暂无完整数据'
     },
     kpi: {
       healthyChannels: '健康渠道',
       healthyRatio: '{healthy} / {total} 正常',
+      unknownCount: '{n} 项未知',
       issuesBadge: '{n} 项异常',
-      avgAvailability: '{window}平均可用率',
-      avgLatency: '平均对话延迟',
+      avgAvailability: '{window}主模型平均可用率',
+      avgLatency: '主模型平均完整响应耗时',
       avgPingSub: '平均 PING {ms} ms',
       lastChecked: '最近检测',
       noChecksYet: '暂无检测记录'

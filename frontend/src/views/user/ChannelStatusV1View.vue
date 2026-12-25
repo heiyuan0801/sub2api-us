@@ -10,9 +10,12 @@
       @refresh="refresh()"
     />
 
+    <p v-if="loadFailed" role="alert" class="mb-3 text-sm text-amber-600">
+      {{ t('channelStatus.loadError') }} {{ snapshot.length ? t('channelStatus.lastSnapshot') : '' }}
+    </p>
     <!-- KPI Summary Strip -->
     <section
-      v-if="items.length > 0"
+      v-if="summary.total > 0"
       data-testid="monitor-kpi-strip"
       class="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4"
     >
@@ -21,25 +24,26 @@
         <div class="flex items-center justify-between gap-2 text-xs font-medium text-[var(--app-text-muted)]">
           <span>{{ t('channelStatus.kpi.healthyChannels') }}</span>
           <button
-            v-if="issueCount > 0"
+            v-if="summary.issues > 0"
             type="button"
             data-testid="kpi-issues-btn"
             class="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-700 ring-1 ring-inset ring-rose-200 transition-colors hover:bg-rose-100 dark:bg-rose-500/15 dark:text-rose-300 dark:ring-rose-500/30"
             @click="statusFilter = statusFilter === 'issues' ? 'all' : 'issues'"
           >
             <span class="h-1.5 w-1.5 rounded-full bg-rose-500" aria-hidden="true"></span>
-            {{ t('channelStatus.kpi.issuesBadge', { n: issueCount }) }}
+            {{ t('channelStatus.kpi.issuesBadge', { n: summary.issues }) }}
           </button>
         </div>
         <div class="mt-1.5 flex items-baseline gap-1.5">
           <span
             class="font-mono text-2xl font-bold tabular-nums leading-none"
-            :class="issueCount === 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-[var(--app-text-primary)]'"
+            :class="overallStatus === 'operational' ? 'text-emerald-600 dark:text-emerald-400' : 'text-[var(--app-text-primary)]'"
           >
-            {{ healthyCount }}
+            {{ summary.healthy }}
           </span>
           <span class="font-mono text-sm tabular-nums text-[var(--app-text-muted)]">
-            / {{ items.length }}
+            / {{ summary.total }}
+            <span v-if="summary.unknown" class="ml-1">{{ t('channelStatus.kpi.unknownCount', { n: summary.unknown }) }}</span>
           </span>
         </div>
       </div>
@@ -180,10 +184,10 @@
           >
             {{ t('channelStatus.toolbar.issuesOnly') }}
             <span
-              v-if="issueCount > 0"
+              v-if="summary.issues > 0"
               class="inline-flex min-w-[16px] items-center justify-center rounded-full bg-rose-100 px-1 text-[10px] font-semibold tabular-nums text-rose-700 dark:bg-rose-500/20 dark:text-rose-300"
             >
-              {{ issueCount }}
+              {{ summary.issues }}
             </span>
           </button>
         </div>
@@ -282,6 +286,7 @@
       :show="showDetail"
       :monitor-id="detailTarget?.id ?? null"
       :monitor="detailTarget"
+      :now-ms="nowMs"
       :title="detailTitle"
       @close="closeDetail"
     />
@@ -310,13 +315,8 @@ import MonitorCardGrid, {
   type MonitorViewMode,
 } from '@/components/user/monitor/MonitorCardGrid.vue'
 import MonitorDetailDialog from '@/components/user/MonitorDetailDialog.vue'
-import {
-  DEFAULT_INTERVAL_SECONDS,
-  STATUS_OPERATIONAL,
-  STATUS_DEGRADED,
-  STATUS_FAILED,
-  STATUS_ERROR,
-} from '@/constants/channelMonitor'
+import { DEFAULT_INTERVAL_SECONDS } from '@/constants/channelMonitor'
+import { channelHealth, currentChannel, hasItemIssue, summarizeChannels } from '@/utils/channelHealth'
 import { useAutoRefresh } from '@/composables/useAutoRefresh'
 import {
   useChannelMonitorFormat,
@@ -346,12 +346,18 @@ const appStore = useAppStore()
 const { providerLabel, formatRelativeTime } = useChannelMonitorFormat()
 
 // ── State ──
-const items = ref<UserMonitorView[]>([])
+const snapshot = ref<UserMonitorView[]>([])
+const loadFailed = ref(false)
+const nowMs = ref(Date.now())
+let clockOffset = 0
+let clock: ReturnType<typeof setInterval> | undefined
+const items = computed(() => snapshot.value.map(item => currentChannel(item, nowMs.value)))
 const loading = ref(false)
 const currentWindow = ref<MonitorWindow>('7d')
 const detailCache = reactive<Record<number, UserMonitorDetail>>({})
 const showDetail = ref(false)
-const detailTarget = ref<UserMonitorView | null>(null)
+const selectedId = ref<number | null>(null)
+const detailTarget = computed(() => items.value.find(item => item.id === selectedId.value) ?? null)
 
 // ── Filter / Sort / View State ──
 const selectedProvider = ref<string>('all')
@@ -382,17 +388,8 @@ const autoRefresh = useAutoRefresh({
 const countdown = autoRefresh.countdown
 
 // ── Helpers ──
-function hasItemIssue(it: UserMonitorView): boolean {
-  if (it.primary_status !== STATUS_OPERATIONAL) return true
-  return (it.extra_models ?? []).some(m => m.status !== STATUS_OPERATIONAL)
-}
-
 function statusSeverityRank(it: UserMonitorView): number {
-  if (it.primary_status === STATUS_FAILED || it.primary_status === STATUS_ERROR) return 0
-  if (it.primary_status === STATUS_DEGRADED) return 1
-  if (hasItemIssue(it)) return 2
-  if (it.primary_status === STATUS_OPERATIONAL) return 3
-  return 2
+  return { unavailable: 0, degraded: 1, unknown: 2, operational: 3 }[channelHealth(it)]
 }
 
 function resolveItemAvailability(item: UserMonitorView): number | null {
@@ -409,27 +406,17 @@ function resolveItemAvailability(item: UserMonitorView): number | null {
 }
 
 // ── KPI & Status Computeds ──
-const healthyCount = computed(() =>
-  items.value.filter(it => it.primary_status === STATUS_OPERATIONAL).length
+const summary = computed(() => summarizeChannels(items.value))
+const overallStatus = computed<OverallStatus>(() =>
+  loadFailed.value || appStore.cachedPublicSettings?.channel_monitor_enabled === false
+    ? 'unknown' : summary.value.overall
 )
-
-const issueCount = computed(() =>
-  items.value.filter(it => hasItemIssue(it)).length
-)
-
-const overallStatus = computed<OverallStatus>(() => {
-  if (items.value.length === 0) return 'operational'
-  if (healthyCount.value === 0) return 'unavailable'
-  for (const it of items.value) {
-    if (it.primary_status !== STATUS_OPERATIONAL) return 'degraded'
-  }
-  return 'operational'
-})
 
 const activeWindowLabel = computed(() => t(`channelStatus.windowTab.${currentWindow.value}`))
 
 const avgAvailabilityValue = computed<number | null>(() => {
   const vals = items.value
+    .filter(it => it.check_mode !== 'quota')
     .map(resolveItemAvailability)
     .filter((v): v is number => v !== null && !Number.isNaN(v))
   if (vals.length === 0) return null
@@ -448,6 +435,8 @@ const avgAvailabilityStyle = computed(() => {
 
 const avgDialogLatencyMs = computed<number | null>(() => {
   const vals = items.value
+    .filter(it => it.check_mode !== 'quota')
+    .filter(it => it.primary_status === 'operational' || it.primary_status === 'degraded')
     .map(it => it.primary_latency_ms)
     .filter((v): v is number => v != null && !Number.isNaN(v))
   if (vals.length === 0) return null
@@ -456,6 +445,7 @@ const avgDialogLatencyMs = computed<number | null>(() => {
 
 const avgPingLatencyMs = computed<number | null>(() => {
   const vals = items.value
+    .filter(it => it.check_mode !== 'quota')
     .map(it => it.primary_ping_latency_ms)
     .filter((v): v is number => v != null && !Number.isNaN(v))
   if (vals.length === 0) return null
@@ -466,12 +456,11 @@ const latestProbeIso = computed<string | null>(() => {
   let latestTs = 0
   let latestIso: string | null = null
   for (const it of items.value) {
-    const iso = it.timeline?.[0]?.checked_at
-    if (!iso) continue
-    const ts = Date.parse(iso)
-    if (!Number.isNaN(ts) && ts > latestTs) {
-      latestTs = ts
-      latestIso = iso
+    for (const iso of [it.primary_checked_at ?? it.timeline?.[0]?.checked_at, ...(it.extra_models ?? []).map(m => m.checked_at)]) {
+      if (iso && Date.parse(iso) > latestTs) {
+        latestTs = Date.parse(iso)
+        latestIso = iso
+      }
     }
   }
   return latestIso
@@ -557,12 +546,12 @@ async function reload(silent = false) {
   try {
     const res = await listChannelMonitorViews({ signal: ctrl.signal })
     if (ctrl.signal.aborted || abortController !== ctrl) return
-    items.value = res.items || []
-    // Keep detailTarget synced with fresh list snapshot if dialog is open
-    if (detailTarget.value) {
-      const fresh = items.value.find(it => it.id === detailTarget.value?.id)
-      if (fresh) detailTarget.value = fresh
-    }
+    const serverTime = Date.parse(res.server_time ?? '')
+    clockOffset = Number.isFinite(serverTime) ? serverTime - Date.now() : 0
+    nowMs.value = Date.now() + clockOffset
+    loadFailed.value = false
+    snapshot.value = res.items || []
+    if (showDetail.value && !detailTarget.value) closeDetail()
     // Reset provider filter if the selected provider no longer exists
     if (
       selectedProvider.value !== 'all' &&
@@ -573,10 +562,12 @@ async function reload(silent = false) {
   } catch (err: unknown) {
     const e = err as { name?: string; code?: string }
     if (e?.name === 'AbortError' || e?.code === 'ERR_CANCELED') return
+    if (ctrl.signal.aborted || abortController !== ctrl) return
+    loadFailed.value = true
     appStore.showError(extractApiErrorMessage(err, t('channelStatus.loadError')))
   } finally {
     if (abortController === ctrl) {
-      if (!silent) loading.value = false
+      loading.value = false
       autoRefresh.resetCountdown()
       abortController = null
     }
@@ -613,16 +604,16 @@ async function handleWindowChange(value: MonitorWindow) {
 }
 
 function openDetail(row: UserMonitorView) {
-  detailTarget.value = row
+  selectedId.value = row.id
   showDetail.value = true
 }
 
 function closeDetail() {
   showDetail.value = false
-  detailTarget.value = null
+  selectedId.value = null
 }
 
-watch(items, () => {
+watch(snapshot, () => {
   void ensureDetailsForWindow()
 })
 
@@ -635,6 +626,7 @@ watch(
 )
 
 onMounted(() => {
+  clock = setInterval(() => { nowMs.value = Date.now() + clockOffset }, 5000)
   void reload(false)
   if (appStore.cachedPublicSettings?.channel_monitor_enabled !== false) {
     autoRefresh.setEnabled(autoRefresh.enabled.value)
@@ -642,6 +634,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  clearInterval(clock)
   if (abortController) abortController.abort()
 })
 </script>

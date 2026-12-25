@@ -129,6 +129,34 @@ afterEach(() => {
 })
 
 describe('ChannelStatusV1View redesigned row-by-row status view', () => {
+  it('counts a failed extra model exactly once and keeps the incident visible when filtering', async () => {
+    mocks.list.mockResolvedValue({ items: [makeMonitor({
+      extra_models: [{ model: 'deepseek-v4-pro', status: 'error', latency_ms: 45 }],
+    })] })
+    const wrapper = mountFullView()
+    await flushPromises()
+    expect(wrapper.text()).toContain('channelStatus.overall.degraded')
+    expect(wrapper.get('[data-testid="monitor-row"]').text()).toContain('deepseek-v4-pro')
+    expect(wrapper.get('[data-testid="monitor-kpi-strip"]').text()).toMatch(/0\s*\/\s*1/)
+    await wrapper.get('[data-testid="kpi-issues-btn"]').trigger('click')
+    expect(wrapper.findAll('[data-testid="monitor-row"]')).toHaveLength(1)
+  })
+
+  it('shows unknown on empty responses and failed refreshes, then recovers', async () => {
+    const good = { items: [makeMonitor({})] }
+    mocks.list.mockResolvedValueOnce({ items: [] }).mockResolvedValueOnce(good)
+      .mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(good)
+    const wrapper = mountFullView()
+    await flushPromises()
+    expect(wrapper.text()).toContain('channelStatus.overall.unknown')
+    for (const state of ['operational', 'unknown', 'operational']) {
+      wrapper.getComponent({ name: 'MonitorHero' }).vm.$emit('refresh')
+      await flushPromises()
+      expect(wrapper.text()).toContain('channelStatus.overall.' + state)
+      expect(wrapper.find('[role="alert"]').exists()).toBe(state === 'unknown')
+    }
+  })
+
   it('renders platform-grouped row table by default with KPI summary strip', async () => {
     const wrapper = mountFullView()
     await flushPromises()

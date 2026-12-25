@@ -549,7 +549,45 @@ type channelMonitorV2MatrixKey struct {
 	groupID         int64
 }
 
+// Accumulate only whole-window model totals for the group view. Reuse the
+// already scoped facts, histograms and ignored errors instead of querying per model.
+type monitorModelTotal struct {
+	name    string
+	metrics *metricAccumulator
+}
+
+func monitorSignalRaised(h service.ChannelMonitorV2Health) bool {
+	for _, signal := range []string{h.ErrorRate, h.TTFT, h.Generation} {
+		if signal == "warning" || signal == "critical" {
+			return true
+		}
+	}
+	return false
+}
+
+func applyMonitorModelSignals(row *service.ChannelMonitorV2MatrixRow, models map[channelMonitorV2MatrixKey]*monitorModelTotal, ignored map[channelMonitorV2MatrixKey]int64, thresholds service.ChannelMonitorV2HealthThresholds, minutes float64) {
+	for key, model := range models {
+		m := model.metrics.metric(minutes, false)
+		applyIgnoredErrors(&m, ignored[key])
+		health := service.ChannelMonitorV2HealthForContext(m, thresholds, service.ChannelMonitorV2HealthContext{Platform: key.platform, GroupID: key.groupID, Model: model.name})
+		switch {
+		case monitorSignalRaised(health):
+			row.AffectedModels = append(row.AffectedModels, model.name)
+		case m.RequestCount < health.MinimumSample && m.ErrorRate > 0:
+			row.UnratedModelErrors = append(row.UnratedModelErrors, model.name)
+		}
+	}
+	sort.Strings(row.AffectedModels)
+	sort.Strings(row.UnratedModelErrors)
+	// Don't change the weighted score or attribute a group outage to a small sample.
+	if row.Health.Overall == "healthy" && (len(row.AffectedModels) > 0 || (row.Model != "" && monitorSignalRaised(row.Health))) {
+		row.Health.Overall = "warning"
+		row.Health.Reasons = append(row.Health.Reasons, "model_health_floor")
+	}
+}
+
 type channelMonitorV2MatrixAccumulator struct {
+	models    map[channelMonitorV2MatrixKey]*monitorModelTotal
 	groupName string
 	modelName string
 	total     *metricAccumulator
@@ -618,6 +656,16 @@ func (r *channelMonitorV2Repository) GetMatrix(ctx context.Context, filter servi
 		if key.model != "" {
 			acc.modelName = channelMonitorV2ModelDisplayName(filter, cfg, fact.Platform, fact.Model, acc.modelName)
 		}
+		if groupBy == service.ChannelMonitorV2GroupByPlatformGroup {
+			mk := channelMonitorV2MatrixDimensionKey(service.ChannelMonitorV2GroupByPlatformGroupModel, cfg, fact.Platform, fact.GroupID, fact.Model)
+			if acc.models == nil {
+				acc.models = make(map[channelMonitorV2MatrixKey]*monitorModelTotal)
+			}
+			if acc.models[mk] == nil {
+				acc.models[mk] = &monitorModelTotal{name: channelMonitorV2ModelDisplayName(filter, cfg, fact.Platform, fact.Model, ""), metrics: newMetricAccumulator()}
+			}
+			acc.models[mk].metrics.addFact(fact)
+		}
 		bucket := acc.buckets[fact.BucketStart]
 		if bucket == nil {
 			bucket = newMetricAccumulator()
@@ -638,6 +686,12 @@ func (r *channelMonitorV2Repository) GetMatrix(ctx context.Context, filter servi
 		acc := accs[key]
 		if acc == nil {
 			continue
+		}
+		if len(acc.models) > 0 {
+			mk := channelMonitorV2MatrixDimensionKey(service.ChannelMonitorV2GroupByPlatformGroupModel, cfg, histogram.Platform, histogram.GroupID, histogram.Model)
+			if model := acc.models[mk]; model != nil {
+				model.metrics.addHistogram(histogram)
+			}
 		}
 		acc.total.addHistogram(histogram)
 		if bucket := acc.buckets[histogram.BucketStart]; bucket != nil {
@@ -661,6 +715,7 @@ func (r *channelMonitorV2Repository) GetMatrix(ctx context.Context, filter servi
 		applyIgnoredErrors(&metrics, ignoredByDim[key])
 		healthContext := service.ChannelMonitorV2HealthContext{Platform: key.platform, Model: acc.modelName, GroupID: key.groupID}
 		row := service.ChannelMonitorV2MatrixRow{Platform: key.platform, GroupName: acc.groupName, Model: acc.modelName, IsImageModel: service.ChannelMonitorV2IsImageModel(acc.modelName), Metrics: metrics, Health: service.ChannelMonitorV2HealthForContext(metrics, cfg.HealthThresholds, healthContext), Buckets: []service.ChannelMonitorV2TrendPoint{}}
+		applyMonitorModelSignals(&row, acc.models, ignoredByDim, cfg.HealthThresholds, minutes)
 		if key.groupID > 0 {
 			groupID := key.groupID
 			row.GroupID = &groupID
@@ -1782,6 +1837,11 @@ func (r *channelMonitorV2Repository) loadIgnoredErrorCountsByMatrixKey(
 		}
 		bucketKey := bucket.UTC().Format(time.RFC3339Nano)
 		key := channelMonitorV2MatrixDimensionKey(groupBy, cfg, platform, groupID, model)
+		// Group keys have an empty model. Per-model keys are disjoint.
+		if groupBy == service.ChannelMonitorV2GroupByPlatformGroup {
+			mk := channelMonitorV2MatrixDimensionKey(service.ChannelMonitorV2GroupByPlatformGroupModel, cfg, platform, groupID, model)
+			byDim[mk] += count
+		}
 		byDim[key] += count
 		if byDimBucket[key] == nil {
 			byDimBucket[key] = map[string]int64{}
