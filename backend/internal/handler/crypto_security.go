@@ -4,6 +4,8 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
+	"log/slog"
 	"net"
 	"net/http"
 	"net/netip"
@@ -64,6 +66,21 @@ func (h *CryptoHandler) CryptoAdminSecurity(c *gin.Context) {
 		return
 	}
 	if !service.CryptoAdminAllowHTTP() && !cryptoSecureTransport(c.Request, h.securityConfig) {
+		var trustedProxiesConfigured, trustForwarded bool
+		if h.securityConfig != nil {
+			trustedProxiesConfigured = h.securityConfig.Server.TrustedProxiesConfigured
+			trustForwarded = h.securityConfig.ForwardedClientIPTrustEnabled()
+		}
+		slog.Warn("[cryptopay] rejected admin request: HTTPS or loopback tunnel required",
+			"path", c.FullPath(),
+			"remote_addr", c.Request.RemoteAddr,
+			"has_tls", c.Request.TLS != nil,
+			"xfp", c.Request.Header.Values("X-Forwarded-Proto"),
+			"has_cf_visitor", strings.TrimSpace(c.Request.Header.Get("CF-Visitor")) != "",
+			"has_cf_ip", strings.TrimSpace(c.Request.Header.Get("CF-Connecting-IP")) != "",
+			"trusted_proxies_configured", trustedProxiesConfigured,
+			"trust_forwarded_ip", trustForwarded,
+		)
 		response.ErrorWithDetails(c, 403, "HTTPS or a loopback tunnel is required", "CRYPTO_HTTPS_REQUIRED", nil)
 		c.Abort()
 		return
@@ -193,14 +210,24 @@ func cryptoSecureTransport(r *http.Request, cfg *config.Config) bool {
 	}
 	var trustedProxies []string
 	var trustedProxiesConfigured bool
+	var trustForwardedHeaders bool
 	if cfg != nil {
 		trustedProxies = cfg.Server.TrustedProxies
 		trustedProxiesConfigured = cfg.Server.TrustedProxiesConfigured
+		trustForwardedHeaders = cfg.ForwardedClientIPTrustEnabled()
 	}
 	// Reuse shared strict HTTPS + trusted-proxy validation (direct TLS or single
 	// X-Forwarded-Proto: https from an explicitly configured non-wildcard proxy).
 	if ip.IsRequestHTTPS(&gin.Context{Request: r}, trustedProxies, trustedProxiesConfigured) {
 		return true
+	}
+	// Also accept extended reverse-proxy HTTPS headers (multi-hop X-Forwarded-Proto,
+	// Cloudflare CF-Visitor, X-Forwarded-Scheme, RFC 7239 Forwarded) when the peer
+	// is an explicitly configured trusted proxy.
+	if trustedProxiesConfigured && ip.IsRequestFromTrustedProxy(&gin.Context{Request: r}, trustedProxies, trustedProxiesConfigured) {
+		if forwardedProtoIsHTTPS(r) {
+			return true
+		}
 	}
 	peer, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
@@ -211,17 +238,16 @@ func cryptoSecureTransport(r *http.Request, cfg *config.Config) bool {
 	if peerIP == nil {
 		return false
 	}
-	// When no explicit non-wildcard trusted_proxies list is configured (typical
-	// Docker/Nginx/Caddy/Cloudflared reverse-proxy deployments), accept a single
-	// unambiguous X-Forwarded-Proto: https header only when the immediate TCP
-	// peer is loopback or RFC1918/ULA private. Public peers still cannot spoof
-	// it, and explicit non-wildcard trusted_proxies lists remain strictly enforced.
-	if (!trustedProxiesConfigured || !hasStrictTrustedProxyEntries(trustedProxies)) &&
-		(peerIP.IsLoopback() || peerIP.IsPrivate()) {
-		values := r.Header.Values("X-Forwarded-Proto")
-		if len(values) == 1 && strings.EqualFold(strings.TrimSpace(values[0]), "https") {
-			return true
-		}
+	// Accept unambiguous reverse-proxy HTTPS headers when either:
+	// 1) the admin explicitly enabled forwarded-header trust in Admin Settings
+	//    (api_key_acl_trust_forwarded_ip — common for Cloudflare / NAT-hairpin
+	//    reverse proxies where the socket peer is a public or CDN IP), OR
+	// 2) no explicit non-wildcard server.trusted_proxies list is configured and
+	//    the immediate TCP peer is loopback, RFC1918/ULA private, link-local, or
+	//    RFC6598 CGNAT (Nginx/Caddy/Docker/Cloudflared/Tailscale).
+	noStrictProxyList := !trustedProxiesConfigured || !hasStrictTrustedProxyEntries(trustedProxies)
+	if (trustForwardedHeaders || (noStrictProxyList && isLocalOrPrivatePeer(peerIP))) && forwardedProtoIsHTTPS(r) {
+		return true
 	}
 	// Loopback means both the actual socket peer and Host. Forwarded requests
 	// cannot disguise a public HTTP request as a localhost SSH tunnel.
@@ -239,6 +265,87 @@ func cryptoSecureTransport(r *http.Request, cfg *config.Config) bool {
 	}
 	host = strings.Trim(host, "[]")
 	return strings.EqualFold(host, "localhost") || (net.ParseIP(host) != nil && net.ParseIP(host).IsLoopback())
+}
+
+func isLocalOrPrivatePeer(peerIP net.IP) bool {
+	if peerIP == nil {
+		return false
+	}
+	if peerIP.IsLoopback() || peerIP.IsPrivate() || peerIP.IsLinkLocalUnicast() {
+		return true
+	}
+	// RFC 6598 CGNAT (100.64.0.0/10) used by Tailscale, Cloudflared, and cloud SLBs.
+	if v4 := peerIP.To4(); v4 != nil && v4[0] == 100 && v4[1] >= 64 && v4[1] <= 127 {
+		return true
+	}
+	return false
+}
+
+func forwardedProtoIsHTTPS(r *http.Request) bool {
+	// 1. Cloudflare CF-Visitor JSON (e.g. {"scheme":"https"}) paired with
+	// CF-Connecting-IP. Checked before X-Forwarded-Proto so Cloudflare Flexible
+	// SSL behind an Nginx proxy that writes X-Forwarded-Proto: $scheme (http)
+	// still recognizes the HTTPS browser leg.
+	if strings.TrimSpace(r.Header.Get("CF-Connecting-IP")) != "" {
+		if raw := strings.TrimSpace(r.Header.Get("CF-Visitor")); raw != "" {
+			var visitor struct {
+				Scheme string `json:"scheme"`
+			}
+			if json.Unmarshal([]byte(raw), &visitor) == nil && strings.EqualFold(strings.TrimSpace(visitor.Scheme), "https") {
+				return true
+			}
+		}
+	}
+
+	// 2. X-Forwarded-Proto: every comma-separated token across all header lines
+	// must be "https" (supports both single "https" and multi-hop "https, https",
+	// while rejecting conflicting "https, http" or "http").
+	if values := r.Header.Values("X-Forwarded-Proto"); len(values) > 0 {
+		found := false
+		for _, v := range values {
+			for _, part := range strings.Split(v, ",") {
+				token := strings.TrimSpace(part)
+				if token == "" {
+					continue
+				}
+				if !strings.EqualFold(token, "https") {
+					return false
+				}
+				found = true
+			}
+		}
+		return found
+	}
+
+	// 3. X-Forwarded-Scheme / X-Url-Scheme (Nginx/Traefik/Apache variants).
+	for _, hdr := range []string{"X-Forwarded-Scheme", "X-Url-Scheme"} {
+		if values := r.Header.Values(hdr); len(values) == 1 && strings.EqualFold(strings.TrimSpace(values[0]), "https") {
+			return true
+		}
+	}
+
+	// 4. RFC 7239 Forwarded header (e.g. Forwarded: for=1.2.3.4;proto=https).
+	if values := r.Header.Values("Forwarded"); len(values) > 0 {
+		foundHTTPS := false
+		for _, v := range values {
+			for _, elem := range strings.Split(v, ",") {
+				for _, param := range strings.Split(elem, ";") {
+					kv := strings.SplitN(strings.TrimSpace(param), "=", 2)
+					if len(kv) != 2 || !strings.EqualFold(strings.TrimSpace(kv[0]), "proto") {
+						continue
+					}
+					val := strings.Trim(strings.TrimSpace(kv[1]), `"`)
+					if !strings.EqualFold(val, "https") {
+						return false
+					}
+					foundHTTPS = true
+				}
+			}
+		}
+		return foundHTTPS
+	}
+
+	return false
 }
 
 func hasStrictTrustedProxyEntries(proxies []string) bool {

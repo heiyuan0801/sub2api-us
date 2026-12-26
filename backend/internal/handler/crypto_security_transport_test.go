@@ -59,7 +59,7 @@ func TestCryptoSecureTransport(t *testing.T) {
 			want: true,
 		},
 		{
-			name: "public peer cannot spoof X-Forwarded-Proto https",
+			name: "public peer cannot spoof X-Forwarded-Proto https when trust_forwarded_ip disabled",
 			req: newReq("93.184.216.34:54321", "openmo.dev", nil, map[string][]string{
 				"X-Forwarded-Proto": {"https"},
 			}),
@@ -67,11 +67,65 @@ func TestCryptoSecureTransport(t *testing.T) {
 			want: false,
 		},
 		{
-			name: "conflicting multiple X-Forwarded-Proto headers rejected even from private peer",
+			name: "public-IP reverse proxy with X-Forwarded-Proto https allowed when admin trust_forwarded_ip enabled",
+			req: newReq("40.160.60.163:54321", "openmo.dev", nil, map[string][]string{
+				"X-Forwarded-Proto": {"https"},
+			}),
+			cfg: &config.Config{
+				Security: config.SecurityConfig{
+					TrustForwardedIPForAPIKeyACL: true,
+				},
+			},
+			want: true,
+		},
+		{
+			name: "Cloudflare Flexible SSL (CF-Visitor https even when Nginx sets X-Forwarded-Proto http) allowed when trust_forwarded_ip enabled",
+			req: newReq("40.160.60.163:54321", "openmo.dev", nil, map[string][]string{
+				"CF-Connecting-IP":  {"187.53.90.131"},
+				"CF-Visitor":        {`{"scheme":"https"}`},
+				"X-Forwarded-Proto": {"http"},
+			}),
+			cfg: &config.Config{
+				Security: config.SecurityConfig{
+					TrustForwardedIPForAPIKeyACL: true,
+				},
+			},
+			want: true,
+		},
+		{
+			name: "multi-hop X-Forwarded-Proto https, https allowed from private proxy",
 			req: newReq("172.18.0.2:54321", "openmo.dev", nil, map[string][]string{
-				"X-Forwarded-Proto": {"https", "http"},
+				"X-Forwarded-Proto": {"https, https"},
 			}),
 			cfg:  &config.Config{},
+			want: true,
+		},
+		{
+			name: "CGNAT 100.64.x.x proxy with X-Forwarded-Scheme https allowed when trusted_proxies unset",
+			req: newReq("100.64.0.10:54321", "openmo.dev", nil, map[string][]string{
+				"X-Forwarded-Scheme": {"https"},
+			}),
+			cfg:  &config.Config{},
+			want: true,
+		},
+		{
+			name: "RFC 7239 Forwarded proto=https allowed from private proxy",
+			req: newReq("172.18.0.2:54321", "openmo.dev", nil, map[string][]string{
+				"Forwarded": {"for=187.53.90.131;proto=https;host=openmo.dev"},
+			}),
+			cfg:  &config.Config{},
+			want: true,
+		},
+		{
+			name: "conflicting multiple X-Forwarded-Proto headers rejected even when trust_forwarded_ip enabled",
+			req: newReq("40.160.60.163:54321", "openmo.dev", nil, map[string][]string{
+				"X-Forwarded-Proto": {"https", "http"},
+			}),
+			cfg: &config.Config{
+				Security: config.SecurityConfig{
+					TrustForwardedIPForAPIKeyACL: true,
+				},
+			},
 			want: false,
 		},
 		{
