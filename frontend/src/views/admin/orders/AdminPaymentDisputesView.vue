@@ -4,48 +4,46 @@
       <!-- Header -->
       <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 class="text-xl font-semibold tracking-tight text-foreground">
+          <h1 class="text-xl font-semibold tracking-tight text-highlighted">
             {{ t('payment.admin.disputes.title') }}
           </h1>
-          <p class="mt-0.5 text-sm text-muted-foreground">
+          <p class="mt-0.5 text-sm text-muted">
             {{ t('payment.admin.disputes.subtitle') }}
           </p>
         </div>
         <div class="flex items-center gap-2">
-          <Button as-child variant="outline" size="sm">
-            <RouterLink to="/admin/orders">
-              {{ t('nav.orderManagement') }}
-            </RouterLink>
-          </Button>
+          <UButton to="/admin/orders" color="neutral" variant="outline" size="sm">
+            {{ t('nav.orderManagement') }}
+          </UButton>
         </div>
       </div>
 
-      <ATabs
-        :active-key="activeTab"
-        type="rounded"
-        class="arco-disputes-tabs"
-        @change="switchTab($event as ActiveTab)"
+      <UTabs
+        :model-value="activeTab"
+        :items="tabItems"
+        color="neutral"
+        variant="pill"
+        size="sm"
+        :content="false"
+        class="w-fit"
+        @update:model-value="(val) => switchTab(val as ActiveTab)"
       >
-        <ATabPane key="disputes">
-          <template #title>
-            <span data-testid="tab-stripe-disputes">{{ t('payment.admin.disputes.tabDisputes') }}</span>
-          </template>
-        </ATabPane>
-        <ATabPane key="exceptions">
-          <template #title>
-            <span data-testid="tab-stripe-exceptions">{{ t('payment.admin.disputes.tabExceptions') }}</span>
-          </template>
-        </ATabPane>
-      </ATabs>
+        <template #default="{ item }">
+          <span :data-testid="item.testId">{{ item.label }}</span>
+        </template>
+      </UTabs>
 
       <!-- ==================== Disputes Tab ==================== -->
       <template v-if="activeTab === 'disputes'">
-        <AAlert type="warning" :show-icon="true" class="rounded-xl text-xs">
-          {{ t('payment.admin.disputes.policyNote') }}
-        </AAlert>
+        <UAlert
+          color="warning"
+          variant="subtle"
+          icon="i-kubai-triangle-alert"
+          :description="t('payment.admin.disputes.policyNote')"
+        />
 
         <!-- Filters -->
-        <div class="rounded-xl border border-border bg-card p-3.5 shadow-card">
+        <div class="rounded-xl border border-default bg-default p-3.5 shadow-none">
           <div class="flex flex-wrap items-center gap-2.5">
             <Select
               v-model="disputeFilters.status"
@@ -66,137 +64,147 @@
               @change="onDisputeFilterChange"
             />
             <div class="flex flex-1 items-center justify-end gap-2">
-              <Button
+              <UButton
                 type="button"
+                color="neutral"
                 variant="outline"
-                size="icon"
+                square
+                size="sm"
                 :disabled="disputesLoading"
                 :title="t('common.refresh')"
                 @click="loadDisputes"
               >
                 <Icon name="refresh" size="sm" :class="disputesLoading ? 'animate-spin' : ''" />
-              </Button>
+              </UButton>
             </div>
           </div>
         </div>
 
         <!-- Disputes Table -->
-        <ATable
-          :data="disputes"
-          :loading="disputesLoading"
-          :pagination="false"
-          :bordered="false"
-          :scroll="{ x: 1220 }"
-          row-key="id"
-          size="small"
+        <div
           data-testid="stripe-disputes-table"
-          class="stripe-admin-table min-w-0 overflow-hidden rounded-xl border border-border bg-card shadow-card"
+          class="min-w-0 overflow-hidden rounded-xl border border-default bg-default shadow-none"
         >
-          <template #empty>
-            <AEmpty :description="t('payment.admin.disputes.empty')" />
-          </template>
-          <template #columns>
-            <ATableColumn data-index="stripe_dispute_id" :title="t('payment.admin.disputes.columns.disputeId')" :width="170">
-              <template #cell="{ record: row }">
-                <div class="break-all font-mono text-xs font-medium text-foreground">{{ row.stripe_dispute_id }}</div>
-                <div class="mt-0.5 font-mono text-[11px] text-muted-foreground">#{{ row.id }}</div>
-              </template>
-            </ATableColumn>
-            <ATableColumn data-index="status" :title="t('payment.admin.disputes.columns.status')" :width="120">
-              <template #cell="{ record: row }">
-                <ATag size="small" :color="disputeStatusTagColor(row.status)" bordered :title="row.status">
-                  {{ stripeCodeLabel('disputes.status', row.status) }}
-                </ATag>
-              </template>
-            </ATableColumn>
-            <ATableColumn data-index="match_status" :title="t('payment.admin.disputes.columns.match')" :width="85">
-              <template #cell="{ record: row }">
-                <ATag size="small" :color="row.match_status === 'matched' ? 'green' : 'orange'" bordered>
-                  {{ stripeCodeLabel('disputes.matchStatus', row.match_status) }}
-                </ATag>
-              </template>
-            </ATableColumn>
-            <ATableColumn data-index="restricted" :title="t('payment.admin.disputes.columns.restriction')" :width="130">
-              <template #cell="{ record: row }">
-                <ATag size="small" :color="row.restricted ? 'red' : 'gray'" bordered>
-                  {{
-                    row.restricted
-                      ? t('payment.admin.disputes.restrictedBadge')
-                      : t('payment.admin.disputes.unrestrictedBadge')
-                  }}
-                </ATag>
-                <div v-if="row.restriction_override" class="mt-1 text-[11px] text-muted-foreground">
-                  {{ t('payment.admin.disputes.overrideLabel', { value: stripeCodeLabel('disputes.overrides', row.restriction_override) }) }}
+          <DataTable
+            :columns="disputeColumns"
+            :data="disputes"
+            :loading="disputesLoading"
+            row-key="id"
+          >
+            <template #empty>
+              <div class="flex flex-col items-center justify-center gap-2 py-10 text-center">
+                <UIcon name="i-kubai-inbox" class="size-8 text-dimmed" aria-hidden="true" />
+                <p class="text-sm text-muted">{{ t('payment.admin.disputes.empty') }}</p>
+              </div>
+            </template>
+
+            <template #cell-stripe_dispute_id="{ row }">
+              <div class="break-all font-mono text-xs font-medium text-highlighted">{{ row.stripe_dispute_id }}</div>
+              <div class="mt-0.5 font-mono text-[11px] tabular-nums text-muted">#{{ row.id }}</div>
+            </template>
+
+            <template #cell-status="{ row }">
+              <UBadge
+                size="sm"
+                variant="subtle"
+                :color="disputeStatusBadgeColor(row.status)"
+                :title="row.status"
+              >
+                {{ stripeCodeLabel('disputes.status', row.status) }}
+              </UBadge>
+            </template>
+
+            <template #cell-match_status="{ row }">
+              <UBadge
+                size="sm"
+                variant="subtle"
+                :color="row.match_status === 'matched' ? 'success' : 'warning'"
+              >
+                {{ stripeCodeLabel('disputes.matchStatus', row.match_status) }}
+              </UBadge>
+            </template>
+
+            <template #cell-restricted="{ row }">
+              <UBadge
+                size="sm"
+                variant="subtle"
+                :color="row.restricted ? 'error' : 'neutral'"
+              >
+                {{
+                  row.restricted
+                    ? t('payment.admin.disputes.restrictedBadge')
+                    : t('payment.admin.disputes.unrestrictedBadge')
+                }}
+              </UBadge>
+              <div v-if="row.restriction_override" class="mt-1 text-[11px] text-muted">
+                {{ t('payment.admin.disputes.overrideLabel', { value: stripeCodeLabel('disputes.overrides', row.restriction_override) }) }}
+              </div>
+            </template>
+
+            <template #cell-amount_major="{ row }">
+              <span class="font-mono text-xs font-medium tabular-nums text-highlighted">
+                {{ formatMajorAmount(row.amount_major, row.currency) }}
+              </span>
+            </template>
+
+            <template #cell-reason="{ row }">
+              <span class="text-xs text-muted" :title="row.reason">
+                {{ stripeCodeLabel('disputes.reasons', row.reason) }}
+              </span>
+            </template>
+
+            <template #cell-order_id="{ row }">
+              <UButton
+                v-if="row.order_id"
+                type="button"
+                variant="link"
+                color="primary"
+                size="xs"
+                class="h-auto p-0 font-mono font-medium underline-offset-4 hover:underline"
+                @click="openLinkedOrder(row.order_id)"
+              >
+                {{ t('payment.admin.disputes.openOrder', { id: row.order_id }) }}
+              </UButton>
+              <span v-else class="text-xs text-muted">
+                {{ t('payment.admin.disputes.unlinkedOrder') }}
+              </span>
+              <div v-if="row.user_id" class="mt-0.5 font-mono text-[11px] tabular-nums text-muted">
+                {{ t('payment.admin.disputes.columns.user') }} #{{ row.user_id }}
+              </div>
+            </template>
+
+            <template #cell-alert_status="{ row }">
+              <UBadge size="sm" variant="subtle" :color="alertStatusBadgeColor(row.alert_status)">
+                {{ alertStatusLabel(row.alert_status) }}
+              </UBadge>
+            </template>
+
+            <template #cell-updated_at="{ row }">
+              <div class="text-xs tabular-nums text-muted">
+                <div>{{ formatDateTime(row.updated_at) }}</div>
+                <div v-if="row.last_event_at" class="mt-0.5 text-[11px]">
+                  {{ formatDateTime(row.last_event_at) }}
                 </div>
-              </template>
-            </ATableColumn>
-            <ATableColumn data-index="amount_major" :title="t('payment.admin.disputes.columns.amount')" :width="100">
-              <template #cell="{ record: row }">
-                <span class="font-mono text-xs font-medium tabular-nums text-foreground">
-                  {{ formatMajorAmount(row.amount_major, row.currency) }}
-                </span>
-              </template>
-            </ATableColumn>
-            <ATableColumn data-index="reason" :title="t('payment.admin.disputes.columns.reason')" :width="135">
-              <template #cell="{ record: row }">
-                <span class="text-xs text-muted-foreground" :title="row.reason">
-                  {{ stripeCodeLabel('disputes.reasons', row.reason) }}
-                </span>
-              </template>
-            </ATableColumn>
-            <ATableColumn data-index="order_id" :title="t('payment.admin.disputes.columns.order')" :width="110">
-              <template #cell="{ record: row }">
-                <AButton
-                  v-if="row.order_id"
-                  type="text"
-                  size="mini"
-                  class="!h-auto !p-0 font-mono font-medium underline-offset-4 hover:underline"
-                  @click="openLinkedOrder(row.order_id)"
-                >
-                  {{ t('payment.admin.disputes.openOrder', { id: row.order_id }) }}
-                </AButton>
-                <span v-else class="text-muted-foreground">
-                  {{ t('payment.admin.disputes.unlinkedOrder') }}
-                </span>
-                <div v-if="row.user_id" class="mt-0.5 font-mono text-[11px] text-muted-foreground">
-                  {{ t('payment.admin.disputes.columns.user') }} #{{ row.user_id }}
-                </div>
-              </template>
-            </ATableColumn>
-            <ATableColumn data-index="alert_status" :title="t('payment.admin.disputes.columns.alert')" :width="95">
-              <template #cell="{ record: row }">
-                <ATag size="small" :color="alertStatusTagColor(row.alert_status)" bordered>
-                  {{ alertStatusLabel(row.alert_status) }}
-                </ATag>
-              </template>
-            </ATableColumn>
-            <ATableColumn data-index="updated_at" :title="t('payment.admin.disputes.columns.updatedAt')" :width="145">
-              <template #cell="{ record: row }">
-                <div class="text-xs tabular-nums text-muted-foreground">
-                  <div>{{ formatDateTime(row.updated_at) }}</div>
-                  <div v-if="row.last_event_at" class="mt-0.5 text-[11px]">
-                    {{ formatDateTime(row.last_event_at) }}
-                  </div>
-                </div>
-              </template>
-            </ATableColumn>
-            <ATableColumn data-index="actions" :title="t('common.actions')" :width="130" align="right">
-              <template #cell="{ record: row }">
-                <Button
+              </div>
+            </template>
+
+            <template #cell-actions="{ row }">
+              <div class="flex justify-end">
+                <UButton
                   type="button"
+                  color="primary"
                   variant="ghost"
-                  size="sm"
+                  size="xs"
                   data-testid="dispute-open-detail"
-                  class="!h-7 px-2 text-xs text-primary"
                   @click="openDisputeDetail(row as StripeDisputeRecord)"
                 >
-                  <Icon name="eye" size="sm" />
+                  <Icon name="eye" size="xs" />
                   {{ t('payment.admin.disputes.viewDetail') }}
-                </Button>
-              </template>
-            </ATableColumn>
-          </template>
-        </ATable>
+                </UButton>
+              </div>
+            </template>
+          </DataTable>
+        </div>
 
         <Pagination
           v-if="disputePagination.total > 0"
@@ -211,7 +219,7 @@
       <!-- ==================== Exceptions Tab ==================== -->
       <template v-else>
         <!-- Filters -->
-        <div class="rounded-xl border border-border bg-card p-3.5 shadow-card">
+        <div class="rounded-xl border border-default bg-default p-3.5 shadow-none">
           <div class="flex flex-wrap items-center gap-2.5">
             <Select
               v-model="exceptionFilters.reason"
@@ -220,128 +228,130 @@
               @change="onExceptionFilterChange"
             />
             <div class="w-full sm:w-48">
-              <AInput
+              <UInput
                 v-model="exceptionFilters.order_id"
-                :input-attrs="{ inputmode: 'numeric', 'aria-label': t('payment.admin.exceptions.columns.order') }"
+                inputmode="numeric"
+                :aria-label="t('payment.admin.exceptions.columns.order')"
                 :placeholder="t('payment.admin.exceptions.orderIdPlaceholder')"
-                @press-enter="onExceptionFilterChange"
+                class="w-full"
+                @keydown.enter="onExceptionFilterChange"
               />
             </div>
-            <Button
+            <UButton
               type="button"
+              color="neutral"
               variant="outline"
+              size="sm"
               @click="onExceptionFilterChange"
             >
               {{ t('common.search') }}
-            </Button>
+            </UButton>
             <div class="flex flex-1 items-center justify-end gap-2">
-              <Button
+              <UButton
                 type="button"
+                color="neutral"
                 variant="outline"
-                size="icon"
+                square
+                size="sm"
                 :disabled="exceptionsLoading"
                 :title="t('common.refresh')"
                 @click="loadExceptions"
               >
                 <Icon name="refresh" size="sm" :class="exceptionsLoading ? 'animate-spin' : ''" />
-              </Button>
+              </UButton>
             </div>
           </div>
         </div>
 
         <!-- Exceptions Table -->
-        <ATable
-          :data="exceptions"
-          :loading="exceptionsLoading"
-          :pagination="false"
-          :bordered="false"
-          :scroll="{ x: 1110 }"
-          row-key="id"
-          size="small"
+        <div
           data-testid="stripe-exceptions-table"
-          class="stripe-admin-table min-w-0 overflow-hidden rounded-xl border border-border bg-card shadow-card"
+          class="min-w-0 overflow-hidden rounded-xl border border-default bg-default shadow-none"
         >
-          <template #empty>
-            <AEmpty :description="t('payment.admin.exceptions.empty')" />
-          </template>
-          <template #columns>
-            <ATableColumn data-index="id" :title="t('payment.admin.exceptions.columns.id')" :width="75">
-              <template #cell="{ record: item }">
-                <span class="font-mono text-xs text-muted-foreground">#{{ item.id }}</span>
-              </template>
-            </ATableColumn>
-            <ATableColumn data-index="reason" :title="t('payment.admin.exceptions.columns.reason')" :width="185">
-              <template #cell="{ record: item }">
-                <ATag size="small" color="red" bordered :title="item.reason">
-                  {{ stripeCodeLabel('exceptions.reasons', item.reason) }}
-                </ATag>
-              </template>
-            </ATableColumn>
-            <ATableColumn data-index="order_id" :title="t('payment.admin.exceptions.columns.order')" :width="135">
-              <template #cell="{ record: item }">
-                <AButton
-                  v-if="item.order_id"
-                  type="text"
-                  size="mini"
-                  class="!h-auto !p-0 font-mono font-medium underline-offset-4 hover:underline"
-                  @click="openLinkedOrder(item.order_id)"
-                >
-                  {{ t('payment.admin.disputes.openOrder', { id: item.order_id }) }}
-                </AButton>
-                <span v-else class="text-muted-foreground">
-                  {{ t('payment.admin.disputes.unlinkedOrder') }}
-                </span>
-                <div v-if="item.expected_order_ref" class="mt-0.5 break-all font-mono text-[11px] text-muted-foreground">
-                  {{ item.expected_order_ref }}
-                </div>
-              </template>
-            </ATableColumn>
-            <ATableColumn data-index="amount" :title="t('payment.admin.exceptions.columns.amount')" :width="110">
-              <template #cell="{ record: item }">
-                <span class="font-mono text-xs font-medium tabular-nums text-foreground">
-                  {{ formatMajorAmount(item.amount, item.currency) }}
-                </span>
-              </template>
-            </ATableColumn>
-            <ATableColumn data-index="stripe_event_id" :title="t('payment.admin.exceptions.columns.identifiers')" :width="280">
-              <template #cell="{ record: item }">
-                <div class="space-y-0.5 break-all font-mono text-[11px] text-muted-foreground">
-                  <div v-if="item.stripe_event_id">{{ t('payment.admin.exceptions.stripeEventId') }} {{ item.stripe_event_id }}</div>
-                  <div v-if="item.payment_intent_id">{{ t('payment.admin.disputes.paymentIntentId') }} {{ item.payment_intent_id }}</div>
-                  <div v-if="item.charge_id">{{ t('payment.admin.disputes.chargeId') }} {{ item.charge_id }}</div>
-                </div>
-              </template>
-            </ATableColumn>
-            <ATableColumn data-index="provider_instance_id" :title="t('payment.admin.exceptions.columns.provider')" :width="170">
-              <template #cell="{ record: item }">
-                <div class="flex flex-wrap items-center gap-1.5">
-                  <ATag v-if="item.provider_instance_id === 0" size="small" color="orange" bordered>
-                    {{ t('payment.admin.exceptions.ambiguousProviderBadge') }}
-                  </ATag>
-                  <span v-else class="font-mono text-foreground">#{{ item.provider_instance_id }}</span>
-                  <ATag size="small" :color="item.livemode ? 'green' : 'gray'" bordered>
-                    {{
-                      item.livemode
-                        ? t('payment.admin.exceptions.livemodeLive')
-                        : t('payment.admin.exceptions.livemodeTest')
-                    }}
-                  </ATag>
-                </div>
-                <div v-if="item.stripe_account" class="mt-0.5 break-all font-mono text-[11px] text-muted-foreground">
-                  {{ item.stripe_account }}
-                </div>
-              </template>
-            </ATableColumn>
-            <ATableColumn data-index="event_at" :title="t('payment.admin.exceptions.columns.eventAt')" :width="155">
-              <template #cell="{ record: item }">
-                <div class="text-xs tabular-nums text-muted-foreground">
-                  <div v-if="item.event_at">{{ formatDateTime(item.event_at) }}</div>
-                  <div class="mt-0.5 text-[11px]">{{ formatDateTime(item.created_at) }}</div>
-                </div>
-              </template>
-            </ATableColumn>
-          </template>
-        </ATable>
+          <DataTable
+            :columns="exceptionColumns"
+            :data="exceptions"
+            :loading="exceptionsLoading"
+            row-key="id"
+          >
+            <template #empty>
+              <div class="flex flex-col items-center justify-center gap-2 py-10 text-center">
+                <UIcon name="i-kubai-inbox" class="size-8 text-dimmed" aria-hidden="true" />
+                <p class="text-sm text-muted">{{ t('payment.admin.exceptions.empty') }}</p>
+              </div>
+            </template>
+
+            <template #cell-id="{ row: item }">
+              <span class="font-mono text-xs tabular-nums text-muted">#{{ item.id }}</span>
+            </template>
+
+            <template #cell-reason="{ row: item }">
+              <UBadge size="sm" variant="subtle" color="error" :title="item.reason">
+                {{ stripeCodeLabel('exceptions.reasons', item.reason) }}
+              </UBadge>
+            </template>
+
+            <template #cell-order_id="{ row: item }">
+              <UButton
+                v-if="item.order_id"
+                type="button"
+                variant="link"
+                color="primary"
+                size="xs"
+                class="h-auto p-0 font-mono font-medium underline-offset-4 hover:underline"
+                @click="openLinkedOrder(item.order_id)"
+              >
+                {{ t('payment.admin.disputes.openOrder', { id: item.order_id }) }}
+              </UButton>
+              <span v-else class="text-xs text-muted">
+                {{ t('payment.admin.disputes.unlinkedOrder') }}
+              </span>
+              <div v-if="item.expected_order_ref" class="mt-0.5 break-all font-mono text-[11px] text-muted">
+                {{ item.expected_order_ref }}
+              </div>
+            </template>
+
+            <template #cell-amount="{ row: item }">
+              <span class="font-mono text-xs font-medium tabular-nums text-highlighted">
+                {{ formatMajorAmount(item.amount, item.currency) }}
+              </span>
+            </template>
+
+            <template #cell-stripe_event_id="{ row: item }">
+              <div class="space-y-0.5 break-all font-mono text-[11px] text-muted">
+                <div v-if="item.stripe_event_id">{{ t('payment.admin.exceptions.stripeEventId') }} {{ item.stripe_event_id }}</div>
+                <div v-if="item.payment_intent_id">{{ t('payment.admin.disputes.paymentIntentId') }} {{ item.payment_intent_id }}</div>
+                <div v-if="item.charge_id">{{ t('payment.admin.disputes.chargeId') }} {{ item.charge_id }}</div>
+              </div>
+            </template>
+
+            <template #cell-provider_instance_id="{ row: item }">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <UBadge v-if="item.provider_instance_id === 0" size="sm" variant="subtle" color="warning">
+                  {{ t('payment.admin.exceptions.ambiguousProviderBadge') }}
+                </UBadge>
+                <span v-else class="font-mono text-xs tabular-nums text-highlighted">#{{ item.provider_instance_id }}</span>
+                <UBadge size="sm" variant="subtle" :color="item.livemode ? 'success' : 'neutral'">
+                  {{
+                    item.livemode
+                      ? t('payment.admin.exceptions.livemodeLive')
+                      : t('payment.admin.exceptions.livemodeTest')
+                  }}
+                </UBadge>
+              </div>
+              <div v-if="item.stripe_account" class="mt-0.5 break-all font-mono text-[11px] text-muted">
+                {{ item.stripe_account }}
+              </div>
+            </template>
+
+            <template #cell-event_at="{ row: item }">
+              <div class="text-xs tabular-nums text-muted">
+                <div v-if="item.event_at">{{ formatDateTime(item.event_at) }}</div>
+                <div class="mt-0.5 text-[11px]">{{ formatDateTime(item.created_at) }}</div>
+              </div>
+            </template>
+          </DataTable>
+        </div>
 
         <Pagination
           v-if="exceptionPagination.total > 0"
@@ -355,248 +365,286 @@
     </div>
 
     <!-- ==================== Dispute Detail & Resolve Right Drawer ==================== -->
-    <ADrawer
-      :visible="showDetailDialog"
-      placement="right"
-      width="min(640px, 100vw)"
+    <USlideover
+      :open="showDetailDialog"
+      side="right"
       :title="t('payment.admin.disputes.detailTitle')"
-      role="dialog"
-      aria-modal="true"
-      :aria-label="t('payment.admin.disputes.detailTitle')"
-      :footer="false"
-      :closable="!resolving"
-      :mask-closable="!resolving"
-      :esc-to-close="!resolving"
-      :unmount-on-close="true"
-      class="arco-dispute-drawer"
-      @cancel="closeDisputeDetail"
+      :description="t('payment.admin.disputes.subtitle')"
+      :dismissible="!resolving"
+      :close="!resolving"
+      :ui="{
+        overlay: 'bg-elevated/75 dark:bg-black/68 backdrop-blur-none',
+        content: 'w-full max-w-[min(640px,100vw)]',
+        body: 'pb-[max(1.5rem,env(safe-area-inset-bottom))]'
+      }"
+      @update:open="handleDetailOpenChange"
     >
-      <div v-if="detailLoading" class="flex items-center justify-center py-12">
-        <ASpin :size="28" />
-      </div>
-
-      <div v-else-if="selectedDispute" class="space-y-5">
-        <ADescriptions
-          :column="{ xs: 1, sm: 2 }"
-          bordered
-          size="small"
-        >
-          <ADescriptionsItem :label="t('payment.admin.disputes.columns.disputeId')">
-            <span class="break-all font-mono text-xs font-medium text-foreground">
-              {{ selectedDispute.stripe_dispute_id }}
-            </span>
-          </ADescriptionsItem>
-          <ADescriptionsItem :label="t('payment.admin.disputes.columns.status')">
-            <ATag size="small" :color="disputeStatusTagColor(selectedDispute.status)" bordered :title="selectedDispute.status">
-              {{ stripeCodeLabel('disputes.status', selectedDispute.status) }}
-            </ATag>
-          </ADescriptionsItem>
-          <ADescriptionsItem :label="t('payment.admin.disputes.columns.amount')">
-            <span class="font-mono text-sm font-semibold tabular-nums text-foreground">
-              {{ formatMajorAmount(selectedDispute.amount_major, selectedDispute.currency) }}
-            </span>
-          </ADescriptionsItem>
-          <ADescriptionsItem :label="t('payment.admin.disputes.columns.restriction')">
-            <div class="flex flex-wrap items-center gap-1.5">
-              <ATag size="small" :color="selectedDispute.restricted ? 'red' : 'gray'" bordered>
-                {{
-                  selectedDispute.restricted
-                    ? t('payment.admin.disputes.restrictedBadge')
-                    : t('payment.admin.disputes.unrestrictedBadge')
-                }}
-              </ATag>
-              <span v-if="selectedDispute.restriction_override" class="text-[11px] text-muted-foreground">
-                {{ t('payment.admin.disputes.overrideLabel', { value: stripeCodeLabel('disputes.overrides', selectedDispute.restriction_override) }) }}
-              </span>
-            </div>
-          </ADescriptionsItem>
-          <ADescriptionsItem :label="t('payment.admin.disputes.columns.order')">
-            <AButton
-              v-if="selectedDispute.order_id"
-              type="text"
-              size="mini"
-              class="!h-auto !p-0 font-mono font-medium underline-offset-4 hover:underline"
-              @click="openLinkedOrder(selectedDispute.order_id)"
-            >
-              {{ t('payment.admin.disputes.openOrder', { id: selectedDispute.order_id }) }}
-            </AButton>
-            <span v-else class="text-xs text-muted-foreground">
-              {{ t('payment.admin.disputes.unlinkedOrder') }}
-            </span>
-          </ADescriptionsItem>
-          <ADescriptionsItem :label="t('payment.admin.disputes.columns.user')">
-            <span class="font-mono text-xs text-foreground">
-              {{ selectedDispute.user_id ? `#${selectedDispute.user_id}` : '-' }}
-            </span>
-          </ADescriptionsItem>
-          <ADescriptionsItem :label="t('payment.admin.disputes.chargeId')">
-            <span class="break-all font-mono text-xs text-foreground">
-              {{ selectedDispute.charge_id || '-' }}
-            </span>
-          </ADescriptionsItem>
-          <ADescriptionsItem :label="t('payment.admin.disputes.paymentIntentId')">
-            <span class="break-all font-mono text-xs text-foreground">
-              {{ selectedDispute.payment_intent_id || '-' }}
-            </span>
-          </ADescriptionsItem>
-          <ADescriptionsItem :label="t('payment.admin.disputes.providerInstance')">
-            <span class="font-mono text-xs text-foreground">
-              {{ selectedDispute.provider_instance_id ?? '-' }}
-            </span>
-          </ADescriptionsItem>
-          <ADescriptionsItem :label="t('payment.admin.disputes.columns.reason')">
-            <span class="text-xs text-foreground" :title="selectedDispute.reason">
-              {{ stripeCodeLabel('disputes.reasons', selectedDispute.reason) }}
-            </span>
-          </ADescriptionsItem>
-          <ADescriptionsItem :label="t('payment.admin.disputes.columns.alert')">
-            <div class="space-y-1">
-              <ATag size="small" :color="alertStatusTagColor(selectedDispute.alert_status)" bordered>
-                {{ alertStatusLabel(selectedDispute.alert_status) }}
-              </ATag>
-              <p v-if="selectedDispute.alert_error" class="whitespace-pre-line break-all text-xs text-destructive" :title="selectedDispute.alert_error">
-                {{ alertErrorLabel(selectedDispute.alert_error) }}
-              </p>
-            </div>
-          </ADescriptionsItem>
-          <ADescriptionsItem :label="t('payment.admin.disputes.lastEventAt')">
-            <span class="text-xs tabular-nums text-foreground">
-              {{ selectedDispute.last_event_at ? formatDateTime(selectedDispute.last_event_at) : '-' }}
-            </span>
-          </ADescriptionsItem>
-        </ADescriptions>
-
-        <!-- Resolve Action Form -->
-        <form
-          class="space-y-3 rounded-xl border border-border bg-muted/35 p-4"
-          @submit.prevent="handleResolveDispute"
-        >
-          <p class="text-xs font-semibold text-foreground">
-            {{ t('payment.admin.disputes.resolveSectionTitle') }}
-          </p>
-          <div class="grid gap-3 sm:grid-cols-2">
-            <div>
-              <label class="input-label">{{ t('payment.admin.disputes.resolveActionLabel') }}</label>
-              <Select v-model="resolveForm.action" :options="resolveActionOptions" />
-            </div>
-            <div>
-              <label class="input-label" for="dispute-resolve-reason">
-                {{ t('payment.admin.disputes.resolveReasonLabel') }}
-              </label>
-              <ATextarea
-                v-model="resolveForm.reason"
-                :textarea-attrs="{ id: 'dispute-resolve-reason', 'data-testid': 'dispute-resolve-reason', required: true }"
-                :auto-size="{ minRows: 2, maxRows: 5 }"
-                :placeholder="t('payment.admin.disputes.resolveReasonPlaceholder')"
-              />
-            </div>
-          </div>
-          <div class="flex justify-end">
-            <Button
-              type="submit"
-              variant="default"
-              size="sm"
-              data-testid="dispute-resolve-submit"
-              :disabled="resolving || !detailReady || !resolveForm.reason.trim()"
-            >
-              {{ resolving ? t('common.submitting') : t('payment.admin.disputes.resolveSubmit') }}
-            </Button>
-          </div>
-        </form>
-
-        <!-- Unified Chronological Timeline (Stripe Events & Manual Actions) -->
-        <div class="border-t border-border pt-4">
-          <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <p class="text-xs font-semibold text-foreground">
-              {{ t('payment.admin.disputes.eventsTitle') }} / {{ t('payment.admin.disputes.actionsHistoryTitle') }}
-            </p>
-            <div class="flex items-center gap-1.5">
-              <ATag size="small" color="arcoblue" bordered>{{ disputeEvents.length }}</ATag>
-              <ATag size="small" color="purple" bordered>{{ disputeActions.length }}</ATag>
-            </div>
-          </div>
-
-          <AEmpty
-            v-if="chronologicalTimeline.length === 0"
-            :description="t('payment.admin.disputes.noEvents')"
-          />
-
-          <ATimeline v-else class="mt-2">
-            <ATimelineItem
-              v-for="entry in chronologicalTimeline"
-              :key="entry.key"
-              :dot-color="entry.kind === 'event' ? '#165dff' : '#722ed1'"
-              :label="entry.timestamp ? formatDateTime(entry.timestamp) : '-'"
-            >
-              <div class="rounded-lg border border-border/80 bg-muted/20 p-3 text-xs">
-                <div class="flex flex-wrap items-center gap-2">
-                  <ATag size="small" :color="entry.kind === 'event' ? 'arcoblue' : 'purple'" bordered>
-                    {{
-                      entry.kind === 'event'
-                        ? t('payment.admin.disputes.eventsTitle')
-                        : t('payment.admin.disputes.actionsHistoryTitle')
-                    }}
-                  </ATag>
-                  <span class="font-semibold text-foreground" :title="entry.code">
-                    {{ entry.title }}
-                  </span>
-                  <span v-if="entry.subtitle" class="text-muted-foreground">
-                    ({{ entry.subtitle }})
-                  </span>
-                </div>
-                <p v-if="entry.stripeEventId" class="mt-1 break-all font-mono text-[11px] text-muted-foreground">
-                  {{ entry.stripeEventId }}
-                </p>
-                <p v-if="entry.receivedAt" class="mt-0.5 tabular-nums text-muted-foreground">
-                  {{ t('payment.admin.disputes.receivedAt', { time: formatDateTime(entry.receivedAt) }) }}
-                </p>
-                <p v-if="entry.reason" class="mt-1 whitespace-pre-wrap break-words text-foreground">{{ entry.reason }}</p>
-                <p v-if="entry.detail" class="mt-1 break-all text-muted-foreground">{{ entry.detail }}</p>
-                <p v-if="entry.operator" class="mt-1 text-[11px] text-muted-foreground">
-                  {{ t('payment.admin.disputes.operator', { operator: entry.operator }) }}
-                </p>
-              </div>
-            </ATimelineItem>
-          </ATimeline>
+      <template #body>
+        <div :aria-label="t('payment.admin.disputes.detailTitle')">
+        <div v-if="detailLoading" class="flex items-center justify-center py-12">
+          <LoadingSpinner size="md" />
         </div>
-      </div>
-    </ADrawer>
+
+        <div v-else-if="selectedDispute" class="space-y-5">
+          <!-- Dispute Summary Grid -->
+          <dl class="grid grid-cols-1 overflow-hidden rounded-xl border border-default bg-default sm:grid-cols-2">
+            <div class="border-b border-default px-3.5 py-2.5 sm:border-r">
+              <dt class="text-[11px] font-medium text-muted">{{ t('payment.admin.disputes.columns.disputeId') }}</dt>
+              <dd class="mt-1 break-all font-mono text-xs font-medium text-highlighted">
+                {{ selectedDispute.stripe_dispute_id }}
+              </dd>
+            </div>
+            <div class="border-b border-default px-3.5 py-2.5">
+              <dt class="text-[11px] font-medium text-muted">{{ t('payment.admin.disputes.columns.status') }}</dt>
+              <dd class="mt-1">
+                <UBadge
+                  size="sm"
+                  variant="subtle"
+                  :color="disputeStatusBadgeColor(selectedDispute.status)"
+                  :title="selectedDispute.status"
+                >
+                  {{ stripeCodeLabel('disputes.status', selectedDispute.status) }}
+                </UBadge>
+              </dd>
+            </div>
+            <div class="border-b border-default px-3.5 py-2.5 sm:border-r">
+              <dt class="text-[11px] font-medium text-muted">{{ t('payment.admin.disputes.columns.amount') }}</dt>
+              <dd class="mt-1 font-mono text-sm font-semibold tabular-nums text-highlighted">
+                {{ formatMajorAmount(selectedDispute.amount_major, selectedDispute.currency) }}
+              </dd>
+            </div>
+            <div class="border-b border-default px-3.5 py-2.5">
+              <dt class="text-[11px] font-medium text-muted">{{ t('payment.admin.disputes.columns.restriction') }}</dt>
+              <dd class="mt-1 flex flex-wrap items-center gap-1.5">
+                <UBadge size="sm" variant="subtle" :color="selectedDispute.restricted ? 'error' : 'neutral'">
+                  {{
+                    selectedDispute.restricted
+                      ? t('payment.admin.disputes.restrictedBadge')
+                      : t('payment.admin.disputes.unrestrictedBadge')
+                  }}
+                </UBadge>
+                <span v-if="selectedDispute.restriction_override" class="text-[11px] text-muted">
+                  {{ t('payment.admin.disputes.overrideLabel', { value: stripeCodeLabel('disputes.overrides', selectedDispute.restriction_override) }) }}
+                </span>
+              </dd>
+            </div>
+            <div class="border-b border-default px-3.5 py-2.5 sm:border-r">
+              <dt class="text-[11px] font-medium text-muted">{{ t('payment.admin.disputes.columns.order') }}</dt>
+              <dd class="mt-1">
+                <UButton
+                  v-if="selectedDispute.order_id"
+                  type="button"
+                  variant="link"
+                  color="primary"
+                  size="xs"
+                  class="h-auto p-0 font-mono font-medium underline-offset-4 hover:underline"
+                  @click="openLinkedOrder(selectedDispute.order_id)"
+                >
+                  {{ t('payment.admin.disputes.openOrder', { id: selectedDispute.order_id }) }}
+                </UButton>
+                <span v-else class="text-xs text-muted">
+                  {{ t('payment.admin.disputes.unlinkedOrder') }}
+                </span>
+              </dd>
+            </div>
+            <div class="border-b border-default px-3.5 py-2.5">
+              <dt class="text-[11px] font-medium text-muted">{{ t('payment.admin.disputes.columns.user') }}</dt>
+              <dd class="mt-1 font-mono text-xs tabular-nums text-highlighted">
+                {{ selectedDispute.user_id ? `#${selectedDispute.user_id}` : '-' }}
+              </dd>
+            </div>
+            <div class="border-b border-default px-3.5 py-2.5 sm:border-r">
+              <dt class="text-[11px] font-medium text-muted">{{ t('payment.admin.disputes.chargeId') }}</dt>
+              <dd class="mt-1 break-all font-mono text-xs text-highlighted">
+                {{ selectedDispute.charge_id || '-' }}
+              </dd>
+            </div>
+            <div class="border-b border-default px-3.5 py-2.5">
+              <dt class="text-[11px] font-medium text-muted">{{ t('payment.admin.disputes.paymentIntentId') }}</dt>
+              <dd class="mt-1 break-all font-mono text-xs text-highlighted">
+                {{ selectedDispute.payment_intent_id || '-' }}
+              </dd>
+            </div>
+            <div class="border-b border-default px-3.5 py-2.5 sm:border-r">
+              <dt class="text-[11px] font-medium text-muted">{{ t('payment.admin.disputes.providerInstance') }}</dt>
+              <dd class="mt-1 font-mono text-xs tabular-nums text-highlighted">
+                {{ selectedDispute.provider_instance_id ?? '-' }}
+              </dd>
+            </div>
+            <div class="border-b border-default px-3.5 py-2.5">
+              <dt class="text-[11px] font-medium text-muted">{{ t('payment.admin.disputes.columns.reason') }}</dt>
+              <dd class="mt-1 text-xs text-highlighted" :title="selectedDispute.reason">
+                {{ stripeCodeLabel('disputes.reasons', selectedDispute.reason) }}
+              </dd>
+            </div>
+            <div class="border-b border-default px-3.5 py-2.5 sm:border-b-0 sm:border-r">
+              <dt class="text-[11px] font-medium text-muted">{{ t('payment.admin.disputes.columns.alert') }}</dt>
+              <dd class="mt-1 space-y-1">
+                <UBadge size="sm" variant="subtle" :color="alertStatusBadgeColor(selectedDispute.alert_status)">
+                  {{ alertStatusLabel(selectedDispute.alert_status) }}
+                </UBadge>
+                <p
+                  v-if="selectedDispute.alert_error"
+                  class="whitespace-pre-line break-all text-xs text-error"
+                  :title="selectedDispute.alert_error"
+                >
+                  {{ alertErrorLabel(selectedDispute.alert_error) }}
+                </p>
+              </dd>
+            </div>
+            <div class="px-3.5 py-2.5">
+              <dt class="text-[11px] font-medium text-muted">{{ t('payment.admin.disputes.lastEventAt') }}</dt>
+              <dd class="mt-1 text-xs tabular-nums text-highlighted">
+                {{ selectedDispute.last_event_at ? formatDateTime(selectedDispute.last_event_at) : '-' }}
+              </dd>
+            </div>
+          </dl>
+
+          <!-- Resolve Action Form -->
+          <form
+            class="space-y-3 rounded-xl border border-default bg-muted/35 p-4"
+            @submit.prevent="handleResolveDispute"
+          >
+            <p class="text-xs font-semibold text-highlighted">
+              {{ t('payment.admin.disputes.resolveSectionTitle') }}
+            </p>
+            <div class="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label class="input-label">{{ t('payment.admin.disputes.resolveActionLabel') }}</label>
+                <Select v-model="resolveForm.action" :options="resolveActionOptions" />
+              </div>
+              <div>
+                <label class="input-label" for="dispute-resolve-reason">
+                  {{ t('payment.admin.disputes.resolveReasonLabel') }}
+                </label>
+                <UTextarea
+                  id="dispute-resolve-reason"
+                  v-model="resolveForm.reason"
+                  data-testid="dispute-resolve-reason"
+                  :rows="2"
+                  :maxrows="5"
+                  autoresize
+                  required
+                  class="w-full"
+                  :placeholder="t('payment.admin.disputes.resolveReasonPlaceholder')"
+                />
+              </div>
+            </div>
+            <div class="flex justify-end">
+              <UButton
+                type="submit"
+                color="primary"
+                size="sm"
+                data-testid="dispute-resolve-submit"
+                :loading="resolving"
+                :disabled="resolving || !detailReady || !resolveForm.reason.trim()"
+              >
+                {{ resolving ? t('common.submitting') : t('payment.admin.disputes.resolveSubmit') }}
+              </UButton>
+            </div>
+          </form>
+
+          <!-- Unified Chronological Timeline (Stripe Events & Manual Actions) -->
+          <div class="border-t border-default pt-4">
+            <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <p class="text-xs font-semibold text-highlighted">
+                {{ t('payment.admin.disputes.eventsTitle') }} / {{ t('payment.admin.disputes.actionsHistoryTitle') }}
+              </p>
+              <div class="flex items-center gap-1.5">
+                <UBadge size="xs" variant="subtle" color="info">{{ disputeEvents.length }}</UBadge>
+                <UBadge
+                  size="xs"
+                  variant="subtle"
+                  color="neutral"
+                  class="bg-purple-500/10 text-purple-700 ring-purple-500/20 dark:bg-purple-400/10 dark:text-purple-300 dark:ring-purple-400/20"
+                >
+                  {{ disputeActions.length }}
+                </UBadge>
+              </div>
+            </div>
+
+            <div
+              v-if="chronologicalTimeline.length === 0"
+              class="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-default py-8 text-center"
+            >
+              <UIcon name="i-kubai-inbox" class="size-6 text-dimmed" aria-hidden="true" />
+              <p class="text-xs text-muted">{{ t('payment.admin.disputes.noEvents') }}</p>
+            </div>
+
+            <ol v-else class="relative ml-2 mt-2 space-y-3 border-l border-default pl-4">
+              <li
+                v-for="entry in chronologicalTimeline"
+                :key="entry.key"
+                class="relative"
+              >
+                <span
+                  :class="[
+                    'absolute -left-[21px] top-1.5 size-2.5 rounded-full border-2 border-default',
+                    entry.kind === 'event' ? 'bg-primary' : 'bg-purple-500',
+                  ]"
+                  aria-hidden="true"
+                />
+                <div class="rounded-lg border border-default bg-muted/25 p-3 text-xs">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <UBadge
+                        size="xs"
+                        variant="subtle"
+                        :color="entry.kind === 'event' ? 'info' : 'neutral'"
+                        :class="entry.kind === 'action'
+                          ? 'bg-purple-500/10 text-purple-700 ring-purple-500/20 dark:bg-purple-400/10 dark:text-purple-300 dark:ring-purple-400/20'
+                          : undefined"
+                      >
+                        {{
+                          entry.kind === 'event'
+                            ? t('payment.admin.disputes.eventsTitle')
+                            : t('payment.admin.disputes.actionsHistoryTitle')
+                        }}
+                      </UBadge>
+                      <span class="font-semibold text-highlighted" :title="entry.code">
+                        {{ entry.title }}
+                      </span>
+                      <span v-if="entry.subtitle" class="text-muted">
+                        ({{ entry.subtitle }})
+                      </span>
+                    </div>
+                    <span class="text-[11px] tabular-nums text-muted">
+                      {{ entry.timestamp ? formatDateTime(entry.timestamp) : '-' }}
+                    </span>
+                  </div>
+                  <p v-if="entry.stripeEventId" class="mt-1 break-all font-mono text-[11px] text-muted">
+                    {{ entry.stripeEventId }}
+                  </p>
+                  <p v-if="entry.receivedAt" class="mt-0.5 tabular-nums text-muted">
+                    {{ t('payment.admin.disputes.receivedAt', { time: formatDateTime(entry.receivedAt) }) }}
+                  </p>
+                  <p v-if="entry.reason" class="mt-1 whitespace-pre-wrap break-words text-default">{{ entry.reason }}</p>
+                  <p v-if="entry.detail" class="mt-1 break-all text-muted">{{ entry.detail }}</p>
+                  <p v-if="entry.operator" class="mt-1 text-[11px] text-dimmed">
+                    {{ t('payment.admin.disputes.operator', { operator: entry.operator }) }}
+                  </p>
+                </div>
+              </li>
+            </ol>
+          </div>
+        </div>
+        </div>
+      </template>
+    </USlideover>
   </AppLayout>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import AAlert from '@arco-design/web-vue/es/alert'
-import '@arco-design/web-vue/es/alert/style/css.js'
-import AButton from '@arco-design/web-vue/es/button'
-import '@arco-design/web-vue/es/button/style/css.js'
-import ADescriptions from '@arco-design/web-vue/es/descriptions'
-import '@arco-design/web-vue/es/descriptions/style/css.js'
-import ADrawer from '@arco-design/web-vue/es/drawer'
-import '@arco-design/web-vue/es/drawer/style/css.js'
-import AEmpty from '@arco-design/web-vue/es/empty'
-import '@arco-design/web-vue/es/empty/style/css.js'
-import AInput from '@arco-design/web-vue/es/input'
-import '@arco-design/web-vue/es/input/style/css.js'
-import ASpin from '@arco-design/web-vue/es/spin'
-import '@arco-design/web-vue/es/spin/style/css.js'
-import ATable from '@arco-design/web-vue/es/table'
-import '@arco-design/web-vue/es/table/style/css.js'
-import ATabs from '@arco-design/web-vue/es/tabs'
-import '@arco-design/web-vue/es/tabs/style/css.js'
-import ATag from '@arco-design/web-vue/es/tag'
-import '@arco-design/web-vue/es/tag/style/css.js'
-import ATextarea from '@arco-design/web-vue/es/textarea'
-import '@arco-design/web-vue/es/textarea/style/css.js'
-import ATimeline from '@arco-design/web-vue/es/timeline'
-import '@arco-design/web-vue/es/timeline/style/css.js'
-import { Button } from '@/components/ui/button'
 import AppLayout from '@/components/layout/AppLayout.vue'
+import DataTable from '@/components/common/DataTable.vue'
+import LoadingSpinner from '@/components/common/LoadingSpinner.vue'
 import Pagination from '@/components/common/Pagination.vue'
 import Select from '@/components/common/Select.vue'
 import Icon from '@/components/icons/Icon.vue'
+import type { Column } from '@/components/common/types'
 import { adminPaymentAPI } from '@/api/admin/payment'
 import { useAppStore } from '@/stores/app'
 import { extractI18nErrorMessage } from '@/utils/apiError'
@@ -612,12 +660,8 @@ import type {
   StripePaymentException
 } from '@/types/payment'
 
-const ATabPane = ATabs.TabPane
-const ATableColumn = ATable.Column
-const ADescriptionsItem = ADescriptions.DescriptionsItem
-const ATimelineItem = ATimeline.Item
-
 type ActiveTab = 'disputes' | 'exceptions'
+type BadgeColor = 'primary' | 'secondary' | 'success' | 'info' | 'warning' | 'error' | 'neutral'
 
 interface DisputeTimelineEntry {
   key: string
@@ -664,6 +708,42 @@ const router = useRouter()
 const appStore = useAppStore()
 
 const activeTab = ref<ActiveTab>(route.query.tab === 'exceptions' ? 'exceptions' : 'disputes')
+
+const tabItems = computed(() => [
+  {
+    value: 'disputes' as ActiveTab,
+    label: t('payment.admin.disputes.tabDisputes'),
+    testId: 'tab-stripe-disputes',
+  },
+  {
+    value: 'exceptions' as ActiveTab,
+    label: t('payment.admin.disputes.tabExceptions'),
+    testId: 'tab-stripe-exceptions',
+  },
+])
+
+const disputeColumns = computed<Column[]>(() => [
+  { key: 'stripe_dispute_id', label: t('payment.admin.disputes.columns.disputeId') },
+  { key: 'status', label: t('payment.admin.disputes.columns.status') },
+  { key: 'match_status', label: t('payment.admin.disputes.columns.match') },
+  { key: 'restricted', label: t('payment.admin.disputes.columns.restriction') },
+  { key: 'amount_major', label: t('payment.admin.disputes.columns.amount') },
+  { key: 'reason', label: t('payment.admin.disputes.columns.reason') },
+  { key: 'order_id', label: t('payment.admin.disputes.columns.order') },
+  { key: 'alert_status', label: t('payment.admin.disputes.columns.alert') },
+  { key: 'updated_at', label: t('payment.admin.disputes.columns.updatedAt') },
+  { key: 'actions', label: t('common.actions') },
+])
+
+const exceptionColumns = computed<Column[]>(() => [
+  { key: 'id', label: t('payment.admin.exceptions.columns.id') },
+  { key: 'reason', label: t('payment.admin.exceptions.columns.reason') },
+  { key: 'order_id', label: t('payment.admin.exceptions.columns.order') },
+  { key: 'amount', label: t('payment.admin.exceptions.columns.amount') },
+  { key: 'stripe_event_id', label: t('payment.admin.exceptions.columns.identifiers') },
+  { key: 'provider_instance_id', label: t('payment.admin.exceptions.columns.provider') },
+  { key: 'event_at', label: t('payment.admin.exceptions.columns.eventAt') },
+])
 
 // Disputes state
 const disputesLoading = ref(false)
@@ -796,17 +876,17 @@ function formatMajorAmount(amount: number, currency: string): string {
   return `${formatPaymentAmount(amount, currency, locale.value)} ${currency.toUpperCase()}`.trim()
 }
 
-function disputeStatusTagColor(status: string): string {
-  if (status === 'needs_response' || status === 'appeal_needs_response' || status === 'lost') return 'red'
-  if (status === 'under_review' || status === 'appeal_under_review' || status.startsWith('warning_')) return 'orange'
-  if (status === 'won' || status === 'prevented') return 'green'
-  return 'gray'
+function disputeStatusBadgeColor(status: string): BadgeColor {
+  if (status === 'needs_response' || status === 'appeal_needs_response' || status === 'lost') return 'error'
+  if (status === 'under_review' || status === 'appeal_under_review' || status.startsWith('warning_')) return 'warning'
+  if (status === 'won' || status === 'prevented') return 'success'
+  return 'neutral'
 }
 
-function alertStatusTagColor(status: string): string {
-  if (status === 'sent') return 'green'
-  if (status === 'failed') return 'red'
-  return 'gray'
+function alertStatusBadgeColor(status: string): BadgeColor {
+  if (status === 'sent') return 'success'
+  if (status === 'failed') return 'error'
+  return 'neutral'
 }
 
 function alertStatusLabel(status: string): string {
@@ -912,6 +992,10 @@ function closeDisputeDetail() {
   showDetailDialog.value = false
 }
 
+function handleDetailOpenChange(open: boolean) {
+  if (!open) closeDisputeDetail()
+}
+
 async function handleResolveDispute() {
   if (!selectedDispute.value || !detailReady.value || resolving.value) return
   const reason = resolveForm.reason.trim()
@@ -982,9 +1066,3 @@ onMounted(() => {
   }
 })
 </script>
-
-<style scoped>
-.stripe-admin-table :deep(.arco-table-td) {
-  vertical-align: top;
-}
-</style>

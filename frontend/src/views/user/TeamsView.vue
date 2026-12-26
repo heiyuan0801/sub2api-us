@@ -3,22 +3,23 @@
     <div class="mx-auto max-w-6xl space-y-6" data-testid="teams-view">
       <PageHeader :title="t('teams.title')" :description="t('teams.subtitle')">
         <template #actions>
-          <button
+          <UButton
             type="button"
-            class="btn btn-primary inline-flex h-9 items-center gap-1.5 px-3.5 text-sm"
+            color="primary"
+            size="sm"
+            icon="i-kubai-plus"
             data-testid="create-team-btn"
             @click="openCreateTeamModal"
           >
-            <Plus class="size-4" aria-hidden="true" />
-            <span>{{ t('teams.createTeam') }}</span>
-          </button>
+            {{ t('teams.createTeam') }}
+          </UButton>
         </template>
       </PageHeader>
 
       <!-- Initial Loading -->
       <div
         v-if="loadingTeams"
-        class="rounded-2xl border border-border/80 bg-card p-10 text-center text-sm text-muted-foreground"
+        class="rounded-xl border border-default bg-default p-10 text-center text-sm text-muted"
         role="status"
       >
         {{ t('common.loading') }}
@@ -27,43 +28,44 @@
       <!-- Empty State -->
       <div
         v-else-if="teams.length === 0"
-        class="rounded-2xl border border-border/80 bg-card p-8 shadow-sm sm:p-10"
+        class="rounded-xl border border-default bg-default p-8 sm:p-10"
         data-testid="teams-empty-state"
       >
         <div class="mx-auto max-w-2xl text-center space-y-4">
-          <div class="mx-auto flex size-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-            <Users class="size-6" aria-hidden="true" />
+          <div class="mx-auto flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-inset ring-primary/20">
+            <UIcon name="i-kubai-users" class="size-5" aria-hidden="true" />
           </div>
-          <h2 class="text-xl font-semibold text-foreground">
+          <h2 class="text-xl font-semibold text-highlighted">
             {{ t('teams.empty.title') }}
           </h2>
-          <p class="text-sm leading-6 text-muted-foreground">
+          <p class="text-sm leading-6 text-muted">
             {{ t('teams.empty.description') }}
           </p>
-          <ul class="mx-auto max-w-lg space-y-2 pt-2 text-left text-sm text-muted-foreground">
+          <ul class="mx-auto max-w-lg space-y-2 pt-2 text-left text-sm text-muted">
             <li class="flex items-start gap-2.5">
-              <CheckCircle2 class="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+              <UIcon name="i-kubai-circle-check" class="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />
               <span>{{ t('teams.empty.featurePool') }}</span>
             </li>
             <li class="flex items-start gap-2.5">
-              <CheckCircle2 class="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+              <UIcon name="i-kubai-circle-check" class="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />
               <span>{{ t('teams.empty.featureCaps') }}</span>
             </li>
             <li class="flex items-start gap-2.5">
-              <CheckCircle2 class="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+              <UIcon name="i-kubai-circle-check" class="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />
               <span>{{ t('teams.empty.featureUsage') }}</span>
             </li>
           </ul>
           <div class="pt-3">
-            <button
+            <UButton
               type="button"
-              class="btn btn-primary inline-flex h-10 items-center gap-2 px-5 text-sm"
+              color="primary"
+              size="md"
+              icon="i-kubai-plus"
               data-testid="empty-create-team-btn"
               @click="openCreateTeamModal"
             >
-              <Plus class="size-4" aria-hidden="true" />
-              <span>{{ t('teams.empty.cta') }}</span>
-            </button>
+              {{ t('teams.empty.cta') }}
+            </UButton>
           </div>
         </div>
       </div>
@@ -120,32 +122,36 @@
                 </p>
               </div>
 
-              <button
+              <UButton
                 v-if="canManageTeam"
                 type="button"
-                class="btn btn-secondary inline-flex h-9 items-center gap-1.5 px-3 text-xs"
+                color="neutral"
+                variant="outline"
+                size="sm"
+                icon="i-kubai-settings"
                 data-testid="team-settings-btn"
                 @click="openTeamSettingsModal"
               >
-                <Settings class="size-3.5" aria-hidden="true" />
-                <span>{{ t('teams.settings.button') }}</span>
-              </button>
+                {{ t('teams.settings.button') }}
+              </UButton>
 
-              <button
+              <UButton
                 v-else-if="activeTeam"
                 type="button"
-                class="btn btn-secondary inline-flex h-9 items-center gap-1.5 px-3 text-xs text-amber-600 dark:text-amber-400"
+                color="warning"
+                variant="outline"
+                size="sm"
+                icon="i-kubai-log-out"
                 data-testid="leave-team-btn"
                 @click="confirmLeaveTeam = true"
               >
-                <LogOut class="size-3.5" aria-hidden="true" />
-                <span>{{ t('teams.members.leave') }}</span>
-              </button>
+                {{ t('teams.members.leave') }}
+              </UButton>
             </div>
           </div>
 
           <!-- Workspace Tabs -->
-          <div class="mt-5 flex flex-wrap gap-1 border-b border-border/80" role="tablist">
+          <div class="mt-5 flex flex-wrap gap-1 border-b border-default" role="tablist">
             <button
               v-for="tab in workspaceTabs"
               :key="tab.key"
@@ -157,11 +163,11 @@
               :class="
                 activeTab === tab.key
                   ? 'border-primary text-primary'
-                  : 'border-transparent text-muted-foreground hover:text-foreground'
+                  : 'border-transparent text-muted hover:text-highlighted'
               "
               @click="selectTab(tab.key)"
             >
-              <component :is="tab.icon" class="size-4" aria-hidden="true" />
+              <UIcon :name="tab.icon" class="size-4" aria-hidden="true" />
               <span>{{ tab.label }}</span>
             </button>
           </div>
@@ -295,15 +301,17 @@
                 </div>
                 <p class="text-xs text-muted-foreground">{{ t('teams.invites.budgetLimitHint') }}</p>
                 <div class="flex justify-end">
-                  <button
+                  <UButton
                     type="submit"
-                    class="btn btn-primary btn-sm inline-flex items-center gap-1.5"
+                    color="primary"
+                    size="sm"
+                    icon="i-kubai-mail"
+                    :loading="inviteSaving"
                     :disabled="inviteSaving || !inviteForm.email.trim()"
                     data-testid="send-invite-btn"
                   >
-                    <MailPlus class="size-3.5" aria-hidden="true" />
-                    <span>{{ inviteSaving ? t('common.saving') : t('teams.invites.send') }}</span>
-                  </button>
+                    {{ inviteSaving ? t('common.saving') : t('teams.invites.send') }}
+                  </UButton>
                 </div>
               </form>
             </div>
@@ -332,11 +340,11 @@
                   <div class="flex items-center gap-1.5">
                     <button
                       type="button"
-                      class="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted"
+                      class="inline-flex items-center gap-1 rounded-md border border-default bg-default px-2.5 py-1 text-xs font-medium text-highlighted hover:bg-elevated"
                       :data-testid="`copy-invite-link-${invite.id}`"
                       @click="copyInviteLink(invite.token)"
                     >
-                      <Copy class="size-3" aria-hidden="true" />
+                      <UIcon name="i-kubai-copy" class="size-3" aria-hidden="true" />
                       <span>{{ t('teams.invites.copyLink') }}</span>
                     </button>
                     <button
@@ -362,15 +370,16 @@
                 <h3 class="text-base font-semibold text-foreground">{{ t('teams.keys.title') }}</h3>
                 <p class="mt-0.5 text-xs text-muted-foreground">{{ t('teams.keys.description') }}</p>
               </div>
-              <button
+              <UButton
                 type="button"
-                class="btn btn-primary btn-sm inline-flex items-center gap-1.5"
+                color="primary"
+                size="sm"
+                icon="i-kubai-key"
                 data-testid="open-create-team-key-btn"
                 @click="openCreateKeyModal"
               >
-                <KeyRound class="size-3.5" aria-hidden="true" />
-                <span>{{ t('teams.keys.create') }}</span>
-              </button>
+                {{ t('teams.keys.create') }}
+              </UButton>
             </div>
 
             <div v-if="loadingKeys" class="p-6 text-center text-sm text-muted-foreground">
@@ -402,12 +411,12 @@
                         <span>{{ maskApiKey(item.key) }}</span>
                         <button
                           type="button"
-                          class="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+                          class="rounded p-1 text-muted hover:bg-elevated hover:text-highlighted"
                           :title="t('teams.keys.copyKey')"
                           :data-testid="`copy-team-key-${item.id}`"
                           @click="copyTeamKey(item.key)"
                         >
-                          <Copy class="size-3.5" aria-hidden="true" />
+                          <UIcon name="i-kubai-copy" class="size-3.5" aria-hidden="true" />
                         </button>
                       </div>
                     </td>
@@ -839,17 +848,6 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
-import {
-  BarChart3,
-  CheckCircle2,
-  Copy,
-  KeyRound,
-  LogOut,
-  MailPlus,
-  Plus,
-  Settings,
-  Users,
-} from '@lucide/vue'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import BaseDialog from '@/components/common/BaseDialog.vue'
@@ -942,9 +940,9 @@ const pendingInvites = computed(() =>
 )
 
 const workspaceTabs = computed(() => [
-  { key: 'members' as const, label: t('teams.tabs.members'), icon: Users },
-  { key: 'keys' as const, label: t('teams.tabs.keys'), icon: KeyRound },
-  { key: 'usage' as const, label: t('teams.tabs.usage'), icon: BarChart3 },
+  { key: 'members' as const, label: t('teams.tabs.members'), icon: 'i-kubai-users' },
+  { key: 'keys' as const, label: t('teams.tabs.keys'), icon: 'i-kubai-key' },
+  { key: 'usage' as const, label: t('teams.tabs.usage'), icon: 'i-kubai-chart-bar-increasing' },
 ])
 
 const selectedTargetMemberCap = computed(() => {

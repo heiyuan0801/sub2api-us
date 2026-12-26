@@ -18,15 +18,22 @@
           >
             <template #after>
               <!-- Auto Refresh Dropdown -->
-              <APopover v-model:popup-visible="showAutoRefreshDropdown" trigger="click" position="br">
-                <AButton
-                  type="outline"
+              <UPopover
+                v-model:open="showAutoRefreshDropdown"
+                :content="{ side: 'bottom', align: 'end', sideOffset: 6 }"
+                :ui="{ content: 'rounded-xl border border-default bg-default p-3 shadow-lg ring-0' }"
+              >
+                <UButton
+                  color="neutral"
+                  variant="outline"
+                  size="md"
+                  class="h-9 shadow-none"
                   :title="t('admin.accounts.autoRefresh')"
                   :aria-label="t('admin.accounts.autoRefresh')"
                   :aria-expanded="showAutoRefreshDropdown"
                   @keydown.esc.stop="showAutoRefreshDropdown = false"
                 >
-                  <template #icon>
+                  <template #leading>
                     <Icon name="refresh" size="sm" :class="{ 'animate-spin': autoRefreshEnabled }" />
                   </template>
                   <span class="hidden md:inline tabular-nums">
@@ -36,34 +43,59 @@
                         : t('admin.accounts.autoRefresh')
                     }}
                   </span>
-                </AButton>
+                </UButton>
                 <template #content>
                   <div class="grid w-48 gap-2" @keydown.esc.stop="showAutoRefreshDropdown = false">
-                    <ACheckbox :model-value="autoRefreshEnabled" @change="setAutoRefreshEnabled(!autoRefreshEnabled)">
-                      {{ t('admin.accounts.enableAutoRefresh') }}
-                    </ACheckbox>
-                    <ADivider class="!my-1" />
-                    <ARadioGroup :model-value="autoRefreshIntervalSeconds" direction="vertical" @change="onAutoRefreshIntervalChange">
-                      <ARadio v-for="sec in autoRefreshIntervals" :key="sec" :value="sec">
-                        {{ autoRefreshIntervalLabel(sec) }}
-                      </ARadio>
-                    </ARadioGroup>
+                    <label class="flex cursor-pointer items-center gap-2 text-sm text-highlighted">
+                      <input
+                        type="checkbox"
+                        class="h-4 w-4 rounded border-accented accent-primary"
+                        :checked="autoRefreshEnabled"
+                        @change="setAutoRefreshEnabled(!autoRefreshEnabled)"
+                      />
+                      <span>{{ t('admin.accounts.enableAutoRefresh') }}</span>
+                    </label>
+                    <div class="my-1 border-t border-default" />
+                    <div role="radiogroup" class="grid gap-1.5">
+                      <label
+                        v-for="sec in autoRefreshIntervals"
+                        :key="sec"
+                        class="flex cursor-pointer items-center gap-2 rounded-md px-1.5 py-1 text-sm text-default transition-colors hover:bg-elevated"
+                      >
+                        <input
+                          type="radio"
+                          name="accounts-auto-refresh-interval"
+                          class="h-4 w-4 accent-primary"
+                          :value="sec"
+                          :checked="autoRefreshIntervalSeconds === sec"
+                          @change="onAutoRefreshIntervalChange(sec)"
+                        />
+                        <span class="tabular-nums">{{ autoRefreshIntervalLabel(sec) }}</span>
+                      </label>
+                    </div>
                   </div>
                 </template>
-              </APopover>
+              </UPopover>
 
               <!-- More Tools Dropdown -->
-              <APopover v-model:popup-visible="showAccountToolsDropdown" trigger="click" position="br">
-                <AButton
-                  type="outline"
+              <UPopover
+                v-model:open="showAccountToolsDropdown"
+                :content="{ side: 'bottom', align: 'end', sideOffset: 6 }"
+                :ui="{ content: 'rounded-xl border border-default bg-default p-1 shadow-lg ring-0' }"
+              >
+                <UButton
+                  color="neutral"
+                  variant="outline"
+                  size="md"
+                  class="h-9 shadow-none"
                   :title="t('admin.accounts.moreActions')"
                   :aria-label="t('admin.accounts.moreActions')"
                   :aria-expanded="showAccountToolsDropdown"
                   @keydown.esc.stop="showAccountToolsDropdown = false"
                 >
-                  <template #icon><Icon name="more" size="sm" /></template>
+                  <template #leading><Icon name="more" size="sm" /></template>
                   <span class="hidden md:inline">{{ t('admin.accounts.moreActions') }}</span>
-                </AButton>
+                </UButton>
                 <template #content>
                   <div
                     data-testid="account-tools-menu"
@@ -72,7 +104,7 @@
                   >
                     <div class="p-1">
                       <div class="px-2 py-1.5">
-                        <div class="text-[11px] font-medium text-muted-foreground">
+                        <div class="text-[11px] font-medium text-muted">
                           {{ t('admin.accounts.dataActions') }}
                         </div>
                       </div>
@@ -97,15 +129,15 @@
                         </span>
                         <span
                           v-if="selIds.length"
-                          class="rounded-md border border-border bg-secondary px-1.5 py-0.5 text-xs font-medium text-secondary-foreground tabular-nums"
+                          class="rounded-md border border-default bg-elevated px-1.5 py-0.5 text-xs font-medium text-default tabular-nums"
                         >
                           {{ t('admin.accounts.selectedCount', { count: selIds.length }) }}
                         </span>
                       </button>
 
-                      <div class="my-1.5 border-t border-border"></div>
+                      <div class="my-1.5 border-t border-default"></div>
                       <div class="px-2 py-1.5">
-                        <div class="text-[11px] font-medium text-muted-foreground">
+                        <div class="text-[11px] font-medium text-muted">
                           {{ t('admin.accounts.toolActions') }}
                         </div>
                       </div>
@@ -116,34 +148,40 @@
                         <span class="flex-1 text-left">{{ t('admin.errorPassthrough.title') }}</span>
                       </button>
                       <button class="account-tools-menu-item" @click="openTLSFingerprintProfiles">
-                        <span class="account-tools-menu-icon bg-muted text-muted-foreground">
+                        <span class="account-tools-menu-icon bg-elevated text-muted">
                           <Icon name="lock" size="sm" />
                         </span>
                         <span class="flex-1 text-left">{{ t('admin.tlsFingerprintProfiles.title') }}</span>
                       </button>
 
-                      <div class="my-1.5 border-t border-border"></div>
+                      <div class="my-1.5 border-t border-default"></div>
                       <div class="px-2 py-1.5">
                         <div class="flex items-center justify-between gap-3">
-                          <span class="text-[11px] font-medium text-muted-foreground">
+                          <span class="text-[11px] font-medium text-muted">
                             {{ t('admin.accounts.viewColumns') }}
                           </span>
-                          <Icon name="grid" size="xs" class="text-muted-foreground" />
+                          <Icon name="grid" size="xs" class="text-muted" />
                         </div>
                       </div>
                       <div class="grid grid-cols-1 gap-0.5">
-                        <ACheckbox
+                        <label
                           v-for="col in toggleableColumns"
                           :key="col.key"
-                          :model-value="isColumnVisible(col.key)"
-                          class="px-2.5 py-1.5"
-                          @change="toggleColumn(col.key)"
-                        >{{ col.label }}</ACheckbox>
+                          class="flex cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-sm text-default transition-colors hover:bg-elevated"
+                        >
+                          <input
+                            type="checkbox"
+                            class="h-4 w-4 rounded border-accented accent-primary"
+                            :checked="isColumnVisible(col.key)"
+                            @change="toggleColumn(col.key)"
+                          />
+                          <span>{{ col.label }}</span>
+                        </label>
                       </div>
                     </div>
                   </div>
                 </template>
-              </APopover>
+              </UPopover>
             </template>
           </AccountTableActions>
         </div>
@@ -510,15 +548,8 @@ import UpstreamBalanceCell from '@/components/account/UpstreamBalanceCell.vue'
 import { defineAsyncComponent, ref, reactive, computed, onMounted, onUnmounted, toRaw, watch } from 'vue'
 import { useIntervalFn } from '@vueuse/core'
 import { useI18n } from 'vue-i18n'
-import AButton from '@arco-design/web-vue/es/button'
-import ACheckbox from '@arco-design/web-vue/es/checkbox'
-import ADivider from '@arco-design/web-vue/es/divider'
-import APopover from '@arco-design/web-vue/es/popover'
-import ARadio, { RadioGroup as ARadioGroup } from '@arco-design/web-vue/es/radio'
-import '@arco-design/web-vue/es/checkbox/style/css.js'
-import '@arco-design/web-vue/es/divider/style/css.js'
-import '@arco-design/web-vue/es/popover/style/css.js'
-import '@arco-design/web-vue/es/radio/style/css.js'
+import UButton from '@nuxt/ui/components/Button.vue'
+import UPopover from '@nuxt/ui/components/Popover.vue'
 import { useAppStore } from '@/stores/app'
 import { useAuthStore } from '@/stores/auth'
 import { adminAPI } from '@/api/admin'
@@ -2605,7 +2636,7 @@ const proxyExpiryText = (p: AccountProxy): string => {
 const handleScroll = (event: Event) => {
   if (
     event.target instanceof Element &&
-    event.target.closest('.account-action-menu-dropdown, .arco-dropdown')
+    event.target.closest('.account-action-menu-dropdown')
   ) {
     return
   }

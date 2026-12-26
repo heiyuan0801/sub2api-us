@@ -3,36 +3,35 @@
     <div class="space-y-6">
       <PageHeader :title="t('nav.myOrders')">
         <template #actions>
-          <button
-            type="button"
-            class="btn btn-primary h-9 px-3.5 text-sm"
-            @click="router.push('/purchase')"
-          >
+          <UButton color="primary" size="sm" @click="router.push('/purchase')">
             {{ t('payment.result.backToRecharge') }}
-          </button>
+          </UButton>
         </template>
       </PageHeader>
 
       <!-- Filters -->
-      <div class="rounded-2xl border border-border/80 bg-card p-4 shadow-sm">
+      <div class="rounded-xl border border-default bg-default p-3.5 shadow-none">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <Select v-model="currentFilter" :options="statusFilters" class="w-40" @change="handlePageChange(1)" />
           <div class="flex items-center gap-2">
-            <button
+            <UButton
               type="button"
-              @click="fetchOrders"
+              color="neutral"
+              variant="outline"
+              size="sm"
               :disabled="loading"
-              class="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-xs font-medium text-foreground transition-colors hover:bg-muted/60 disabled:pointer-events-none disabled:opacity-50"
               :title="t('common.refresh')"
+              @click="fetchOrders"
             >
               <Icon name="refresh" size="xs" :stroke-width="1.75" :class="loading ? 'animate-spin' : ''" />
               <span>{{ t('common.refresh') }}</span>
-            </button>
+            </UButton>
           </div>
         </div>
       </div>
 
       <!-- Table -->
+      <div class="overflow-hidden rounded-xl border border-default bg-default shadow-none">
       <OrderTable :orders="orders" :loading="loading">
         <template #actions="{ row }">
           <div class="flex items-center gap-2">
@@ -40,7 +39,7 @@
               v-if="row.status === 'PENDING'"
               type="button"
               @click="handleCancel(row.id)"
-              class="inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs font-medium text-amber-600 transition-colors hover:bg-amber-500/10 dark:text-amber-400"
+              class="inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs font-medium text-warning transition-colors hover:bg-warning/10"
             >
               <Icon name="x" size="xs" />
               <span>{{ t('payment.orders.cancel') }}</span>
@@ -50,16 +49,16 @@
               type="button"
               :data-testid="`download-receipt-btn-${row.id}`"
               @click="openReceiptDialog(row)"
-              class="inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs font-medium text-primary-600 transition-colors hover:bg-primary-500/10 dark:text-primary-400"
+              class="inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs font-medium text-primary transition-colors hover:bg-primary/10"
             >
-              <FileText class="size-3.5" aria-hidden="true" />
+              <Icon name="document" size="xs" />
               <span>{{ t('payment.receipt.downloadButton') }}</span>
             </button>
             <button
               v-if="canRequestRefund(row)"
               type="button"
               @click="openRefundDialog(row)"
-              class="inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs font-medium text-violet-600 transition-colors hover:bg-violet-500/10 dark:text-violet-400"
+              class="inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs font-medium text-purple-600 transition-colors hover:bg-purple-500/10 dark:text-purple-400"
             >
               <Icon name="dollar" size="xs" />
               <span>{{ t('payment.orders.requestRefund') }}</span>
@@ -67,6 +66,7 @@
           </div>
         </template>
       </OrderTable>
+      </div>
 
       <!-- Pagination -->
       <Pagination
@@ -113,10 +113,15 @@
             </div>
           </template>
         </div>
-        <p v-if="refundQuoteLoading" class="text-sm text-muted-foreground" role="status">{{ t('common.loading') }}</p>
-        <AAlert v-else-if="refundQuoteError" type="error" :show-icon="true" role="alert">
-          {{ refundQuoteError }}
-        </AAlert>
+        <p v-if="refundQuoteLoading" class="text-sm text-muted" role="status">{{ t('common.loading') }}</p>
+        <UAlert
+          v-else-if="refundQuoteError"
+          color="error"
+          variant="subtle"
+          icon="i-kubai-circle-alert"
+          role="alert"
+          :description="refundQuoteError"
+        />
         <div>
           <label class="mb-1.5 block text-sm font-medium text-foreground">{{ t('payment.refundReason') }}</label>
           <textarea
@@ -142,13 +147,18 @@
       width="wide"
       @close="closeReceiptDialog"
     >
-      <div v-if="receiptLoading" class="flex items-center justify-center py-10 text-sm text-muted-foreground" role="status">
+      <div v-if="receiptLoading" class="flex items-center justify-center py-10 text-sm text-muted" role="status">
         {{ t('common.loading') }}
       </div>
 
-      <AAlert v-else-if="receiptError" type="error" :show-icon="true" role="alert">
-        {{ receiptError }}
-      </AAlert>
+      <UAlert
+        v-else-if="receiptError"
+        color="error"
+        variant="subtle"
+        icon="i-kubai-circle-alert"
+        role="alert"
+        :description="receiptError"
+      />
 
       <div v-else-if="receiptData" class="space-y-4" data-testid="receipt-preview">
         <!-- Non-Latin hint for printable fallback -->
@@ -312,29 +322,43 @@
 
       <template #footer>
         <div class="flex flex-wrap items-center justify-end gap-2.5">
-          <button type="button" class="btn btn-secondary h-9 px-3.5 text-sm" @click="closeReceiptDialog">
+          <UButton type="button" color="neutral" variant="outline" @click="closeReceiptDialog">
             {{ t('common.close') }}
-          </button>
-          <button
+          </UButton>
+          <UButton
             v-if="receiptData"
             type="button"
-            class="btn btn-secondary inline-flex h-9 items-center gap-1.5 px-3.5 text-sm"
+            color="neutral"
+            variant="outline"
             data-testid="print-receipt-btn"
             @click="handlePrintReceipt"
           >
-            <Printer class="size-4" aria-hidden="true" />
+            <svg
+              class="size-4 shrink-0"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+              <path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6" />
+              <rect x="6" y="14" width="12" height="8" rx="1" />
+            </svg>
             <span>{{ t('payment.receipt.printSavePdf') }}</span>
-          </button>
-          <button
+          </UButton>
+          <UButton
             v-if="receiptData"
             type="button"
-            class="btn btn-primary inline-flex h-9 items-center gap-1.5 px-3.5 text-sm"
+            color="primary"
             data-testid="confirm-download-receipt-pdf-btn"
             @click="handleDownloadReceiptPdf"
           >
-            <Download class="size-4" aria-hidden="true" />
+            <Icon name="download" size="sm" />
             <span>{{ t('payment.receipt.downloadPdf') }}</span>
-          </button>
+          </UButton>
         </div>
       </template>
     </BaseDialog>
@@ -356,9 +380,6 @@ import {
   type ReceiptPdfLabels,
 } from '@/utils/receiptPdf'
 import type { OrderReceipt, PaymentOrder } from '@/types/payment'
-import { Download, FileText, Printer } from '@lucide/vue'
-import AAlert from '@arco-design/web-vue/es/alert'
-import '@arco-design/web-vue/es/alert/style/css.js'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import Pagination from '@/components/common/Pagination.vue'

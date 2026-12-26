@@ -45,12 +45,12 @@
     </template>
     <div class="space-y-6">
       <!-- Title -->
-      <div class="auth-heading">
-        <span class="auth-eyebrow">{{ t('publicSite.auth.registerEyebrow') }}</span>
-        <h2 class="text-2xl font-bold text-gray-900 dark:text-white">
+      <div>
+        <span class="mb-1 inline-block text-xs font-medium text-primary">{{ t('publicSite.auth.registerEyebrow') }}</span>
+        <h2 class="auth-heading">
           {{ pageCopy.heading }}
         </h2>
-        <p class="mt-2 text-sm text-gray-500 dark:text-dark-400">
+        <p class="auth-sub">
           {{ pageCopy.subtitle }}
         </p>
       </div>
@@ -59,7 +59,7 @@
       <div
         v-if="registrationEnabled && trialCreditBadgeText"
         data-testid="register-trial-credit-badge"
-        class="flex items-center gap-2 rounded-xl border border-emerald-500/25 bg-emerald-50/75 px-3.5 py-2.5 text-xs font-medium text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-200"
+        class="flex items-center gap-2 rounded-xl border border-emerald-500/25 bg-emerald-500/8 px-3.5 py-2.5 text-xs font-medium text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300"
       >
         <Icon name="gift" size="sm" class="shrink-0 text-emerald-600 dark:text-emerald-400" />
         <span>{{ trialCreditBadgeText }}</span>
@@ -68,13 +68,13 @@
       <!-- Registration Disabled Message -->
       <div
         v-if="!registrationEnabled && settingsLoaded"
-        class="rounded-xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-800/50 dark:bg-amber-900/20"
+        class="rounded-xl border border-amber-500/25 bg-amber-500/8 p-4"
       >
         <div class="flex items-start gap-3">
           <div class="flex-shrink-0">
-            <Icon name="exclamationCircle" size="md" class="text-amber-500" />
+            <Icon name="exclamationCircle" size="md" class="text-warning" />
           </div>
-          <p class="text-sm text-amber-700 dark:text-amber-400">
+          <p class="text-sm text-highlighted">
             {{ t('auth.registrationDisabled') }}
           </p>
         </div>
@@ -88,13 +88,13 @@
       >
         <div
           v-if="showOAuthLogin"
-          class="rounded-xl border border-blue-200 bg-blue-50 p-4 dark:border-blue-800/50 dark:bg-blue-900/20"
+          class="rounded-xl border border-primary/25 bg-primary/8 p-4"
         >
           <div class="flex items-start gap-3">
             <div class="flex-shrink-0">
-              <Icon name="infoCircle" size="md" class="text-blue-500" />
+              <Icon name="infoCircle" size="md" class="text-primary" />
             </div>
-            <p class="text-sm text-blue-700 dark:text-blue-300">
+            <p class="text-sm text-highlighted">
               {{ t('publicSite.auth.registerOAuthOnlyNotice') }}
             </p>
           </div>
@@ -102,13 +102,13 @@
         <div
           v-else
           data-testid="oauth-only-no-providers"
-          class="rounded-xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-800/50 dark:bg-amber-900/20"
+          class="rounded-xl border border-amber-500/25 bg-amber-500/8 p-4"
         >
           <div class="flex items-start gap-3">
             <div class="flex-shrink-0">
-              <Icon name="exclamationCircle" size="md" class="text-amber-500" />
+              <Icon name="exclamationCircle" size="md" class="text-warning" />
             </div>
-            <p class="text-sm text-amber-700 dark:text-amber-400">
+            <p class="text-sm text-highlighted">
               {{ t('publicSite.auth.registerOAuthOnlyNoProviders') }}
             </p>
           </div>
@@ -118,57 +118,47 @@
         <div v-if="affiliateEnabled && !invitationCodeEnabled" data-testid="affiliate-invitation-field">
           <label for="affiliate_code" class="input-label">
             {{ t('auth.invitationCodeLabel') }}
-            <span class="ml-1 text-xs font-normal text-gray-400 dark:text-dark-500">({{ t('common.optional') }})</span>
+            <span class="ml-1 text-xs font-normal text-muted">({{ t('common.optional') }})</span>
           </label>
-          <div class="relative">
-            <UiInput
-              id="affiliate_code"
-              v-model="formData.aff_code"
-              type="text"
-              :disabled="registrationActionDisabled"
-              class="input"
-              :placeholder="t('auth.invitationCodePlaceholder')"
-            />
-          </div>
+          <UiInput
+            id="affiliate_code"
+            v-model="formData.aff_code"
+            type="text"
+            :disabled="registrationActionDisabled"
+            class="h-10 rounded-[10px] text-base"
+            :placeholder="t('auth.invitationCodePlaceholder')"
+          />
         </div>
 
         <!-- Promo Code Input (Optional) -->
         <div v-if="promoCodeEnabled">
           <label for="promo_code" class="input-label">
             {{ t('auth.promoCodeLabel') }}
-            <span class="ml-1 text-xs font-normal text-gray-400 dark:text-dark-500">({{ t('common.optional') }})</span>
+            <span class="ml-1 text-xs font-normal text-muted">({{ t('common.optional') }})</span>
           </label>
-          <div class="relative">
-            <UiInput
-              id="promo_code"
-              v-model="formData.promo_code"
-              type="text"
-              :disabled="registrationActionDisabled"
-              class="input pr-10"
-              :class="{
-                'border-green-500 focus:border-green-500 focus:ring-green-500': promoValidation.valid,
-                'border-red-500 focus:border-red-500 focus:ring-red-500': promoValidation.invalid
-              }"
-              :placeholder="t('auth.promoCodePlaceholder')"
-              @input="handlePromoCodeInput"
-            />
-            <div v-if="promoValidating" class="absolute inset-y-0 right-0 flex items-center pr-3.5">
-              <svg class="h-4 w-4 animate-spin text-gray-400" fill="none" viewBox="0 0 24 24">
-                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-              </svg>
-            </div>
-            <div v-else-if="promoValidation.valid" class="absolute inset-y-0 right-0 flex items-center pr-3.5">
-              <Icon name="checkCircle" size="md" class="text-green-500" />
-            </div>
-            <div v-else-if="promoValidation.invalid" class="absolute inset-y-0 right-0 flex items-center pr-3.5">
-              <Icon name="exclamationCircle" size="md" class="text-red-500" />
-            </div>
-          </div>
+          <UiInput
+            id="promo_code"
+            v-model="formData.promo_code"
+            type="text"
+            :disabled="registrationActionDisabled"
+            class="h-10 rounded-[10px] text-base"
+            :class="{
+              'ring-1 ring-inset ring-emerald-500': promoValidation.valid,
+              'input-error': promoValidation.invalid
+            }"
+            :placeholder="t('auth.promoCodePlaceholder')"
+            @input="handlePromoCodeInput"
+          >
+            <template v-if="promoValidating || promoValidation.valid || promoValidation.invalid" #trailing>
+              <UIcon v-if="promoValidating" name="i-kubai-loader-circle" class="size-4 animate-spin text-muted" aria-hidden="true" />
+              <Icon v-else-if="promoValidation.valid" name="checkCircle" size="md" class="text-success" />
+              <Icon v-else name="exclamationCircle" size="md" class="text-error" />
+            </template>
+          </UiInput>
           <transition name="fade">
-            <div v-if="promoValidation.valid" class="mt-2 flex items-center gap-2 rounded-lg bg-green-50 px-3 py-2 dark:bg-green-900/20">
-              <Icon name="gift" size="sm" class="text-green-600 dark:text-green-400" />
-              <span class="text-sm text-green-700 dark:text-green-400">
+            <div v-if="promoValidation.valid" class="mt-2 flex items-center gap-2 rounded-lg border border-emerald-500/20 bg-emerald-500/8 px-3 py-2">
+              <Icon name="gift" size="sm" class="text-success" />
+              <span class="text-sm text-success">
                 {{ t('auth.promoCodeValid', { amount: promoValidation.bonusAmount?.toFixed(2) }) }}
               </span>
             </div>
@@ -208,27 +198,28 @@
       </div>
 
       <!-- Registration Form -->
-      <form v-else @submit.prevent="handleRegister" class="space-y-5">
+      <form v-else @submit.prevent="handleRegister" class="space-y-4">
         <!-- Email Input -->
         <div>
           <label for="email" class="input-label">
             {{ t('auth.emailLabel') }}
           </label>
-          <div class="relative auth-field">
-            <Mail class="auth-field-icon" aria-hidden="true" />
-            <UiInput
-              id="email"
-              v-model="formData.email"
-              type="email"
-              required
-              autofocus
-              autocomplete="email"
-              :disabled="registrationActionDisabled"
-              class="input"
-              :class="{ 'input-error': errors.email }"
-              :placeholder="t('auth.emailPlaceholder')"
-            />
-          </div>
+          <UiInput
+            id="email"
+            v-model="formData.email"
+            type="email"
+            required
+            autofocus
+            autocomplete="email"
+            :disabled="registrationActionDisabled"
+            class="h-10 rounded-[10px] text-base"
+            :class="{ 'input-error': errors.email }"
+            :placeholder="t('auth.emailPlaceholder')"
+          >
+            <template #leading>
+              <UIcon name="i-kubai-mail" class="size-4 text-muted" aria-hidden="true" />
+            </template>
+          </UiInput>
         </div>
 
         <!-- Password Input -->
@@ -236,32 +227,35 @@
           <label for="password" class="input-label">
             {{ t('auth.passwordLabel') }}
           </label>
-          <div class="relative auth-field">
-            <KeyRound class="auth-field-icon" aria-hidden="true" />
-            <UiInput
-              id="password"
-              v-model="formData.password"
-              :type="showPassword ? 'text' : 'password'"
-              required
-              autocomplete="new-password"
-              :disabled="registrationActionDisabled"
-              class="input pr-11"
-              :class="{ 'input-error': errors.password }"
-              :placeholder="t('auth.createPasswordPlaceholder')"
-            />
-            <button
-              type="button"
-              :disabled="registrationActionDisabled"
-              :aria-label="showPassword ? t('publicSite.auth.hidePassword') : t('publicSite.auth.showPassword')"
-              :aria-pressed="showPassword"
-              @click="showPassword = !showPassword"
-              class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-gray-400 transition-colors hover:text-gray-600 dark:hover:text-dark-300"
-            >
-              <Icon v-if="showPassword" name="eyeOff" size="md" />
-              <Icon v-else name="eye" size="md" />
-            </button>
-          </div>
-          <p class="input-hint">
+          <UiInput
+            id="password"
+            v-model="formData.password"
+            :type="showPassword ? 'text' : 'password'"
+            required
+            autocomplete="new-password"
+            :disabled="registrationActionDisabled"
+            class="h-10 rounded-[10px] text-base"
+            :class="{ 'input-error': errors.password }"
+            :placeholder="t('auth.createPasswordPlaceholder')"
+          >
+            <template #leading>
+              <UIcon name="i-kubai-key" class="size-4 text-muted" aria-hidden="true" />
+            </template>
+            <template #trailing>
+              <button
+                type="button"
+                :disabled="registrationActionDisabled"
+                :aria-label="showPassword ? t('publicSite.auth.hidePassword') : t('publicSite.auth.showPassword')"
+                :aria-pressed="showPassword"
+                class="flex size-8 items-center justify-center rounded-md text-muted transition-colors hover:text-highlighted"
+                @click="showPassword = !showPassword"
+              >
+                <Icon v-if="showPassword" name="eyeOff" size="sm" />
+                <Icon v-else name="eye" size="sm" />
+              </button>
+            </template>
+          </UiInput>
+          <p class="mt-1.5 text-xs text-muted">
             {{ t('auth.passwordHint') }}
           </p>
         </div>
@@ -271,31 +265,34 @@
           <label for="confirmPassword" class="input-label">
             {{ t('auth.confirmPassword') }}
           </label>
-          <div class="relative auth-field">
-            <KeyRound class="auth-field-icon" aria-hidden="true" />
-            <UiInput
-              id="confirmPassword"
-              v-model="confirmPassword"
-              :type="showConfirmPassword ? 'text' : 'password'"
-              required
-              autocomplete="new-password"
-              :disabled="registrationActionDisabled"
-              class="input pr-11"
-              :class="{ 'input-error': errors.confirmPassword }"
-              :placeholder="t('auth.confirmPasswordPlaceholder')"
-            />
-            <button
-              type="button"
-              :disabled="registrationActionDisabled"
-              :aria-label="showConfirmPassword ? t('publicSite.auth.hidePassword') : t('publicSite.auth.showPassword')"
-              :aria-pressed="showConfirmPassword"
-              @click="showConfirmPassword = !showConfirmPassword"
-              class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-gray-400 transition-colors hover:text-gray-600 dark:hover:text-dark-300"
-            >
-              <Icon v-if="showConfirmPassword" name="eyeOff" size="md" />
-              <Icon v-else name="eye" size="md" />
-            </button>
-          </div>
+          <UiInput
+            id="confirmPassword"
+            v-model="confirmPassword"
+            :type="showConfirmPassword ? 'text' : 'password'"
+            required
+            autocomplete="new-password"
+            :disabled="registrationActionDisabled"
+            class="h-10 rounded-[10px] text-base"
+            :class="{ 'input-error': errors.confirmPassword }"
+            :placeholder="t('auth.confirmPasswordPlaceholder')"
+          >
+            <template #leading>
+              <UIcon name="i-kubai-key" class="size-4 text-muted" aria-hidden="true" />
+            </template>
+            <template #trailing>
+              <button
+                type="button"
+                :disabled="registrationActionDisabled"
+                :aria-label="showConfirmPassword ? t('publicSite.auth.hidePassword') : t('publicSite.auth.showPassword')"
+                :aria-pressed="showConfirmPassword"
+                class="flex size-8 items-center justify-center rounded-md text-muted transition-colors hover:text-highlighted"
+                @click="showConfirmPassword = !showConfirmPassword"
+              >
+                <Icon v-if="showConfirmPassword" name="eyeOff" size="sm" />
+                <Icon v-else name="eye" size="sm" />
+              </button>
+            </template>
+          </UiInput>
         </div>
 
         <!-- Invitation Code Input (Required when enabled) -->
@@ -303,39 +300,30 @@
           <label for="invitation_code" class="input-label">
             {{ t('auth.invitationCodeLabel') }}
           </label>
-          <div class="relative">
-            <UiInput
-              id="invitation_code"
-              v-model="formData.invitation_code"
-              type="text"
-              :disabled="registrationActionDisabled"
-              class="input pr-10"
-              :class="{
-                'border-green-500 focus:border-green-500 focus:ring-green-500': invitationValidation.valid,
-                'border-red-500 focus:border-red-500 focus:ring-red-500': invitationValidation.invalid || errors.invitation_code
-              }"
-              :placeholder="t('auth.invitationCodePlaceholder')"
-              @input="handleInvitationCodeInput"
-            />
-            <!-- Validation indicator -->
-            <div v-if="invitationValidating" class="absolute inset-y-0 right-0 flex items-center pr-3.5">
-              <svg class="h-4 w-4 animate-spin text-gray-400" fill="none" viewBox="0 0 24 24">
-                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-              </svg>
-            </div>
-            <div v-else-if="invitationValidation.valid" class="absolute inset-y-0 right-0 flex items-center pr-3.5">
-              <Icon name="checkCircle" size="md" class="text-green-500" />
-            </div>
-            <div v-else-if="invitationValidation.invalid || errors.invitation_code" class="absolute inset-y-0 right-0 flex items-center pr-3.5">
-              <Icon name="exclamationCircle" size="md" class="text-red-500" />
-            </div>
-          </div>
+          <UiInput
+            id="invitation_code"
+            v-model="formData.invitation_code"
+            type="text"
+            :disabled="registrationActionDisabled"
+            class="h-10 rounded-[10px] text-base"
+            :class="{
+              'ring-1 ring-inset ring-emerald-500': invitationValidation.valid,
+              'input-error': invitationValidation.invalid || errors.invitation_code
+            }"
+            :placeholder="t('auth.invitationCodePlaceholder')"
+            @input="handleInvitationCodeInput"
+          >
+            <template v-if="invitationValidating || invitationValidation.valid || invitationValidation.invalid || errors.invitation_code" #trailing>
+              <UIcon v-if="invitationValidating" name="i-kubai-loader-circle" class="size-4 animate-spin text-muted" aria-hidden="true" />
+              <Icon v-else-if="invitationValidation.valid" name="checkCircle" size="md" class="text-success" />
+              <Icon v-else name="exclamationCircle" size="md" class="text-error" />
+            </template>
+          </UiInput>
           <!-- Invitation code validation result -->
           <transition name="fade">
-            <div v-if="invitationValidation.valid" class="mt-2 flex items-center gap-2 rounded-lg bg-green-50 px-3 py-2 dark:bg-green-900/20">
-              <Icon name="checkCircle" size="sm" class="text-green-600 dark:text-green-400" />
-              <span class="text-sm text-green-700 dark:text-green-400">
+            <div v-if="invitationValidation.valid" class="mt-2 flex items-center gap-2 rounded-lg border border-emerald-500/20 bg-emerald-500/8 px-3 py-2">
+              <Icon name="checkCircle" size="sm" class="text-success" />
+              <span class="text-sm text-success">
                 {{ t('auth.invitationCodeValid') }}
               </span>
             </div>
@@ -346,18 +334,16 @@
         <div v-else-if="affiliateEnabled" data-testid="affiliate-invitation-field">
           <label for="affiliate_code" class="input-label">
             {{ t('auth.invitationCodeLabel') }}
-            <span class="ml-1 text-xs font-normal text-gray-400 dark:text-dark-500">({{ t('common.optional') }})</span>
+            <span class="ml-1 text-xs font-normal text-muted">({{ t('common.optional') }})</span>
           </label>
-          <div class="relative">
-            <UiInput
-              id="affiliate_code"
-              v-model="formData.aff_code"
-              type="text"
-              :disabled="registrationActionDisabled"
-              class="input"
-              :placeholder="t('auth.invitationCodePlaceholder')"
-            />
-          </div>
+          <UiInput
+            id="affiliate_code"
+            v-model="formData.aff_code"
+            type="text"
+            :disabled="registrationActionDisabled"
+            class="h-10 rounded-[10px] text-base"
+            :placeholder="t('auth.invitationCodePlaceholder')"
+          />
         </div>
 
         <RegistrationSourceField v-model="source" v-model:note="sourceNote" :disabled="registrationActionDisabled" />
@@ -366,41 +352,32 @@
         <div v-if="promoCodeEnabled">
           <label for="promo_code" class="input-label">
             {{ t('auth.promoCodeLabel') }}
-            <span class="ml-1 text-xs font-normal text-gray-400 dark:text-dark-500">({{ t('common.optional') }})</span>
+            <span class="ml-1 text-xs font-normal text-muted">({{ t('common.optional') }})</span>
           </label>
-          <div class="relative">
-            <UiInput
-              id="promo_code"
-              v-model="formData.promo_code"
-              type="text"
-              :disabled="registrationActionDisabled"
-              class="input pr-10"
-              :class="{
-                'border-green-500 focus:border-green-500 focus:ring-green-500': promoValidation.valid,
-                'border-red-500 focus:border-red-500 focus:ring-red-500': promoValidation.invalid
-              }"
-              :placeholder="t('auth.promoCodePlaceholder')"
-              @input="handlePromoCodeInput"
-            />
-            <!-- Validation indicator -->
-            <div v-if="promoValidating" class="absolute inset-y-0 right-0 flex items-center pr-3.5">
-              <svg class="h-4 w-4 animate-spin text-gray-400" fill="none" viewBox="0 0 24 24">
-                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-              </svg>
-            </div>
-            <div v-else-if="promoValidation.valid" class="absolute inset-y-0 right-0 flex items-center pr-3.5">
-              <Icon name="checkCircle" size="md" class="text-green-500" />
-            </div>
-            <div v-else-if="promoValidation.invalid" class="absolute inset-y-0 right-0 flex items-center pr-3.5">
-              <Icon name="exclamationCircle" size="md" class="text-red-500" />
-            </div>
-          </div>
+          <UiInput
+            id="promo_code"
+            v-model="formData.promo_code"
+            type="text"
+            :disabled="registrationActionDisabled"
+            class="h-10 rounded-[10px] text-base"
+            :class="{
+              'ring-1 ring-inset ring-emerald-500': promoValidation.valid,
+              'input-error': promoValidation.invalid
+            }"
+            :placeholder="t('auth.promoCodePlaceholder')"
+            @input="handlePromoCodeInput"
+          >
+            <template v-if="promoValidating || promoValidation.valid || promoValidation.invalid" #trailing>
+              <UIcon v-if="promoValidating" name="i-kubai-loader-circle" class="size-4 animate-spin text-muted" aria-hidden="true" />
+              <Icon v-else-if="promoValidation.valid" name="checkCircle" size="md" class="text-success" />
+              <Icon v-else name="exclamationCircle" size="md" class="text-error" />
+            </template>
+          </UiInput>
           <!-- Promo code validation result -->
           <transition name="fade">
-            <div v-if="promoValidation.valid" class="mt-2 flex items-center gap-2 rounded-lg bg-green-50 px-3 py-2 dark:bg-green-900/20">
-              <Icon name="gift" size="sm" class="text-green-600 dark:text-green-400" />
-              <span class="text-sm text-green-700 dark:text-green-400">
+            <div v-if="promoValidation.valid" class="mt-2 flex items-center gap-2 rounded-lg border border-emerald-500/20 bg-emerald-500/8 px-3 py-2">
+              <Icon name="gift" size="sm" class="text-success" />
+              <span class="text-sm text-success">
                 {{ t('auth.promoCodeValid', { amount: promoValidation.bonusAmount?.toFixed(2) }) }}
               </span>
             </div>
@@ -439,46 +416,26 @@
         />
 
         <!-- Submit Button -->
-        <Button variant="default"
+        <Button
+          variant="default"
           type="submit"
           :disabled="registrationActionDisabled || (turnstileEnabled && !turnstileToken)"
-          class=" w-full"
+          class="h-10 w-full rounded-full"
         >
-          <svg
-            v-if="isLoading"
-            class="-ml-1 mr-2 h-4 w-4 animate-spin text-white"
-            fill="none"
-            viewBox="0 0 24 24"
-          >
-            <circle
-              class="opacity-25"
-              cx="12"
-              cy="12"
-              r="10"
-              stroke="currentColor"
-              stroke-width="4"
-            ></circle>
-            <path
-              class="opacity-75"
-              fill="currentColor"
-              d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-            ></path>
-          </svg>
-          <Icon v-else name="userPlus" size="md" class="mr-2" />
-          {{
-            isLoading ? t('auth.processing') : pageCopy.submit
-          }}
+          <UIcon v-if="isLoading" name="i-kubai-loader-circle" class="size-4 animate-spin" aria-hidden="true" />
+          <Icon v-else name="userPlus" size="md" />
+          {{ isLoading ? t('auth.processing') : pageCopy.submit }}
         </Button>
       </form>
     </div>
 
     <!-- Footer -->
     <template #footer>
-      <p class="auth-footer-centered">
+      <p class="text-muted">
         {{ t('auth.alreadyHaveAccount') }}
         <router-link
           to="/login"
-          class="font-medium text-primary-600 transition-colors hover:text-primary-500 dark:text-primary-400 dark:hover:text-primary-300"
+          class="rounded-sm font-medium text-primary transition-colors hover:text-primary/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           {{ t('auth.signIn') }}
         </router-link>
@@ -492,7 +449,6 @@ import RegistrationSourceField from '@/components/auth/RegistrationSourceField.v
 import { buildRegistrationAttribution, clearRegistrationCampaign, storeOAuthRegistrationAttribution } from '@/utils/registrationAttribution'
 import type { RegistrationSource } from '@/types/operations'
 
-import { KeyRound, Mail } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 import { Input as UiInput } from '@/components/ui/input'
 

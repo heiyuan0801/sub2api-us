@@ -33,7 +33,7 @@
 
       <section
         v-if="plan && (adjusting || reviewing)"
-        class="space-y-5 rounded-2xl border border-border/80 bg-card p-5 shadow-sm sm:p-6"
+        class="space-y-5 rounded-xl border border-default bg-default p-5 shadow-none sm:p-6"
       >
         <div>
           <h2 class="text-base font-semibold tracking-tight text-foreground">
@@ -97,34 +97,35 @@
         </div>
       </section>
 
-      <div class="lg:overflow-hidden lg:rounded-2xl lg:border lg:border-border/80 lg:bg-card lg:shadow-sm">
+      <div class="lg:overflow-hidden lg:rounded-xl lg:border lg:border-default lg:bg-default lg:shadow-none">
         <DataTable :columns="columns" :data="history" :loading="loading">
           <template #cell-plan_name="{ row }">
-            <RouterLink class="font-medium text-foreground hover:underline" :to="{ query: { plan_id: row.plan_id } }">{{ row.plan_name }}</RouterLink>
-            <span class="ml-1.5 font-mono text-xs tabular-nums text-muted-foreground">#{{ row.plan_id }}</span>
+            <RouterLink class="font-medium text-highlighted hover:underline" :to="{ query: { plan_id: row.plan_id } }">{{ row.plan_name }}</RouterLink>
+            <span class="ml-1.5 font-mono text-xs tabular-nums text-muted">#{{ row.plan_id }}</span>
           </template>
           <template #cell-price="{ row }">
-            <span class="font-medium tabular-nums text-foreground">{{ money(row.old_price, row.currency) }} → {{ money(row.new_price, row.currency) }}</span>
+            <span class="font-medium tabular-nums text-highlighted">{{ money(row.old_price, row.currency) }} → {{ money(row.new_price, row.currency) }}</span>
           </template>
           <template #cell-delta="{ row }">
-            <span class="font-medium tabular-nums" :class="row.delta > 0 ? 'text-amber-700 dark:text-amber-400' : 'text-emerald-700 dark:text-emerald-400'">
+            <span class="font-medium tabular-nums" :class="row.delta > 0 ? 'text-warning' : 'text-success'">
               {{ row.delta > 0 ? '+' : '' }}{{ row.delta.toFixed(2) }}
               <template v-if="row.percent != null">({{ row.percent > 0 ? '+' : '' }}{{ row.percent.toFixed(2) }}%)</template>
             </span>
           </template>
           <template #cell-status="{ row }">
-            <span
-              class="badge"
-              :class="row.status === 'applied'
-                ? 'badge-success'
+            <UBadge
+              size="sm"
+              variant="subtle"
+              :color="row.status === 'applied'
+                ? 'success'
                 : row.status === 'conflict'
-                  ? 'badge-danger'
+                  ? 'error'
                   : row.status === 'cancelled'
-                    ? 'badge-gray'
-                    : 'border border-blue-500/20 bg-blue-500/10 text-blue-700 dark:text-blue-400'"
+                    ? 'neutral'
+                    : 'info'"
             >
               {{ t('planOps.states.' + row.status) }}
-            </span>
+            </UBadge>
           </template>
           <template #cell-time="{ row }">
             <div class="text-sm tabular-nums text-foreground">{{ formatDateTime(row.effective_at) }}</div>

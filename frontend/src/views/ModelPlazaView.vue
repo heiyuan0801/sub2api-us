@@ -5,7 +5,7 @@
   </AppLayout>
 
   <!-- 独立形态使用与首页一致的公开站点导航。 -->
-  <div v-else class="public-model-plaza">
+  <div v-else class="public-model-plaza console-signal model-plaza-public">
     <PublicSiteHeader />
     <main>
       <PlazaCatalog :response="data" :loading="loading" :error="loadFailed" @retry="loadCatalog(true)" />
@@ -112,8 +112,8 @@ onBeforeUnmount(() => currentRequest?.abort())
   display: flex;
   flex-direction: column;
   min-height: 100vh;
-  background: #f5f5f7;
-  color: #1d1d1f;
+  background: var(--app-page-bg);
+  color: var(--ui-text-highlighted);
 }
 
 .public-model-plaza > main { flex: 1; }
@@ -131,10 +131,10 @@ onBeforeUnmount(() => currentRequest?.abort())
   justify-content: space-between;
   gap: 12px;
   padding: 14px 18px;
-  border: 1px solid #e5e8ef;
-  border-radius: 14px;
-  background: #ffffff;
-  color: #4e5969;
+  border: 1px solid var(--ui-border);
+  border-radius: calc(var(--ui-radius) * 3);
+  background: var(--ui-bg);
+  color: var(--ui-text-muted);
   font-size: 13px;
   line-height: 1.55;
 }
@@ -151,9 +151,9 @@ onBeforeUnmount(() => currentRequest?.abort())
   justify-content: center;
   min-height: 36px;
   padding: 6px 14px;
-  border: 1px solid #165dff;
+  border: 1px solid var(--ui-primary);
   border-radius: 999px;
-  color: #165dff;
+  color: var(--ui-primary);
   font-size: 13px;
   font-weight: 500;
   white-space: nowrap;
@@ -161,29 +161,8 @@ onBeforeUnmount(() => currentRequest?.abort())
 }
 
 .guest-catalog-signin:hover {
-  background: #165dff;
-  color: #ffffff;
-}
-
-.dark .public-model-plaza {
-  background: #101011;
-  color: #f5f5f7;
-}
-
-.dark .guest-catalog-note {
-  border-color: #253147;
-  background: #171f2e;
-  color: #9aa7bd;
-}
-
-.dark .guest-catalog-signin {
-  border-color: #4080ff;
-  color: #4080ff;
-}
-
-.dark .guest-catalog-signin:hover {
-  background: #4080ff;
-  color: #ffffff;
+  background: var(--ui-primary);
+  color: var(--ui-text-inverted);
 }
 
 @media (max-width: 800px) {

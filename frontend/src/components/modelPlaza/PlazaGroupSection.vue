@@ -1,12 +1,12 @@
 <template>
   <section
-    class="overflow-hidden rounded-2xl border bg-white shadow-card dark:bg-dark-800/50"
-    :class="market ? 'market-group' : platformBorderStrongClass(group.platform)"
+    class="plaza-group overflow-hidden rounded-xl border border-default bg-default text-highlighted shadow-none"
+    :class="market ? 'market-group' : ''"
   >
     <!-- 分组头部:名称/平台/倍率徽章/专属/订阅徽章 + 描述 -->
-    <header class="plaza-group-header border-b border-gray-100 px-5 py-4 dark:border-dark-700/60">
+    <header class="plaza-group-header border-b border-default px-4 py-4 sm:px-5">
       <div class="flex flex-wrap items-center gap-2">
-        <h3 v-if="pricesOnly" class="min-w-0 break-words text-sm font-semibold text-gray-900 dark:text-white">{{ group.name }}</h3>
+        <h3 v-if="pricesOnly" class="min-w-0 break-words text-sm font-semibold text-highlighted">{{ group.name }}</h3>
         <GroupBadge
           v-else
           :name="group.name"
@@ -21,33 +21,38 @@
           always-show-rate
         />
         <GroupDisplayTags :tags="group.display_tags" :custom-tags="group.custom_display_tags" />
-        <span
+        <UBadge
           v-if="group.is_exclusive"
-          class="inline-flex items-center gap-1 rounded-md bg-purple-50 px-2 py-0.5 text-xs font-medium text-purple-600 dark:bg-purple-900/20 dark:text-purple-400"
+          color="neutral"
+          variant="subtle"
+          size="sm"
+          class="inline-flex items-center gap-1"
         >
           <Icon name="shield" size="xs" class="h-3 w-3" />
           {{ t('modelPlaza.badges.exclusive') }}
-        </span>
-        <span
+        </UBadge>
+        <UBadge
           v-if="group.subscription_type === 'subscription'"
-          class="inline-flex items-center rounded-md bg-violet-50 px-2 py-0.5 text-xs font-medium text-violet-600 dark:bg-violet-900/20 dark:text-violet-400"
+          color="neutral"
+          variant="subtle"
+          size="sm"
         >
           {{ t('modelPlaza.badges.subscription') }}
-        </span>
+        </UBadge>
       </div>
-      <p v-if="group.description" class="mt-2 text-sm text-gray-500 dark:text-dark-400">
+      <p v-if="group.description" class="mt-2 text-sm text-muted">
         {{ group.description }}
       </p>
       <p
         v-if="peakNote"
-        class="mt-1.5 inline-flex items-center gap-1 text-xs text-amber-600 dark:text-amber-400"
+        class="mt-1.5 inline-flex items-center gap-1 text-xs text-amber-700 dark:text-amber-400"
       >
         <Icon name="clock" size="xs" class="h-3 w-3" />
         {{ peakNote }}
       </p>
       <p
         v-if="longContextNote"
-        class="mt-1.5 flex items-center gap-1 text-xs text-gray-500 dark:text-dark-400"
+        class="mt-1.5 flex items-center gap-1 text-xs text-muted"
       >
         <Icon name="infoCircle" size="xs" class="h-3 w-3" />
         {{ longContextNote }}
@@ -72,7 +77,7 @@
         :peak-rate-multiplier="group.peak_rate_multiplier"
         @select-model="emit('selectModel', $event)"
       />
-      <p v-else class="px-5 py-4 text-center text-sm text-gray-400 dark:text-dark-500">
+      <p v-else class="px-5 py-4 text-center text-sm text-dimmed">
         {{ t('modelPlaza.detail.noModels') }}
       </p>
     </div>
@@ -88,7 +93,6 @@ import GroupBadge from '@/components/common/GroupBadge.vue'
 import PlazaModelPricingTable from './PlazaModelPricingTable.vue'
 import type { ModelPlazaGroup, PlazaModel } from '@/api/modelPlaza'
 import type { GroupPlatform, SubscriptionType } from '@/types'
-import { platformBorderStrongClass } from '@/utils/platformColors'
 import { hasPeakRate, formatPeakRateWindow, serverTimezoneLabel } from '@/utils/peak-rate'
 import { useAppStore } from '@/stores/app'
 
@@ -134,33 +138,28 @@ const longContextNote = computed(() => {
 </script>
 
 <style scoped>
+.plaza-group {
+  min-width: 0;
+  box-shadow: var(--app-shadow-card);
+}
 .market-group {
   min-width: 0;
-  border-color: var(--market-line, #e9e9e7);
-  border-radius: 24px;
-  background: var(--market-surface, #fff);
-  color: var(--market-ink, #171717);
+  border-color: var(--market-line, var(--ui-border));
+  border-radius: calc(var(--ui-radius) * 3);
+  background: var(--market-surface, var(--ui-bg));
+  color: var(--market-ink, var(--ui-text-highlighted));
   box-shadow: none;
 }
-.dark .market-group {
-  border-color: var(--market-line, #353535);
-  background: var(--market-surface, #202020);
-  color: var(--market-ink, #f5f5f5);
-}
 .market-group .plaza-group-header {
-  border-bottom: 0;
-  background: var(--market-soft, #f6f6f4);
+  border-bottom: 1px solid var(--market-line, var(--ui-border));
+  background: var(--market-soft, var(--ui-bg-muted));
 }
-.dark .market-group .plaza-group-header { background: var(--market-soft, #262626); }
 .market-group :deep(.plaza-pricing-table) {
   --pz-title: currentColor;
   --pz-bg: transparent;
-  --pz-bg-hover: var(--market-soft, #f6f6f4);
+  --pz-bg-hover: var(--market-soft, var(--ui-bg-muted));
 }
-.dark .market-group :deep(.plaza-pricing-table) { --pz-bg-hover: var(--market-soft, #262626); }
-.market-group :deep(.pz-title) { border-color: var(--market-line, #e9e9e7); }
-.market-group :deep(.pz-unit) { color: var(--market-muted, #676764); }
-.dark .market-group :deep(.pz-title) { border-color: var(--market-line, #353535); }
-.dark .market-group :deep(.pz-unit) { color: var(--market-muted, #afafae); }
+.market-group :deep(.pz-title) { border-color: var(--market-line, var(--ui-border)); }
+.market-group :deep(.pz-unit) { color: var(--market-muted, var(--ui-text-muted)); }
 .market-group :deep(tbody button) { color: inherit; }
 </style>

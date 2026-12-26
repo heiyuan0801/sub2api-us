@@ -2,71 +2,67 @@
   <AuthLayout variant="recovery">
     <div class="space-y-6">
       <!-- Title -->
-      <div class="auth-heading">
-        <span class="auth-eyebrow">{{ t('publicSite.auth.recoveryEyebrow') }}</span>
-        <h2 class="text-2xl font-bold text-gray-900 dark:text-white">
+      <div>
+        <span class="mb-1 inline-block text-xs font-medium text-primary">{{ t('publicSite.auth.recoveryEyebrow') }}</span>
+        <h2 class="auth-heading">
           {{ t('auth.resetPasswordTitle') }}
         </h2>
-        <p class="mt-2 text-sm text-gray-500 dark:text-dark-400">
+        <p class="auth-sub">
           {{ t('auth.resetPasswordHint') }}
         </p>
       </div>
 
       <!-- Invalid Link State -->
-      <div v-if="isInvalidLink" class="space-y-6">
-        <div class="rounded-xl border border-amber-200 bg-amber-50 p-6 dark:border-amber-800/50 dark:bg-amber-900/20">
-          <div class="flex flex-col items-center gap-4 text-center">
-            <div class="flex h-12 w-12 items-center justify-center rounded-full bg-amber-100 dark:bg-amber-800/50">
-              <Icon name="exclamationCircle" size="lg" class="text-amber-600 dark:text-amber-400" />
+      <div v-if="isInvalidLink" class="space-y-5">
+        <div class="rounded-xl border border-amber-500/25 bg-amber-500/8 p-5">
+          <div class="flex flex-col items-center gap-3 text-center">
+            <div class="auth-success-badge flex size-12 items-center justify-center rounded-full bg-amber-500/15 text-amber-600 ring-1 ring-inset ring-amber-500/25 dark:text-amber-400">
+              <Icon name="exclamationCircle" size="lg" />
             </div>
-            <div>
-              <h3 class="text-lg font-semibold text-amber-800 dark:text-amber-200">
+            <div class="space-y-1.5">
+              <h3 class="text-base font-semibold text-highlighted">
                 {{ t('auth.invalidResetLink') }}
               </h3>
-              <p class="mt-2 text-sm text-amber-700 dark:text-amber-300">
+              <p class="text-xs leading-5 text-muted">
                 {{ t('auth.invalidResetLinkHint') }}
               </p>
             </div>
           </div>
         </div>
 
-        <div class="text-center">
-          <router-link
-            to="/forgot-password"
-            class="inline-flex items-center gap-2 font-medium text-primary-600 transition-colors hover:text-primary-500 dark:text-primary-400 dark:hover:text-primary-300"
-          >
-            {{ t('auth.requestNewResetLink') }}
-          </router-link>
-        </div>
+        <router-link
+          to="/forgot-password"
+          class="btn btn-primary inline-flex w-full items-center justify-center gap-2"
+        >
+          {{ t('auth.requestNewResetLink') }}
+        </router-link>
       </div>
 
       <!-- Success State -->
-      <div v-else-if="isSuccess" class="space-y-6">
-        <div class="rounded-xl border border-green-200 bg-green-50 p-6 dark:border-green-800/50 dark:bg-green-900/20">
-          <div class="flex flex-col items-center gap-4 text-center">
-            <div class="flex h-12 w-12 items-center justify-center rounded-full bg-green-100 dark:bg-green-800/50">
-              <Icon name="checkCircle" size="lg" class="text-green-600 dark:text-green-400" />
+      <div v-else-if="isSuccess" class="space-y-5">
+        <div class="rounded-xl border border-emerald-500/25 bg-emerald-500/8 p-5">
+          <div class="flex flex-col items-center gap-3 text-center">
+            <div class="auth-success-badge flex size-12 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 ring-1 ring-inset ring-emerald-500/25 dark:text-emerald-400">
+              <Icon name="checkCircle" size="lg" />
             </div>
-            <div>
-              <h3 class="text-lg font-semibold text-green-800 dark:text-green-200">
+            <div class="space-y-1.5">
+              <h3 class="text-base font-semibold text-highlighted">
                 {{ t('auth.passwordResetSuccess') }}
               </h3>
-              <p class="mt-2 text-sm text-green-700 dark:text-green-300">
+              <p class="text-xs leading-5 text-muted">
                 {{ t('auth.passwordResetSuccessHint') }}
               </p>
             </div>
           </div>
         </div>
 
-        <div class="text-center">
-          <router-link
-            to="/login"
-            class="btn btn-primary inline-flex items-center gap-2"
-          >
-            <Icon name="login" size="md" />
-            {{ t('auth.signIn') }}
-          </router-link>
-        </div>
+        <router-link
+          to="/login"
+          class="btn btn-primary inline-flex w-full items-center justify-center gap-2"
+        >
+          <Icon name="login" size="md" />
+          {{ t('auth.signIn') }}
+        </router-link>
       </div>
 
       <!-- Form State -->
@@ -76,16 +72,14 @@
           <label for="email" class="input-label">
             {{ t('auth.emailLabel') }}
           </label>
-          <div class="relative">
-            <input
-              id="email"
-              :value="email"
-              type="email"
-              readonly
-              disabled
-              class="input bg-gray-50 dark:bg-dark-700"
-            />
-          </div>
+          <input
+            id="email"
+            :value="email"
+            type="email"
+            readonly
+            disabled
+            class="input bg-muted! text-muted opacity-75"
+          />
         </div>
 
         <!-- New Password Input -->
@@ -93,29 +87,33 @@
           <label for="password" class="input-label">
             {{ t('auth.newPassword') }}
           </label>
-          <div class="relative">
-            <UiInput
-              id="password"
-              v-model="formData.password"
-              :type="showPassword ? 'text' : 'password'"
-              required
-              autocomplete="new-password"
-              :disabled="isLoading"
-              class="input pr-11"
-              :class="{ 'input-error': errors.password }"
-              :placeholder="t('auth.newPasswordPlaceholder')"
-            />
-            <button
-              type="button"
-              :aria-label="showPassword ? t('publicSite.auth.hidePassword') : t('publicSite.auth.showPassword')"
-              :aria-pressed="showPassword"
-              @click="showPassword = !showPassword"
-              class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-gray-400 transition-colors hover:text-gray-600 dark:hover:text-dark-300"
-            >
-              <Icon v-if="showPassword" name="eyeOff" size="md" />
-              <Icon v-else name="eye" size="md" />
-            </button>
-          </div>
+          <UiInput
+            id="password"
+            v-model="formData.password"
+            :type="showPassword ? 'text' : 'password'"
+            required
+            autocomplete="new-password"
+            :disabled="isLoading"
+            class="h-10 rounded-[10px] text-base"
+            :class="{ 'input-error': errors.password }"
+            :placeholder="t('auth.newPasswordPlaceholder')"
+          >
+            <template #leading>
+              <UIcon name="i-kubai-lock" class="size-4 text-muted" aria-hidden="true" />
+            </template>
+            <template #trailing>
+              <button
+                type="button"
+                :aria-label="showPassword ? t('publicSite.auth.hidePassword') : t('publicSite.auth.showPassword')"
+                :aria-pressed="showPassword"
+                class="flex size-8 items-center justify-center rounded-md text-muted transition-colors hover:text-highlighted"
+                @click="showPassword = !showPassword"
+              >
+                <Icon v-if="showPassword" name="eyeOff" size="sm" />
+                <Icon v-else name="eye" size="sm" />
+              </button>
+            </template>
+          </UiInput>
         </div>
 
         <!-- Confirm Password Input -->
@@ -123,58 +121,44 @@
           <label for="confirmPassword" class="input-label">
             {{ t('auth.confirmPassword') }}
           </label>
-          <div class="relative">
-            <UiInput
-              id="confirmPassword"
-              v-model="formData.confirmPassword"
-              :type="showConfirmPassword ? 'text' : 'password'"
-              required
-              autocomplete="new-password"
-              :disabled="isLoading"
-              class="input pr-11"
-              :class="{ 'input-error': errors.confirmPassword }"
-              :placeholder="t('auth.confirmPasswordPlaceholder')"
-            />
-            <button
-              type="button"
-              :aria-label="showConfirmPassword ? t('publicSite.auth.hidePassword') : t('publicSite.auth.showPassword')"
-              :aria-pressed="showConfirmPassword"
-              @click="showConfirmPassword = !showConfirmPassword"
-              class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-gray-400 transition-colors hover:text-gray-600 dark:hover:text-dark-300"
-            >
-              <Icon v-if="showConfirmPassword" name="eyeOff" size="md" />
-              <Icon v-else name="eye" size="md" />
-            </button>
-          </div>
+          <UiInput
+            id="confirmPassword"
+            v-model="formData.confirmPassword"
+            :type="showConfirmPassword ? 'text' : 'password'"
+            required
+            autocomplete="new-password"
+            :disabled="isLoading"
+            class="h-10 rounded-[10px] text-base"
+            :class="{ 'input-error': errors.confirmPassword }"
+            :placeholder="t('auth.confirmPasswordPlaceholder')"
+          >
+            <template #leading>
+              <UIcon name="i-kubai-lock" class="size-4 text-muted" aria-hidden="true" />
+            </template>
+            <template #trailing>
+              <button
+                type="button"
+                :aria-label="showConfirmPassword ? t('publicSite.auth.hidePassword') : t('publicSite.auth.showPassword')"
+                :aria-pressed="showConfirmPassword"
+                class="flex size-8 items-center justify-center rounded-md text-muted transition-colors hover:text-highlighted"
+                @click="showConfirmPassword = !showConfirmPassword"
+              >
+                <Icon v-if="showConfirmPassword" name="eyeOff" size="sm" />
+                <Icon v-else name="eye" size="sm" />
+              </button>
+            </template>
+          </UiInput>
         </div>
 
         <!-- Submit Button -->
-        <Button variant="default"
+        <Button
+          variant="default"
           type="submit"
           :disabled="isLoading"
-          class=" w-full"
+          class="h-10 w-full rounded-full"
         >
-          <svg
-            v-if="isLoading"
-            class="-ml-1 mr-2 h-4 w-4 animate-spin text-white"
-            fill="none"
-            viewBox="0 0 24 24"
-          >
-            <circle
-              class="opacity-25"
-              cx="12"
-              cy="12"
-              r="10"
-              stroke="currentColor"
-              stroke-width="4"
-            ></circle>
-            <path
-              class="opacity-75"
-              fill="currentColor"
-              d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-            ></path>
-          </svg>
-          <Icon v-else name="checkCircle" size="md" class="mr-2" />
+          <UIcon v-if="isLoading" name="i-kubai-loader-circle" class="size-4 animate-spin" aria-hidden="true" />
+          <Icon v-else name="checkCircle" size="md" />
           {{ isLoading ? t('auth.resettingPassword') : t('auth.resetPassword') }}
         </Button>
       </form>
@@ -182,11 +166,11 @@
 
     <!-- Footer -->
     <template #footer>
-      <p class="auth-footer-centered">
+      <p class="text-muted">
         {{ t('auth.rememberedPassword') }}
         <router-link
           to="/login"
-          class="font-medium text-primary-600 transition-colors hover:text-primary-500 dark:text-primary-400 dark:hover:text-primary-300"
+          class="rounded-sm font-medium text-primary transition-colors hover:text-primary/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           {{ t('auth.signIn') }}
         </router-link>

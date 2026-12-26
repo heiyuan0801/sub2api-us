@@ -39,7 +39,7 @@
           :title="!config.has_payment_method ? copy.validationCardRequired : copy.enableLabel"
           :class="[
             'relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50',
-            form.enabled ? 'bg-primary-600' : 'bg-gray-200 dark:bg-dark-600'
+            form.enabled ? 'bg-primary' : 'bg-accented'
           ]"
           @click="toggleEnabled"
         >
@@ -357,7 +357,7 @@
             ${{ config.monthly_spent.toFixed(2) }} / ${{ effectiveMonthlyCap.toFixed(2) }}
           </span>
         </div>
-        <div class="h-2 w-full overflow-hidden rounded-full bg-gray-200 dark:bg-dark-600">
+        <div class="h-2 w-full overflow-hidden rounded-full bg-accented">
           <div
             data-testid="auto-topup-monthly-bar"
             :class="[

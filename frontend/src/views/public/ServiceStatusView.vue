@@ -12,7 +12,7 @@
         <div class="status-hero-top">
           <div class="min-w-0 space-y-2.5">
             <div class="flex flex-wrap items-center gap-2">
-              <ATag size="small" color="arcoblue">{{ t('publicPortal.status.eyebrow') }}</ATag>
+              <UBadge size="sm" color="primary" variant="subtle">{{ t('publicPortal.status.eyebrow') }}</UBadge>
               <span
                 data-testid="status-badge"
                 class="status-pill"
@@ -25,29 +25,29 @@
                 />
                 {{ stateCopy.badge }}
               </span>
-              <ATag v-if="scopeBadgeLabel" size="small" bordered data-testid="status-scope-badge">
+              <UBadge v-if="scopeBadgeLabel" size="sm" color="neutral" variant="outline" data-testid="status-scope-badge">
                 {{ scopeBadgeLabel }}
-              </ATag>
+              </UBadge>
             </div>
 
             <div class="space-y-1">
-              <p class="text-xs font-medium uppercase tracking-wider text-[var(--app-text-muted)]">
+              <p class="text-xs font-medium uppercase tracking-wider text-muted">
                 {{ t('publicPortal.status.title') }}
               </p>
-              <h1 class="text-2xl font-semibold tracking-tight text-[var(--app-text-primary)] sm:text-3xl">
+              <h1 class="text-2xl font-semibold tracking-tight text-highlighted sm:text-3xl">
                 {{ stateCopy.title }}
               </h1>
             </div>
 
-            <p class="max-w-3xl text-sm leading-6 text-[var(--app-text-secondary)]">
+            <p class="max-w-3xl text-sm leading-6 text-default">
               {{ stateCopy.description }}
             </p>
 
             <p
               v-if="fallbackNotice"
-              class="inline-flex flex-wrap items-center gap-1.5 rounded-lg border border-[var(--app-border-subtle)] bg-[var(--app-surface-subtle)] px-3 py-1.5 text-xs text-[var(--app-text-secondary)]"
+              class="inline-flex flex-wrap items-center gap-1.5 rounded-lg border border-default bg-muted px-3 py-1.5 text-xs text-default"
             >
-              <Info class="size-3.5 shrink-0 text-[rgb(var(--primary-6))]" aria-hidden="true" />
+              <UIcon name="i-kubai-info" class="size-3.5 shrink-0 text-primary" aria-hidden="true" />
               <span>{{ fallbackNotice }}</span>
             </p>
           </div>
@@ -59,28 +59,27 @@
               target="_blank"
               rel="noopener noreferrer"
               data-testid="status-external-monitor-link"
-              class="inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--app-border-subtle)] bg-[var(--app-surface-elevated)] px-3.5 text-sm font-medium text-[var(--app-text-primary)] transition-colors hover:border-[rgb(var(--primary-6))] hover:text-[rgb(var(--primary-6))]"
+              class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-default bg-elevated px-3.5 text-sm font-medium text-highlighted transition-colors hover:border-primary hover:text-primary"
             >
               <span>{{ t('publicPortal.status.openExternalMonitor') }}</span>
-              <ArrowUpRight class="size-4" aria-hidden="true" />
+              <UIcon name="i-kubai-arrow-up-right" class="size-4" aria-hidden="true" />
             </a>
-            <AButton
-              type="primary"
-              size="medium"
+            <UButton
+              color="primary"
+              variant="solid"
+              size="md"
+              icon="i-kubai-rotate-cw"
               data-testid="status-refresh-btn"
               :loading="probeState === 'checking'"
               :disabled="probeState === 'checking'"
               @click="checkReadiness"
             >
-              <template #icon>
-                <RefreshCw class="size-4" aria-hidden="true" />
-              </template>
               {{
                 probeState === 'checking'
                   ? t('publicPortal.status.checking')
                   : t('publicPortal.status.refresh')
               }}
-            </AButton>
+            </UButton>
           </div>
         </div>
 
@@ -118,33 +117,33 @@
         <!-- Left: Real Probe Breakdown Rows -->
         <section class="status-panel self-start lg:col-span-7" :aria-label="t('publicPortal.status.probeBreakdownTitle')">
           <div class="status-panel-header">
-            <h2 class="text-base font-semibold text-[var(--app-text-primary)]">
+            <h2 class="text-base font-semibold text-highlighted">
               {{ t('publicPortal.status.probeBreakdownTitle') }}
             </h2>
-            <p class="mt-1 text-xs leading-5 text-[var(--app-text-muted)]">
+            <p class="mt-1 text-xs leading-5 text-muted">
               {{ t('publicPortal.status.subtitle') }}
             </p>
           </div>
 
-          <div class="divide-y divide-[var(--app-border-subtle)]">
+          <div class="divide-y divide-default">
             <!-- Row 1: HA Edge Ingress -->
             <div class="status-probe-row">
               <div class="min-w-0 flex-1 space-y-1">
                 <div class="flex flex-wrap items-center gap-2">
-                  <span class="text-sm font-semibold text-[var(--app-text-primary)]">
+                  <span class="text-sm font-semibold text-highlighted">
                     {{ t('publicPortal.status.probeRows.haIngressName') }}
                   </span>
                   <code class="status-endpoint-code">GET /ingress-ready</code>
                 </div>
-                <p class="text-xs leading-5 text-[var(--app-text-secondary)]">
+                <p class="text-xs leading-5 text-default">
                   {{ t('publicPortal.status.observedItems.haIngress') }}
                 </p>
               </div>
               <div class="flex shrink-0 flex-col items-start gap-1 sm:items-end">
-                <ATag size="small" :color="ingressRowBadge.color">
+                <UBadge size="sm" variant="subtle" :color="ingressRowBadge.color">
                   {{ ingressRowBadge.label }}
-                </ATag>
-                <span v-if="ingressAttempt?.latencyMs !== null && ingressAttempt?.latencyMs !== undefined" class="font-mono text-[11px] text-[var(--app-text-muted)]">
+                </UBadge>
+                <span v-if="ingressAttempt?.latencyMs !== null && ingressAttempt?.latencyMs !== undefined" class="font-mono text-[11px] tabular-nums text-muted">
                   {{ ingressAttempt.latencyMs }} ms
                 </span>
               </div>
@@ -154,20 +153,20 @@
             <div class="status-probe-row">
               <div class="min-w-0 flex-1 space-y-1">
                 <div class="flex flex-wrap items-center gap-2">
-                  <span class="text-sm font-semibold text-[var(--app-text-primary)]">
+                  <span class="text-sm font-semibold text-highlighted">
                     {{ t('publicPortal.status.probeRows.nodeStatusName') }}
                   </span>
                   <code class="status-endpoint-code">GET /api/v1/status</code>
                 </div>
-                <p class="text-xs leading-5 text-[var(--app-text-secondary)]">
+                <p class="text-xs leading-5 text-default">
                   {{ t('publicPortal.status.observedItems.nodeStatus') }}
                 </p>
               </div>
               <div class="flex shrink-0 flex-col items-start gap-1 sm:items-end">
-                <ATag size="small" :color="nodeRowBadge.color">
+                <UBadge size="sm" variant="subtle" :color="nodeRowBadge.color">
                   {{ nodeRowBadge.label }}
-                </ATag>
-                <span v-if="nodeAttempt?.checked && nodeAttempt?.latencyMs !== null" class="font-mono text-[11px] text-[var(--app-text-muted)]">
+                </UBadge>
+                <span v-if="nodeAttempt?.checked && nodeAttempt?.latencyMs !== null" class="font-mono text-[11px] tabular-nums text-muted">
                   {{ nodeAttempt.latencyMs }} ms
                 </span>
               </div>
@@ -179,25 +178,25 @@
         <aside class="space-y-5 lg:col-span-5">
           <section class="status-panel" data-testid="status-unobserved-card">
             <div class="status-panel-header">
-              <h2 class="flex items-center gap-2 text-base font-semibold text-[var(--app-text-primary)]">
-                <EyeOff class="size-4 text-[var(--app-text-muted)]" aria-hidden="true" />
+              <h2 class="flex items-center gap-2 text-base font-semibold text-highlighted">
+                <UIcon name="i-kubai-eye-off" class="size-4 text-muted" aria-hidden="true" />
                 {{ t('publicPortal.status.unobservedTitle') }}
               </h2>
             </div>
-            <ul class="divide-y divide-[var(--app-border-subtle)] px-5">
+            <ul class="divide-y divide-default px-5">
               <li
                 v-for="item in unobservedItems"
                 :key="item.key"
-                class="flex items-start justify-between gap-3 py-3.5 text-xs leading-5 text-[var(--app-text-secondary)]"
+                class="flex items-start justify-between gap-3 py-3.5 text-xs leading-5 text-default"
               >
                 <span>{{ item.text }}</span>
-                <ATag size="small" class="shrink-0">{{ t('publicPortal.status.notObservedTag') }}</ATag>
+                <UBadge size="sm" color="neutral" variant="subtle" class="shrink-0">{{ t('publicPortal.status.notObservedTag') }}</UBadge>
               </li>
             </ul>
           </section>
 
           <section class="status-panel p-5">
-            <h2 class="text-sm font-semibold text-[var(--app-text-primary)]">
+            <h2 class="text-sm font-semibold text-highlighted">
               {{ t('publicPortal.status.nextStepsTitle') }}
             </h2>
             <div class="mt-3.5 flex flex-col gap-2.5">
@@ -207,17 +206,17 @@
                 class="status-action-link"
               >
                 <span class="flex min-w-0 items-center gap-2.5">
-                  <Activity class="size-4 shrink-0 text-[rgb(var(--primary-6))]" aria-hidden="true" />
+                  <UIcon name="i-lucide-activity" class="size-4 shrink-0 text-primary" aria-hidden="true" />
                   <span class="min-w-0">
-                    <span class="block text-sm font-medium text-[var(--app-text-primary)]">
+                    <span class="block text-sm font-medium text-highlighted">
                       {{ t('publicPortal.status.channelMonitorCta') }}
                     </span>
-                    <span v-if="!authStore.isAuthenticated" class="block text-xs text-[var(--app-text-muted)]">
+                    <span v-if="!authStore.isAuthenticated" class="block text-xs text-muted">
                       {{ t('publicPortal.status.monitorAuthNote') }}
                     </span>
                   </span>
                 </span>
-                <ArrowUpRight class="size-4 shrink-0 text-[var(--app-text-muted)]" aria-hidden="true" />
+                <UIcon name="i-kubai-arrow-up-right" class="size-4 shrink-0 text-muted" aria-hidden="true" />
               </RouterLink>
 
               <RouterLink
@@ -225,12 +224,12 @@
                 class="status-action-link"
               >
                 <span class="flex min-w-0 items-center gap-2.5">
-                  <LifeBuoy class="size-4 shrink-0 text-[rgb(var(--primary-6))]" aria-hidden="true" />
-                  <span class="text-sm font-medium text-[var(--app-text-primary)]">
+                  <UIcon name="i-kubai-lifebuoy" class="size-4 shrink-0 text-primary" aria-hidden="true" />
+                  <span class="text-sm font-medium text-highlighted">
                     {{ t('publicPortal.status.supportCta') }}
                   </span>
                 </span>
-                <ArrowUpRight class="size-4 shrink-0 text-[var(--app-text-muted)]" aria-hidden="true" />
+                <UIcon name="i-kubai-arrow-up-right" class="size-4 shrink-0 text-muted" aria-hidden="true" />
               </RouterLink>
 
               <RouterLink
@@ -238,12 +237,12 @@
                 class="status-action-link"
               >
                 <span class="flex min-w-0 items-center gap-2.5">
-                  <BookOpen class="size-4 shrink-0 text-[rgb(var(--primary-6))]" aria-hidden="true" />
-                  <span class="text-sm font-medium text-[var(--app-text-primary)]">
+                  <UIcon name="i-lucide-book-open" class="size-4 shrink-0 text-primary" aria-hidden="true" />
+                  <span class="text-sm font-medium text-highlighted">
                     {{ t('publicPortal.status.quickstartCta') }}
                   </span>
                 </span>
-                <ArrowUpRight class="size-4 shrink-0 text-[var(--app-text-muted)]" aria-hidden="true" />
+                <UIcon name="i-kubai-arrow-up-right" class="size-4 shrink-0 text-muted" aria-hidden="true" />
               </RouterLink>
             </div>
           </section>
@@ -259,10 +258,6 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import AButton from '@arco-design/web-vue/es/button'
-import ATag from '@arco-design/web-vue/es/tag'
-import '@arco-design/web-vue/es/tag/style/css.js'
-import { Activity, ArrowUpRight, BookOpen, EyeOff, Info, LifeBuoy, RefreshCw } from '@lucide/vue'
 import PublicSiteHeader from '@/components/public/PublicSiteHeader.vue'
 import PublicSiteFooter from '@/components/public/PublicSiteFooter.vue'
 import { isLocaleCode, localizedPublicPath } from '@/i18n/localeConfig'
@@ -322,7 +317,7 @@ const statePillClass = computed(() => {
     case 'timeout':
       return 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800/70 dark:bg-amber-950/60 dark:text-amber-300'
     default:
-      return 'border-[var(--app-border-subtle)] bg-[var(--app-surface-subtle)] text-[var(--app-text-secondary)]'
+      return 'border-default bg-muted text-default'
   }
 })
 
@@ -367,59 +362,61 @@ const fallbackNotice = computed(() => {
   return t('publicPortal.status.fallbackTraceError')
 })
 
-const ingressRowBadge = computed(() => {
+type BadgeTone = 'primary' | 'success' | 'warning' | 'error' | 'neutral'
+
+const ingressRowBadge = computed<{ color: BadgeTone; label: string }>(() => {
   if (probeState.value === 'checking' || !ingressAttempt.value) {
-    return { color: 'gray', label: t('publicPortal.status.states.checking.badge') }
+    return { color: 'neutral', label: t('publicPortal.status.states.checking.badge') }
   }
   switch (ingressAttempt.value.outcome) {
     case 'ready':
-      return { color: 'green', label: `${t('publicPortal.status.states.ready.badge')} · HTTP 200` }
+      return { color: 'success', label: `${t('publicPortal.status.states.ready.badge')} · HTTP 200` }
     case 'unavailable':
-      return { color: 'red', label: `${t('publicPortal.status.states.notReady.badge')} · HTTP 503` }
+      return { color: 'error', label: `${t('publicPortal.status.states.notReady.badge')} · HTTP 503` }
     case 'not_configured':
       return {
-        color: 'gray',
+        color: 'neutral',
         label: t('publicPortal.status.probeRows.notConfiguredFallback', {
           status: ingressAttempt.value.status ?? 404,
         }),
       }
     case 'timeout':
-      return { color: 'orangered', label: t('publicPortal.status.probeRows.timeout') }
+      return { color: 'warning', label: t('publicPortal.status.probeRows.timeout') }
     case 'unexpected':
       return {
-        color: 'gold',
+        color: 'warning',
         label: t('publicPortal.status.probeRows.unexpected', {
           status: ingressAttempt.value.status ?? t('publicPortal.status.notAvailable'),
         }),
       }
     default:
-      return { color: 'orangered', label: t('publicPortal.status.probeRows.failed') }
+      return { color: 'warning', label: t('publicPortal.status.probeRows.failed') }
   }
 })
 
-const nodeRowBadge = computed(() => {
+const nodeRowBadge = computed<{ color: BadgeTone; label: string }>(() => {
   if (probeState.value === 'checking' || !nodeAttempt.value) {
-    return { color: 'gray', label: t('publicPortal.status.states.checking.badge') }
+    return { color: 'neutral', label: t('publicPortal.status.states.checking.badge') }
   }
   if (!nodeAttempt.value.checked || nodeAttempt.value.outcome === 'skipped') {
-    return { color: 'arcoblue', label: t('publicPortal.status.probeRows.skippedCovered') }
+    return { color: 'primary', label: t('publicPortal.status.probeRows.skippedCovered') }
   }
   switch (nodeAttempt.value.outcome) {
     case 'ready':
-      return { color: 'green', label: `${t('publicPortal.status.states.ready.badge')} · HTTP 200` }
+      return { color: 'success', label: `${t('publicPortal.status.states.ready.badge')} · HTTP 200` }
     case 'unavailable':
-      return { color: 'red', label: `${t('publicPortal.status.states.notReady.badge')} · HTTP 503` }
+      return { color: 'error', label: `${t('publicPortal.status.states.notReady.badge')} · HTTP 503` }
     case 'timeout':
-      return { color: 'orangered', label: t('publicPortal.status.probeRows.timeout') }
+      return { color: 'warning', label: t('publicPortal.status.probeRows.timeout') }
     case 'unexpected':
       return {
-        color: 'gold',
+        color: 'warning',
         label: t('publicPortal.status.probeRows.unexpected', {
           status: nodeAttempt.value.status ?? t('publicPortal.status.notAvailable'),
         }),
       }
     default:
-      return { color: 'red', label: t('publicPortal.status.probeRows.failed') }
+      return { color: 'error', label: t('publicPortal.status.probeRows.failed') }
   }
 })
 
@@ -497,23 +494,23 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .status-page {
-  background: var(--app-surface-canvas);
-  color: var(--app-text-primary);
+  background: var(--app-page-bg);
+  color: var(--ui-text-highlighted);
 }
 .status-hero {
-  border: 1px solid var(--app-border-subtle);
+  border: 1px solid var(--ui-border);
   border-top-width: 3px;
-  border-radius: 16px;
-  background: var(--app-surface-card);
-  box-shadow: 0 2px 10px rgb(15 23 42 / 4%);
+  border-radius: 14px;
+  background: var(--ui-bg);
+  box-shadow: none;
   overflow: hidden;
 }
-.status-hero-ready { border-top-color: #00b42a; }
+.status-hero-ready { border-top-color: var(--ui-success); }
 .status-hero-notReady,
-.status-hero-unreachable { border-top-color: #f53f3f; }
-.status-hero-timeout { border-top-color: #ff7d00; }
+.status-hero-unreachable { border-top-color: var(--ui-error); }
+.status-hero-timeout { border-top-color: var(--ui-warning); }
 .status-hero-unobserved,
-.status-hero-checking { border-top-color: rgb(var(--primary-6)); }
+.status-hero-checking { border-top-color: var(--ui-primary); }
 
 .status-hero-top {
   display: flex;
@@ -539,8 +536,8 @@ onBeforeUnmount(() => {
 .status-telemetry {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  border-top: 1px solid var(--app-border-subtle);
-  background: var(--app-surface-subtle);
+  border-top: 1px solid var(--ui-border);
+  background: var(--ui-bg-muted);
 }
 @media (min-width: 768px) {
   .status-telemetry { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -548,42 +545,42 @@ onBeforeUnmount(() => {
 .status-telemetry-item {
   min-width: 0;
   padding: .9rem 1.25rem;
-  border-right: 1px solid var(--app-border-subtle);
-  border-bottom: 1px solid var(--app-border-subtle);
+  border-right: 1px solid var(--ui-border);
+  border-bottom: 1px solid var(--ui-border);
 }
 .status-telemetry-item:nth-child(2n) { border-right-color: transparent; }
 @media (min-width: 768px) {
   .status-telemetry-item {
     padding: 1rem 1.5rem;
     border-bottom: 0;
-    border-right-color: var(--app-border-subtle);
+    border-right-color: var(--ui-border);
   }
-  .status-telemetry-item:nth-child(2n) { border-right-color: var(--app-border-subtle); }
+  .status-telemetry-item:nth-child(2n) { border-right-color: var(--ui-border); }
   .status-telemetry-item:last-child { border-right-color: transparent; }
 }
 .status-telemetry-item dt {
   font-size: .72rem;
   font-weight: 500;
-  color: var(--app-text-muted);
+  color: var(--ui-text-muted);
 }
 .status-telemetry-item dd {
   margin-top: .3rem;
   font-size: .8125rem;
   font-weight: 600;
-  color: var(--app-text-primary);
+  color: var(--ui-text-highlighted);
   overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
 }
 
 .status-panel {
-  border: 1px solid var(--app-border-subtle);
-  border-radius: 16px;
-  background: var(--app-surface-card);
-  box-shadow: 0 1px 4px rgb(15 23 42 / 3%);
+  border: 1px solid var(--ui-border);
+  border-radius: 14px;
+  background: var(--ui-bg);
+  box-shadow: none;
   overflow: hidden;
 }
 .status-panel-header {
-  border-bottom: 1px solid var(--app-border-subtle);
+  border-bottom: 1px solid var(--ui-border);
   padding: 1.1rem 1.25rem;
 }
 .status-probe-row {
@@ -600,27 +597,27 @@ onBeforeUnmount(() => {
   }
 }
 .status-endpoint-code {
-  border: 1px solid var(--app-border-subtle);
+  border: 1px solid var(--ui-border);
   border-radius: 6px;
-  background: var(--app-surface-subtle);
+  background: var(--ui-bg-muted);
   padding: .1rem .45rem;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: .72rem;
-  color: var(--app-text-secondary);
+  color: var(--ui-text);
 }
 .status-action-link {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: .75rem;
-  border: 1px solid var(--app-border-subtle);
+  border: 1px solid var(--ui-border);
   border-radius: 10px;
-  background: var(--app-surface-subtle);
+  background: var(--ui-bg-muted);
   padding: .75rem .9rem;
   transition: border-color .15s ease, background-color .15s ease;
 }
 .status-action-link:hover {
-  border-color: rgb(var(--primary-6));
-  background: var(--app-surface-card);
+  border-color: var(--ui-primary);
+  background: var(--ui-bg-elevated);
 }
 </style>

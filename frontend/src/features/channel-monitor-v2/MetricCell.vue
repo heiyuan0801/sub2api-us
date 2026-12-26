@@ -1,11 +1,11 @@
 <template>
   <div
-    class="stat-card monitor-kpi-card min-w-0 !min-h-0 !rounded-2xl border border-[var(--app-border-subtle)] bg-[var(--app-surface-card)] !p-3 shadow-sm ring-1 ring-gray-900/5 transition-colors hover:border-[var(--app-border-strong)] dark:ring-white/5 sm:!min-h-[5.75rem] sm:!rounded-3xl sm:!p-4"
+    class="stat-card monitor-kpi-card min-w-0 !min-h-0 !rounded-2xl border border-default bg-default !p-3 shadow-none ring-1 ring-gray-900/5 transition-colors hover:border-accented dark:ring-white/5 sm:!min-h-[5.75rem] sm:!rounded-3xl sm:!p-4"
     :title="title || undefined"
   >
     <div class="flex min-w-0 flex-1 flex-col justify-between gap-1 sm:gap-1.5">
       <div class="flex items-center justify-between gap-2">
-        <span class="stat-label truncate text-[11px] font-semibold tracking-wide text-[var(--app-text-muted)]">
+        <span class="stat-label truncate text-[11px] font-semibold tracking-wide text-muted">
           {{ label }}
         </span>
         <span
@@ -25,7 +25,7 @@
 
       <div
         v-if="detailParts.length > 1"
-        class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] leading-snug text-[var(--app-text-muted)]"
+        class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] leading-snug text-muted"
       >
         <span
           v-for="(part, index) in detailParts"
@@ -35,7 +35,7 @@
       </div>
       <small
         v-else-if="detail"
-        class="block text-[11px] leading-snug text-[var(--app-text-muted)]"
+        class="block text-[11px] leading-snug text-muted"
       >{{ detail }}</small>
     </div>
   </div>
@@ -73,18 +73,18 @@ const resolvedState = computed(() => (missingValue.value ? undefined : props.sta
 
 const stateClass = computed(() => {
   if (!resolvedState.value) {
-    return missingValue.value ? 'text-gray-500 dark:text-slate-400' : 'text-[var(--app-text-primary)]'
+    return missingValue.value ? 'text-gray-500 dark:text-dark-400' : 'text-highlighted'
   }
   if (resolvedState.value === 'healthy') return 'text-emerald-600 dark:text-emerald-400'
   if (resolvedState.value === 'warning') return 'text-amber-600 dark:text-amber-400'
   if (resolvedState.value === 'critical') return 'text-red-600 dark:text-red-400'
-  return 'text-gray-500 dark:text-slate-400'
+  return 'text-gray-500 dark:text-dark-400'
 })
 
 const dotClass = computed(() => {
   if (resolvedState.value === 'healthy') return 'bg-emerald-500'
   if (resolvedState.value === 'warning') return 'bg-amber-500'
   if (resolvedState.value === 'critical') return 'bg-red-500'
-  return 'bg-slate-400 dark:bg-slate-500'
+  return 'bg-neutral-400 dark:bg-neutral-500'
 })
 </script>

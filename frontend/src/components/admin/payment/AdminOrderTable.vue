@@ -1,13 +1,13 @@
 <template>
-  <div class="arco-table-panel overflow-hidden rounded-xl border border-[var(--app-border-subtle)] bg-[var(--app-surface-card)]">
-    <div class="border-b border-[var(--app-border-subtle)] px-4 py-3 sm:px-5">
+  <div class="overflow-hidden rounded-xl border border-default bg-default shadow-none">
+    <div class="border-b border-default px-4 py-3 sm:px-5">
       <div class="flex flex-wrap items-center gap-2.5">
         <div class="min-w-[180px] flex-1 sm:max-w-64">
           <input
             v-model="searchQuery"
             type="text"
             :placeholder="t('payment.admin.searchOrders')"
-            class="input !h-[34px] !rounded-[var(--app-radius-md,6px)] !text-[13px]"
+            class="input h-9 text-sm"
             @input="handleSearch"
           />
         </div>
@@ -30,36 +30,40 @@
           @change="emitFiltersChanged"
         />
         <div class="flex flex-1 flex-wrap items-center justify-end gap-2">
-          <button
-            @click="emit('refresh')"
+          <UButton
+            type="button"
+            color="neutral"
+            variant="outline"
+            square
+            size="sm"
             :disabled="loading"
-            class="btn btn-secondary !h-[34px] !rounded-[var(--app-radius-md,6px)]"
             :title="t('common.refresh')"
+            @click="emit('refresh')"
           >
             <Icon name="refresh" size="sm" :class="loading ? 'animate-spin' : ''" />
-          </button>
+          </UButton>
         </div>
       </div>
     </div>
 
     <DataTable :columns="columns" :data="orders" :loading="loading">
       <template #cell-id="{ value }">
-        <span class="font-mono text-sm">#{{ value }}</span>
+        <span class="font-mono text-sm tabular-nums text-highlighted">#{{ value }}</span>
       </template>
 
       <template #cell-user_id="{ value }">
-        <span class="text-sm text-gray-600 dark:text-gray-400">#{{ value }}</span>
+        <span class="font-mono text-sm tabular-nums text-muted">#{{ value }}</span>
       </template>
 
       <template #cell-pay_amount="{ value, row }">
-        <div class="text-sm">
-          <span class="font-medium text-gray-900 dark:text-white">{{ paymentAmountSymbol(row) }}{{ value.toFixed(2) }}</span>
-          <span v-if="row.fee_rate > 0" class="ml-1 text-xs text-gray-400" :title="t('payment.orders.fee') + ': ' + row.fee_rate + '%'">
+        <div class="text-sm tabular-nums">
+          <span class="font-medium text-highlighted">{{ paymentAmountSymbol(row) }}{{ value.toFixed(2) }}</span>
+          <span v-if="row.fee_rate > 0" class="ml-1 text-xs text-muted" :title="t('payment.orders.fee') + ': ' + row.fee_rate + '%'">
             ({{ row.fee_rate }}%)
           </span>
-          <div v-if="row.amount !== row.pay_amount || (row.bonus_amount ?? 0) > 0" class="text-xs text-gray-500">
+          <div v-if="row.amount !== row.pay_amount || (row.bonus_amount ?? 0) > 0" class="text-xs text-muted">
             {{ t('payment.orders.creditedAmount') }}: {{ creditedAmountSymbol }}{{ row.amount.toFixed(2) }}
-            <span v-if="(row.bonus_amount ?? 0) > 0" class="ml-1 text-amber-600 dark:text-amber-400">
+            <span v-if="(row.bonus_amount ?? 0) > 0" class="ml-1 text-warning">
               ({{ t('payment.orders.bonusIncluded', { amount: creditedAmountSymbol + (row.bonus_amount ?? 0).toFixed(2) }) }})
             </span>
           </div>
@@ -67,59 +71,61 @@
       </template>
 
       <template #cell-payment_type="{ value }">
-        <span class="text-sm text-gray-700 dark:text-gray-300">
+        <span class="text-sm text-default">
           {{ t('payment.methods.' + value, value) }}
         </span>
       </template>
 
       <template #cell-status="{ value }">
-        <span :class="['badge', statusBadgeClass(value)]">
-          {{ t('payment.status.' + value.toLowerCase(), value) }}
-        </span>
+        <OrderStatusBadge :status="value" />
       </template>
 
       <template #cell-order_type="{ value }">
-        <span class="text-sm text-gray-700 dark:text-gray-300">
+        <span class="text-sm text-default">
           {{ t('payment.admin.' + value + 'Order', value) }}
         </span>
       </template>
 
       <template #cell-created_at="{ value }">
-        <span class="text-xs text-gray-500 dark:text-gray-400">{{ formatDateTime(value) }}</span>
+        <span class="text-xs tabular-nums text-muted">{{ formatDateTime(value) }}</span>
       </template>
 
       <template #cell-actions="{ row }">
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-1.5">
           <button
+            type="button"
             @click="emit('detail', row)"
-            class="flex flex-col items-center gap-0.5 rounded-lg p-1.5 text-gray-500 transition-colors hover:bg-gray-50 hover:text-gray-700 dark:hover:bg-gray-800/50 dark:hover:text-gray-300"
+            class="inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs font-medium text-muted transition-colors hover:bg-elevated hover:text-highlighted"
           >
-            <Icon name="eye" size="sm" />
-            <span class="text-xs">{{ t('common.view') }}</span>
+            <Icon name="eye" size="xs" />
+            <span>{{ t('common.view') }}</span>
           </button>
           <button
             v-if="row.status === 'PENDING'"
+            type="button"
             @click="emit('cancel', row)"
-            class="flex flex-col items-center gap-0.5 rounded-lg p-1.5 text-gray-500 transition-colors hover:bg-yellow-50 hover:text-yellow-600 dark:hover:bg-yellow-900/20 dark:hover:text-yellow-400"
+            class="inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs font-medium text-warning transition-colors hover:bg-warning/10"
           >
-            <Icon name="x" size="sm" />
-            <span class="text-xs">{{ t('payment.orders.cancel') }}</span>
+            <Icon name="x" size="xs" />
+            <span>{{ t('payment.orders.cancel') }}</span>
           </button>
           <button
             v-if="row.status === 'FAILED'"
+            type="button"
             @click="emit('retry', row)"
-            class="flex flex-col items-center gap-0.5 rounded-lg p-1.5 text-gray-500 transition-colors hover:bg-blue-50 hover:text-blue-600 dark:hover:bg-blue-900/20 dark:hover:text-blue-400"
+            class="inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs font-medium text-primary transition-colors hover:bg-primary/10"
           >
-            <Icon name="refresh" size="sm" />
-            <span class="text-xs">{{ t('payment.admin.retry') }}</span>
+            <Icon name="refresh" size="xs" />
+            <span>{{ t('payment.admin.retry') }}</span>
           </button>
           <button
             v-if="canRefundRow(row)"
+            type="button"
             @click="emit('refund', row)"
-            class="flex flex-col items-center gap-0.5 rounded-lg p-1.5 text-gray-500 transition-colors hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/20 dark:hover:text-red-400"
+            class="inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs font-medium text-error transition-colors hover:bg-error/10"
           >
-            <Icon name="dollar" size="sm" />
-            <span class="text-xs">{{ t('payment.admin.refund') }}</span>
+            <Icon name="dollar" size="xs" />
+            <span>{{ t('payment.admin.refund') }}</span>
           </button>
         </div>
       </template>
@@ -145,7 +151,8 @@ import DataTable from '@/components/common/DataTable.vue'
 import Pagination from '@/components/common/Pagination.vue'
 import Select from '@/components/common/Select.vue'
 import Icon from '@/components/icons/Icon.vue'
-import { statusBadgeClass, canRefund, formatOrderDateTime } from '@/components/payment/orderUtils'
+import OrderStatusBadge from '@/components/payment/OrderStatusBadge.vue'
+import { canRefund, formatOrderDateTime } from '@/components/payment/orderUtils'
 import { currencySymbol } from '@/components/payment/currency'
 
 const { t } = useI18n()

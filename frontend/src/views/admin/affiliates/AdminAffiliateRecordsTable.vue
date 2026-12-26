@@ -131,16 +131,16 @@
           <template #cell-rebate_amount="{ row }">
             <AmountText :value="row.rebate_amount" strong />
             <div v-if="row.reward_kind" class="mt-1 flex items-center gap-1 whitespace-nowrap text-xs">
-              <span class="text-muted-foreground">{{ t('affiliate.rewards.' + row.reward_kind) }}</span>
-              <span :class="row.recipient === 'invitee' ? 'badge badge-success' : 'badge badge-primary'">
+              <span class="text-muted">{{ t('affiliate.rewards.' + row.reward_kind) }}</span>
+              <UBadge size="xs" variant="subtle" :color="row.recipient === 'invitee' ? 'success' : 'primary'">
                 {{ t('affiliate.rewards.' + row.recipient) }}
-              </span>
+              </UBadge>
             </div>
           </template>
           <template #cell-action="{ row }">
-            <span :class="['badge whitespace-nowrap', row.action === 'withdraw' ? 'badge-warning' : 'badge-primary']">
+            <UBadge size="sm" variant="subtle" class="whitespace-nowrap" :color="row.action === 'withdraw' ? 'warning' : 'primary'">
               {{ outflowTypeLabel(row.action) }}
-            </span>
+            </UBadge>
           </template>
           <template #cell-amount="{ row }">
             <AmountText :value="row.amount" strong />

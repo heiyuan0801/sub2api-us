@@ -18,7 +18,7 @@
                 @focus="prefetchPath(homePath)"
               >{{ t('publicSite.market.home') }}</RouterLink>
             </li>
-            <li aria-hidden="true" class="crumb-sep"><ChevronRight :size="14" /></li>
+            <li aria-hidden="true" class="crumb-sep"><UIcon name="i-kubai-chevron-right" class="size-3.5" aria-hidden="true" /></li>
             <li>
               <RouterLink
                 :to="catalogPath"
@@ -27,7 +27,7 @@
               >{{ t('publicSite.modelPage.breadcrumbPricing') }}</RouterLink>
             </li>
             <template v-if="matchedModel && providerHubPath">
-              <li aria-hidden="true" class="crumb-sep"><ChevronRight :size="14" /></li>
+              <li aria-hidden="true" class="crumb-sep"><UIcon name="i-kubai-chevron-right" class="size-3.5" aria-hidden="true" /></li>
               <li>
                 <RouterLink
                   :to="providerHubPath"
@@ -37,7 +37,7 @@
                 >{{ providerHubLabel }}</RouterLink>
               </li>
             </template>
-            <li aria-hidden="true" class="crumb-sep"><ChevronRight :size="14" /></li>
+            <li aria-hidden="true" class="crumb-sep"><UIcon name="i-kubai-chevron-right" class="size-3.5" aria-hidden="true" /></li>
             <li aria-current="page" class="crumb-current">
               {{ matchedModel?.name || requestedModelId }}
             </li>
@@ -91,7 +91,7 @@
           class="model-state-card"
           role="alert"
         >
-          <AlertCircle :size="28" class="state-icon" aria-hidden="true" />
+          <UIcon name="i-kubai-circle-alert" class="state-icon size-7" aria-hidden="true" />
           <h1>{{ t('publicSite.modelPage.loadErrorTitle') }}</h1>
           <p>{{ t('publicSite.modelPage.loadErrorDescription') }}</p>
           <div class="state-actions">
@@ -110,7 +110,7 @@
           data-testid="model-detail-not-found"
           class="model-state-card"
         >
-          <SearchX :size="28" class="state-icon" aria-hidden="true" />
+          <UIcon name="i-kubai-search-x" class="state-icon size-7" aria-hidden="true" />
           <h1>{{ t('publicSite.modelPage.notFoundTitle') }}</h1>
           <p>{{ t('publicSite.modelPage.notFoundDescription', { model: requestedModelId }) }}</p>
           <div class="state-actions">
@@ -161,8 +161,8 @@
                     :title="t('publicSite.models.copyName')"
                     @click="copyValue(matchedModel.name, 'model')"
                   >
-                    <Check v-if="copiedKey === 'model'" :size="15" class="shrink-0" aria-hidden="true" />
-                    <Copy v-else :size="15" class="shrink-0" aria-hidden="true" />
+                    <UIcon v-if="copiedKey === 'model'" name="i-kubai-check" class="size-[15px] shrink-0" aria-hidden="true" />
+                    <UIcon v-else name="i-kubai-copy" class="size-[15px] shrink-0" aria-hidden="true" />
                     <span class="min-w-0 break-all">{{ matchedModel.name }}</span>
                   </button>
                 </div>
@@ -185,7 +185,7 @@
                       :data-testid="`model-capability-${cap.id}`"
                       class="capability-chip"
                     >
-                      <component :is="cap.icon" :size="12" aria-hidden="true" />
+                      <UIcon :name="cap.icon" class="capability-icon size-3 shrink-0" aria-hidden="true" />
                       <span>{{ cap.label }}</span>
                     </li>
                   </ul>
@@ -202,7 +202,7 @@
                 @pointerenter="prefetchPath('/playground')"
                 @focus="prefetchPath('/playground')"
               >
-                <Play :size="15" aria-hidden="true" />
+                <UIcon name="i-kubai-play" class="size-[15px] shrink-0" aria-hidden="true" />
                 <span>{{ t('publicSite.modelPage.ctaPlayground') }}</span>
               </RouterLink>
               <RouterLink
@@ -212,7 +212,7 @@
                 @pointerenter="prefetchPath('/keys')"
                 @focus="prefetchPath('/keys')"
               >
-                <KeyRound :size="15" aria-hidden="true" />
+                <UIcon name="i-kubai-key" class="size-[15px] shrink-0" aria-hidden="true" />
                 <span>{{ t('publicSite.modelPage.ctaGetKey') }}</span>
               </RouterLink>
               <RouterLink
@@ -222,9 +222,9 @@
                 @pointerenter="prefetchPath(quickstartPath)"
                 @focus="prefetchPath(quickstartPath)"
               >
-                <BookOpen :size="15" aria-hidden="true" />
+                <UIcon name="i-lucide-book-open" class="size-[15px] shrink-0" aria-hidden="true" />
                 <span>{{ t('publicSite.modelPage.ctaQuickstart') }}</span>
-                <ArrowRight :size="14" aria-hidden="true" />
+                <UIcon name="i-kubai-arrow-right" class="size-3.5 shrink-0" aria-hidden="true" />
               </RouterLink>
             </div>
           </header>
@@ -319,7 +319,7 @@
               </div>
               <RouterLink :to="apiDocsPath" class="inline-docs-link">
                 <span>{{ t('publicSite.nav.apiDocs') }}</span>
-                <ArrowUpRight :size="15" aria-hidden="true" />
+                <UIcon name="i-kubai-arrow-up-right" class="size-[15px] shrink-0" aria-hidden="true" />
               </RouterLink>
             </div>
 
@@ -334,8 +334,8 @@
                     :aria-label="copiedKey === 'api-model' ? t('common.copied') : t('publicSite.modelDetail.copy', { item: t('publicSite.modelDetail.modelId') })"
                     @click="copyValue(matchedModel.name, 'api-model')"
                   >
-                    <Check v-if="copiedKey === 'api-model'" :size="15" aria-hidden="true" />
-                    <Copy v-else :size="15" aria-hidden="true" />
+                    <UIcon v-if="copiedKey === 'api-model'" name="i-kubai-check" class="size-[15px]" aria-hidden="true" />
+                    <UIcon v-else name="i-kubai-copy" class="size-[15px]" aria-hidden="true" />
                   </button>
                 </dd>
               </div>
@@ -349,8 +349,8 @@
                     :aria-label="copiedKey === 'api-base' ? t('common.copied') : t('publicSite.modelDetail.copy', { item: t('publicSite.modelDetail.apiBase') })"
                     @click="copyValue(gatewayV1Url, 'api-base')"
                   >
-                    <Check v-if="copiedKey === 'api-base'" :size="15" aria-hidden="true" />
-                    <Copy v-else :size="15" aria-hidden="true" />
+                    <UIcon v-if="copiedKey === 'api-base'" name="i-kubai-check" class="size-[15px]" aria-hidden="true" />
+                    <UIcon v-else name="i-kubai-copy" class="size-[15px]" aria-hidden="true" />
                   </button>
                 </dd>
               </div>
@@ -359,7 +359,7 @@
             <div class="api-snippet-box w-full max-w-full min-w-0">
               <div class="api-snippet-bar flex-wrap">
                 <span class="api-snippet-label">
-                  <Terminal :size="14" aria-hidden="true" />
+                  <UIcon name="i-kubai-terminal" class="size-3.5 shrink-0" aria-hidden="true" />
                   {{ t('publicSite.modelPage.curlExampleLabel') }}
                 </span>
                 <button
@@ -367,8 +367,8 @@
                   class="snippet-copy-btn"
                   @click="copyValue(curlSnippet, 'curl')"
                 >
-                  <Check v-if="copiedKey === 'curl'" :size="14" aria-hidden="true" />
-                  <Copy v-else :size="14" aria-hidden="true" />
+                  <UIcon v-if="copiedKey === 'curl'" name="i-kubai-check" class="size-3.5" aria-hidden="true" />
+                  <UIcon v-else name="i-kubai-copy" class="size-3.5" aria-hidden="true" />
                   <span>{{ copiedKey === 'curl' ? t('common.copied') : t('publicSite.modelPage.copyCurl') }}</span>
                 </button>
               </div>
@@ -396,7 +396,7 @@
               </div>
               <RouterLink :to="catalogPath" class="inline-docs-link">
                 <span>{{ t('publicSite.modelPage.backToCatalog') }}</span>
-                <ArrowRight :size="15" aria-hidden="true" />
+                <UIcon name="i-kubai-arrow-right" class="size-[15px] shrink-0" aria-hidden="true" />
               </RouterLink>
             </div>
 
@@ -444,24 +444,6 @@
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import {
-  AlertCircle,
-  ArrowRight,
-  ArrowUpRight,
-  BookOpen,
-  Brain,
-  Check,
-  ChevronRight,
-  Copy,
-  Database,
-  Eye,
-  KeyRound,
-  Play,
-  Radio,
-  SearchX,
-  Terminal,
-  Wrench,
-} from '@lucide/vue'
 import PublicSiteHeader from '@/components/public/PublicSiteHeader.vue'
 import PublicSiteFooter from '@/components/public/PublicSiteFooter.vue'
 import PlatformIcon from '@/components/common/PlatformIcon.vue'
@@ -641,12 +623,12 @@ const savePercent = computed<number | null>(() => {
   return computeSavingsPercent(offer.prices.base.request, offer.prices.request)
 })
 
-const CAPABILITY_ICONS: Record<ModelCapabilityId, typeof Radio> = {
-  streaming: Radio,
-  toolCalling: Wrench,
-  promptCaching: Database,
-  vision: Eye,
-  reasoning: Brain,
+const CAPABILITY_ICONS: Record<ModelCapabilityId, string> = {
+  streaming: 'i-kubai-radio',
+  toolCalling: 'i-lucide-wrench',
+  promptCaching: 'i-kubai-database',
+  vision: 'i-kubai-eye',
+  reasoning: 'i-kubai-brain',
 }
 
 const capabilityItems = computed(() => {
@@ -907,36 +889,26 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .model-detail-page {
-  --detail-bg: var(--app-surface-canvas, #f2f5fa);
-  --detail-card: var(--app-surface-card, #ffffff);
-  --detail-ink: var(--app-text-primary, #1d2129);
-  --detail-muted: var(--app-text-secondary, #4e5969);
-  --detail-border: var(--app-border-subtle, #e5e8ef);
-  --detail-subtle: var(--app-surface-subtle, #f7f8fa);
-  --detail-accent: #165dff;
-  --detail-accent-soft: #e8f3ff;
-  --detail-success: #15803d;
-  --detail-warning: #a46912;
-  --detail-warning-soft: #fff5e5;
-  --detail-danger: #ca3d50;
-  --detail-danger-soft: #fff0f2;
+  --detail-bg: var(--app-page-bg);
+  --detail-card: var(--ui-bg);
+  --detail-ink: var(--ui-text-highlighted);
+  --detail-text: var(--ui-text);
+  --detail-muted: var(--ui-text-muted);
+  --detail-border: var(--ui-border);
+  --detail-border-muted: var(--ui-border-muted);
+  --detail-border-accented: var(--ui-border-accented);
+  --detail-subtle: var(--ui-bg-muted);
+  --detail-elevated: var(--ui-bg-elevated);
+  --detail-accent: var(--ui-primary);
+  --detail-accent-soft: color-mix(in oklab, var(--ui-primary) 10%, var(--ui-bg));
+  --detail-success: var(--ui-success);
+  --detail-success-soft: color-mix(in oklab, var(--ui-success) 12%, transparent);
+  --detail-warning: var(--ui-warning);
+  --detail-warning-soft: color-mix(in oklab, var(--ui-warning) 12%, transparent);
+  --detail-danger: var(--ui-error);
+  --detail-danger-soft: color-mix(in oklab, var(--ui-error) 12%, transparent);
   background: var(--detail-bg);
   color: var(--detail-ink);
-}
-.dark .model-detail-page {
-  --detail-bg: #101520;
-  --detail-card: #171f2e;
-  --detail-ink: #edf2fa;
-  --detail-muted: #9aa7bd;
-  --detail-border: #253147;
-  --detail-subtle: #1e283a;
-  --detail-accent: #4080ff;
-  --detail-accent-soft: #182a4a;
-  --detail-success: #34d399;
-  --detail-warning: #efb869;
-  --detail-warning-soft: #352d20;
-  --detail-danger: #ff8796;
-  --detail-danger-soft: #392126;
 }
 .model-detail-shell {
   width: 100%;
@@ -969,6 +941,7 @@ onBeforeUnmount(() => {
 }
 .crumb-sep {
   display: inline-flex;
+  align-items: center;
   opacity: 0.6;
 }
 .crumb-current {
@@ -983,8 +956,9 @@ onBeforeUnmount(() => {
   min-width: 0;
   max-width: 100%;
   border: 1px solid var(--detail-border);
-  border-radius: 20px;
+  border-radius: var(--radius-card, 18px);
   background: var(--detail-card);
+  box-shadow: none;
   padding: clamp(20px, 3vw, 32px);
 }
 .model-state-card {
@@ -1032,13 +1006,13 @@ onBeforeUnmount(() => {
 .model-skeleton-tile {
   padding: 14px 16px;
   border: 1px solid var(--detail-border);
-  border-radius: 14px;
+  border-radius: var(--radius-control, 12px);
   background: var(--detail-subtle);
 }
 .model-skeleton-bar,
 .model-skeleton-pulse {
   display: block;
-  background: var(--detail-subtle);
+  background: var(--detail-elevated);
   animation: model-skeleton-fade 1.5s ease-in-out infinite;
 }
 @keyframes model-skeleton-fade {
@@ -1069,7 +1043,7 @@ onBeforeUnmount(() => {
   width: 60px;
   height: 60px;
   border: 1px solid var(--detail-border);
-  border-radius: 18px;
+  border-radius: 16px;
   background: var(--detail-subtle);
 }
 .model-hero-copy {
@@ -1093,12 +1067,14 @@ onBeforeUnmount(() => {
   font-size: 12px;
   font-weight: 600;
   line-height: 1.4;
+  font-variant-numeric: tabular-nums;
 }
 .badge-provider {
   background: var(--detail-accent-soft);
   color: var(--detail-accent);
 }
 .badge-billing {
+  border: 1px solid var(--detail-border);
   background: var(--detail-subtle);
   color: var(--detail-muted);
 }
@@ -1107,11 +1083,8 @@ onBeforeUnmount(() => {
   color: var(--detail-warning);
 }
 .badge-savings {
-  background: rgb(22 163 74 / 14%);
+  background: var(--detail-success-soft);
   color: var(--detail-success);
-}
-.dark .badge-savings {
-  background: rgb(52 211 153 / 18%);
 }
 
 .model-title-row {
@@ -1143,10 +1116,12 @@ onBeforeUnmount(() => {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 12px;
   text-align: left;
-  transition: border-color 150ms, color 150ms;
+  cursor: pointer;
+  transition: border-color 150ms, color 150ms, background-color 150ms;
 }
 .copy-chip:hover {
-  border-color: var(--detail-accent);
+  border-color: var(--detail-border-accented);
+  background: var(--detail-elevated);
   color: var(--detail-ink);
 }
 .copy-chip.is-copied {
@@ -1193,7 +1168,7 @@ onBeforeUnmount(() => {
   font-size: 12px;
   font-weight: 500;
 }
-.capability-chip svg {
+.capability-icon {
   color: var(--detail-accent);
   flex: none;
 }
@@ -1214,35 +1189,36 @@ onBeforeUnmount(() => {
   min-height: 42px;
   padding: 9px 18px;
   border: 1px solid transparent;
-  border-radius: 10px;
+  border-radius: var(--radius-control, 10px);
   font-size: 14px;
   font-weight: 600;
-  transition: background-color 150ms, border-color 150ms, color 150ms, transform 150ms;
+  box-shadow: none;
+  cursor: pointer;
+  transition: background-color 150ms, border-color 150ms, color 150ms, opacity 150ms;
 }
 .cta-primary {
   background: var(--detail-accent);
-  color: #ffffff;
+  color: var(--ui-text-inverted);
 }
 .cta-primary:hover {
-  opacity: 0.92;
+  opacity: 0.9;
 }
 .cta-secondary {
-  border-color: var(--detail-accent);
+  border-color: color-mix(in oklab, var(--detail-accent) 36%, var(--detail-border));
   background: var(--detail-accent-soft);
   color: var(--detail-accent);
 }
 .cta-secondary:hover {
-  background: var(--detail-accent);
-  color: #ffffff;
+  border-color: var(--detail-accent);
+  background: color-mix(in oklab, var(--ui-primary) 16%, var(--ui-bg));
 }
 .cta-outline {
-  border-color: var(--detail-border);
+  border-color: var(--detail-border-accented);
   background: var(--detail-card);
   color: var(--detail-ink);
 }
 .cta-outline:hover {
-  border-color: var(--detail-accent);
-  color: var(--detail-accent);
+  background: var(--detail-elevated);
 }
 
 .section-title {
@@ -1303,7 +1279,7 @@ onBeforeUnmount(() => {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
   border: 1px solid var(--detail-border);
-  border-radius: 14px;
+  border-radius: var(--radius-control, 12px);
 }
 .offers-table {
   width: 100%;
@@ -1319,12 +1295,20 @@ onBeforeUnmount(() => {
 .offers-table th,
 .offers-table td {
   padding: 12px 14px;
-  border-top: 1px solid var(--detail-border);
+  border-top: 1px solid var(--detail-border-muted);
   vertical-align: middle;
 }
 .offers-table thead th {
   border-top: 0;
+  border-bottom: 1px solid var(--detail-border);
   font-weight: 600;
+}
+.offers-table tbody tr:first-child th,
+.offers-table tbody tr:first-child td {
+  border-top: 0;
+}
+.offers-table tbody tr:hover {
+  background: color-mix(in oklab, var(--detail-elevated) 50%, transparent);
 }
 .offers-table thead small {
   display: block;
@@ -1343,6 +1327,7 @@ onBeforeUnmount(() => {
   color: var(--detail-ink);
   font-weight: 600;
   text-align: left;
+  cursor: pointer;
 }
 .offer-group-select:hover,
 .offer-group-select.is-selected {
@@ -1363,7 +1348,7 @@ onBeforeUnmount(() => {
 .api-field {
   padding: 14px 16px;
   border: 1px solid var(--detail-border);
-  border-radius: 14px;
+  border-radius: var(--radius-control, 12px);
   background: var(--detail-subtle);
 }
 .api-field dt {
@@ -1391,6 +1376,8 @@ onBeforeUnmount(() => {
   height: 30px;
   border-radius: 8px;
   color: var(--detail-muted);
+  cursor: pointer;
+  transition: background-color 150ms, color 150ms;
 }
 .icon-copy-btn:hover {
   background: var(--detail-accent-soft);
@@ -1402,10 +1389,10 @@ onBeforeUnmount(() => {
   max-width: 100%;
   min-width: 0;
   margin-top: 14px;
-  border: 1px solid #253147;
-  border-radius: 14px;
-  background: #0f1624;
-  color: #e2e8f0;
+  border: 1px solid var(--detail-border);
+  border-radius: var(--radius-control, 12px);
+  background: var(--detail-subtle);
+  color: var(--detail-ink);
   overflow: hidden;
 }
 .api-snippet-bar {
@@ -1414,8 +1401,8 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   gap: 8px;
   padding: 10px 14px;
-  border-bottom: 1px solid #1e293b;
-  background: #141d2e;
+  border-bottom: 1px solid var(--detail-border);
+  background: var(--detail-elevated);
 }
 .api-snippet-label {
   display: inline-flex;
@@ -1423,21 +1410,25 @@ onBeforeUnmount(() => {
   gap: 6px;
   font-size: 12px;
   font-weight: 600;
-  color: #cbd5e1;
+  color: var(--detail-muted);
 }
 .snippet-copy-btn {
   display: inline-flex;
   align-items: center;
   gap: 5px;
   padding: 4px 10px;
-  border: 1px solid #334155;
-  border-radius: 6px;
-  background: #1e293b;
-  color: #e2e8f0;
+  border: 1px solid var(--detail-border-accented);
+  border-radius: 8px;
+  background: var(--detail-card);
+  color: var(--detail-text);
   font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 150ms, color 150ms;
 }
 .snippet-copy-btn:hover {
-  background: #334155;
+  background: var(--detail-elevated);
+  color: var(--detail-ink);
 }
 .api-snippet-code {
   margin: 0;
@@ -1462,15 +1453,15 @@ onBeforeUnmount(() => {
   gap: 14px;
   padding: 15px;
   border: 1px solid var(--detail-border);
-  border-radius: 14px;
+  border-radius: var(--radius-control, 12px);
   background: var(--detail-subtle);
   color: var(--detail-ink);
-  transition: border-color 150ms, transform 150ms, box-shadow 150ms;
+  box-shadow: none;
+  transition: border-color 150ms, background-color 150ms;
 }
 .related-card:hover {
-  border-color: var(--detail-accent);
-  transform: translateY(-2px);
-  box-shadow: 0 6px 18px rgb(0 0 0 / 6%);
+  border-color: var(--detail-border-accented);
+  background: var(--detail-elevated);
 }
 .related-card-top {
   display: flex;
@@ -1509,6 +1500,7 @@ onBeforeUnmount(() => {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 14px;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 .related-price small {
   font-family: inherit;
@@ -1530,7 +1522,7 @@ onBeforeUnmount(() => {
   .model-section-card,
   .model-state-card {
     padding: 18px 16px;
-    border-radius: 16px;
+    border-radius: 14px;
   }
   .model-hero-top {
     flex-direction: column;
@@ -1552,9 +1544,6 @@ onBeforeUnmount(() => {
   .cta-btn {
     animation: none;
     transition: none;
-  }
-  .related-card:hover {
-    transform: none;
   }
 }
 </style>

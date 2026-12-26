@@ -1,63 +1,68 @@
 <template>
-  <section class="space-y-3 rounded-xl border border-[var(--app-border-subtle)] p-3.5" aria-labelledby="blog-translation-title">
+  <section class="space-y-3 rounded-xl border border-default bg-default p-3.5 shadow-none" aria-labelledby="blog-translation-title">
     <div class="flex flex-wrap items-start justify-between gap-3">
       <div>
-        <h3 id="blog-translation-title" class="text-sm font-semibold text-[var(--app-text-primary)]">
+        <h3 id="blog-translation-title" class="text-sm font-semibold text-highlighted">
           {{ t('blog.translation.title') }}
         </h3>
-        <p class="mt-1 max-w-3xl text-xs leading-relaxed text-[var(--app-text-muted)]">
+        <p class="mt-1 max-w-3xl text-xs leading-relaxed text-dimmed">
           {{ t('blog.translation.hint') }}
         </p>
       </div>
-      <AButton
-        html-type="button"
-        type="primary"
-        size="small"
+      <UButton
+        type="button"
+        color="primary"
+        variant="solid"
+        size="sm"
         :loading="queueing"
         :disabled="disabled || targets.length === 0"
         data-testid="blog-queue-translations"
         @click="$emit('queue', targets)"
       >
         {{ t('blog.translation.queue') }}
-      </AButton>
+      </UButton>
     </div>
 
     <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
-      <label for="blog-source-language" class="text-xs font-medium text-[var(--app-text-secondary)]">
+      <label for="blog-source-language" class="text-xs font-medium text-muted">
         {{ t('blog.translation.source') }}
       </label>
-      <ASelect
+      <Select
         id="blog-source-language"
         :model-value="sourceLocale"
         :options="sourceOptions"
         :disabled="disabled"
-        class="!w-40"
-        size="small"
+        :searchable="false"
+        size="sm"
+        class="w-40"
         @update:model-value="setSource"
       />
-      <AButton html-type="button" type="text" size="mini" :disabled="disabled" @click="toggleAll">
+      <UButton type="button" color="neutral" variant="ghost" size="xs" :disabled="disabled" @click="toggleAll">
         {{ t(allSelected ? 'blog.translation.selectNone' : 'blog.translation.selectAll') }}
-      </AButton>
+      </UButton>
     </div>
 
     <div class="grid gap-2 sm:grid-cols-2 xl:grid-cols-4" aria-live="polite">
       <div
         v-for="language in languages"
         :key="language.code"
-        class="min-w-0 rounded-md bg-[var(--app-surface-subtle)] px-2.5 py-1.5"
+        class="min-w-0 rounded-lg border border-default/60 bg-elevated/60 px-2.5 py-1.5"
         :data-testid="'blog-translation-' + language.code"
       >
         <div class="flex flex-wrap items-center justify-between gap-x-1 gap-y-0.5">
-          <ACheckbox
+          <UCheckbox
             :model-value="selected.includes(language.code)"
             :disabled="disabled"
-            @change="toggleTarget(language.code)"
+            size="sm"
+            @update:model-value="setTarget(language.code, $event)"
           >
-            <span :lang="language.tag" class="text-xs">{{ language.name }}</span>
-          </ACheckbox>
+            <template #label>
+              <span :lang="language.tag" class="text-xs text-default">{{ language.name }}</span>
+            </template>
+          </UCheckbox>
           <span
-            class="text-[11px] text-[var(--app-text-muted)]"
-            :class="{'!text-red-600 dark:!text-red-400': statuses.get(language.code)?.state === 'failed'}"
+            class="text-[11px] text-dimmed"
+            :class="{ '!text-error': statuses.get(language.code)?.state === 'failed' }"
           >
             {{ statusLabel(language.code) }}
           </span>
@@ -66,13 +71,13 @@
           v-if="statuses.get(language.code)?.published_slug"
           :to="localizedPublicPath('/blog/' + statuses.get(language.code)?.published_slug, language.code)"
           target="_blank"
-          class="block w-fit max-w-full truncate text-xs font-medium text-[rgb(var(--primary-6))] hover:underline"
+          class="block w-fit max-w-full truncate text-xs font-medium text-primary hover:underline"
         >
           {{ t('blog.translation.open') }}
         </RouterLink>
         <p
           v-else-if="statuses.get(language.code)?.state === 'ready'"
-          class="truncate font-mono text-[11px] text-[var(--app-text-muted)]"
+          class="truncate font-mono text-[11px] text-dimmed"
           :title="statuses.get(language.code)?.title"
         >
           /blog/{{ statuses.get(language.code)?.slug }}
@@ -80,9 +85,9 @@
       </div>
     </div>
 
-    <p v-if="loadFailed" class="text-xs text-red-600 dark:text-red-400">
+    <p v-if="loadFailed" class="text-xs text-error">
       {{ t('blog.translation.statusFailed') }}
-      <AButton html-type="button" type="text" size="mini" @click="refresh++">{{ t('blog.retry') }}</AButton>
+      <UButton type="button" color="neutral" variant="link" size="xs" @click="refresh++">{{ t('blog.retry') }}</UButton>
     </p>
   </section>
 </template>
@@ -91,11 +96,7 @@
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import AButton from '@arco-design/web-vue/es/button'
-import ACheckbox from '@arco-design/web-vue/es/checkbox'
-import '@arco-design/web-vue/es/checkbox/style/css.js'
-import ASelect from '@arco-design/web-vue/es/select'
-import '@arco-design/web-vue/es/select/style/css.js'
+import Select from '@/components/common/Select.vue'
 import { blogAPI, type BlogTranslation } from '@/api/blog'
 import { availableLocales, isLocaleCode, localizedPublicPath, type LocaleCode } from '@/i18n/localeConfig'
 
@@ -132,10 +133,15 @@ function toggleAll() {
   selected.value = allSelected.value ? [] : availableLocales.map(language => language.code)
 }
 
-function toggleTarget(code: LocaleCode) {
-  selected.value = selected.value.includes(code)
-    ? selected.value.filter(value => value !== code)
-    : [...selected.value, code]
+function setTarget(code: LocaleCode, checked: boolean | 'indeterminate') {
+  const include = Boolean(checked)
+  if (include) {
+    if (!selected.value.includes(code)) {
+      selected.value = [...selected.value, code]
+    }
+  } else {
+    selected.value = selected.value.filter(value => value !== code)
+  }
 }
 
 function statusLabel(code: LocaleCode) {

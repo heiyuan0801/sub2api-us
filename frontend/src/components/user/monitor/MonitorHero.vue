@@ -1,12 +1,12 @@
 <template>
-  <section class="mb-4 rounded-2xl border border-[var(--app-border-subtle)] bg-[var(--app-surface-card)] px-4 py-3.5 shadow-sm sm:px-5 sm:py-4">
+  <section class="mb-4 rounded-2xl border border-default bg-default px-4 py-3.5 shadow-none sm:px-5 sm:py-4">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div class="min-w-0 space-y-1">
         <div class="flex flex-wrap items-center gap-2">
-          <h1 class="text-lg font-semibold tracking-tight text-[var(--app-text-primary)] sm:text-xl">
+          <h1 class="text-lg font-semibold tracking-tight text-highlighted sm:text-xl">
             {{ t('nav.channelStatus') }}
           </h1>
-          <ATag size="small" color="arcoblue">{{ t('channelMonitorV2.settings.modeV1') }}</ATag>
+          <UBadge size="sm" variant="subtle" color="primary">{{ t('channelMonitorV2.settings.modeV1') }}</UBadge>
           <span
             class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold"
             :class="overallChipClass"
@@ -19,7 +19,7 @@
             {{ overallLabel }}
           </span>
         </div>
-        <p class="hidden text-xs text-[var(--app-text-muted)] sm:block">
+        <p class="hidden text-xs text-muted sm:block">
           {{ t('channelStatus.description') }}
         </p>
       </div>
@@ -27,7 +27,7 @@
       <div class="flex flex-wrap items-center gap-2">
         <div
           role="tablist"
-          class="inline-flex rounded-lg border border-[var(--app-border-subtle)] bg-[var(--app-surface-subtle)] p-0.5 text-xs"
+          class="inline-flex rounded-lg border border-default bg-muted p-0.5 text-xs"
         >
           <button
             v-for="opt in windowOptions"
@@ -37,8 +37,8 @@
             :aria-selected="window === opt.value"
             class="rounded-md px-3 py-1 transition-colors"
             :class="window === opt.value
-              ? 'bg-[var(--app-surface-card)] font-semibold text-[rgb(var(--primary-6))] shadow-sm'
-              : 'text-[var(--app-text-secondary)] hover:text-[var(--app-text-primary)]'"
+              ? 'bg-default font-semibold text-primary ring-1 ring-inset ring-default'
+              : 'text-toned hover:text-highlighted'"
             @click="emit('update:window', opt.value)"
           >
             {{ opt.label }}
@@ -47,7 +47,7 @@
 
         <button
           type="button"
-          class="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-[var(--app-border-subtle)] bg-[var(--app-surface-card)] px-2.5 text-xs font-medium text-[var(--app-text-secondary)] transition-colors hover:border-[var(--app-border-strong)] hover:text-[var(--app-text-primary)] disabled:opacity-50"
+          class="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-default bg-default px-2.5 text-xs font-medium text-toned transition-colors hover:border-accented hover:text-highlighted disabled:opacity-50"
           :disabled="loading"
           :title="t('common.refresh')"
           :aria-label="t('common.refresh')"
@@ -70,7 +70,7 @@
         <router-link
           v-if="isAdmin"
           to="/admin/channels/monitor"
-          class="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-[var(--app-border-subtle)] bg-[var(--app-surface-card)] px-2.5 text-xs font-medium text-[var(--app-text-secondary)] transition-colors hover:border-[var(--app-border-strong)] hover:text-[var(--app-text-primary)]"
+          class="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-default bg-default px-2.5 text-xs font-medium text-toned transition-colors hover:border-accented hover:text-highlighted"
           :title="t('channelStatus.adminSettings')"
         >
           <Icon name="cog" size="sm" aria-hidden="true" />
@@ -87,8 +87,6 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { getActivePinia } from 'pinia'
-import ATag from '@arco-design/web-vue/es/tag'
-import '@arco-design/web-vue/es/tag/style/css.js'
 import Icon from '@/components/icons/Icon.vue'
 import AutoRefreshButton from '@/components/common/AutoRefreshButton.vue'
 import WebsiteStatusLink from './WebsiteStatusLink.vue'
@@ -140,7 +138,7 @@ const overallLabel = computed(() => t(`channelStatus.overall.${props.overallStat
 const overallChipClass = computed(() => {
   switch (props.overallStatus) {
     case 'unknown':
-      return 'border border-[var(--app-border-subtle)] text-[var(--app-text-muted)]'
+      return 'border border-default text-muted'
     case 'operational':
       return 'border border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800/60 dark:bg-emerald-500/15 dark:text-emerald-300'
     case 'unavailable':
@@ -154,7 +152,7 @@ const overallChipClass = computed(() => {
 const overallDotClass = computed(() => {
   switch (props.overallStatus) {
     case 'unknown':
-      return 'bg-[var(--app-text-muted)]'
+      return 'bg-dimmed'
     case 'operational':
       return 'bg-emerald-500'
     case 'unavailable':

@@ -106,7 +106,7 @@ function mountDocs() {
         LocaleSwitcher: true,
         DocsNavigation: true,
         DocsSearch: true,
-        ADrawer: true,
+        USlideover: true,
         RouterLink: {
           props: ['to'],
           template: '<a :href="typeof to === \'string\' ? to : (to.params?.slug ? `/docs/${to.params.slug}` : to.path)"><slot /></a>',

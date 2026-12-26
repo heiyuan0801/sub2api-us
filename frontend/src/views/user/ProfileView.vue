@@ -5,7 +5,7 @@
       class="mx-auto max-w-[950px] space-y-6"
     >
       <div v-if="badges.length" class="flex flex-wrap gap-2">
-        <span v-for="(badge,i) in badges" :key="i" class="rounded-full bg-amber-100 px-3 py-1.5 text-sm font-semibold text-amber-900">★ {{ badge }}</span>
+        <UBadge v-for="(badge,i) in badges" :key="i" color="warning" variant="subtle" size="md">★ {{ badge }}</UBadge>
       </div>
       <ProfileInfoCard
         :user="user"
@@ -22,17 +22,17 @@
 
       <div
         v-if="contactInfo"
-        class="card border-border bg-muted/30 p-5"
+        class="rounded-xl border border-default bg-default p-5"
       >
         <div class="flex items-center gap-4">
-          <div class="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border bg-background text-foreground shadow-sm">
+          <div class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-elevated/80 text-toned ring-1 ring-inset ring-default">
             <Icon name="chat" size="md" />
           </div>
           <div class="min-w-0">
-            <h3 class="text-sm font-semibold text-foreground">
+            <h3 class="text-sm font-semibold text-highlighted">
               {{ t('common.contactSupport') }}
             </h3>
-            <p class="mt-0.5 break-words text-sm text-muted-foreground">{{ contactInfo }}</p>
+            <p class="mt-0.5 break-words text-sm text-muted">{{ contactInfo }}</p>
           </div>
         </div>
       </div>

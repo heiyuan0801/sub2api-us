@@ -7,7 +7,7 @@
     @close="handleClose"
   >
     <div v-if="loading" class="flex items-center justify-center py-10">
-      <ASpin :size="24" />
+      <LoadingSpinner size="md" />
     </div>
 
     <form
@@ -20,9 +20,7 @@
         {{ t('admin.groups.translationSettings.description') }}
       </p>
 
-      <AAlert v-if="loadError" type="error" :show-icon="true">
-        {{ loadError }}
-      </AAlert>
+      <UAlert v-if="loadError" color="error" variant="subtle" icon="i-kubai-circle-alert" :description="loadError" />
 
       <fieldset class="space-y-2">
         <legend class="input-label mb-1">
@@ -120,24 +118,24 @@
             <label class="input-label mb-0" for="group-translation-api-key">
               {{ t('admin.groups.translationSettings.apiKeyLabel') }}
             </label>
-            <ATag
+            <UBadge
               v-if="hasApiKey && !clearApiKey"
               data-testid="translation-key-configured"
-              size="small"
-              color="green"
-              bordered
+              size="xs"
+              color="success"
+              variant="subtle"
             >
               {{ t('admin.groups.translationSettings.apiKeyConfigured') }}
-            </ATag>
-            <ATag
+            </UBadge>
+            <UBadge
               v-else-if="clearApiKey"
               data-testid="translation-key-will-clear"
-              size="small"
-              color="orange"
-              bordered
+              size="xs"
+              color="warning"
+              variant="subtle"
             >
               {{ t('admin.groups.translationSettings.apiKeyWillClear') }}
-            </ATag>
+            </UBadge>
           </div>
 
           <input
@@ -206,12 +204,9 @@
 <script setup lang="ts">
 import { onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import AAlert from '@arco-design/web-vue/es/alert'
-import ASpin from '@arco-design/web-vue/es/spin'
-import ATag from '@arco-design/web-vue/es/tag'
-import '@arco-design/web-vue/es/alert/style/css.js'
-import '@arco-design/web-vue/es/spin/style/css.js'
-import '@arco-design/web-vue/es/tag/style/css.js'
+import UAlert from '@nuxt/ui/components/Alert.vue'
+import UBadge from '@nuxt/ui/components/Badge.vue'
+import LoadingSpinner from '@/components/common/LoadingSpinner.vue'
 import BaseDialog from '@/components/common/BaseDialog.vue'
 import { groupsAPI } from '@/api/admin/groups'
 import { useAppStore } from '@/stores/app'

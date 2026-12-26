@@ -3,293 +3,310 @@
     <div class="mx-auto max-w-7xl space-y-5">
       <PageHeader :title="t('blog.adminTitle')" :description="t('blog.adminDescription')">
         <template #actions>
-          <RouterLink
+          <UButton
             to="/blog"
             target="_blank"
-            class="arco-btn arco-btn-outline arco-btn-shape-square arco-btn-size-medium arco-btn-status-normal inline-flex items-center gap-1.5"
+            color="neutral"
+            variant="outline"
+            size="md"
+            trailing-icon="i-kubai-arrow-up-right"
           >
-            <span>{{ t('blog.openPublic') }}</span>
-            <ArrowUpRight class="size-4" aria-hidden="true" />
-          </RouterLink>
-          <AButton type="outline" :loading="loading" :disabled="busy" @click="loadPosts">
-            <template #icon>
-              <RefreshCw class="size-4" aria-hidden="true" />
-            </template>
+            {{ t('blog.openPublic') }}
+          </UButton>
+          <UButton
+            color="neutral"
+            variant="outline"
+            size="md"
+            icon="i-kubai-rotate-cw"
+            :loading="loading"
+            :disabled="busy"
+            @click="loadPosts"
+          >
             {{ t('blog.refresh') }}
-          </AButton>
-          <AButton type="outline" :disabled="busy" data-testid="admin-blog-import" @click="importOpen = true">
-            <template #icon>
-              <Upload class="size-4" aria-hidden="true" />
-            </template>
+          </UButton>
+          <UButton
+            color="neutral"
+            variant="outline"
+            size="md"
+            icon="i-kubai-upload"
+            :disabled="busy"
+            data-testid="admin-blog-import"
+            @click="importOpen = true"
+          >
             {{ t('blog.import.button') }}
-          </AButton>
-          <AButton type="primary" :disabled="busy" data-testid="admin-blog-new" @click="openNewPost">
-            <template #icon>
-              <Plus class="size-4" aria-hidden="true" />
-            </template>
+          </UButton>
+          <UButton
+            color="primary"
+            variant="solid"
+            size="md"
+            icon="i-kubai-plus"
+            :disabled="busy"
+            data-testid="admin-blog-new"
+            @click="openNewPost"
+          >
             {{ t('blog.newPost') }}
-          </AButton>
+          </UButton>
         </template>
       </PageHeader>
 
       <!-- List error / conflict banner -->
-      <AAlert
+      <UAlert
         v-if="error"
-        :type="conflict ? 'warning' : 'error'"
+        :color="conflict ? 'warning' : 'error'"
+        variant="subtle"
+        :icon="conflict ? 'i-kubai-triangle-alert' : 'i-kubai-circle-alert'"
+        orientation="horizontal"
         data-testid="admin-blog-alert"
-        show-icon
       >
-        <div class="flex flex-wrap items-center justify-between gap-2">
+        <template #description>
           <span>{{ error }}</span>
-          <AButton size="mini" type="outline" @click="loadPosts">
+        </template>
+        <template #actions>
+          <UButton size="xs" color="neutral" variant="outline" @click="loadPosts">
             {{ t(conflict ? 'blog.reloadLatest' : 'blog.retry') }}
-          </AButton>
-        </div>
-      </AAlert>
+          </UButton>
+        </template>
+      </UAlert>
 
-      <section class="overflow-hidden rounded-2xl border border-[var(--app-border-subtle)] bg-[var(--app-surface-card)]">
+      <section class="overflow-hidden rounded-xl border border-default bg-default shadow-none">
         <!-- Initial loading skeleton -->
         <div v-if="loading && posts.length === 0" data-testid="admin-blog-loading" class="space-y-4 p-5">
-          <ASkeleton v-for="item in 4" :key="`admin-blog-sk-${item}`" animation>
-            <ASkeletonLine :rows="2" :widths="['45%', '75%']" :line-height="16" />
-          </ASkeleton>
+          <div v-for="item in 4" :key="`admin-blog-sk-${item}`" class="space-y-2">
+            <USkeleton class="h-4 w-[45%]" />
+            <USkeleton class="h-4 w-[75%]" />
+          </div>
         </div>
 
         <!-- Empty state -->
-        <div v-else-if="!loading && !error && posts.length === 0" data-testid="admin-blog-empty" class="px-6 py-14 text-center">
-          <AEmpty :description="t('blog.adminEmpty')" />
-          <p class="mx-auto mt-2 max-w-md text-sm text-[var(--app-text-secondary)]">
-            {{ t('blog.adminEmptyDescription') }}
-          </p>
-          <div class="mt-5">
-            <AButton type="primary" @click="openNewPost">
-              <template #icon>
-                <Plus class="size-4" aria-hidden="true" />
-              </template>
-              {{ t('blog.newPost') }}
-            </AButton>
-          </div>
+        <div v-else-if="!loading && !error && posts.length === 0" data-testid="admin-blog-empty">
+          <EmptyState
+            icon="i-kubai-file-text"
+            :title="t('blog.adminEmpty')"
+            :description="t('blog.adminEmptyDescription')"
+            :action-text="t('blog.newPost')"
+            @action="openNewPost"
+          />
         </div>
 
         <template v-else-if="posts.length > 0">
-          <!-- Desktop table -->
-          <div class="hidden md:block">
-            <ATable
-              :data="posts"
-              :loading="loading"
-              :pagination="false"
-              :bordered="false"
-              row-key="id"
-            >
-              <template #columns>
-                <ATableColumn :title="t('blog.colTitle')" :min-width="280">
-                  <template #cell="{ record }">
-                    <div class="min-w-0 space-y-1">
-                      <button
-                        type="button"
-                        class="block max-w-full truncate text-left text-sm font-medium text-[var(--app-text-primary)] hover:text-[rgb(var(--primary-6))] hover:underline"
-                        :disabled="busy"
-                        @click="openEditPost(record.id)"
-                      >
-                        {{ record.title }}
-                      </button>
-                      <div class="flex flex-wrap items-center gap-1.5">
-                        <code class="inline-block max-w-full truncate rounded border border-[var(--app-border-subtle)] bg-[var(--app-surface-subtle)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--app-text-secondary)]">
-                          /blog/{{ record.slug }}
-                        </code>
-                        <span
-                          v-if="record.published_slug && record.published_slug !== record.slug"
-                          class="text-[11px] text-[var(--app-text-muted)]"
-                        >
-                          {{ t('blog.liveSlugHint', { slug: record.published_slug }) }}
-                        </span>
-                      </div>
-                      <p v-if="record.description" class="line-clamp-1 text-xs text-[var(--app-text-secondary)]">
-                        {{ record.description }}
-                      </p>
-                    </div>
-                  </template>
-                </ATableColumn>
-
-                <ATableColumn :title="t('blog.colStatus')" :width="190">
-                  <template #cell="{ record }">
-                    <div class="flex flex-wrap items-center gap-1.5">
-                      <ATag size="small" :color="statusColor(record.status)">
-                        {{ statusText(record.status) }}
-                      </ATag>
-                      <ATag v-if="hasUnpublishedChanges(record)" size="small" color="gold">
-                        {{ t('blog.unpublishedChanges') }}
-                      </ATag>
-                    </div>
-                  </template>
-                </ATableColumn>
-
-                <ATableColumn :title="t('blog.colRevision')" :width="140">
-                  <template #cell="{ record }">
-                    <div class="flex flex-col gap-0.5 text-xs tabular-nums">
-                      <span class="font-medium text-[var(--app-text-primary)]">
-                        {{ t('blog.revisionBadge', { revision: record.revision }) }}
-                      </span>
-                      <span
-                        v-if="record.status === 'published' && record.published_revision > 0"
-                        class="text-[var(--app-text-muted)]"
-                      >
-                        {{ t('blog.publishedRevisionBadge', { revision: record.published_revision }) }}
-                      </span>
-                    </div>
-                  </template>
-                </ATableColumn>
-
-                <ATableColumn :title="t('blog.colUpdated')" :width="175">
-                  <template #cell="{ record }">
-                    <span class="text-xs tabular-nums text-[var(--app-text-secondary)]">
-                      {{ formatUpdated(record.updated_at) }}
-                    </span>
-                  </template>
-                </ATableColumn>
-
-                <ATableColumn :title="t('blog.colActions')" :width="280" align="right">
-                  <template #cell="{ record }">
-                    <div class="flex flex-wrap items-center justify-end gap-1.5">
-                      <AButton
-                        size="mini"
-                        type="outline"
-                        :disabled="busy"
-                        :data-testid="`admin-blog-edit-${record.id}`"
-                        @click="openEditPost(record.id)"
-                      >
-                        {{ t('blog.edit') }}
-                      </AButton>
-                      <AButton
-                        v-if="canPublish(record)"
-                        size="mini"
-                        type="primary"
-                        :disabled="busy"
-                        :data-testid="`admin-blog-publish-${record.id}`"
-                        @click="publishFromList(record)"
-                      >
-                        {{ t(record.status === 'published' ? 'blog.publishUpdate' : 'blog.publish') }}
-                      </AButton>
-                      <AButton
-                        v-if="record.status === 'published'"
-                        size="mini"
-                        type="outline"
-                        status="warning"
-                        :disabled="busy"
-                        :data-testid="`admin-blog-withdraw-${record.id}`"
-                        @click="openConfirm('withdraw', record)"
-                      >
-                        {{ t('blog.withdraw') }}
-                      </AButton>
-                      <RouterLink
-                        v-if="record.status === 'published'"
-                        :to="{ name: 'BlogArticle', params: { slug: record.published_slug || record.slug } }"
-                        target="_blank"
-                        :aria-label="t('blog.openLive')"
-                        :title="t('blog.openLive')"
-                        class="arco-btn arco-btn-text arco-btn-shape-square arco-btn-size-mini arco-btn-status-normal inline-flex items-center justify-center"
-                      >
-                        <ArrowUpRight class="size-3.5" aria-hidden="true" />
-                      </RouterLink>
-                      <AButton
-                        size="mini"
-                        type="text"
-                        status="danger"
-                        :disabled="busy"
-                        :aria-label="`${t('blog.delete')} ${record.title}`"
-                        :data-testid="`admin-blog-delete-${record.id}`"
-                        @click="openConfirm('delete', record)"
-                      >
-                        <template #icon>
-                          <Trash2 class="size-3.5" aria-hidden="true" />
-                        </template>
-                      </AButton>
-                    </div>
-                  </template>
-                </ATableColumn>
-              </template>
-            </ATable>
-          </div>
-
-          <!-- Mobile card list -->
-          <div class="divide-y divide-[var(--app-border-subtle)] md:hidden">
-            <div v-for="post in posts" :key="`mobile-${post.id}`" class="space-y-3 p-4">
-              <div class="space-y-1.5">
-                <div class="flex flex-wrap items-center gap-1.5">
-                  <ATag size="small" :color="statusColor(post.status)">
-                    {{ statusText(post.status) }}
-                  </ATag>
-                  <ATag v-if="hasUnpublishedChanges(post)" size="small" color="gold">
-                    {{ t('blog.unpublishedChanges') }}
-                  </ATag>
-                  <span class="ml-auto text-xs tabular-nums text-[var(--app-text-muted)]">
-                    {{ t('blog.revisionBadge', { revision: post.revision }) }}
-                  </span>
-                </div>
-
+          <DataTable
+            :columns="columns"
+            :data="posts"
+            :loading="loading"
+            row-key="id"
+            :sticky-first-column="false"
+            :sticky-actions-column="false"
+          >
+            <template #cell-title="{ row }">
+              <div class="min-w-0 space-y-1">
                 <button
                   type="button"
-                  class="block text-left text-sm font-semibold text-[var(--app-text-primary)] hover:underline"
+                  class="block max-w-full truncate text-left text-sm font-medium text-highlighted hover:text-primary hover:underline"
                   :disabled="busy"
-                  @click="openEditPost(post.id)"
+                  @click="openEditPost(row.id)"
                 >
-                  {{ post.title }}
+                  {{ row.title }}
                 </button>
-                <code class="inline-block max-w-full truncate rounded border border-[var(--app-border-subtle)] bg-[var(--app-surface-subtle)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--app-text-secondary)]">
-                  /blog/{{ post.slug }}
-                </code>
-                <p v-if="post.description" class="line-clamp-2 text-xs text-[var(--app-text-secondary)]">
-                  {{ post.description }}
-                </p>
-                <p class="text-[11px] tabular-nums text-[var(--app-text-muted)]">
-                  {{ t('blog.updatedAt') }}: {{ formatUpdated(post.updated_at) }}
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <code class="inline-block max-w-full truncate rounded border border-default bg-elevated px-1.5 py-0.5 font-mono text-[11px] text-muted">
+                    /blog/{{ row.slug }}
+                  </code>
+                  <span
+                    v-if="row.published_slug && row.published_slug !== row.slug"
+                    class="text-[11px] text-dimmed"
+                  >
+                    {{ t('blog.liveSlugHint', { slug: row.published_slug }) }}
+                  </span>
+                </div>
+                <p v-if="row.description" class="line-clamp-1 text-xs text-muted">
+                  {{ row.description }}
                 </p>
               </div>
+            </template>
 
-              <div class="flex flex-wrap items-center gap-2">
-                <AButton size="mini" type="outline" :disabled="busy" @click="openEditPost(post.id)">
-                  {{ t('blog.edit') }}
-                </AButton>
-                <AButton
-                  v-if="canPublish(post)"
-                  size="mini"
-                  type="primary"
-                  :disabled="busy"
-                  @click="publishFromList(post)"
+            <template #cell-status="{ row }">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <UBadge size="sm" variant="subtle" :color="statusColor(row.status)">
+                  {{ statusText(row.status) }}
+                </UBadge>
+                <UBadge v-if="hasUnpublishedChanges(row)" size="sm" color="warning" variant="subtle">
+                  {{ t('blog.unpublishedChanges') }}
+                </UBadge>
+              </div>
+            </template>
+
+            <template #cell-revision="{ row }">
+              <div class="flex flex-col gap-0.5 text-xs tabular-nums">
+                <span class="font-medium text-highlighted">
+                  {{ t('blog.revisionBadge', { revision: row.revision }) }}
+                </span>
+                <span
+                  v-if="row.status === 'published' && row.published_revision > 0"
+                  class="text-dimmed"
                 >
-                  {{ t(post.status === 'published' ? 'blog.publishUpdate' : 'blog.publish') }}
-                </AButton>
-                <AButton
-                  v-if="post.status === 'published'"
-                  size="mini"
-                  type="outline"
-                  status="warning"
+                  {{ t('blog.publishedRevisionBadge', { revision: row.published_revision }) }}
+                </span>
+              </div>
+            </template>
+
+            <template #cell-updated="{ row }">
+              <span class="text-xs tabular-nums text-muted">
+                {{ formatUpdated(row.updated_at) }}
+              </span>
+            </template>
+
+            <template #cell-actions="{ row }">
+              <div class="flex flex-wrap items-center justify-end gap-1.5">
+                <UButton
+                  size="xs"
+                  color="neutral"
+                  variant="outline"
                   :disabled="busy"
-                  @click="openConfirm('withdraw', post)"
+                  :data-testid="`admin-blog-edit-${row.id}`"
+                  @click="openEditPost(row.id)"
+                >
+                  {{ t('blog.edit') }}
+                </UButton>
+                <UButton
+                  v-if="canPublish(row)"
+                  size="xs"
+                  color="primary"
+                  variant="solid"
+                  :disabled="busy"
+                  :data-testid="`admin-blog-publish-${row.id}`"
+                  @click="publishFromList(row)"
+                >
+                  {{ t(row.status === 'published' ? 'blog.publishUpdate' : 'blog.publish') }}
+                </UButton>
+                <UButton
+                  v-if="row.status === 'published'"
+                  size="xs"
+                  color="warning"
+                  variant="outline"
+                  :disabled="busy"
+                  :data-testid="`admin-blog-withdraw-${row.id}`"
+                  @click="openConfirm('withdraw', row)"
                 >
                   {{ t('blog.withdraw') }}
-                </AButton>
-                <RouterLink
-                  v-if="post.status === 'published'"
-                  :to="{ name: 'BlogArticle', params: { slug: post.published_slug || post.slug } }"
+                </UButton>
+                <UButton
+                  v-if="row.status === 'published'"
+                  :to="{ name: 'BlogArticle', params: { slug: row.published_slug || row.slug } }"
                   target="_blank"
-                  class="arco-btn arco-btn-text arco-btn-shape-square arco-btn-size-mini arco-btn-status-normal inline-flex items-center gap-1"
-                >
-                  <span>{{ t('blog.openLive') }}</span>
-                  <ArrowUpRight class="size-3.5" aria-hidden="true" />
-                </RouterLink>
-                <AButton
-                  size="mini"
-                  type="text"
-                  status="danger"
+                  size="xs"
+                  color="neutral"
+                  variant="ghost"
+                  square
+                  icon="i-kubai-arrow-up-right"
+                  :aria-label="t('blog.openLive')"
+                  :title="t('blog.openLive')"
+                />
+                <UButton
+                  size="xs"
+                  color="error"
+                  variant="ghost"
+                  square
+                  icon="i-kubai-trash"
                   :disabled="busy"
-                  @click="openConfirm('delete', post)"
-                >
-                  {{ t('blog.delete') }}
-                </AButton>
+                  :aria-label="`${t('blog.delete')} ${row.title}`"
+                  :data-testid="`admin-blog-delete-${row.id}`"
+                  @click="openConfirm('delete', row)"
+                />
               </div>
-            </div>
-          </div>
+            </template>
+
+            <template #mobile-card="{ row }">
+              <div class="space-y-3">
+                <div class="space-y-1.5">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <UBadge size="sm" variant="subtle" :color="statusColor(row.status)">
+                      {{ statusText(row.status) }}
+                    </UBadge>
+                    <UBadge v-if="hasUnpublishedChanges(row)" size="sm" color="warning" variant="subtle">
+                      {{ t('blog.unpublishedChanges') }}
+                    </UBadge>
+                    <span class="ml-auto text-xs tabular-nums text-dimmed">
+                      {{ t('blog.revisionBadge', { revision: row.revision }) }}
+                    </span>
+                  </div>
+
+                  <button
+                    type="button"
+                    class="block text-left text-sm font-semibold text-highlighted hover:text-primary hover:underline"
+                    :disabled="busy"
+                    @click="openEditPost(row.id)"
+                  >
+                    {{ row.title }}
+                  </button>
+                  <code class="inline-block max-w-full truncate rounded border border-default bg-elevated px-1.5 py-0.5 font-mono text-[11px] text-muted">
+                    /blog/{{ row.slug }}
+                  </code>
+                  <p v-if="row.description" class="line-clamp-2 text-xs text-muted">
+                    {{ row.description }}
+                  </p>
+                  <p class="text-[11px] tabular-nums text-dimmed">
+                    {{ t('blog.updatedAt') }}: {{ formatUpdated(row.updated_at) }}
+                  </p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2 border-t border-default pt-3">
+                  <UButton
+                    size="xs"
+                    color="neutral"
+                    variant="outline"
+                    :disabled="busy"
+                    :data-testid="`admin-blog-edit-${row.id}`"
+                    @click="openEditPost(row.id)"
+                  >
+                    {{ t('blog.edit') }}
+                  </UButton>
+                  <UButton
+                    v-if="canPublish(row)"
+                    size="xs"
+                    color="primary"
+                    variant="solid"
+                    :disabled="busy"
+                    :data-testid="`admin-blog-publish-${row.id}`"
+                    @click="publishFromList(row)"
+                  >
+                    {{ t(row.status === 'published' ? 'blog.publishUpdate' : 'blog.publish') }}
+                  </UButton>
+                  <UButton
+                    v-if="row.status === 'published'"
+                    size="xs"
+                    color="warning"
+                    variant="outline"
+                    :disabled="busy"
+                    :data-testid="`admin-blog-withdraw-${row.id}`"
+                    @click="openConfirm('withdraw', row)"
+                  >
+                    {{ t('blog.withdraw') }}
+                  </UButton>
+                  <UButton
+                    v-if="row.status === 'published'"
+                    :to="{ name: 'BlogArticle', params: { slug: row.published_slug || row.slug } }"
+                    target="_blank"
+                    size="xs"
+                    color="neutral"
+                    variant="ghost"
+                    trailing-icon="i-kubai-arrow-up-right"
+                  >
+                    {{ t('blog.openLive') }}
+                  </UButton>
+                  <UButton
+                    size="xs"
+                    color="error"
+                    variant="ghost"
+                    :disabled="busy"
+                    :data-testid="`admin-blog-delete-${row.id}`"
+                    @click="openConfirm('delete', row)"
+                  >
+                    {{ t('blog.delete') }}
+                  </UButton>
+                </div>
+              </div>
+            </template>
+          </DataTable>
 
           <Pagination
             v-if="total > 0"
@@ -324,7 +341,7 @@
       :close-on-escape="!busy"
       @close="!busy && (confirmTarget = null)"
     >
-      <p v-if="confirmTarget" class="text-sm leading-6 text-[var(--app-text-primary)]">
+      <p v-if="confirmTarget" class="text-sm leading-6 text-default">
         {{
           t(
             confirmTarget.kind === 'withdraw'
@@ -334,65 +351,59 @@
           )
         }}
       </p>
-      <AAlert
+      <UAlert
         v-if="dialogError"
-        :type="dialogConflict ? 'warning' : 'error'"
+        :color="dialogConflict ? 'warning' : 'error'"
+        variant="subtle"
+        :icon="dialogConflict ? 'i-kubai-triangle-alert' : 'i-kubai-circle-alert'"
+        orientation="horizontal"
         class="mt-3"
         data-testid="admin-blog-confirm-alert"
-        show-icon
       >
-        <div class="flex flex-wrap items-center justify-between gap-2">
+        <template #description>
           <span>{{ dialogError }}</span>
-          <AButton
-            v-if="dialogConflict"
-            size="mini"
-            type="outline"
+        </template>
+        <template v-if="dialogConflict" #actions>
+          <UButton
+            size="xs"
+            color="neutral"
+            variant="outline"
             data-testid="admin-blog-confirm-reload"
             @click="reloadAfterDialogConflict"
           >
             {{ t('blog.reloadLatest') }}
-          </AButton>
-        </div>
-      </AAlert>
+          </UButton>
+        </template>
+      </UAlert>
       <template #footer>
-        <AButton html-type="button" type="outline" :disabled="busy" @click="confirmTarget = null">
+        <UButton type="button" color="neutral" variant="outline" :disabled="busy" @click="confirmTarget = null">
           {{ t('common.cancel') }}
-        </AButton>
-        <AButton
-          html-type="button"
-          type="primary"
-          :status="confirmTarget?.kind === 'withdraw' ? 'warning' : 'danger'"
+        </UButton>
+        <UButton
+          type="button"
+          :color="confirmTarget?.kind === 'withdraw' ? 'warning' : 'error'"
+          variant="solid"
           :loading="busy"
           data-testid="admin-blog-confirm-submit"
           @click="applyConfirm"
         >
           {{ t(confirmTarget?.kind === 'withdraw' ? 'blog.withdraw' : 'blog.delete') }}
-        </AButton>
+        </UButton>
       </template>
     </BaseDialog>
   </AppLayout>
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue'
-import { RouterLink } from 'vue-router'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import AAlert from '@arco-design/web-vue/es/alert'
-import '@arco-design/web-vue/es/alert/style/css.js'
-import AButton from '@arco-design/web-vue/es/button'
-import AEmpty from '@arco-design/web-vue/es/empty'
-import '@arco-design/web-vue/es/empty/style/css.js'
-import ASkeleton from '@arco-design/web-vue/es/skeleton'
-import '@arco-design/web-vue/es/skeleton/style/css.js'
-import ATable from '@arco-design/web-vue/es/table'
-import '@arco-design/web-vue/es/table/style/css.js'
-import ATag from '@arco-design/web-vue/es/tag'
-import '@arco-design/web-vue/es/tag/style/css.js'
-import { ArrowUpRight, Plus, RefreshCw, Trash2, Upload } from '@lucide/vue'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import Pagination from '@/components/common/Pagination.vue'
 import BaseDialog from '@/components/common/BaseDialog.vue'
+import DataTable from '@/components/common/DataTable.vue'
+import EmptyState from '@/components/common/EmptyState.vue'
+import type { Column } from '@/components/common/types'
 import BlogEditorModal from '@/components/admin/BlogEditorModal.vue'
 import BlogImportModal from '@/components/admin/BlogImportModal.vue'
 import {
@@ -407,9 +418,6 @@ import {
 } from '@/api/blog'
 import { formatDate } from '@/utils/format'
 import { useAppStore } from '@/stores/app'
-
-const ASkeletonLine = ASkeleton.Line
-const ATableColumn = ATable.Column
 
 const { t } = useI18n()
 const app = useAppStore()
@@ -439,10 +447,18 @@ const dialogConflict = ref(false)
 
 let loadSequence = 0
 
-function statusColor(status: BlogStatus): string {
-  if (status === 'published') return 'green'
-  if (status === 'offline') return 'orangered'
-  return 'gray'
+const columns = computed<Column[]>(() => [
+  { key: 'title', label: t('blog.colTitle'), class: 'min-w-[280px]' },
+  { key: 'status', label: t('blog.colStatus'), class: 'w-[190px]' },
+  { key: 'revision', label: t('blog.colRevision'), class: 'w-[140px]' },
+  { key: 'updated', label: t('blog.colUpdated'), class: 'w-[175px]' },
+  { key: 'actions', label: t('blog.colActions'), class: 'w-[280px] text-right' },
+])
+
+function statusColor(status: BlogStatus): 'success' | 'warning' | 'neutral' {
+  if (status === 'published') return 'success'
+  if (status === 'offline') return 'warning'
+  return 'neutral'
 }
 
 function statusText(status: BlogStatus): string {

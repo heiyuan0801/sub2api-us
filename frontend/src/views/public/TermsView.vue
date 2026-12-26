@@ -20,7 +20,7 @@
       <Card class="mt-8 border-primary/25 bg-primary/5" data-testid="terms-summary-highlight">
         <CardHeader class="pb-2">
           <CardTitle class="flex items-center gap-2 text-base text-primary">
-            <FileText class="size-5 shrink-0" aria-hidden="true" />
+            <UIcon name="i-kubai-file-text" class="size-5 shrink-0" aria-hidden="true" />
             {{ t('publicPortal.terms.summaryTitle') }}
           </CardTitle>
         </CardHeader>
@@ -36,7 +36,7 @@
         <Card>
           <CardHeader class="pb-2">
             <CardTitle class="flex items-center gap-2 text-base">
-              <UserCheck class="size-4 text-primary" aria-hidden="true" />
+              <UIcon name="i-lucide-user-check" class="size-4 text-primary" aria-hidden="true" />
               {{ t('publicPortal.terms.sections.serviceAccount.title') }}
             </CardTitle>
           </CardHeader>
@@ -52,7 +52,7 @@
         <Card>
           <CardHeader class="pb-2">
             <CardTitle class="flex items-center gap-2 text-base">
-              <Ban class="size-4 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+              <UIcon name="i-kubai-ban" class="size-4 text-amber-600 dark:text-amber-400" aria-hidden="true" />
               {{ t('publicPortal.terms.sections.usageRules.title') }}
             </CardTitle>
           </CardHeader>
@@ -70,7 +70,7 @@
         <Card>
           <CardHeader class="pb-2">
             <CardTitle class="flex items-center gap-2 text-base">
-              <CreditCard class="size-4 text-primary" aria-hidden="true" />
+              <UIcon name="i-kubai-credit-card" class="size-4 text-primary" aria-hidden="true" />
               {{ t('publicPortal.terms.sections.billingRefunds.title') }}
             </CardTitle>
           </CardHeader>
@@ -87,7 +87,7 @@
                 class="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
               >
                 {{ t('publicPortal.terms.sections.billingRefunds.refundPolicyCta') }}
-                <ArrowUpRight class="size-3.5" aria-hidden="true" />
+                <UIcon name="i-kubai-arrow-up-right" class="size-3.5" aria-hidden="true" />
               </RouterLink>
             </div>
           </CardContent>
@@ -96,7 +96,7 @@
         <Card>
           <CardHeader class="pb-2">
             <CardTitle class="flex items-center gap-2 text-base">
-              <ShieldCheck class="size-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+              <UIcon name="i-kubai-shield-check" class="size-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
               {{ t('publicPortal.terms.sections.privacyZdr.title') }}
             </CardTitle>
           </CardHeader>
@@ -112,7 +112,7 @@
                 class="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
               >
                 {{ t('publicPortal.terms.sections.privacyZdr.privacyPolicyCta') }}
-                <ArrowUpRight class="size-3.5" aria-hidden="true" />
+                <UIcon name="i-kubai-arrow-up-right" class="size-3.5" aria-hidden="true" />
               </RouterLink>
             </div>
           </CardContent>
@@ -121,7 +121,7 @@
         <Card>
           <CardHeader class="pb-2">
             <CardTitle class="flex items-center gap-2 text-base">
-              <AlertCircle class="size-4 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+              <UIcon name="i-kubai-circle-alert" class="size-4 text-amber-600 dark:text-amber-400" aria-hidden="true" />
               {{ t('publicPortal.terms.sections.disclaimers.title') }}
             </CardTitle>
           </CardHeader>
@@ -139,7 +139,7 @@
         <Card>
           <CardHeader class="pb-2">
             <CardTitle class="flex items-center gap-2 text-base">
-              <ShieldAlert class="size-4 text-destructive" aria-hidden="true" />
+              <UIcon name="i-kubai-shield-alert" class="size-4 text-destructive" aria-hidden="true" />
               {{ t('publicPortal.terms.sections.userBreach.title') }}
             </CardTitle>
           </CardHeader>
@@ -157,7 +157,7 @@
         <Card>
           <CardHeader class="pb-2">
             <CardTitle class="flex items-center gap-2 text-base">
-              <BookOpen class="size-4 text-primary" aria-hidden="true" />
+              <UIcon name="i-lucide-book-open" class="size-4 text-primary" aria-hidden="true" />
               {{ t('publicPortal.terms.sections.ipChanges.title') }}
             </CardTitle>
           </CardHeader>
@@ -186,12 +186,12 @@
             class="flex items-center justify-between gap-4 rounded-lg border border-border bg-card p-4 transition-colors hover:bg-accent/50"
           >
             <div class="flex min-w-0 items-center gap-3">
-              <FileText class="size-4 shrink-0 text-primary" aria-hidden="true" />
+              <UIcon name="i-kubai-file-text" class="size-4 shrink-0 text-primary" aria-hidden="true" />
               <p class="truncate text-sm font-medium text-foreground">{{ doc.title }}</p>
             </div>
             <span class="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-primary">
               {{ t('publicPortal.terms.openDocument') }}
-              <ArrowUpRight class="size-3.5" aria-hidden="true" />
+              <UIcon name="i-kubai-arrow-up-right" class="size-3.5" aria-hidden="true" />
             </span>
           </RouterLink>
         </div>
@@ -208,26 +208,26 @@
             class="flex items-center justify-between gap-4 rounded-lg border border-border bg-card p-4 transition-colors hover:bg-accent/50"
           >
             <div class="flex min-w-0 items-center gap-3">
-              <ShieldCheck class="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+              <UIcon name="i-kubai-shield-check" class="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
               <div class="min-w-0">
                 <p class="truncate text-sm font-medium text-foreground">{{ t('publicPortal.nav.privacy') }}</p>
                 <p class="truncate text-xs text-muted-foreground">{{ t('publicPortal.terms.privacyCardHint') }}</p>
               </div>
             </div>
-            <ArrowUpRight class="size-3.5 shrink-0 text-primary" aria-hidden="true" />
+            <UIcon name="i-kubai-arrow-up-right" class="size-3.5 shrink-0 text-primary" aria-hidden="true" />
           </RouterLink>
           <RouterLink
             :to="localizedPublicPath('/refund-policy', locale)"
             class="flex items-center justify-between gap-4 rounded-lg border border-border bg-card p-4 transition-colors hover:bg-accent/50"
           >
             <div class="flex min-w-0 items-center gap-3">
-              <RotateCcw class="size-4 shrink-0 text-primary" aria-hidden="true" />
+              <UIcon name="i-kubai-rotate-ccw" class="size-4 shrink-0 text-primary" aria-hidden="true" />
               <div class="min-w-0">
                 <p class="truncate text-sm font-medium text-foreground">{{ t('publicPortal.nav.refundPolicy') }}</p>
                 <p class="truncate text-xs text-muted-foreground">{{ t('publicPortal.terms.refundCardHint') }}</p>
               </div>
             </div>
-            <ArrowUpRight class="size-3.5 shrink-0 text-primary" aria-hidden="true" />
+            <UIcon name="i-kubai-arrow-up-right" class="size-3.5 shrink-0 text-primary" aria-hidden="true" />
           </RouterLink>
         </div>
       </section>
@@ -247,7 +247,7 @@
               :href="`mailto:${supportEmail}`"
               class="inline-flex items-center gap-1.5 font-medium text-primary hover:underline"
             >
-              <Mail class="size-4" aria-hidden="true" />
+              <UIcon name="i-kubai-mail" class="size-4" aria-hidden="true" />
               {{ supportEmail }}
             </a>
             <a
@@ -257,7 +257,7 @@
               rel="noopener noreferrer"
               class="inline-flex items-center gap-1.5 font-medium text-primary hover:underline"
             >
-              <MessageCircle class="size-4" aria-hidden="true" />
+              <UIcon name="i-kubai-message-circle" class="size-4" aria-hidden="true" />
               {{ t('publicPortal.privacy.discordSupport') }}
             </a>
           </div>
@@ -304,20 +304,6 @@
 import { computed, onMounted, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import {
-  AlertCircle,
-  ArrowUpRight,
-  Ban,
-  BookOpen,
-  CreditCard,
-  FileText,
-  Mail,
-  MessageCircle,
-  RotateCcw,
-  ShieldAlert,
-  ShieldCheck,
-  UserCheck,
-} from '@lucide/vue'
 import PublicSiteHeader from '@/components/public/PublicSiteHeader.vue'
 import PublicSiteFooter from '@/components/public/PublicSiteFooter.vue'
 import { Badge } from '@/components/ui/badge'

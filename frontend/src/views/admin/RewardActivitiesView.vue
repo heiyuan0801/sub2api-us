@@ -6,9 +6,11 @@
         :description="t('rewards.adminRules')"
       >
         <template #actions>
-          <button
+          <UButton
             type="button"
-            class="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-xs font-medium text-foreground transition-colors hover:bg-muted/60 disabled:pointer-events-none disabled:opacity-50"
+            color="neutral"
+            variant="outline"
+            size="sm"
             :disabled="loading"
             @click="load"
           >
@@ -19,20 +21,20 @@
               :class="{ 'animate-spin': loading }"
             />
             <span>{{ t('rewards.refresh') }}</span>
-          </button>
+          </UButton>
         </template>
       </PageHeader>
 
       <!-- Active Festival Override Banner -->
       <div
         v-if="activeFestivalTitle"
-        class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/35 bg-amber-500/10 px-5 py-3.5 text-sm text-amber-900 dark:text-amber-200"
+        class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning/30 bg-warning/10 px-5 py-3.5 text-sm text-highlighted"
       >
         <div class="space-y-0.5">
           <p class="font-semibold">
             {{ t('rewards.adminFestivalOverrideTitle', { title: activeFestivalTitle }) }}
           </p>
-          <p class="text-xs text-amber-800/90 dark:text-amber-300/90">
+          <p class="text-xs text-muted">
             {{ t('rewards.adminFestivalOverrideDesc') }}
           </p>
         </div>
@@ -47,15 +49,15 @@
 
       <!-- Loading Skeleton -->
       <div v-if="loading" class="space-y-5" role="status" :aria-label="t('rewards.loading')">
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-px sm:overflow-hidden sm:rounded-xl sm:border sm:border-default sm:bg-(--ui-border)">
           <div
             v-for="i in 3"
             :key="`reward-kpi-sk-${i}`"
-            class="flex flex-col justify-between rounded-2xl border border-border/80 bg-card p-5 shadow-sm"
+            class="flex flex-col justify-between rounded-xl border border-default bg-default p-5 shadow-none sm:rounded-none sm:border-0"
           >
             <div class="flex items-center justify-between gap-2">
               <Skeleton class="h-3.5 w-24" />
-              <Skeleton class="size-9 rounded-full" />
+              <Skeleton class="size-8 rounded-lg" />
             </div>
             <Skeleton class="mt-3 h-7 w-28" />
             <Skeleton class="mt-2 h-3.5 w-36" />
@@ -64,11 +66,11 @@
         <div
           v-for="i in 2"
           :key="`reward-sec-sk-${i}`"
-          class="space-y-4 rounded-2xl border border-border/80 bg-card p-5 shadow-sm"
+          class="space-y-4 rounded-xl border border-default bg-default p-5 shadow-none"
         >
           <div class="flex items-center justify-between">
             <Skeleton class="h-5 w-36" />
-            <Skeleton class="h-6 w-20 rounded-full" />
+            <Skeleton class="h-6 w-20 rounded-md" />
           </div>
           <div class="grid gap-4 sm:grid-cols-3">
             <Skeleton class="h-14 rounded-lg" />
@@ -79,82 +81,78 @@
       </div>
 
       <template v-else-if="form">
-        <!-- Summary KPI Cards -->
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <div class="flex flex-col justify-between rounded-2xl border border-border/80 bg-card p-5 shadow-sm">
+        <!-- Joined Hairline Summary KPI Strip -->
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-px sm:overflow-hidden sm:rounded-xl sm:border sm:border-default sm:bg-(--ui-border)">
+          <div class="flex flex-col justify-between rounded-xl border border-default bg-default p-5 shadow-none sm:rounded-none sm:border-0">
             <div class="flex items-center justify-between gap-2">
-              <p class="truncate text-xs font-medium text-muted-foreground">
+              <p class="truncate text-[11px] font-medium uppercase tracking-[0.02em] text-muted">
                 {{ t('rewards.checkIn') }}
               </p>
-              <div class="flex size-9 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white shadow-sm">
-                <Icon name="checkCircle" size="sm" :stroke-width="2" />
+              <div class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-success/10 text-success ring-1 ring-inset ring-success/20">
+                <Icon name="checkCircle" size="sm" :stroke-width="1.75" />
               </div>
             </div>
-            <p class="mt-3 truncate text-2xl font-bold tracking-tight tabular-nums text-foreground">
+            <p class="mt-3 truncate text-2xl font-semibold tracking-tight tabular-nums text-highlighted">
               ${{ safeMoney(form.checkIn.min) }} – ${{ safeMoney(form.checkIn.max) }}
             </p>
-            <div class="mt-2 flex items-center justify-between gap-2 text-xs text-muted-foreground">
+            <div class="mt-2 flex items-center justify-between gap-2 text-xs text-muted">
               <span class="truncate tabular-nums">
                 ${{ safeMoney(form.checkIn.threshold) }} · {{ t('rewards.checkInAvgRate', { rate: checkInAvgRateLabel }) }}
               </span>
-              <span
-                :class="[
-                  'badge shrink-0',
-                  form.checkIn.enabled ? 'badge-success' : 'badge-gray'
-                ]"
+              <UBadge
+                size="xs"
+                variant="subtle"
+                class="shrink-0"
+                :color="form.checkIn.enabled ? 'success' : 'neutral'"
               >
                 {{ form.checkIn.enabled ? t('rewards.enabled') : t('rewards.statusDisabled') }}
-              </span>
+              </UBadge>
             </div>
           </div>
 
-          <div class="flex flex-col justify-between rounded-2xl border border-border/80 bg-card p-5 shadow-sm">
+          <div class="flex flex-col justify-between rounded-xl border border-default bg-default p-5 shadow-none sm:rounded-none sm:border-0">
             <div class="flex items-center justify-between gap-2">
-              <p class="truncate text-xs font-medium text-muted-foreground">
+              <p class="truncate text-[11px] font-medium uppercase tracking-[0.02em] text-muted">
                 {{ t('rewards.wheelExpectedValue') }}
               </p>
-              <div class="flex size-9 shrink-0 items-center justify-center rounded-full bg-violet-500 text-white shadow-sm">
-                <Icon name="sparkles" size="sm" :stroke-width="2" />
+              <div class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary ring-1 ring-inset ring-primary/15">
+                <Icon name="sparkles" size="sm" :stroke-width="1.75" />
               </div>
             </div>
-            <p class="mt-3 truncate text-2xl font-bold tracking-tight tabular-nums text-foreground">
+            <p class="mt-3 truncate text-2xl font-semibold tracking-tight tabular-nums text-highlighted">
               ${{ wheelExpectedUsd.toFixed(3) }}
             </p>
             <div class="mt-2 flex items-center justify-between gap-2 text-xs">
               <span
                 class="truncate tabular-nums"
-                :class="
-                  wheelCashbackRatio > 0.15
-                    ? 'font-medium text-amber-600 dark:text-amber-400'
-                    : 'text-muted-foreground'
-                "
+                :class="wheelCashbackRatio > 0.15 ? 'font-medium text-warning' : 'text-muted'"
               >
                 {{ t('rewards.wheelCashbackRate', { rate: wheelCashbackRateLabel }) }}
               </span>
-              <span
-                :class="[
-                  'badge shrink-0',
-                  form.wheel.enabled ? 'badge-success' : 'badge-gray'
-                ]"
+              <UBadge
+                size="xs"
+                variant="subtle"
+                class="shrink-0"
+                :color="form.wheel.enabled ? 'success' : 'neutral'"
               >
                 {{ form.wheel.enabled ? t('rewards.enabled') : t('rewards.statusDisabled') }}
-              </span>
+              </UBadge>
             </div>
           </div>
 
-          <div class="flex flex-col justify-between rounded-2xl border border-border/80 bg-card p-5 shadow-sm">
+          <div class="flex flex-col justify-between rounded-xl border border-default bg-default p-5 shadow-none sm:rounded-none sm:border-0">
             <div class="flex items-center justify-between gap-2">
-              <p class="truncate text-xs font-medium text-muted-foreground">
+              <p class="truncate text-[11px] font-medium uppercase tracking-[0.02em] text-muted">
                 {{ t('rewards.totalEarned') }}
               </p>
-              <div class="flex size-9 shrink-0 items-center justify-center rounded-full bg-amber-500 text-white shadow-sm">
-                <Icon name="trophy" size="sm" :stroke-width="2" />
+              <div class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-warning/10 text-warning ring-1 ring-inset ring-warning/20">
+                <Icon name="trophy" size="sm" :stroke-width="1.75" />
               </div>
             </div>
-            <p class="mt-3 truncate text-2xl font-bold tracking-tight tabular-nums text-emerald-600 dark:text-emerald-400">
+            <p class="mt-3 truncate text-2xl font-semibold tracking-tight tabular-nums text-success">
               +${{ (recentTotalPayoutCents / 100).toFixed(2) }}
             </p>
-            <p class="mt-2 truncate text-xs tabular-nums text-muted-foreground">
+            <p class="mt-2 truncate text-xs tabular-nums text-muted">
               {{ t('rewards.totalEarnedCount', { count: claims.length }) }}
             </p>
           </div>
@@ -162,19 +160,19 @@
 
         <form class="space-y-5" @submit.prevent="save">
           <!-- Check-in Settings Section -->
-          <section class="space-y-4 rounded-2xl border border-border/80 bg-card p-5 shadow-sm">
-            <div class="flex flex-wrap items-center justify-between gap-4 border-b border-border/70 pb-3.5">
+          <section class="space-y-4 rounded-xl border border-default bg-default p-5 shadow-none">
+            <div class="flex flex-wrap items-center justify-between gap-4 border-b border-default pb-3.5">
               <div class="flex items-center gap-2.5">
-                <div class="flex size-8 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-                  <Icon name="checkCircle" size="sm" :stroke-width="2" />
+                <div class="flex size-8 items-center justify-center rounded-lg bg-success/10 text-success ring-1 ring-inset ring-success/20">
+                  <Icon name="checkCircle" size="sm" :stroke-width="1.75" />
                 </div>
-                <h2 class="text-base font-semibold tracking-tight text-foreground">{{ t('rewards.checkIn') }}</h2>
-                <span class="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">
+                <h2 class="text-base font-semibold tracking-tight text-highlighted">{{ t('rewards.checkIn') }}</h2>
+                <UBadge color="neutral" variant="subtle" size="xs">
                   {{ t('rewards.checkInAvgRate', { rate: checkInAvgRateLabel }) }}
-                </span>
+                </UBadge>
               </div>
-              <label class="inline-flex cursor-pointer items-center gap-2 rounded-full border border-border bg-muted/40 px-3 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted/70">
-                <input v-model="form.checkIn.enabled" type="checkbox" class="size-3.5 rounded border-border accent-primary" />
+              <label class="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-default bg-muted/40 px-3 py-1 text-xs font-medium text-highlighted transition-colors hover:bg-muted/70">
+                <input v-model="form.checkIn.enabled" type="checkbox" class="size-3.5 rounded border-default accent-primary" />
                 {{ t('rewards.enabled') }}
               </label>
             </div>
@@ -204,13 +202,13 @@
           </section>
 
           <!-- Wheel Settings Section -->
-          <section class="space-y-4 rounded-2xl border border-border/80 bg-card p-5 shadow-sm">
-            <div class="flex flex-wrap items-center justify-between gap-4 border-b border-border/70 pb-3.5">
+          <section class="space-y-4 rounded-xl border border-default bg-default p-5 shadow-none">
+            <div class="flex flex-wrap items-center justify-between gap-4 border-b border-default pb-3.5">
               <div class="flex items-center gap-2.5">
-                <div class="flex size-8 items-center justify-center rounded-full bg-violet-500/10 text-violet-600 dark:text-violet-400">
-                  <Icon name="sparkles" size="sm" :stroke-width="2" />
+                <div class="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary ring-1 ring-inset ring-primary/15">
+                  <Icon name="sparkles" size="sm" :stroke-width="1.75" />
                 </div>
-                <h2 class="text-base font-semibold tracking-tight text-foreground">{{ t('rewards.wheel') }}</h2>
+                <h2 class="text-base font-semibold tracking-tight text-highlighted">{{ t('rewards.wheel') }}</h2>
               </div>
               <div class="flex flex-wrap items-center gap-2">
                 <span class="text-xs text-muted-foreground">{{ t('rewards.presetsLabel') }}:</span>

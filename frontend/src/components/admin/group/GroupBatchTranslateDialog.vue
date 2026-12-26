@@ -82,9 +82,14 @@
         </label>
       </div>
 
-      <AAlert v-if="errorMessage" type="error" data-testid="batch-translate-error" :show-icon="true">
-        {{ errorMessage }}
-      </AAlert>
+      <UAlert
+        v-if="errorMessage"
+        color="error"
+        variant="subtle"
+        icon="i-kubai-circle-alert"
+        data-testid="batch-translate-error"
+        :description="errorMessage"
+      />
 
       <div
         v-if="running && progress"
@@ -124,13 +129,13 @@
           <span class="text-xs font-semibold text-foreground">
             {{ t('admin.groups.batchTranslate.summaryTitle') }}
           </span>
-          <ATag size="small" :color="result.failed > 0 ? 'orange' : 'green'" bordered>
+          <UBadge size="xs" :color="result.failed > 0 ? 'warning' : 'success'" variant="subtle">
             {{
               t('admin.groups.batchTranslate.summaryTotal', {
                 total: result.total
               })
             }}
-          </ATag>
+          </UBadge>
         </div>
 
         <div class="grid grid-cols-3 gap-2 text-center">
@@ -232,10 +237,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import AAlert from '@arco-design/web-vue/es/alert'
-import ATag from '@arco-design/web-vue/es/tag'
-import '@arco-design/web-vue/es/alert/style/css.js'
-import '@arco-design/web-vue/es/tag/style/css.js'
+import UAlert from '@nuxt/ui/components/Alert.vue'
+import UBadge from '@nuxt/ui/components/Badge.vue'
 import BaseDialog from '@/components/common/BaseDialog.vue'
 import Icon from '@/components/icons/Icon.vue'
 import { availableLocales } from '@/i18n/localeConfig'

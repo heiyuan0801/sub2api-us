@@ -3,26 +3,27 @@
     <div class="mx-auto max-w-6xl space-y-6">
       <PageHeader :title="t('rewards.title')" :description="t('rewards.dailyRules')">
         <template #actions>
-          <Button
+          <UButton
+            type="button"
+            color="neutral"
             variant="outline"
             size="sm"
-            class="h-9 rounded-full px-3.5"
             :disabled="loading || busy !== null"
             @click="load"
           >
             <Icon name="refresh" size="xs" :stroke-width="1.75" :class="loading ? 'animate-spin' : ''" />
             <span>{{ t('rewards.refresh') }}</span>
-          </Button>
+          </UButton>
         </template>
       </PageHeader>
 
       <!-- Active Holiday Event Banner -->
       <div
         v-if="activeFestivalTitle && hasActiveActivity"
-        class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-900 dark:text-amber-200"
+        class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning/30 bg-warning/10 px-4 py-3 text-sm text-highlighted"
       >
         <div class="flex items-center gap-2.5">
-          <Icon name="sparkles" size="sm" :stroke-width="2" class="shrink-0 text-amber-600 dark:text-amber-400" />
+          <Icon name="sparkles" size="sm" :stroke-width="2" class="shrink-0 text-warning" />
           <span>{{ t('rewards.festivalActiveBanner', { title: activeFestivalTitle }) }}</span>
         </div>
         <RouterLink
@@ -37,15 +38,15 @@
       <!-- Loading Skeleton -->
       <div v-if="loading && !status" class="space-y-5" role="status">
         <span class="sr-only">{{ t('rewards.loading') }}</span>
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-px sm:overflow-hidden sm:rounded-xl sm:border sm:border-default sm:bg-(--ui-border)">
           <div
             v-for="i in 3"
             :key="`reward-kpi-sk-${i}`"
-            class="rounded-2xl border border-border/80 bg-card p-5 shadow-sm"
+            class="rounded-xl border border-default bg-default p-5 shadow-none sm:rounded-none sm:border-0"
           >
             <div class="flex items-center justify-between">
               <Skeleton class="h-3.5 w-24" />
-              <Skeleton class="size-9 rounded-full" />
+              <Skeleton class="size-8 rounded-lg" />
             </div>
             <Skeleton class="mt-3 h-8 w-28" />
             <Skeleton class="mt-2 h-3.5 w-36" />
@@ -55,66 +56,59 @@
           <div
             v-for="i in 2"
             :key="`reward-sk-${i}`"
-            class="space-y-4 rounded-2xl border border-border/80 bg-card p-6 shadow-sm"
+            class="space-y-4 rounded-xl border border-default bg-default p-6 shadow-none"
           >
             <div class="flex items-center gap-3">
-              <Skeleton class="size-9 rounded-full" />
+              <Skeleton class="size-9 rounded-lg" />
               <Skeleton class="h-5 w-32" />
             </div>
             <Skeleton class="h-4 w-full" />
             <Skeleton class="h-2.5 w-full rounded-full" />
-            <Skeleton class="h-10 w-full rounded-xl" />
+            <Skeleton class="h-10 w-full rounded-lg" />
           </div>
         </div>
       </div>
 
       <template v-if="status">
-        <!-- Overview KPI Strip -->
-        <div v-if="hasActiveActivity" class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <!-- Joined Hairline Overview KPI Strip -->
+        <div
+          v-if="hasActiveActivity"
+          class="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-px sm:overflow-hidden sm:rounded-xl sm:border sm:border-default sm:bg-(--ui-border)"
+        >
           <!-- KPI 1: Eligible Spending Today -->
-          <div class="flex flex-col justify-between rounded-2xl border border-border/80 bg-card p-5 shadow-sm">
+          <div class="flex flex-col justify-between rounded-xl border border-default bg-default p-5 shadow-none sm:rounded-none sm:border-0">
             <div class="flex items-center justify-between gap-2">
-              <p class="text-xs font-medium text-muted-foreground">{{ t('rewards.todaySpend') }}</p>
-              <div class="flex size-9 shrink-0 items-center justify-center rounded-full bg-amber-500 text-white shadow-sm">
-                <Icon name="fire" size="sm" :stroke-width="2" />
+              <p class="text-[11px] font-medium uppercase tracking-[0.02em] text-muted">{{ t('rewards.todaySpend') }}</p>
+              <div class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-warning/10 text-warning ring-1 ring-inset ring-warning/20">
+                <Icon name="fire" size="sm" :stroke-width="1.75" />
               </div>
             </div>
-            <p class="mt-3 text-2xl font-bold tracking-tight tabular-nums text-foreground">
+            <p class="mt-3 text-2xl font-semibold tracking-tight tabular-nums text-highlighted">
               {{ formatUsd(status.spent_cents) }}
             </p>
-            <div class="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums text-muted-foreground">
+            <div class="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums text-muted">
               <span>{{ status.day }}</span>
-              <span v-if="resetCountdown" class="rounded-full bg-muted/60 px-2 py-0.5 text-[11px] font-medium">
+              <UBadge v-if="resetCountdown" color="neutral" variant="subtle" size="xs">
                 {{ t('rewards.resetsIn', { time: resetCountdown }) }}
-              </span>
+              </UBadge>
             </div>
           </div>
 
           <!-- KPI 2: Available Rewards Today -->
-          <div class="flex flex-col justify-between rounded-2xl border border-border/80 bg-card p-5 shadow-sm">
+          <div class="flex flex-col justify-between rounded-xl border border-default bg-default p-5 shadow-none sm:rounded-none sm:border-0">
             <div class="flex items-center justify-between gap-2">
-              <p class="text-xs font-medium text-muted-foreground">{{ t('rewards.readySummary') }}</p>
-              <div class="flex size-9 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white shadow-sm">
-                <Icon name="sparkles" size="sm" :stroke-width="2" />
+              <p class="text-[11px] font-medium uppercase tracking-[0.02em] text-muted">{{ t('rewards.readySummary') }}</p>
+              <div class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-success/10 text-success ring-1 ring-inset ring-success/20">
+                <Icon name="sparkles" size="sm" :stroke-width="1.75" />
               </div>
             </div>
             <div class="mt-3 flex flex-wrap items-center gap-2">
-              <span
+              <UBadge
                 v-if="status.config.check_in.enabled"
-                class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold"
-                :class="
-                  canCheckIn
-                    ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                    : status.checked_in
-                      ? 'bg-muted text-muted-foreground'
-                      : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
-                "
+                size="sm"
+                variant="subtle"
+                :color="canCheckIn ? 'success' : status.checked_in ? 'neutral' : 'warning'"
               >
-                <span
-                  v-if="canCheckIn"
-                  class="size-1.5 animate-pulse rounded-full bg-emerald-500"
-                  aria-hidden="true"
-                />
                 {{
                   canCheckIn
                     ? t('rewards.readyCheckIn')
@@ -122,21 +116,13 @@
                       ? t('rewards.checkedIn')
                       : `${t('rewards.checkIn')}: ${t('rewards.needSpend', { amount: formatUsd(checkInShortfall) })}`
                 }}
-              </span>
-              <span
+              </UBadge>
+              <UBadge
                 v-if="status.config.wheel.enabled"
-                class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums"
-                :class="
-                  status.draws_available > 0
-                    ? 'bg-violet-500/15 text-violet-700 dark:text-violet-300'
-                    : 'bg-muted text-muted-foreground'
-                "
+                size="sm"
+                variant="subtle"
+                :color="status.draws_available > 0 ? 'primary' : 'neutral'"
               >
-                <span
-                  v-if="status.draws_available > 0"
-                  class="size-1.5 animate-pulse rounded-full bg-violet-500"
-                  aria-hidden="true"
-                />
                 {{
                   status.draws_available > 0
                     ? t('rewards.drawsAvailable', { count: status.draws_available })
@@ -144,30 +130,30 @@
                       ? t('rewards.limitReached')
                       : `${t('rewards.wheel')}: ${t('rewards.needSpend', { amount: formatUsd(wheelShortfall) })}`
                 }}
-              </span>
+              </UBadge>
             </div>
             <div class="mt-2.5 flex items-center gap-3 text-xs">
               <RouterLink to="/keys" class="font-medium text-primary hover:underline">
                 {{ t('rewards.goToKeys') }} →
               </RouterLink>
-              <RouterLink to="/purchase" class="font-medium text-muted-foreground hover:text-foreground">
+              <RouterLink to="/purchase" class="font-medium text-muted hover:text-highlighted">
                 {{ t('rewards.goToPurchase') }}
               </RouterLink>
             </div>
           </div>
 
           <!-- KPI 3: Recent Rewards Earned -->
-          <div class="flex flex-col justify-between rounded-2xl border border-border/80 bg-card p-5 shadow-sm">
+          <div class="flex flex-col justify-between rounded-xl border border-default bg-default p-5 shadow-none sm:rounded-none sm:border-0">
             <div class="flex items-center justify-between gap-2">
-              <p class="text-xs font-medium text-muted-foreground">{{ t('rewards.totalEarned') }}</p>
-              <div class="flex size-9 shrink-0 items-center justify-center rounded-full bg-violet-500 text-white shadow-sm">
-                <Icon name="trophy" size="sm" :stroke-width="2" />
+              <p class="text-[11px] font-medium uppercase tracking-[0.02em] text-muted">{{ t('rewards.totalEarned') }}</p>
+              <div class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary ring-1 ring-inset ring-primary/15">
+                <Icon name="trophy" size="sm" :stroke-width="1.75" />
               </div>
             </div>
-            <p class="mt-3 text-2xl font-bold tracking-tight tabular-nums text-emerald-600 dark:text-emerald-400">
+            <p class="mt-3 text-2xl font-semibold tracking-tight tabular-nums text-success">
               +{{ formatUsd(recentEarnedCents) }}
             </p>
-            <p class="mt-2 text-xs tabular-nums text-muted-foreground">
+            <p class="mt-2 text-xs tabular-nums text-muted">
               {{ t('rewards.totalEarnedCount', { count: status.history.length }) }}
             </p>
           </div>
@@ -176,31 +162,31 @@
         <!-- Closed Empty State -->
         <div
           v-else
-          class="flex flex-col items-center justify-center rounded-2xl border border-border/80 bg-card px-6 py-12 text-center shadow-sm"
+          class="flex flex-col items-center justify-center rounded-xl border border-default bg-default px-6 py-12 text-center shadow-none"
         >
-          <div class="flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
+          <div class="flex size-12 items-center justify-center rounded-xl bg-elevated/80 text-muted ring-1 ring-inset ring-default">
             <Icon name="sparkles" size="md" :stroke-width="1.75" />
           </div>
-          <h2 class="mt-4 text-base font-semibold text-foreground">{{ t('rewards.closed') }}</h2>
-          <p class="mt-1.5 max-w-md text-sm text-muted-foreground">{{ t('rewards.closedHint') }}</p>
+          <h2 class="mt-4 text-base font-semibold text-highlighted">{{ t('rewards.closed') }}</h2>
+          <p class="mt-1.5 max-w-md text-sm text-muted">{{ t('rewards.closedHint') }}</p>
           <div class="mt-5 flex flex-wrap items-center justify-center gap-2.5">
             <RouterLink
               v-if="activeFestivalTitle"
               to="/festival"
-              class="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+              class="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-4 text-sm font-medium text-inverted transition-colors hover:opacity-90"
             >
               <Icon name="sparkles" size="xs" :stroke-width="2" />
               <span>{{ t('rewards.goToFestival') }}</span>
             </RouterLink>
             <RouterLink
               to="/purchase"
-              class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-background px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted/60"
+              class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-default bg-default px-4 text-sm font-medium text-highlighted transition-colors hover:bg-elevated"
             >
               <span>{{ t('rewards.goToPurchase') }}</span>
             </RouterLink>
             <RouterLink
               to="/keys"
-              class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-background px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted/60"
+              class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-default bg-default px-4 text-sm font-medium text-highlighted transition-colors hover:bg-elevated"
             >
               <span>{{ t('rewards.goToKeys') }}</span>
             </RouterLink>
@@ -212,21 +198,21 @@
           <!-- Check-in Card -->
           <section
             v-if="status.config.check_in.enabled"
-            class="flex flex-col space-y-5 rounded-2xl border border-border/80 bg-card p-6 shadow-sm"
+            class="flex flex-col space-y-5 rounded-xl border border-default bg-default p-6 shadow-none"
           >
             <div class="flex items-start justify-between gap-3">
               <div class="flex items-center gap-3">
-                <div class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
-                  <Icon name="calendar" size="sm" :stroke-width="2" />
+                <div class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-success/10 text-success ring-1 ring-inset ring-success/20">
+                  <Icon name="calendar" size="sm" :stroke-width="1.75" />
                 </div>
                 <div>
                   <div class="flex items-center gap-2">
-                    <h2 class="text-base font-semibold tracking-tight text-foreground">{{ t('rewards.checkIn') }}</h2>
-                    <span class="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                    <h2 class="text-base font-semibold tracking-tight text-highlighted">{{ t('rewards.checkIn') }}</h2>
+                    <UBadge color="neutral" variant="subtle" size="xs">
                       {{ t('rewards.checkInBadgeOnce') }}
-                    </span>
+                    </UBadge>
                   </div>
-                  <p class="mt-0.5 text-xs text-muted-foreground">
+                  <p class="mt-0.5 text-xs text-muted">
                     {{
                       t('rewards.checkInRule', {
                         threshold: formatUsd(status.config.check_in.threshold_cents),
@@ -237,15 +223,11 @@
                   </p>
                 </div>
               </div>
-              <span
-                class="shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold"
-                :class="
-                  status.checked_in
-                    ? 'bg-muted text-muted-foreground'
-                    : checkInShortfall === 0
-                      ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                      : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
-                "
+              <UBadge
+                size="sm"
+                variant="subtle"
+                class="shrink-0"
+                :color="status.checked_in ? 'neutral' : checkInShortfall === 0 ? 'success' : 'warning'"
               >
                 {{
                   status.checked_in
@@ -254,7 +236,7 @@
                       ? t('rewards.statusReady')
                       : t('rewards.statusInProgress')
                 }}
-              </span>
+              </UBadge>
             </div>
 
             <!-- Reward Range Highlight -->
@@ -340,24 +322,26 @@
           <!-- Wheel Card -->
           <section
             v-if="status.config.wheel.enabled"
-            class="flex flex-col space-y-5 rounded-2xl border border-border/80 bg-card p-6 shadow-sm"
+            class="flex flex-col space-y-5 rounded-xl border border-default bg-default p-6 shadow-none"
           >
             <div class="flex items-start justify-between gap-3">
               <div class="flex items-center gap-3">
-                <div class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-violet-500/15 text-violet-600 dark:text-violet-400">
-                  <Icon name="sparkles" size="sm" :stroke-width="2" />
+                <div class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary ring-1 ring-inset ring-primary/15">
+                  <Icon name="sparkles" size="sm" :stroke-width="1.75" />
                 </div>
                 <div>
                   <div class="flex flex-wrap items-center gap-2">
-                    <h2 class="text-base font-semibold tracking-tight text-foreground">{{ t('rewards.wheel') }}</h2>
-                    <span
+                    <h2 class="text-base font-semibold tracking-tight text-highlighted">{{ t('rewards.wheel') }}</h2>
+                    <UBadge
                       v-if="maxWheelPrizeCents > 0"
-                      class="rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-amber-700 dark:text-amber-300"
+                      color="warning"
+                      variant="subtle"
+                      size="xs"
                     >
                       {{ t('rewards.wheelMaxPrize', { amount: formatUsd(maxWheelPrizeCents) }) }}
-                    </span>
+                    </UBadge>
                   </div>
-                  <p class="mt-0.5 text-xs text-muted-foreground">
+                  <p class="mt-0.5 text-xs text-muted">
                     {{
                       t('rewards.wheelRule', {
                         threshold: formatUsd(status.config.wheel.threshold_cents),
@@ -367,14 +351,14 @@
                   </p>
                 </div>
               </div>
-              <span class="shrink-0 rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">
+              <UBadge color="neutral" variant="subtle" size="sm" class="shrink-0">
                 {{
                   t('rewards.wheelUsedSummary', {
                     used: status.draws_used,
                     limit: status.config.wheel.daily_limit,
                   })
                 }}
-              </span>
+              </UBadge>
             </div>
 
             <!-- Interactive SVG Wheel -->

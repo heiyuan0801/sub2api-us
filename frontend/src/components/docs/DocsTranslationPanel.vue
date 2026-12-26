@@ -7,7 +7,7 @@
     <div class="flex flex-wrap items-start justify-between gap-3">
       <div class="min-w-0">
         <div class="flex items-center gap-2">
-          <Languages class="size-4 text-primary" aria-hidden="true" />
+          <UIcon name="i-kubai-languages" class="size-4 text-primary" aria-hidden="true" />
           <h3 id="docs-translation-title" class="text-sm font-semibold text-foreground">
             {{ t('docs.translation.title') }}
           </h3>
@@ -26,7 +26,7 @@
           data-testid="docs-translation-open-settings"
           @click="$emit('open-settings')"
         >
-          <Settings2 class="size-3.5" aria-hidden="true" />
+          <UIcon name="i-kubai-settings" class="size-3.5" aria-hidden="true" />
           {{ t('docs.translation.settings') }}
         </Button>
         <Button
@@ -36,8 +36,8 @@
           data-testid="docs-queue-translations"
           @click="$emit('queue', targets)"
         >
-          <Loader2 v-if="queueing" class="size-3.5 animate-spin" aria-hidden="true" />
-          <Sparkles v-else class="size-3.5" aria-hidden="true" />
+          <UIcon v-if="queueing" name="i-kubai-loader-circle" class="size-3.5 animate-spin" aria-hidden="true" />
+          <UIcon v-else name="i-kubai-sparkles" class="size-3.5" aria-hidden="true" />
           {{ queueing ? t('docs.translation.queueing') : t('docs.translation.queue') }}
         </Button>
       </div>
@@ -108,7 +108,7 @@
           class="mt-1 inline-flex max-w-full items-center gap-1 truncate text-xs font-medium text-primary hover:underline"
         >
           <span class="truncate">{{ t('docs.translation.open') }}</span>
-          <ArrowUpRight class="size-3 shrink-0" aria-hidden="true" />
+          <UIcon name="i-kubai-arrow-up-right" class="size-3 shrink-0" aria-hidden="true" />
         </RouterLink>
         <p
           v-else-if="statuses.get(language.code)?.state === 'failed' && statuses.get(language.code)?.last_error"
@@ -140,7 +140,6 @@
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { ArrowUpRight, Languages, Loader2, Settings2, Sparkles } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 import { docsAPI, type DocTranslation } from '@/api/docs'
 import { availableLocales, isLocaleCode, localizedPublicPath, type LocaleCode } from '@/i18n/localeConfig'

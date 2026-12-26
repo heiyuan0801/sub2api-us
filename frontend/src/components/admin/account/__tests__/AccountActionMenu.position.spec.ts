@@ -26,26 +26,14 @@ const quotaApiKeyAccount = {
 } as Account
 
 const getDropdown = () => document.body.querySelector<HTMLElement>('.account-action-menu-dropdown')
-const getPopupWrapper = () => getDropdown()?.closest<HTMLElement>('.arco-trigger-popup-wrapper') ?? null
-const isDropdownVisible = () => {
-  const popup = getPopupWrapper()
-  if (!popup) return false
-  if (popup.style.display === 'none') return false
-  if (
-    popup.classList.contains('slide-dynamic-origin-leave-active') ||
-    popup.classList.contains('slide-dynamic-origin-leave-to')
-  ) {
-    return false
-  }
-  return true
-}
+const isDropdownVisible = () => Boolean(getDropdown())
 const getOptions = () =>
-  Array.from(document.body.querySelectorAll<HTMLElement>('.account-action-menu-dropdown .arco-dropdown-option'))
+  Array.from(document.body.querySelectorAll<HTMLElement>('.account-action-menu-dropdown [role="menuitem"]'))
 
 enableAutoUnmount(afterEach)
 
-describe('AccountActionMenu Arco ADropdown behavior', () => {
-  it('opens an Arco dropdown when clicking the trigger and stops propagation to parent rows', async () => {
+describe('AccountActionMenu Nuxt UI UPopover behavior', () => {
+  it('opens the menu when clicking the trigger and stops propagation to parent rows', async () => {
     const rowClick = vi.fn()
     const wrapper = mount(
       {
@@ -69,7 +57,7 @@ describe('AccountActionMenu Arco ADropdown behavior', () => {
 
     expect(rowClick).not.toHaveBeenCalled()
     expect(isDropdownVisible()).toBe(true)
-    expect(getDropdown()!.querySelector('.arco-dropdown')).not.toBeNull()
+    expect(getDropdown()!.querySelector('[role="menu"]')).not.toBeNull()
     expect(getOptions().some(el => el.textContent?.includes('admin.accounts.recoverState'))).toBe(true)
   })
 
@@ -168,12 +156,10 @@ describe('AccountActionMenu Arco ADropdown behavior', () => {
 
     const dropdown = getDropdown()
     expect(isDropdownVisible()).toBe(true)
-    expect(dropdown!.style.maxWidth).toBe('calc(100vw - 16px)')
-    expect(dropdown!.style.maxHeight).toBe('min(360px, calc(100vh - 16px))')
-
-    const listWrapper = dropdown!.querySelector<HTMLElement>('.arco-dropdown-list-wrapper')
-    expect(listWrapper).not.toBeNull()
-    expect(listWrapper!.style.maxHeight).toBe('360px')
+    const menuList = dropdown!.querySelector<HTMLElement>('[role="menu"]')
+    expect(menuList).not.toBeNull()
+    expect(menuList!.style.maxWidth).toBe('calc(100vw - 16px)')
+    expect(menuList!.style.maxHeight).toBe('min(360px, calc(100vh - 16px))')
 
     await wrapper.setProps({ popupVisible: false })
     await flushPromises()

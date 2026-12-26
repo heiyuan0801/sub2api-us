@@ -10,17 +10,17 @@
         <label class="input-label">{{ t('admin.affiliates.withdraw.user') }}</label>
         <div
           v-if="selectedUser"
-          class="flex items-center justify-between gap-3 rounded-md border border-primary-200 bg-primary-50 px-3 py-2 dark:border-primary-700/50 dark:bg-primary-900/20"
+          class="flex items-center justify-between gap-3 rounded-lg border border-primary/25 bg-primary/8 px-3 py-2"
           data-test="withdraw-selected-user"
         >
           <div class="min-w-0 truncate text-sm">
-            <span class="font-mono text-gray-500 dark:text-dark-400">#{{ selectedUser.id }}</span>
-            <span class="ml-2 font-medium text-gray-900 dark:text-white">{{ selectedUser.email }}</span>
-            <span v-if="selectedUser.username" class="ml-1 text-xs text-gray-500 dark:text-dark-400">({{ selectedUser.username }})</span>
+            <span class="font-mono tabular-nums text-muted">#{{ selectedUser.id }}</span>
+            <span class="ml-2 font-medium text-highlighted">{{ selectedUser.email }}</span>
+            <span v-if="selectedUser.username" class="ml-1 text-xs text-muted">({{ selectedUser.username }})</span>
           </div>
           <button
             type="button"
-            class="text-lg leading-none text-gray-400 hover:text-red-600 disabled:opacity-50"
+            class="text-lg leading-none text-muted transition-colors hover:text-error disabled:opacity-50"
             :title="t('admin.affiliates.withdraw.changeUser')"
             :disabled="submitting || outcomeUncertain"
             data-test="withdraw-clear-user"
@@ -40,17 +40,17 @@
           />
           <div
             v-if="userResults.length > 0"
-            class="mt-1 max-h-40 overflow-y-auto rounded border border-gray-200 dark:border-dark-700"
+            class="mt-1 max-h-40 overflow-y-auto rounded-lg border border-default bg-default"
           >
             <button
               v-for="user in userResults"
               :key="user.id"
               type="button"
-              class="w-full px-3 py-1.5 text-left text-sm text-gray-900 hover:bg-gray-100 dark:text-white dark:hover:bg-dark-800"
+              class="w-full px-3 py-1.5 text-left text-sm text-highlighted transition-colors hover:bg-elevated"
               data-test="withdraw-user-option"
               @click="selectUser(user)"
             >
-              {{ user.email }} <span class="text-xs text-gray-500 dark:text-dark-400">({{ user.username }})</span>
+              {{ user.email }} <span class="text-xs text-muted">({{ user.username }})</span>
             </button>
           </div>
           <p v-else-if="searched" class="input-hint">{{ t('admin.affiliates.withdraw.noUserFound') }}</p>
@@ -59,19 +59,19 @@
 
       <div
         v-if="selectedUser"
-        class="rounded-lg border border-gray-100 bg-gray-50 p-3 dark:border-dark-700 dark:bg-dark-800"
+        class="rounded-xl border border-default bg-muted/40 p-3.5"
       >
         <div class="flex items-center justify-between text-sm">
-          <span class="text-gray-500 dark:text-dark-400">{{ t('admin.affiliates.withdraw.availableQuota') }}</span>
+          <span class="text-muted">{{ t('admin.affiliates.withdraw.availableQuota') }}</span>
           <span
             v-if="overviewLoading"
-            class="h-4 w-4 animate-spin rounded-full border-2 border-primary-500 border-t-transparent"
+            class="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent"
           ></span>
-          <span v-else class="font-semibold text-gray-900 dark:text-white" data-test="withdraw-available-quota">
+          <span v-else class="font-semibold tabular-nums text-highlighted" data-test="withdraw-available-quota">
             ${{ formatPreciseAmount(availableQuota) }}
           </span>
         </div>
-        <p class="mt-1 text-xs text-gray-500 dark:text-dark-400">{{ t('admin.affiliates.withdraw.frozenHint') }}</p>
+        <p class="mt-1 text-xs text-muted">{{ t('admin.affiliates.withdraw.frozenHint') }}</p>
       </div>
 
       <div>
@@ -83,51 +83,58 @@
             min="0"
             step="any"
             inputmode="decimal"
-            class="input"
+            class="input tabular-nums"
             :disabled="!selectedUser || overviewLoading || submitting || outcomeUncertain"
             data-test="withdraw-amount"
           />
-          <button
+          <UButton
             type="button"
-            class="btn btn-secondary shrink-0"
+            color="neutral"
+            variant="outline"
+            class="shrink-0"
             :disabled="!selectedUser || overviewLoading || submitting || outcomeUncertain || availableQuota <= 0"
             data-test="withdraw-fill-all"
             @click="fillAll"
           >
             {{ t('admin.affiliates.withdraw.fillAll') }}
-          </button>
+          </UButton>
         </div>
         <p v-if="amountError" class="input-error-text" data-test="withdraw-amount-error">{{ amountError }}</p>
         <p v-else class="input-hint">{{ t('admin.affiliates.withdraw.amountHint') }}</p>
       </div>
 
-      <div
+      <UAlert
         v-if="outcomeUncertain"
-        class="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-800 dark:border-blue-700/50 dark:bg-blue-900/20 dark:text-blue-300"
+        color="info"
+        variant="subtle"
+        icon="i-kubai-info"
+        :description="t('admin.affiliates.withdraw.uncertainHint')"
         data-test="withdraw-uncertain-hint"
-      >
-        {{ t('admin.affiliates.withdraw.uncertainHint') }}
-      </div>
+      />
 
-      <div class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-700/50 dark:bg-amber-900/20 dark:text-amber-300">
-        {{ t('admin.affiliates.withdraw.warning') }}
-      </div>
+      <UAlert
+        color="warning"
+        variant="subtle"
+        icon="i-kubai-triangle-alert"
+        :description="t('admin.affiliates.withdraw.warning')"
+      />
     </form>
 
     <template #footer>
-      <div class="flex justify-end gap-3">
-        <button type="button" class="btn btn-secondary" :disabled="submitting" @click="handleClose">
+      <div class="flex justify-end gap-2.5">
+        <UButton type="button" color="neutral" variant="outline" :disabled="submitting" @click="handleClose">
           {{ t('common.cancel') }}
-        </button>
-        <button
+        </UButton>
+        <UButton
           type="button"
-          class="btn btn-primary"
+          color="primary"
+          :loading="submitting"
           :disabled="!canSubmit"
           data-test="withdraw-submit"
           @click="submit"
         >
           {{ submitting ? t('admin.affiliates.withdraw.submitting') : t('admin.affiliates.withdraw.submit') }}
-        </button>
+        </UButton>
       </div>
     </template>
   </BaseDialog>

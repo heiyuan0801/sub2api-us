@@ -1,7 +1,7 @@
 <template>
   <section id="stars" class="hub">
     <div class="gold">
-      <span class="seal"><Star :size="24" fill="currentColor" /></span>
+      <span class="seal"><UIcon name="i-kubai-star" class="size-6 shrink-0" aria-hidden="true" /></span>
       <div>
         <small>{{ t('festival.hub.myUnit', { unit }) }}</small>
         <b>{{ progress?.stars ?? '—' }}</b>
@@ -17,13 +17,13 @@
         <p>{{ t('festival.hub.resetNote') }}</p>
       </div>
       <button v-if="signed" type="button" @click="tab = 3">
-        {{ t('festival.hub.ledgerBtn') }} <ChevronRight :size="14" />
+        {{ t('festival.hub.ledgerBtn') }} <UIcon name="i-kubai-chevron-right" class="size-3.5 shrink-0" aria-hidden="true" />
       </button>
       <RouterLink v-else :to="login">{{ t('festival.hub.signInBtn') }}</RouterLink>
     </div>
 
     <div v-if="o.packet_start" class="packet">
-      <Gift :size="24" />
+      <UIcon name="i-kubai-gift" class="size-6 shrink-0" aria-hidden="true" />
       <div>
         <b>{{ t('festival.hub.packetTitle') }}</b>
         <p>
@@ -71,7 +71,7 @@
 
       <template v-if="tab === 0">
         <h3>
-          <CalendarDays :size="18" /> {{ t('festival.hub.calendarTitle') }}
+          <UIcon name="i-lucide-calendar-days" class="size-[18px] shrink-0" aria-hidden="true" /> {{ t('festival.hub.calendarTitle') }}
           <small>{{ t('festival.hub.calendarSub') }}</small>
         </h3>
         <div class="days">
@@ -85,13 +85,13 @@
             @click="take('calendar')"
           >
             <small>{{ d.date.slice(5).replace('-', '/') }}</small>
-            <Gift :size="19" />
+            <UIcon name="i-kubai-gift" class="size-[19px] shrink-0" aria-hidden="true" />
             <b>{{ d.claimed ? t('festival.hub.dayClaimed') : d.date < today ? t('festival.hub.dayMissed') : '+' + d.stars + ' ★' }}</b>
           </button>
         </div>
         <div class="tasks">
           <div v-for="task in tasks" :key="task.id" class="task">
-            <component :is="task.icon" :size="19" />
+            <UIcon :name="task.icon" class="size-[19px] shrink-0" aria-hidden="true" />
             <div>
               <b>{{ task.name }}</b>
               <p>
@@ -108,7 +108,7 @@
       <template v-if="tab === 1">
         <div class="store">
           <article v-for="p in shop" :key="p.id">
-            <component :is="icons[p.kind]" :size="24" />
+            <UIcon :name="icons[p.kind]" class="size-6 shrink-0" aria-hidden="true" />
             <h3>{{ p.name }}</h3>
             <p>{{ description(p) }}</p>
             <small>{{ t('festival.hub.shopStock', { left: p.left, mine: p.mine, limit: p.limit }) }}</small>
@@ -144,7 +144,7 @@
       <template v-if="tab === 2">
         <div class="social">
           <div>
-            <h3><Users :size="18" /> {{ t('festival.hub.validSignups', { count: progress?.tasks.assisted || 0 }) }}</h3>
+            <h3><UIcon name="i-kubai-users" class="size-[18px] shrink-0" aria-hidden="true" /> {{ t('festival.hub.validSignups', { count: progress?.tasks.assisted || 0 }) }}</h3>
             <p>{{ t('festival.hub.validSignupsDesc') }}</p>
             <button v-if="invite" type="button" :disabled="!canInvite" @click="$emit('invite')">
               {{ t('festival.hub.copyInviteBtn') }}
@@ -154,7 +154,7 @@
             </button>
           </div>
           <div>
-            <h3><Trophy :size="18" /> {{ t('festival.hub.leaderboardTitle') }}</h3>
+            <h3><UIcon name="i-kubai-trophy" class="size-[18px] shrink-0" aria-hidden="true" /> {{ t('festival.hub.leaderboardTitle') }}</h3>
             <p v-if="o.ranking.length">
               {{ t('festival.hub.leaderboardPrizes', { prizes: o.ranking.map(money).join(' / ') }) }}
             </p>
@@ -198,7 +198,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { CalendarDays, ChevronRight, Code2, Dices, Flame, Gift, Image, Star, Ticket, Trophy, Users, Video, Wallet } from '@lucide/vue'
 import {
   festivalAction,
   formatFestivalTime,
@@ -241,7 +240,13 @@ const packetStart = computed(() => Date.parse(props.o.packet_start))
 const packetLive = computed(() => props.now >= packetStart.value && props.now < packetStart.value + 60000 * props.o.packet_minutes)
 const packets = computed(() => Math.max(0, props.o.packet_stock - (props.progress?.packets || 0)))
 const done = (kind: string) => props.progress?.done.includes(kind)
-const icons = { image: Image, video: Video, balance: Wallet, draw: Dices, group: Ticket }
+const icons = {
+  image: 'i-kubai-image',
+  video: 'i-lucide-video',
+  balance: 'i-kubai-wallet',
+  draw: 'i-kubai-sparkles',
+  group: 'i-kubai-ticket',
+} as const
 
 const tabNames = computed(() => [
   t('festival.hub.tabTasks'),
@@ -272,9 +277,9 @@ function historyKindLabel(kind: string) {
 
 const tasks = computed(() =>
   [
-    { id: 'login', icon: Star, n: props.o.login, ready: true },
-    { id: 'api_call', icon: Code2, n: props.o.api_call, ready: props.progress?.tasks.api_call },
-    { id: 'streak', icon: Flame, n: props.o.streak, ready: props.progress?.tasks.streak },
+    { id: 'login', icon: 'i-kubai-star', n: props.o.login, ready: true },
+    { id: 'api_call', icon: 'i-kubai-code', n: props.o.api_call, ready: props.progress?.tasks.api_call },
+    { id: 'streak', icon: 'i-kubai-flame', n: props.o.streak, ready: props.progress?.tasks.streak },
   ]
     .filter((item) => item.n > 0)
     .map((item) => ({ ...item, name: historyKindLabel(item.id) }))
@@ -382,4 +387,15 @@ button:disabled{cursor:not-allowed;opacity:.55}
 .feedback{padding:11px 15px;border-radius:12px;background:#e3f4ea;color:#11533e;font-weight:600;margin-bottom:12px}
 .note{margin-top:16px;line-height:1.65}
 @media(max-width:680px){.gold,.paper,.packet{padding:16px}.gold,.packet{flex-wrap:wrap;gap:10px}.gold button,.gold a{margin-left:auto}.spacer{order:3;flex-basis:100%;border:0;padding:0;margin:0}.tasks,.social{grid-template-columns:1fr}nav{gap:16px;font-size:13px}.days{grid-template-columns:repeat(3,1fr)}.store{grid-template-columns:repeat(2,minmax(0,1fr))}article{padding:13px}.line{gap:4px}}
+:global(.dark) .paper{background:var(--ui-bg,#121213);border-color:var(--ui-border,#2a2a2e);box-shadow:none}
+:global(.dark) nav{border-bottom-color:var(--ui-border,#2a2a2e)}
+:global(.dark) nav button{color:var(--ui-text-muted,#9e9ea4)}
+:global(.dark) nav .on{border-color:#5cc494;color:#5cc494}
+:global(.dark) h3{color:var(--ui-text-highlighted,#e6e6e9)}
+:global(.dark) small,:global(.dark) .note,:global(.dark) .task p,:global(.dark) .social p,:global(.dark) article p{color:var(--ui-text-muted,#9e9ea4)}
+:global(.dark) .days button{background:var(--ui-bg-elevated,#1e1e21);border-color:var(--ui-border,#2a2a2e);color:#f5d47a}
+:global(.dark) .days .claimed{color:#5cc494;background:rgba(16,185,129,.14);border-color:rgba(92,196,148,.3)}
+:global(.dark) .line,:global(.dark) .task{border-top-color:var(--ui-border,#2a2a2e)}
+:global(.dark) article{background:var(--ui-bg-elevated,#1e1e21);border-color:var(--ui-border,#2a2a2e);color:var(--ui-text-highlighted,#e6e6e9)}
+:global(.dark) .feedback{background:rgba(16,185,129,.14);color:#5cc494}
 </style>

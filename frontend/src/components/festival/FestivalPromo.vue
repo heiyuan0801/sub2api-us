@@ -1,10 +1,10 @@
 <template>
   <div v-if="cfg && phase" class="festival-promo">
     <RouterLink v-if="cfg.ops?.banner && home" class="ribbon" :to="link">
-      <Gift :size="16" />
+      <UIcon name="i-kubai-gift" class="size-4 shrink-0" aria-hidden="true" />
       <strong>{{ cfg.ops.banner_text || cfg.title }}</strong>
       <span>{{ timer }}</span>
-      <ChevronRight :size="15" />
+      <UIcon name="i-kubai-chevron-right" class="size-[15px] shrink-0" aria-hidden="true" />
     </RouterLink>
 
     <aside v-if="r?.floating && phase !== 'warmup' && !folded" class="parcel">
@@ -13,7 +13,7 @@
         <span>{{ r.floating_text || t('festival.promo.defaultGiftLabel') }}</span>
       </RouterLink>
       <button type="button" :aria-label="t('festival.promo.foldGift')" @click="fold">
-        <X :size="13" />
+        <UIcon name="i-kubai-x" class="size-[13px]" aria-hidden="true" />
       </button>
     </aside>
     <button
@@ -22,20 +22,20 @@
       :aria-label="t('festival.promo.unfoldGift')"
       @click="unfold"
     >
-      <Gift :size="18" />
+      <UIcon name="i-kubai-gift" class="size-[18px]" aria-hidden="true" />
     </button>
 
     <dialog ref="dialog" aria-labelledby="festival-title" aria-describedby="festival-text" @click.self="close">
       <article>
         <div class="art" :style="cfg.ops?.background ? { backgroundColor: cfg.ops.background } : {}">
           <button class="close" type="button" :aria-label="t('festival.promo.closePopup')" @click="close">
-            <X :size="17" />
+            <UIcon name="i-kubai-x" class="size-[17px]" aria-hidden="true" />
           </button>
           <WinterScene v-if="cfg.theme === 'christmas'" />
           <img v-else :src="parcel" alt="" />
         </div>
         <div class="body">
-          <strong class="badge"><Sparkles :size="13" /> {{ label }}</strong>
+          <strong class="badge"><UIcon name="i-kubai-sparkles" class="size-[13px] shrink-0" aria-hidden="true" /> {{ label }}</strong>
           <h2 id="festival-title">{{ cfg.title }}</h2>
           <p id="festival-text">{{ rule?.text || cfg.ops?.popup_text || cfg.subtitle }}</p>
           <div
@@ -50,7 +50,7 @@
           >
             {{ t('festival.promo.warmupBonus', { amount: cfg.rewards.signup.invitee.toFixed(2) }) }}
           </div>
-          <b class="clock"><Clock3 :size="14" />{{ timer }}</b>
+          <b class="clock"><UIcon name="i-kubai-clock" class="size-3.5 shrink-0" aria-hidden="true" />{{ timer }}</b>
           <RouterLink :to="link" class="cta" @click="close">
             {{
               phase === 'warmup'
@@ -59,7 +59,7 @@
                   ? t('festival.promo.ctaEnding')
                   : t('festival.promo.ctaStarted')
             }}
-            <ArrowRight :size="17" />
+            <UIcon name="i-kubai-arrow-right" class="size-[17px] shrink-0" aria-hidden="true" />
           </RouterLink>
           <button class="mute" type="button" @click="mute">{{ t('festival.promo.muteToday') }}</button>
         </div>
@@ -72,7 +72,6 @@
 import { computed, ref, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { Gift, ChevronRight, X, Sparkles, Clock3, ArrowRight } from '@lucide/vue'
 import { useAuthStore } from '@/stores/auth'
 import { useAppStore } from '@/stores/app'
 import { useAnnouncementStore } from '@/stores/announcements'
@@ -131,7 +130,8 @@ function read(name: string, session = false) {
 function save(name: string, value: string, session = false) {
   fallback.set(name, value)
   try {
-    ;(session ? sessionStorage : localStorage).setItem(name, value)
+    const storage = session ? sessionStorage : localStorage
+    storage.setItem(name, value)
   } catch {
     /* private browsing */
   }
@@ -171,7 +171,7 @@ function showIfNeeded() {
   if (frequency === 'once' && read(onceKey)) return
   if (frequency === 'daily' && read(onceKey) === day.value) return
   if (frequency === 'session' && read(onceKey, true)) return
-  if (document.querySelector('dialog[open], [role="dialog"][aria-modal="true"], .arco-modal-wrapper:not([style*="display: none"])')) {
+  if (document.querySelector('dialog[open], [role="dialog"][aria-modal="true"]')) {
     retry = window.setTimeout(showIfNeeded, 1200)
     return
   }

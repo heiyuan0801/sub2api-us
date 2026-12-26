@@ -75,28 +75,46 @@
                 :class="loading ? 'animate-spin' : ''"
               />
             </button>
-            <APopover v-model:popup-visible="showColumnDropdown" trigger="click" position="br">
-              <AButton
-                type="outline"
+            <UPopover
+              v-model:open="showColumnDropdown"
+              :content="{ side: 'bottom', align: 'end', sideOffset: 6 }"
+              :ui="{ content: 'rounded-xl border border-default bg-default p-2 shadow-lg ring-0' }"
+            >
+              <UButton
+                color="neutral"
+                variant="outline"
+                size="md"
+                class="h-9 shadow-none"
                 :title="t('admin.groups.columnSettings')"
                 :aria-label="t('admin.groups.columnSettings')"
                 :aria-expanded="showColumnDropdown"
                 @keydown.esc.stop="showColumnDropdown = false"
               >
-                <template #icon><Icon name="grid" size="sm" /></template>
+                <template #leading><Icon name="grid" size="sm" /></template>
                 <span class="hidden md:inline">{{ t('admin.groups.columnSettings') }}</span>
-              </AButton>
+              </UButton>
               <template #content>
-                <div class="grid max-h-72 w-48 gap-2 overflow-y-auto py-1" @keydown.esc.stop="showColumnDropdown = false">
-                  <ACheckbox
+                <div
+                  data-testid="groups-column-settings-popover"
+                  class="grid max-h-72 w-48 gap-1 overflow-y-auto py-1"
+                  @keydown.esc.stop="showColumnDropdown = false"
+                >
+                  <label
                     v-for="col in toggleableColumns"
                     :key="col.key"
-                    :model-value="isColumnVisible(col.key)"
-                    @change="toggleColumn(col.key)"
-                  >{{ col.label }}</ACheckbox>
+                    class="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm text-default transition-colors hover:bg-elevated"
+                  >
+                    <input
+                      type="checkbox"
+                      class="h-4 w-4 rounded border-accented accent-primary"
+                      :checked="isColumnVisible(col.key)"
+                      @change="toggleColumn(col.key)"
+                    />
+                    <span>{{ col.label }}</span>
+                  </label>
                 </div>
               </template>
-            </APopover>
+            </UPopover>
             <button
               v-if="!authStore.isSimpleMode"
               @click="openSortModal"
@@ -4429,11 +4447,8 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted, onUnmounted, watch } from "vue";
-import AButton from '@arco-design/web-vue/es/button'
-import ACheckbox from '@arco-design/web-vue/es/checkbox'
-import APopover from '@arco-design/web-vue/es/popover'
-import '@arco-design/web-vue/es/checkbox/style/css.js'
-import '@arco-design/web-vue/es/popover/style/css.js'
+import UButton from '@nuxt/ui/components/Button.vue'
+import UPopover from '@nuxt/ui/components/Popover.vue'
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 import {
@@ -7308,14 +7323,10 @@ onUnmounted(() => {
 
 <style scoped>
 @media (max-width: 639px) {
-  .groups-filter-trio :deep(.arco-select-view-single) {
+  .groups-filter-trio :deep(.select-trigger) {
     padding-left: 8px;
     padding-right: 6px;
     font-size: 13px;
-  }
-
-  .groups-filter-trio :deep(.arco-select-view-suffix) {
-    padding-left: 2px;
   }
 }
 </style>

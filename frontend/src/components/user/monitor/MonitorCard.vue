@@ -5,7 +5,7 @@
     role="button"
     tabindex="0"
     data-testid="monitor-row"
-    class="group relative cursor-pointer border-b border-[var(--app-border-subtle)]/75 bg-[var(--app-surface-card)] px-4 py-3 transition-colors last:border-b-0 hover:bg-[var(--app-surface-subtle)]/55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[rgb(var(--primary-5))] sm:px-5"
+    class="group relative cursor-pointer border-b border-default/75 bg-default px-4 py-3 transition-colors last:border-b-0 hover:bg-muted/55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary sm:px-5"
     @click="emit('click')"
     @keydown.enter.self="emit('click')"
     @keydown.space.self.prevent="emit('click')"
@@ -17,13 +17,13 @@
       <div class="flex min-w-0 items-center justify-between gap-2 lg:block">
         <div class="min-w-0">
           <div
-            class="truncate text-[13.5px] font-semibold leading-snug text-[var(--app-text-primary)] transition-colors group-hover:text-[rgb(var(--primary-6))]"
+            class="truncate text-[13.5px] font-semibold leading-snug text-highlighted transition-colors group-hover:text-primary"
           >
             {{ item.name }}
           </div>
           <div
             v-if="item.group_name && item.group_name !== item.name"
-            class="mt-0.5 truncate text-[11px] text-[var(--app-text-muted)]"
+            class="mt-0.5 truncate text-[11px] text-muted"
           >
             {{ item.group_name }}
           </div>
@@ -46,7 +46,7 @@
       <!-- Col 2: Test Model + Copy + Extra models badge -->
       <div class="flex min-w-0 flex-wrap items-center gap-1">
         <span
-          class="truncate font-mono text-[12.5px] text-[var(--app-text-secondary)]"
+          class="truncate font-mono text-[12.5px] text-toned"
           :title="formatMonitorModel(item.primary_model)"
         >
           {{ formatMonitorModel(item.primary_model) }}
@@ -55,7 +55,7 @@
           v-if="canCopyModel"
           type="button"
           data-testid="copy-model-btn"
-          class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded text-[var(--app-text-muted)] transition-all hover:bg-[var(--app-surface-subtle)] hover:text-[var(--app-text-primary)] focus-visible:opacity-100"
+          class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded text-muted transition-all hover:bg-muted hover:text-highlighted focus-visible:opacity-100"
           :class="copied ? 'opacity-100 text-emerald-600 dark:text-emerald-400' : 'opacity-0 group-hover:opacity-100'"
           :title="copied ? t('monitorCommon.copiedModel') : t('monitorCommon.copyModel')"
           :aria-label="copied ? t('monitorCommon.copiedModel') : t('monitorCommon.copyModel')"
@@ -68,7 +68,7 @@
           class="inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-medium tabular-nums"
           :class="extraModelsIssueCount > 0
             ? 'bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/30'
-            : 'bg-[var(--app-surface-subtle)] text-[var(--app-text-muted)]'"
+            : 'bg-muted text-muted'"
           :title="extraModelsTooltip"
         >
           <span
@@ -78,7 +78,7 @@
           ></span>
           +{{ extraModelsTotal }}
         </span>
-        <span v-if="extraModelsIssueCount" class="basis-full truncate font-mono text-[11px] text-amber-600" :title="affectedModels">
+        <span v-if="extraModelsIssueCount" class="basis-full truncate font-mono text-[11px] text-amber-600 dark:text-amber-400" :title="affectedModels">
           {{ affectedModels }}
         </span>
       </div>
@@ -127,7 +127,7 @@
         </div>
         <!-- Mobile-only timestamp -->
         <span
-          class="font-mono text-[11px] tabular-nums text-[var(--app-text-muted)] lg:hidden"
+          class="font-mono text-[11px] tabular-nums text-muted lg:hidden"
           :title="formatRelativeTime(latestCheckedAt)"
         >
           {{ formatShortDateTime(latestCheckedAt) }}
@@ -136,7 +136,7 @@
 
       <!-- Col 6: Last Checked Timestamp (desktop) -->
       <div
-        class="hidden whitespace-nowrap text-right font-mono text-xs tabular-nums text-[var(--app-text-muted)] lg:block"
+        class="hidden whitespace-nowrap text-right font-mono text-xs tabular-nums text-muted lg:block"
         :title="formatRelativeTime(latestCheckedAt)"
       >
         {{ formatShortDateTime(latestCheckedAt) }}
@@ -146,7 +146,7 @@
     <!-- Optional quota snapshot strip in row layout -->
     <div
       v-if="quotaVisible"
-      class="mt-2.5 border-t border-dashed border-[var(--app-border-subtle)] pt-2.5"
+      class="mt-2.5 border-t border-dashed border-default pt-2.5"
     >
       <MonitorQuotaView :snapshot="item.latest_quota" />
     </div>
@@ -158,7 +158,7 @@
     role="button"
     tabindex="0"
     data-testid="monitor-card"
-    class="group relative flex min-h-[268px] w-full cursor-pointer flex-col rounded-2xl border border-[var(--app-border-subtle)] bg-[var(--app-surface-card)] p-4 text-left shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--app-border-strong)] hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--primary-5))] sm:p-5"
+    class="group relative flex min-h-[268px] w-full cursor-pointer flex-col rounded-2xl border border-default bg-default p-4 text-left shadow-none transition-colors duration-150 hover:border-accented focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:p-5"
     @click="emit('click')"
     @keydown.enter.self="emit('click')"
     @keydown.space.self.prevent="emit('click')"
@@ -173,13 +173,13 @@
     <!-- Header: icon + name/model + status chip -->
     <div class="flex items-start gap-3 pt-0.5">
       <span
-        class="grid h-9 w-9 shrink-0 place-items-center rounded-xl ring-1 ring-black/5 dark:ring-white/10"
+        class="grid h-9 w-9 shrink-0 place-items-center rounded-xl ring-1 ring-inset ring-default"
         :class="[providerGradient(item.provider), providerTintClass]"
       >
         <ProviderIcon :provider="item.provider" :size="20" />
       </span>
       <div class="min-w-0 flex-1">
-        <div class="truncate text-sm font-semibold text-[var(--app-text-primary)] transition-colors group-hover:text-[rgb(var(--primary-6))] sm:text-base">
+        <div class="truncate text-sm font-semibold text-highlighted transition-colors group-hover:text-primary sm:text-base">
           {{ item.name }}
         </div>
         <div class="mt-1 flex flex-wrap items-center gap-1.5">
@@ -191,7 +191,7 @@
           </span>
           <span
             v-if="item.group_name"
-            class="inline-flex max-w-[130px] shrink-0 items-center truncate rounded bg-[var(--app-surface-subtle)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--app-text-secondary)]"
+            class="inline-flex max-w-[130px] shrink-0 items-center truncate rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium text-toned"
           >
             {{ item.group_name }}
           </span>
@@ -211,10 +211,10 @@
     </div>
 
     <!-- Primary Model Bar (never squeezed by badges) -->
-    <div class="mt-2.5 flex min-w-0 items-center gap-1.5 rounded-lg border border-[var(--app-border-subtle)]/80 bg-[var(--app-surface-subtle)]/55 px-2.5 py-1.5">
+    <div class="mt-2.5 flex min-w-0 items-center gap-1.5 rounded-lg border border-default/80 bg-muted/55 px-2.5 py-1.5">
       <!-- 纯配额模式主模型是占位符 "quota"，展示层替换为本地化「配额」标签 -->
       <span
-        class="min-w-0 flex-1 truncate font-mono text-xs font-medium text-[var(--app-text-secondary)]"
+        class="min-w-0 flex-1 truncate font-mono text-xs font-medium text-toned"
         :title="formatMonitorModel(item.primary_model)"
       >
         {{ formatMonitorModel(item.primary_model) }}
@@ -223,7 +223,7 @@
         v-if="canCopyModel"
         type="button"
         data-testid="copy-model-btn"
-        class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-[var(--app-text-muted)] transition-colors hover:bg-[var(--app-surface-card)] hover:text-[var(--app-text-primary)]"
+        class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-muted transition-colors hover:bg-default hover:text-highlighted"
         :class="copied ? 'text-emerald-600 dark:text-emerald-400' : 'opacity-70 hover:opacity-100'"
         :title="copied ? t('monitorCommon.copiedModel') : t('monitorCommon.copyModel')"
         :aria-label="copied ? t('monitorCommon.copiedModel') : t('monitorCommon.copyModel')"
@@ -251,7 +251,7 @@
     <MonitorQuotaView v-if="quotaVisible" :snapshot="item.latest_quota" class="mt-2.5" />
 
     <!-- Divider -->
-    <div class="mt-4 border-t border-[var(--app-border-subtle)]"></div>
+    <div class="mt-4 border-t border-default"></div>
 
     <!-- Availability row -->
     <MonitorAvailabilityRow
@@ -268,7 +268,7 @@
       <span
         v-for="extra in visibleExtraModels"
         :key="extra.model"
-        class="inline-flex max-w-full items-center gap-1 rounded-md border border-[var(--app-border-subtle)] bg-[var(--app-surface-subtle)]/70 px-1.5 py-0.5 font-mono text-[10px] text-[var(--app-text-secondary)]"
+        class="inline-flex max-w-full items-center gap-1 rounded-md border border-default bg-muted/70 px-1.5 py-0.5 font-mono text-[10px] text-toned"
       >
         <span
           class="h-1.5 w-1.5 shrink-0 rounded-full"
@@ -279,7 +279,7 @@
       </span>
       <span
         v-if="extraModelsOverflow > 0"
-        class="rounded-md bg-[var(--app-surface-subtle)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--app-text-muted)]"
+        class="rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted"
       >
         +{{ extraModelsOverflow }}
       </span>
@@ -392,7 +392,7 @@ const availabilityDisplay = computed(() => {
 
 const availabilityStyle = computed(() => {
   const colour = hslForPct(props.availabilityValue)
-  return colour ? { color: colour } : { color: 'var(--app-text-muted)' }
+  return colour ? { color: colour } : { color: 'var(--ui-text-muted)' }
 })
 
 const primaryLatencyText = computed(() => {

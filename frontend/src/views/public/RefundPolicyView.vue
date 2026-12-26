@@ -17,7 +17,7 @@
       <Card class="mt-8 border-primary/25 bg-primary/5" data-testid="refund-policy-summary">
         <CardHeader class="pb-2">
           <CardTitle class="flex items-center gap-2 text-base text-primary">
-            <RotateCcw class="size-5 shrink-0" aria-hidden="true" />
+            <UIcon name="i-kubai-rotate-ccw" class="size-5 shrink-0" aria-hidden="true" />
             {{ t('publicPortal.refundPolicy.summaryTitle') }}
           </CardTitle>
         </CardHeader>
@@ -33,7 +33,7 @@
         <Card>
           <CardHeader class="pb-2">
             <CardTitle class="flex items-center gap-2 text-base">
-              <CheckCircle2 class="size-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+              <UIcon name="i-kubai-circle-check" class="size-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
               {{ t('publicPortal.refundPolicy.sections.eligibility.title') }}
             </CardTitle>
           </CardHeader>
@@ -50,7 +50,7 @@
         <Card>
           <CardHeader class="pb-2">
             <CardTitle class="flex items-center gap-2 text-base">
-              <Ban class="size-4 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+              <UIcon name="i-kubai-ban" class="size-4 text-amber-600 dark:text-amber-400" aria-hidden="true" />
               {{ t('publicPortal.refundPolicy.sections.exclusions.title') }}
             </CardTitle>
           </CardHeader>
@@ -66,7 +66,7 @@
         <Card>
           <CardHeader class="pb-2">
             <CardTitle class="flex items-center gap-2 text-base">
-              <ListChecks class="size-4 text-primary" aria-hidden="true" />
+              <UIcon name="i-lucide-list-checks" class="size-4 text-primary" aria-hidden="true" />
               {{ t('publicPortal.refundPolicy.sections.selfService.title') }}
             </CardTitle>
           </CardHeader>
@@ -90,7 +90,7 @@
         <Card>
           <CardHeader class="pb-2">
             <CardTitle class="flex items-center gap-2 text-base">
-              <Clock class="size-4 text-primary" aria-hidden="true" />
+              <UIcon name="i-kubai-clock" class="size-4 text-primary" aria-hidden="true" />
               {{ t('publicPortal.refundPolicy.sections.processing.title') }}
             </CardTitle>
           </CardHeader>
@@ -104,7 +104,7 @@
         <Card>
           <CardHeader class="pb-2">
             <CardTitle class="flex items-center gap-2 text-base">
-              <HelpCircle class="size-4 text-primary" aria-hidden="true" />
+              <UIcon name="i-kubai-circle-help" class="size-4 text-primary" aria-hidden="true" />
               {{ t('publicPortal.refundPolicy.sections.disputes.title') }}
             </CardTitle>
           </CardHeader>
@@ -131,7 +131,7 @@
               :href="`mailto:${supportEmail}`"
               class="inline-flex items-center gap-1.5 font-medium text-primary hover:underline"
             >
-              <Mail class="size-4" aria-hidden="true" />
+              <UIcon name="i-kubai-mail" class="size-4" aria-hidden="true" />
               {{ supportEmail }}
             </a>
             <a
@@ -141,7 +141,7 @@
               rel="noopener noreferrer"
               class="inline-flex items-center gap-1.5 font-medium text-primary hover:underline"
             >
-              <MessageCircle class="size-4" aria-hidden="true" />
+              <UIcon name="i-kubai-message-circle" class="size-4" aria-hidden="true" />
               {{ t('publicPortal.privacy.discordSupport') }}
             </a>
           </div>
@@ -188,16 +188,6 @@
 import { computed, onMounted, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import {
-  Ban,
-  CheckCircle2,
-  Clock,
-  HelpCircle,
-  ListChecks,
-  Mail,
-  MessageCircle,
-  RotateCcw,
-} from '@lucide/vue'
 import PublicSiteHeader from '@/components/public/PublicSiteHeader.vue'
 import PublicSiteFooter from '@/components/public/PublicSiteFooter.vue'
 import { Badge } from '@/components/ui/badge'

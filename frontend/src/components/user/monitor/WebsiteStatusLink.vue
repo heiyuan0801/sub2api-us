@@ -13,7 +13,7 @@
   <router-link
     v-else
     :to="statusRoute"
-    class="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-[var(--app-border-subtle)] bg-[var(--app-surface-card)] px-2.5 text-xs font-medium text-[var(--app-text-secondary)] transition-colors hover:border-[var(--app-border-strong)] hover:text-[var(--app-text-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+    class="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-default bg-default px-2.5 text-xs font-medium text-toned transition-colors hover:border-accented hover:text-highlighted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
   >
     <Icon name="globe" size="sm" aria-hidden="true" />
     <span>{{ t('publicPortal.nav.serviceStatus') }}</span>
@@ -37,8 +37,8 @@ const statusStyles: Record<ReadinessProbeState, string> = {
   notReady: 'border-red-200 bg-red-50 text-red-800 hover:bg-red-100 dark:border-red-700/60 dark:bg-red-950/70 dark:text-red-300',
   timeout: 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:border-amber-700/60 dark:bg-amber-950/70 dark:text-amber-300',
   unreachable: 'border-red-200 bg-red-50 text-red-800 hover:bg-red-100 dark:border-red-700/60 dark:bg-red-950/70 dark:text-red-300',
-  unobserved: 'border-[var(--app-border-subtle)] bg-[var(--app-surface-subtle)] text-[var(--app-text-secondary)] hover:bg-[var(--app-surface-card)]',
-  checking: 'border-[var(--app-border-subtle)] bg-[var(--app-surface-subtle)] text-[var(--app-text-secondary)]',
+  unobserved: 'border-default bg-muted text-toned hover:bg-default',
+  checking: 'border-default bg-muted text-toned',
 }
 
 const state = ref<ReadinessProbeState>('checking')

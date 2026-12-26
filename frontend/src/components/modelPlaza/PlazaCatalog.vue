@@ -29,23 +29,36 @@
           </div>
         </div>
         <div v-else-if="!loading && !error && groups.length" class="catalog-discovery" data-testid="market-filters">
-          <AInput
+          <UInput
             ref="searchInput"
             v-model="searchQuery"
+            type="search"
+            autocomplete="off"
+            icon="i-kubai-search"
             class="catalog-search"
             :placeholder="t('publicSite.market.search')"
-            :input-attrs="{ type: 'search', 'aria-label': t('publicSite.models.searchLabel'), autocomplete: 'off' }"
-            allow-clear
+            :aria-label="t('publicSite.models.searchLabel')"
+            :ui="{ base: 'h-10 rounded-lg shadow-none' }"
           >
-            <template #prefix><Icon name="search" size="sm" aria-hidden="true" /></template>
-            <template v-if="!embedded && !searchQuery" #suffix><kbd aria-hidden="true">{{ searchShortcut }}</kbd></template>
-          </AInput>
+            <template #trailing>
+              <button
+                v-if="searchQuery"
+                type="button"
+                class="inline-flex size-6 items-center justify-center rounded-md text-dimmed transition-colors hover:bg-elevated hover:text-highlighted"
+                :aria-label="t('common.clear')"
+                @click="searchQuery = ''"
+              >
+                <UIcon name="i-kubai-x" class="size-3.5" aria-hidden="true" />
+              </button>
+              <kbd v-else-if="!embedded" aria-hidden="true">{{ searchShortcut }}</kbd>
+            </template>
+          </UInput>
           <div class="catalog-facets">
             <Select v-model="selectedMode" :options="modeOptions" :aria-label="t('publicSite.market.type')" />
             <Select v-model="selectedGroupId" :options="groupOptions" :aria-label="t('publicSite.models.group')" />
             <Select v-model="selectedRate" :options="rateOptions" :aria-label="t('publicSite.models.rate')" />
           </div>
-          <Button v-if="filtersActive" variant="ghost" size="sm" type="button" class="clear-filters" @click="resetFilters">{{ t('publicSite.models.clearFilters') }}</Button>
+          <UButton v-if="filtersActive" color="primary" variant="ghost" size="sm" type="button" class="clear-filters" @click="resetFilters">{{ t('publicSite.models.clearFilters') }}</UButton>
         </div>
         <div v-if="loading && !error" class="provider-navigation provider-navigation-skeleton" data-testid="provider-nav-skeleton" aria-hidden="true">
           <span v-for="idx in 4" :key="idx" class="provider-chip-skeleton catalog-skeleton-box" />
@@ -152,10 +165,10 @@
         </div>
       </dl>
       <div v-if="hasDescription" class="catalog-description">
-        <Button variant="ghost" size="sm" class="market-guide" @click="descriptionOpen = !descriptionOpen" :aria-expanded="descriptionOpen" aria-controls="market-description">
+        <UButton color="neutral" variant="ghost" size="sm" class="market-guide" @click="descriptionOpen = !descriptionOpen" :aria-expanded="descriptionOpen" aria-controls="market-description">
           <Icon name="document" size="sm" />{{ t('publicSite.models.priceDescription') }}
           <Icon name="chevronDown" size="xs" />
-        </Button>
+        </UButton>
         <div v-show="descriptionOpen" id="market-description" class="description-markdown" v-html="descriptionHtml"></div>
       </div>
 
@@ -176,12 +189,12 @@
           <div class="summary-actions">
             <Select
               v-model="sortOrder"
-              class="market-sort-arco"
+              class="market-sort-select"
               :options="sortOptions"
               :aria-label="t('publicSite.market.sort')"
             />
-            <Button variant="outline" size="sm" type="button" class="catalog-icon-button" :title="t('publicSite.models.exportCsv')" :aria-label="t('publicSite.models.exportCsvLabel')" :disabled="!entries.length" @click="exportCsv"><Icon name="download" size="sm" /></Button>
-            <Button variant="outline" size="sm" type="button" class="catalog-button rate-toggle" :aria-pressed="showRate" @click="showRate = !showRate">{{ t('publicSite.models.rate') }}</Button>
+            <UButton color="neutral" variant="outline" size="sm" type="button" class="catalog-icon-button" :title="t('publicSite.models.exportCsv')" :aria-label="t('publicSite.models.exportCsvLabel')" :disabled="!entries.length" @click="exportCsv"><Icon name="download" size="sm" /></UButton>
+            <UButton :color="showRate ? 'primary' : 'neutral'" :variant="showRate ? 'solid' : 'outline'" size="sm" type="button" class="catalog-button rate-toggle" :aria-pressed="showRate" @click="showRate = !showRate">{{ t('publicSite.models.rate') }}</UButton>
             <div class="catalog-view-switch" :data-view="viewMode" role="group" :aria-label="t('publicSite.models.viewMode')">
               <button type="button" :class="{ active: viewMode === 'table' }" :aria-pressed="viewMode === 'table'" :aria-label="t('publicSite.models.tableView')" @click="viewMode = 'table'"><Icon name="menu" size="sm" /></button>
               <button type="button" :class="{ active: viewMode === 'cards' }" :aria-pressed="viewMode === 'cards'" :aria-label="t('publicSite.models.cardView')" @click="viewMode = 'cards'"><Icon name="grid" size="sm" /></button>
@@ -228,13 +241,13 @@
         <div v-else-if="error" class="catalog-state catalog-error" role="alert">
           <Icon name="exclamationCircle" size="lg" />
           <p>{{ t('modelPlaza.loadFailed') }}</p>
-          <Button type="button" variant="outline" size="sm" @click="emit('retry')">{{ t('publicSite.performance.retry') }}</Button>
+          <UButton type="button" color="neutral" variant="outline" size="sm" @click="emit('retry')">{{ t('publicSite.performance.retry') }}</UButton>
         </div>
         <template v-else>
           <div v-if="!entries.length" class="catalog-state catalog-empty">
             <Icon name="search" size="lg" />
             <p>{{ filtersActive ? t('modelPlaza.noSearchResult') : t('modelPlaza.empty') }}</p>
-            <Button v-if="filtersActive" variant="outline" size="sm" @click="resetFilters">{{ t('publicSite.models.clearFilters') }}</Button>
+            <UButton v-if="filtersActive" color="neutral" variant="outline" size="sm" @click="resetFilters">{{ t('publicSite.models.clearFilters') }}</UButton>
           </div>
           <div v-else-if="viewMode === 'cards' && isGroupedLayout" class="catalog-group-stack" data-testid="catalog-grouped-cards">
             <section
@@ -563,11 +576,8 @@
 </template>
 
 <script setup lang="ts">
-import { Button } from '@/components/ui/button'
 import { computed, defineAsyncComponent, onMounted, onUnmounted, ref, unref, watch } from 'vue'
 import { useMediaQuery } from '@vueuse/core'
-import AInput from '@arco-design/web-vue/es/input'
-import '@arco-design/web-vue/es/input/style/css.js'
 import { useI18n } from 'vue-i18n'
 import GroupDisplayTags from '@/components/common/GroupDisplayTags.vue'
 import Select from '@/components/common/Select.vue'
@@ -618,7 +628,7 @@ const searchQuery = ref(typeof route.query.search === 'string' ? route.query.sea
 watch(() => route.query.search, search => {
   searchQuery.value = typeof search === 'string' ? search : ''
 })
-const searchInput = ref<{ focus: () => void } | null>(null)
+const searchInput = ref<{ inputRef?: HTMLInputElement | null } | null>(null)
 const searchShortcut = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'
 const selectedEntry = ref<CatalogEntry | null>(null)
 const showRate = ref(false)
@@ -886,9 +896,9 @@ function modelPagePath(modelName: string) {
   return localizedPublicPath(`/models/${encodeURIComponent(modelName)}`, unref(locale))
 }
 function onShortcut(event: KeyboardEvent) {
-  if (!props.embedded && searchInput.value && (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k' && !selectedEntry.value) {
+  if (!props.embedded && searchInput.value?.inputRef && (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k' && !selectedEntry.value) {
     event.preventDefault()
-    searchInput.value?.focus()
+    searchInput.value.inputRef.focus()
   }
 }
 
@@ -921,29 +931,19 @@ onUnmounted(() => window.removeEventListener('keydown', onShortcut))
 
 <style scoped>
 .model-catalog {
-  --surface:#ffffff;
-  --ink:#1d2129;
-  --muted:#4e5969;
-  --line:#e5e8ef;
-  --soft:#f2f5fa;
-  --canvas:#f2f5fa;
-  --accent:#165dff;
-  --on-accent:#ffffff;
-  --accent-soft:#e8f3ff;
-  color:var(--ink);
-  background:var(--canvas);
-  font-family:var(--font-body, "Inter",-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif);
-}
-.dark .model-catalog {
-  --surface:#171f2e;
-  --ink:#edf2fa;
-  --muted:#9aa7bd;
-  --line:#253147;
-  --soft:#1e283a;
-  --canvas:#101520;
-  --accent:#4080ff;
-  --on-accent:#ffffff;
-  --accent-soft:#182a4a;
+  --surface: var(--ui-bg);
+  --ink: var(--ui-text-highlighted);
+  --muted: var(--ui-text-muted);
+  --line: var(--ui-border);
+  --soft: var(--ui-bg-muted);
+  --elevated: var(--ui-bg-elevated);
+  --canvas: var(--app-page-bg);
+  --accent: var(--ui-primary);
+  --on-accent: var(--ui-text-inverted);
+  --accent-soft: color-mix(in oklab, var(--ui-primary) 11%, var(--ui-bg));
+  color: var(--ink);
+  background: var(--canvas);
+  font-family: var(--font-sans, inherit);
 }
 .model-catalog.model-catalog-embedded { --canvas:transparent; }
 .catalog-page { max-width:1380px; margin:auto; padding:clamp(28px,4vw,52px) 32px 56px; }
@@ -1029,14 +1029,11 @@ onUnmounted(() => window.removeEventListener('keydown', onShortcut))
 .provider-hub-link:hover { border-color:var(--accent); background:var(--accent-soft); }
 .provider-hub-verified { margin-left:auto; font-size:12px; color:var(--muted); }
 .catalog-toolbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; padding:0 0 12px; }
-.market-sort-arco { width: 175px; }
-.market-sort-arco :deep(.arco-select-view-single) { min-height: 40px; border: 1px solid var(--line); border-radius: 22px; background: var(--surface); color: var(--ink); font-size: 13px; }
-.market-sort-arco :deep(.arco-select-view-single:hover),
-.market-sort-arco :deep(.arco-select-view-focus) { border-color: var(--accent); }
+.market-sort-select { width: 175px; }
 .summary-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
 .catalog-button, .catalog-icon-button { min-height:40px; height:auto; padding:8px 13px; border:1px solid var(--line); border-radius:22px; background:var(--surface); color:var(--ink); font-size:13px; box-shadow:none; }
 .catalog-button:hover, .catalog-icon-button:hover { border-color:var(--accent); background:var(--surface); color:var(--accent); }
-.catalog-icon-button { width:40px; padding:0; }
+.catalog-icon-button { width:40px; padding:0; justify-content:center; }
 .catalog-button[aria-pressed="true"], .catalog-button-dark { border-color:var(--accent); background:var(--accent); color:var(--on-accent); }
 .catalog-button-dark:hover { opacity:.85; background:var(--accent); color:var(--on-accent); }
 .catalog-view-switch { position:relative; isolation:isolate; display:grid; grid-template-columns:repeat(2,1fr); width:88px; height:40px; padding:3px; border:1px solid var(--line); border-radius:24px; background:var(--surface); }
@@ -1047,8 +1044,8 @@ onUnmounted(() => window.removeEventListener('keydown', onShortcut))
 .clear-filters { min-height:40px; padding-inline:5px; color:var(--accent); font-size:12px; }
 .clear-filters:hover { text-decoration:underline; text-underline-offset:4px; }
 .catalog-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; }
-.catalog-card { display:flex; flex-direction:column; min-width:0; border:1px solid var(--line); border-radius:26px; padding:23px; background:var(--surface); box-shadow:0 3px 8px rgb(0 0 0 / 2%); transition:transform 260ms cubic-bezier(.22,1,.36,1), box-shadow 260ms, border-color 260ms; }
-@media (hover:hover) { .catalog-card:hover { transform:translateY(-4px); border-color:color-mix(in srgb,var(--ink) 16%,var(--line)); box-shadow:0 12px 26px rgb(0 0 0 / 6%); } }
+.catalog-card { display:flex; flex-direction:column; min-width:0; border:1px solid var(--line); border-radius:calc(var(--ui-radius) * 3); padding:22px; background:var(--surface); box-shadow:var(--app-shadow-card); transition:border-color 180ms ease; }
+@media (hover:hover) { .catalog-card:hover { border-color:var(--ui-border-accented); } }
 .market-card-heading { display:flex; align-items:center; gap:8px; }
 .card-main { display:flex; align-items:center; gap:13px; min-width:0; min-height:50px; text-align:left; flex:1; border-radius:12px; }
 .card-brand { flex:none; display:grid; place-items:center; width:48px; height:48px; border:1px solid var(--line); border-radius:16px; background:var(--soft); }
@@ -1159,7 +1156,7 @@ onUnmounted(() => window.removeEventListener('keydown', onShortcut))
   .toolbar-btn-skeleton { height:44px; }
   .toolbar-switch-skeleton { height:44px; }
   .catalog-grid { grid-template-columns:minmax(0,1fr); }
-  .market-sort-arco { width:130px; }
+  .market-sort-select { width:130px; }
   .rate-toggle { padding-inline:10px; }
   .catalog-button, .catalog-icon-button, .provider-navigation button, .catalog-page-button { min-height:44px; }
   .catalog-icon-button, .catalog-page-button { width:44px; }

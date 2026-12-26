@@ -4,13 +4,13 @@
 
     <main class="mx-auto w-full max-w-[1248px] flex-1 px-4 py-8 sm:px-6 lg:px-9 lg:py-12">
       <!-- Compact Page Header -->
-      <header class="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--app-border-subtle)] pb-6">
+      <header class="flex flex-wrap items-end justify-between gap-4 border-b border-default pb-6">
         <div class="min-w-0 space-y-2">
-          <ATag size="small" color="arcoblue">{{ t('publicPortal.support.eyebrow') }}</ATag>
-          <h1 class="text-2xl font-semibold tracking-tight text-[var(--app-text-primary)] sm:text-3xl">
+          <UBadge size="sm" color="primary" variant="subtle">{{ t('publicPortal.support.eyebrow') }}</UBadge>
+          <h1 class="text-2xl font-semibold tracking-tight text-highlighted sm:text-3xl">
             {{ t('publicPortal.support.title') }}
           </h1>
-          <p class="max-w-3xl text-sm leading-6 text-[var(--app-text-secondary)]">
+          <p class="max-w-3xl text-sm leading-6 text-default">
             {{ t('publicPortal.support.subtitle') }}
           </p>
         </div>
@@ -21,15 +21,15 @@
             class="support-header-link support-header-link-primary"
             data-testid="support-online-tickets-header-cta"
           >
-            <LifeBuoy class="size-4" aria-hidden="true" />
+            <UIcon name="i-kubai-lifebuoy" class="size-4" aria-hidden="true" />
             <span>{{ t('publicPortal.support.openTicketsCta') }}</span>
           </RouterLink>
           <RouterLink :to="usageTarget" class="support-header-link">
-            <BarChart3 class="size-4" aria-hidden="true" />
+            <UIcon name="i-kubai-chart-bar-increasing" class="size-4" aria-hidden="true" />
             <span>{{ t('publicPortal.support.openUsageCta') }}</span>
           </RouterLink>
           <RouterLink :to="localizedPublicPath('/status', locale)" class="support-header-link">
-            <Activity class="size-4" aria-hidden="true" />
+            <UIcon name="i-lucide-activity" class="size-4" aria-hidden="true" />
             <span>{{ t('publicPortal.support.openStatusCta') }}</span>
           </RouterLink>
         </div>
@@ -42,12 +42,12 @@
           <section class="support-panel" data-testid="support-contact-card">
             <div class="support-panel-header">
               <div class="flex items-center gap-2">
-                <LifeBuoy class="size-4 text-[rgb(var(--primary-6))]" aria-hidden="true" />
-                <h2 class="text-base font-semibold text-[var(--app-text-primary)]">
+                <UIcon name="i-kubai-lifebuoy" class="size-4 text-primary" aria-hidden="true" />
+                <h2 class="text-base font-semibold text-highlighted">
                   {{ t('publicPortal.support.contactTitle') }}
                 </h2>
               </div>
-              <p v-if="contactInfo" class="mt-1 text-xs text-[var(--app-text-muted)]">
+              <p v-if="contactInfo" class="mt-1 text-xs text-muted">
                 {{ t('publicPortal.support.contactConfiguredHint') }}
               </p>
             </div>
@@ -55,25 +55,25 @@
             <div class="p-5 space-y-4">
               <!-- Built-in Online Support Tickets Entry -->
               <div
-                class="rounded-xl border border-primary/25 bg-[rgba(var(--primary-6),0.06)] p-4"
+                class="rounded-xl border border-primary/25 bg-primary/6 p-4"
                 data-testid="support-online-tickets-card"
               >
                 <div class="flex flex-wrap items-start justify-between gap-3">
                   <div class="min-w-0 flex-1 space-y-1">
-                    <p class="text-sm font-semibold text-[var(--app-text-primary)]">
+                    <p class="text-sm font-semibold text-highlighted">
                       {{ t('publicPortal.support.onlineTicketsTitle') }}
                     </p>
-                    <p class="text-xs leading-5 text-[var(--app-text-secondary)]">
+                    <p class="text-xs leading-5 text-default">
                       {{ t('publicPortal.support.onlineTicketsDescription') }}
                     </p>
                   </div>
                   <RouterLink
                     :to="ticketsTarget"
-                    class="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[rgb(var(--primary-6))] px-3 py-1.5 text-xs font-medium text-white transition-opacity hover:opacity-90"
+                    class="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-inverted transition-opacity hover:opacity-90"
                     data-testid="support-online-tickets-cta"
                   >
                     <span>{{ t('publicPortal.support.openTicketsCta') }}</span>
-                    <ArrowUpRight class="size-3.5" aria-hidden="true" />
+                    <UIcon name="i-kubai-arrow-up-right" class="size-3.5" aria-hidden="true" />
                   </RouterLink>
                 </div>
               </div>
@@ -86,23 +86,24 @@
                     data-testid="support-contact-info"
                     class="support-channel-box"
                   >
-                    <component
-                      :is="parsedContact.channels[0].type === 'email' ? Mail : ExternalLink"
-                      class="size-4 shrink-0 text-[rgb(var(--primary-6))]"
+                    <UIcon
+                      :name="parsedContact.channels[0].type === 'email' ? 'i-kubai-mail' : 'i-kubai-external-link'"
+                      class="size-4 shrink-0 text-primary"
                       aria-hidden="true"
                     />
                     <a
                       :href="parsedContact.channels[0].href"
                       :target="parsedContact.channels[0].type === 'url' ? '_blank' : undefined"
                       :rel="parsedContact.channels[0].type === 'url' ? 'noopener noreferrer' : undefined"
-                      class="min-w-0 flex-1 break-all text-sm font-semibold text-[rgb(var(--primary-6))] underline-offset-4 hover:underline"
+                      class="min-w-0 flex-1 break-all text-sm font-semibold text-primary underline-offset-4 hover:underline"
                     >{{ parsedContact.channels[0].label }}</a>
                   </div>
 
                   <div class="flex flex-wrap items-center gap-2">
-                    <AButton
-                      type="primary"
-                      size="small"
+                    <UButton
+                      color="primary"
+                      variant="solid"
+                      size="sm"
                       :href="parsedContact.channels[0].href"
                       :target="parsedContact.channels[0].type === 'url' ? '_blank' : undefined"
                       :rel="parsedContact.channels[0].type === 'url' ? 'noopener noreferrer' : undefined"
@@ -112,30 +113,28 @@
                           ? t('publicPortal.support.sendEmail')
                           : t('publicPortal.support.openLink')
                       }}
-                    </AButton>
-                    <AButton
-                      type="outline"
-                      size="small"
+                    </UButton>
+                    <UButton
+                      color="neutral"
+                      variant="outline"
+                      size="sm"
+                      :icon="contactCopied ? 'i-kubai-check' : 'i-kubai-copy'"
                       data-testid="support-copy-contact"
                       @click="copyContactInfo"
                     >
-                      <template #icon>
-                        <Check v-if="contactCopied" class="size-3.5" aria-hidden="true" />
-                        <Copy v-else class="size-3.5" aria-hidden="true" />
-                      </template>
                       {{
                         contactCopied
                           ? t('publicPortal.support.copied')
                           : t('publicPortal.support.copyContact')
                       }}
-                    </AButton>
+                    </UButton>
                   </div>
                 </div>
 
                 <!-- Case 2: Mixed multi-line note or plain operator note -->
                 <div v-else class="space-y-4">
                   <div v-if="parsedContact.channels.length > 0" class="space-y-2">
-                    <p class="text-xs font-semibold text-[var(--app-text-muted)]">
+                    <p class="text-xs font-semibold text-muted">
                       {{ t('publicPortal.support.channelsLabel') }}
                     </p>
                     <ul class="space-y-2">
@@ -144,20 +143,21 @@
                         :key="channel.href"
                         class="support-channel-box"
                       >
-                        <component
-                          :is="channel.type === 'email' ? Mail : ExternalLink"
-                          class="size-4 shrink-0 text-[rgb(var(--primary-6))]"
+                        <UIcon
+                          :name="channel.type === 'email' ? 'i-kubai-mail' : 'i-kubai-external-link'"
+                          class="size-4 shrink-0 text-primary"
                           aria-hidden="true"
                         />
                         <a
                           :href="channel.href"
                           :target="channel.type === 'url' ? '_blank' : undefined"
                           :rel="channel.type === 'url' ? 'noopener noreferrer' : undefined"
-                          class="min-w-0 flex-1 break-all text-sm font-medium text-[rgb(var(--primary-6))] underline-offset-4 hover:underline"
+                          class="min-w-0 flex-1 break-all text-sm font-medium text-primary underline-offset-4 hover:underline"
                         >{{ channel.label }}</a>
-                        <AButton
-                          type="text"
-                          size="mini"
+                        <UButton
+                          color="neutral"
+                          variant="ghost"
+                          size="xs"
                           class="shrink-0"
                           @click="copyChannelValue(channel.copyValue)"
                         >
@@ -166,36 +166,34 @@
                               ? t('publicPortal.support.copied')
                               : t('publicPortal.support.copyValue')
                           }}
-                        </AButton>
+                        </UButton>
                       </li>
                     </ul>
                   </div>
 
                   <div class="space-y-2">
                     <div class="flex items-center justify-between gap-2">
-                      <span class="text-xs font-semibold text-[var(--app-text-muted)]">
+                      <span class="text-xs font-semibold text-muted">
                         {{ t('publicPortal.support.operatorNoteLabel') }}
                       </span>
-                      <AButton
-                        type="outline"
-                        size="mini"
+                      <UButton
+                        color="neutral"
+                        variant="outline"
+                        size="xs"
+                        :icon="contactCopied ? 'i-kubai-check' : 'i-kubai-copy'"
                         data-testid="support-copy-contact"
                         @click="copyContactInfo"
                       >
-                        <template #icon>
-                          <Check v-if="contactCopied" class="size-3" aria-hidden="true" />
-                          <Copy v-else class="size-3" aria-hidden="true" />
-                        </template>
                         {{
                           contactCopied
                             ? t('publicPortal.support.copied')
                             : t('publicPortal.support.copyContact')
                         }}
-                      </AButton>
+                      </UButton>
                     </div>
                     <div
                       data-testid="support-contact-info"
-                      class="whitespace-pre-line break-words rounded-xl border border-[var(--app-border-subtle)] bg-[var(--app-surface-subtle)] px-3.5 py-3 text-sm leading-6 text-[var(--app-text-primary)]"
+                      class="whitespace-pre-line break-words rounded-xl border border-default bg-muted px-3.5 py-3 text-sm leading-6 text-highlighted"
                     >{{ contactInfo }}</div>
                   </div>
                 </div>
@@ -205,27 +203,27 @@
               <div v-else class="space-y-4">
                 <div
                   data-testid="support-contact-empty"
-                  class="rounded-xl border border-dashed border-[var(--app-border-strong)] bg-[var(--app-surface-subtle)] px-4 py-4"
+                  class="rounded-xl border border-dashed border-accented bg-muted px-4 py-4"
                 >
-                  <p class="text-sm font-semibold text-[var(--app-text-primary)]">
+                  <p class="text-sm font-semibold text-highlighted">
                     {{ t('publicPortal.support.contactEmptyTitle') }}
                   </p>
-                  <p class="mt-1.5 text-xs leading-5 text-[var(--app-text-secondary)]">
+                  <p class="mt-1.5 text-xs leading-5 text-default">
                     {{ t('publicPortal.support.contactEmptyDescription') }}
                   </p>
                 </div>
 
                 <div class="space-y-2">
-                  <p class="text-xs font-semibold text-[var(--app-text-muted)]">
+                  <p class="text-xs font-semibold text-muted">
                     {{ t('publicPortal.support.selfServiceTitle') }}
                   </p>
                   <div class="grid gap-2">
                     <RouterLink :to="localizedPublicPath('/docs', locale)" class="support-exit-link">
                       <span class="flex items-center gap-2 text-sm font-medium">
-                        <BookOpen class="size-4 text-[rgb(var(--primary-6))]" aria-hidden="true" />
+                        <UIcon name="i-lucide-book-open" class="size-4 text-primary" aria-hidden="true" />
                         {{ t('publicPortal.support.openDocsCta') }}
                       </span>
-                      <ArrowUpRight class="size-4 text-[var(--app-text-muted)]" aria-hidden="true" />
+                      <UIcon name="i-kubai-arrow-up-right" class="size-4 text-muted" aria-hidden="true" />
                     </RouterLink>
                     <a
                       v-if="docUrl"
@@ -235,31 +233,31 @@
                       class="support-exit-link"
                     >
                       <span class="flex items-center gap-2 text-sm font-medium">
-                        <ExternalLink class="size-4 text-[rgb(var(--primary-6))]" aria-hidden="true" />
+                        <UIcon name="i-kubai-external-link" class="size-4 text-primary" aria-hidden="true" />
                         {{ t('publicPortal.support.openHelpCenterCta') }}
                       </span>
-                      <ArrowUpRight class="size-4 text-[var(--app-text-muted)]" aria-hidden="true" />
+                      <UIcon name="i-kubai-arrow-up-right" class="size-4 text-muted" aria-hidden="true" />
                     </a>
                     <RouterLink :to="localizedPublicPath('/status', locale)" class="support-exit-link">
                       <span class="flex items-center gap-2 text-sm font-medium">
-                        <Activity class="size-4 text-[rgb(var(--primary-6))]" aria-hidden="true" />
+                        <UIcon name="i-lucide-activity" class="size-4 text-primary" aria-hidden="true" />
                         {{ t('publicPortal.support.openStatusCta') }}
                       </span>
-                      <ArrowUpRight class="size-4 text-[var(--app-text-muted)]" aria-hidden="true" />
+                      <UIcon name="i-kubai-arrow-up-right" class="size-4 text-muted" aria-hidden="true" />
                     </RouterLink>
                     <RouterLink :to="usageTarget" class="support-exit-link">
                       <span class="flex items-center gap-2 text-sm font-medium">
-                        <BarChart3 class="size-4 text-[rgb(var(--primary-6))]" aria-hidden="true" />
+                        <UIcon name="i-kubai-chart-bar-increasing" class="size-4 text-primary" aria-hidden="true" />
                         {{ t('publicPortal.support.openUsageCta') }}
                       </span>
-                      <ArrowUpRight class="size-4 text-[var(--app-text-muted)]" aria-hidden="true" />
+                      <UIcon name="i-kubai-arrow-up-right" class="size-4 text-muted" aria-hidden="true" />
                     </RouterLink>
                     <RouterLink to="/key-usage" class="support-exit-link">
                       <span class="flex items-center gap-2 text-sm font-medium">
-                        <KeyRound class="size-4 text-[rgb(var(--primary-6))]" aria-hidden="true" />
+                        <UIcon name="i-lucide-key-round" class="size-4 text-primary" aria-hidden="true" />
                         {{ t('publicPortal.support.openKeyUsageCta') }}
                       </span>
-                      <ArrowUpRight class="size-4 text-[var(--app-text-muted)]" aria-hidden="true" />
+                      <UIcon name="i-kubai-arrow-up-right" class="size-4 text-muted" aria-hidden="true" />
                     </RouterLink>
                   </div>
                 </div>
@@ -270,31 +268,31 @@
           <!-- Concise Request ID Lookup Reference -->
           <section class="support-panel">
             <div class="support-panel-header">
-              <h2 class="text-sm font-semibold text-[var(--app-text-primary)]">
+              <h2 class="text-sm font-semibold text-highlighted">
                 {{ t('publicPortal.support.requestIdTitle') }}
               </h2>
             </div>
-            <div class="divide-y divide-[var(--app-border-subtle)] px-5">
+            <div class="divide-y divide-default px-5">
               <div class="py-4 space-y-1">
-                <h3 class="text-xs font-semibold text-[var(--app-text-primary)]">
+                <h3 class="text-xs font-semibold text-highlighted">
                   {{ t('publicPortal.support.requestIdSteps.fromUsageTitle') }}
                 </h3>
-                <p class="text-xs leading-5 text-[var(--app-text-secondary)]">
+                <p class="text-xs leading-5 text-default">
                   {{ t('publicPortal.support.requestIdSteps.fromUsageBody') }}
                 </p>
               </div>
               <div class="py-4 space-y-1">
-                <h3 class="text-xs font-semibold text-[var(--app-text-primary)]">
+                <h3 class="text-xs font-semibold text-highlighted">
                   {{ t('publicPortal.support.requestIdSteps.fromHeaderTitle') }}
                 </h3>
-                <p class="text-xs leading-5 text-[var(--app-text-secondary)]">
+                <p class="text-xs leading-5 text-default">
                   {{ t('publicPortal.support.requestIdSteps.fromHeaderBody') }}
                 </p>
               </div>
             </div>
-            <div class="flex flex-wrap gap-2 border-t border-[var(--app-border-subtle)] bg-[var(--app-surface-subtle)] px-5 py-3">
+            <div class="flex flex-wrap gap-2 border-t border-default bg-muted px-5 py-3">
               <RouterLink :to="usageTarget" class="support-inline-btn support-inline-btn-primary">
-                <BarChart3 class="size-3.5" aria-hidden="true" />
+                <UIcon name="i-kubai-chart-bar-increasing" class="size-3.5" aria-hidden="true" />
                 {{ t('publicPortal.support.openUsageCta') }}
               </RouterLink>
               <RouterLink to="/key-usage" class="support-inline-btn">
@@ -307,10 +305,10 @@
         <!-- Secondary Column: Diagnostic Info Formatter (Copy-Only, No Fake Ticket System) -->
         <section class="support-panel h-fit lg:col-span-7">
           <div class="support-panel-header">
-            <h2 class="text-base font-semibold text-[var(--app-text-primary)]">
+            <h2 class="text-base font-semibold text-highlighted">
               {{ t('publicPortal.support.helperTitle') }}
             </h2>
-            <p class="mt-1 text-xs leading-5 text-[var(--app-text-secondary)]">
+            <p class="mt-1 text-xs leading-5 text-default">
               {{ t('publicPortal.support.helperDescription') }}
             </p>
           </div>
@@ -353,7 +351,7 @@
                   </label>
                   <button
                     type="button"
-                    class="text-xs font-medium text-[rgb(var(--primary-6))] hover:underline"
+                    class="text-xs font-medium text-primary hover:underline"
                     @click="fillCurrentTime"
                   >
                     {{ t('publicPortal.support.fillCurrentTime') }}
@@ -386,49 +384,48 @@
             <!-- Live Formatted Summary Preview & Copy Action -->
             <div class="space-y-2.5 pt-1">
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <span class="text-xs font-semibold text-[var(--app-text-muted)]">
+                <span class="text-xs font-semibold text-muted">
                   {{ t('publicPortal.support.summaryPreviewLabel') }}
                 </span>
                 <div class="flex flex-wrap items-center gap-2">
-                  <AButton
+                  <UButton
                     v-if="hasAnyInput"
-                    type="text"
-                    size="small"
+                    color="neutral"
+                    variant="ghost"
+                    size="sm"
                     @click="clearForm"
                   >
                     {{ t('publicPortal.support.clearForm') }}
-                  </AButton>
+                  </UButton>
                   <RouterLink
                     :to="ticketsTarget"
-                    class="inline-flex items-center gap-1 rounded-md border border-[var(--app-border-subtle)] bg-[var(--app-surface-card)] px-2.5 py-1 text-xs font-medium text-[var(--app-text-primary)] transition-colors hover:border-[rgb(var(--primary-6))] hover:text-[rgb(var(--primary-6))]"
+                    class="inline-flex items-center gap-1 rounded-lg border border-default bg-default px-2.5 py-1 text-xs font-medium text-highlighted transition-colors hover:border-primary hover:text-primary"
                     data-testid="support-helper-open-ticket"
                   >
-                    <LifeBuoy class="size-3.5" aria-hidden="true" />
+                    <UIcon name="i-kubai-lifebuoy" class="size-3.5" aria-hidden="true" />
                     <span>{{ t('publicPortal.support.submitWithTicketCta') }}</span>
                   </RouterLink>
-                  <AButton
-                    type="primary"
-                    size="small"
+                  <UButton
+                    color="primary"
+                    variant="solid"
+                    size="sm"
+                    :icon="summaryCopied ? 'i-kubai-check' : 'i-kubai-copy'"
                     data-testid="support-copy-summary"
                     :disabled="!requestIdInput.trim()"
                     @click="copySummary"
                   >
-                    <template #icon>
-                      <Check v-if="summaryCopied" class="size-3.5" aria-hidden="true" />
-                      <Copy v-else class="size-3.5" aria-hidden="true" />
-                    </template>
                     {{
                       summaryCopied
                         ? t('publicPortal.support.summaryCopied')
                         : t('publicPortal.support.copySummary')
                     }}
-                  </AButton>
+                  </UButton>
                 </div>
               </div>
 
               <pre
                 data-testid="support-summary-preview"
-                class="max-w-full overflow-x-auto whitespace-pre-wrap break-words rounded-xl border border-[var(--app-border-subtle)] bg-[var(--app-surface-subtle)] p-3.5 font-mono text-xs leading-6 text-[var(--app-text-primary)]"
+                class="max-w-full overflow-x-auto whitespace-pre-wrap break-words rounded-xl border border-default bg-muted p-3.5 font-mono text-xs leading-6 text-highlighted"
               >{{ formattedSummary }}</pre>
 
               <p
@@ -445,7 +442,7 @@
                 }}
               </p>
 
-              <p class="text-xs leading-5 text-[var(--app-text-muted)]">
+              <p class="text-xs leading-5 text-muted">
                 {{ t('publicPortal.support.copyOnlyNote') }}
               </p>
             </div>
@@ -462,21 +459,6 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import AButton from '@arco-design/web-vue/es/button'
-import ATag from '@arco-design/web-vue/es/tag'
-import '@arco-design/web-vue/es/tag/style/css.js'
-import {
-  Activity,
-  ArrowUpRight,
-  BarChart3,
-  BookOpen,
-  Check,
-  Copy,
-  ExternalLink,
-  KeyRound,
-  LifeBuoy,
-  Mail,
-} from '@lucide/vue'
 import PublicSiteHeader from '@/components/public/PublicSiteHeader.vue'
 import PublicSiteFooter from '@/components/public/PublicSiteFooter.vue'
 import { useClipboard } from '@/composables/useClipboard'
@@ -623,54 +605,55 @@ onMounted(() => {
 
 <style scoped>
 .support-page {
-  background: var(--app-surface-canvas);
-  color: var(--app-text-primary);
+  background: var(--app-page-bg);
+  color: var(--ui-text-highlighted);
 }
 .support-header-link {
   display: inline-flex;
   align-items: center;
   gap: .4rem;
-  border: 1px solid var(--app-border-subtle);
+  border: 1px solid var(--ui-border);
   border-radius: 8px;
-  background: var(--app-surface-card);
+  background: var(--ui-bg);
   padding: .45rem .8rem;
   font-size: .8125rem;
   font-weight: 500;
-  color: var(--app-text-secondary);
-  transition: border-color .15s, color .15s;
+  color: var(--ui-text);
+  transition: border-color .15s, color .15s, opacity .15s;
 }
 .support-header-link:hover {
-  border-color: rgb(var(--primary-6));
-  color: rgb(var(--primary-6));
+  border-color: var(--ui-primary);
+  color: var(--ui-primary);
 }
 .support-header-link-primary {
-  border-color: rgb(var(--primary-6));
-  background: rgb(var(--primary-6));
-  color: #fff;
+  border-color: var(--ui-primary);
+  background: var(--ui-primary);
+  color: var(--ui-text-inverted);
 }
 .support-header-link-primary:hover {
-  border-color: rgb(var(--primary-5));
-  background: rgb(var(--primary-5));
-  color: #fff;
+  border-color: var(--ui-primary);
+  background: var(--ui-primary);
+  color: var(--ui-text-inverted);
+  opacity: .9;
 }
 .support-panel {
-  border: 1px solid var(--app-border-subtle);
-  border-radius: 16px;
-  background: var(--app-surface-card);
-  box-shadow: 0 1px 4px rgb(15 23 42 / 3%);
+  border: 1px solid var(--ui-border);
+  border-radius: 14px;
+  background: var(--ui-bg);
+  box-shadow: none;
   overflow: hidden;
 }
 .support-panel-header {
-  border-bottom: 1px solid var(--app-border-subtle);
+  border-bottom: 1px solid var(--ui-border);
   padding: 1.05rem 1.25rem;
 }
 .support-channel-box {
   display: flex;
   align-items: center;
   gap: .65rem;
-  border: 1px solid var(--app-border-subtle);
+  border: 1px solid var(--ui-border);
   border-radius: 10px;
-  background: var(--app-surface-subtle);
+  background: var(--ui-bg-muted);
   padding: .7rem .85rem;
 }
 .support-exit-link {
@@ -678,66 +661,67 @@ onMounted(() => {
   align-items: center;
   justify-content: space-between;
   gap: .75rem;
-  border: 1px solid var(--app-border-subtle);
+  border: 1px solid var(--ui-border);
   border-radius: 10px;
-  background: var(--app-surface-subtle);
+  background: var(--ui-bg-muted);
   padding: .68rem .85rem;
-  color: var(--app-text-primary);
+  color: var(--ui-text-highlighted);
   transition: border-color .15s, background-color .15s;
 }
 .support-exit-link:hover {
-  border-color: rgb(var(--primary-6));
-  background: var(--app-surface-card);
+  border-color: var(--ui-primary);
+  background: var(--ui-bg-elevated);
 }
 .support-inline-btn {
   display: inline-flex;
   align-items: center;
   gap: .38rem;
-  border: 1px solid var(--app-border-subtle);
+  border: 1px solid var(--ui-border);
   border-radius: 8px;
-  background: var(--app-surface-card);
+  background: var(--ui-bg);
   padding: .38rem .75rem;
   font-size: .75rem;
   font-weight: 500;
-  color: var(--app-text-secondary);
-  transition: border-color .15s, color .15s;
+  color: var(--ui-text);
+  transition: border-color .15s, color .15s, opacity .15s;
 }
 .support-inline-btn:hover {
-  border-color: var(--app-border-strong);
-  color: var(--app-text-primary);
+  border-color: var(--ui-border-accented);
+  color: var(--ui-text-highlighted);
 }
 .support-inline-btn-primary {
-  border-color: rgb(var(--primary-6));
-  background: rgb(var(--primary-6));
-  color: #ffffff;
+  border-color: var(--ui-primary);
+  background: var(--ui-primary);
+  color: var(--ui-text-inverted);
 }
 .support-inline-btn-primary:hover {
-  border-color: rgb(var(--primary-7));
-  background: rgb(var(--primary-7));
-  color: #ffffff;
+  border-color: var(--ui-primary);
+  background: var(--ui-primary);
+  color: var(--ui-text-inverted);
+  opacity: .9;
 }
 .support-label {
   display: block;
   margin-bottom: .4rem;
   font-size: .78rem;
   font-weight: 600;
-  color: var(--app-text-secondary);
+  color: var(--ui-text);
 }
 .support-field {
   width: 100%;
   min-width: 0;
-  border: 1px solid var(--app-border-subtle);
+  border: 1px solid var(--ui-border-accented);
   border-radius: 8px;
-  background: var(--app-surface-subtle);
+  background: var(--ui-bg-muted);
   padding: .52rem .75rem;
-  color: var(--app-text-primary);
+  color: var(--ui-text-highlighted);
   transition: border-color .15s, background-color .15s, box-shadow .15s;
 }
 .support-field:focus {
   outline: none;
-  border-color: rgb(var(--primary-6));
-  background: var(--app-surface-card);
-  box-shadow: 0 0 0 2px rgb(var(--primary-6) / 15%);
+  border-color: var(--ui-primary);
+  background: var(--ui-bg);
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--ui-primary) 18%, transparent);
 }
 .support-textarea {
   resize: vertical;

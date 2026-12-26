@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Activity, CheckCircle2, CircleHelp, Clock3, XCircle } from '@lucide/vue'
+import UIcon from '@nuxt/ui/components/Icon.vue'
 import type { ClusterNode } from '@/api/admin/cluster'
 import ClusterPerformance from './ClusterPerformance.vue'
 import ClusterResourceMeter from './ClusterResourceMeter.vue'
@@ -51,13 +51,17 @@ const links = computed(() => [
   { name: 'lease', state: props.haEnabled ? state(props.node.stats.lease_ok) : 'notApplicable', detail: '' },
   { name: 'ingress', state: props.haEnabled ? state(props.node.stats.ingress_ok) : 'notApplicable', detail: '' }
 ])
-const statusClass = (value: string) => value === 'connected' ? 'text-emerald-700 dark:text-emerald-400' : value === 'disconnected' ? 'text-red-600 dark:text-red-400' : 'text-muted-foreground'
+const statusClass = (value: string) => value === 'connected' ? 'text-emerald-700 dark:text-emerald-400' : value === 'disconnected' ? 'text-error' : 'text-muted'
 </script>
 
 <template>
   <section :aria-label="t('cluster.resources')" class="space-y-4">
-    <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-      <span class="flex min-w-0 items-center gap-2"><Activity :size="14" class="shrink-0" /><span class="break-all">{{ resources?.hostname || t('cluster.resources') }}</span><span v-if="resources" class="shrink-0">{{ resources.os }} / {{ resources.arch }}</span></span>
+    <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+      <span class="flex min-w-0 items-center gap-2">
+        <UIcon name="i-kubai-signal" class="size-3.5 shrink-0" aria-hidden="true" />
+        <span class="break-all">{{ resources?.hostname || t('cluster.resources') }}</span>
+        <span v-if="resources" class="shrink-0">{{ resources.os }} / {{ resources.arch }}</span>
+      </span>
       <span v-if="!fresh" class="font-medium text-amber-700 dark:text-amber-400" role="status">{{ t('cluster.telemetryStale') }}</span>
       <span v-else-if="resources && !resourceFresh" role="status">{{ t('cluster.resourceStale') }}</span>
       <span v-else>{{ t('cluster.samplingInterval') }}</span>
@@ -67,33 +71,46 @@ const statusClass = (value: string) => value === 'connected' ? 'text-emerald-700
       <ClusterResourceMeter :label="t('cluster.systemMemory')" :value="resourceFresh ? resources?.memory_percent : null" :detail="memoryDetail" />
       <ClusterResourceMeter :label="t('cluster.diskUsage')" :value="diskPercent" :detail="diskDetail" />
     </div>
-    <div class="flex flex-wrap justify-between gap-2 text-xs text-muted-foreground">
-      <span>{{ t('cluster.loadAverage') }} <span class="font-mono text-foreground">{{ loadText }}</span></span>
+    <div class="flex flex-wrap justify-between gap-2 text-xs text-muted tabular-nums">
+      <span>{{ t('cluster.loadAverage') }} <span class="font-mono text-highlighted">{{ loadText }}</span></span>
       <span :title="resources?.sampled_at ? new Date(resources.sampled_at).toLocaleString() : undefined">{{ t('cluster.sampleAge') }} {{ duration(age(resources?.sampled_at)) }}</span>
     </div>
-    <div class="rounded-lg border border-border">
-      <h3 class="border-b border-border px-3 py-2.5 text-xs font-medium">{{ t('cluster.connections') }}</h3>
+    <div class="rounded-lg border border-default">
+      <h3 class="border-b border-default px-3 py-2.5 text-xs font-medium text-highlighted">{{ t('cluster.connections') }}</h3>
       <dl class="grid gap-3 p-3 sm:grid-cols-2">
-        <div v-for="link in links" :key="link.name" class="flex items-center justify-between gap-2 text-xs" :data-connection="link.name">
-          <dt class="text-muted-foreground">{{ t(`cluster.${link.name}`) }}</dt>
+        <div v-for="link in links" :key="link.name" class="flex items-center justify-between gap-2 text-xs tabular-nums" :data-connection="link.name">
+          <dt class="text-muted">{{ t(`cluster.${link.name}`) }}</dt>
           <dd class="text-right" :class="statusClass(link.state)">
-            <span class="inline-flex items-center gap-1"><CheckCircle2 v-if="link.state === 'connected'" :size="12" /><XCircle v-else-if="link.state === 'disconnected'" :size="12" /><CircleHelp v-else :size="12" />{{ t(`cluster.${link.state}`) }}</span>
-            <span v-if="link.detail" class="ml-1.5 text-muted-foreground">{{ link.detail }}</span>
+            <span class="inline-flex items-center gap-1">
+              <UIcon v-if="link.state === 'connected'" name="i-kubai-circle-check" class="size-3 shrink-0" aria-hidden="true" />
+              <UIcon v-else-if="link.state === 'disconnected'" name="i-kubai-circle-x" class="size-3 shrink-0" aria-hidden="true" />
+              <UIcon v-else name="i-kubai-circle-help" class="size-3 shrink-0" aria-hidden="true" />
+              {{ t(`cluster.${link.state}`) }}
+            </span>
+            <span v-if="link.detail" class="ml-1.5 text-muted">{{ link.detail }}</span>
           </dd>
         </div>
       </dl>
     </div>
-    <dl class="grid grid-cols-2 gap-x-5 gap-y-2 text-xs">
-      <dt class="text-muted-foreground">{{ t('cluster.processMemory') }}</dt><dd>{{ resourceFresh ? bytes(resources?.process_rss_bytes) : '—' }} <span class="text-muted-foreground">/ {{ t('cluster.heap') }} {{ fresh ? bytes(node.stats.heap_bytes) : '—' }}</span></dd>
-      <dt class="text-muted-foreground">{{ t('cluster.goroutines') }}</dt><dd>{{ count(node.stats.goroutines) }}</dd>
-      <dt class="text-muted-foreground">{{ t('cluster.requestCounters') }}</dt><dd>{{ count(node.stats.requests) }} / {{ count(node.stats.errors) }} / {{ count(node.stats.rejected) }}</dd>
-      <dt class="text-muted-foreground">{{ t('cluster.replicas') }}</dt><dd>{{ fresh && node.stats.replication_known ? `${node.stats.sync_replicas} / ${node.stats.replication_peers}` : '—' }}</dd>
-      <dt class="text-muted-foreground">{{ t('cluster.lag') }}</dt><dd>{{ fresh && node.stats.replication_known ? bytes(node.stats.replication_lag_bytes) : '—' }}</dd>
-      <dt class="text-muted-foreground">{{ t('cluster.systemUptime') }}</dt><dd>{{ resourceFresh ? duration(resources?.uptime_seconds) : '—' }}</dd>
-      <dt class="text-muted-foreground">{{ t('cluster.appUptime') }}</dt><dd class="flex items-center gap-1"><Clock3 :size="12" />{{ fresh ? duration(age(node.started_at)) : '—' }}</dd>
-      <dt class="text-muted-foreground">{{ t('cluster.version') }}</dt><dd class="break-all">{{ node.version }}</dd>
+    <dl class="grid grid-cols-2 gap-x-5 gap-y-2 text-xs tabular-nums">
+      <dt class="text-muted">{{ t('cluster.processMemory') }}</dt>
+      <dd class="text-highlighted">{{ resourceFresh ? bytes(resources?.process_rss_bytes) : '—' }} <span class="text-muted">/ {{ t('cluster.heap') }} {{ fresh ? bytes(node.stats.heap_bytes) : '—' }}</span></dd>
+      <dt class="text-muted">{{ t('cluster.goroutines') }}</dt>
+      <dd class="text-highlighted">{{ count(node.stats.goroutines) }}</dd>
+      <dt class="text-muted">{{ t('cluster.requestCounters') }}</dt>
+      <dd class="text-highlighted">{{ count(node.stats.requests) }} / {{ count(node.stats.errors) }} / {{ count(node.stats.rejected) }}</dd>
+      <dt class="text-muted">{{ t('cluster.replicas') }}</dt>
+      <dd class="text-highlighted">{{ fresh && node.stats.replication_known ? `${node.stats.sync_replicas} / ${node.stats.replication_peers}` : '—' }}</dd>
+      <dt class="text-muted">{{ t('cluster.lag') }}</dt>
+      <dd class="text-highlighted">{{ fresh && node.stats.replication_known ? bytes(node.stats.replication_lag_bytes) : '—' }}</dd>
+      <dt class="text-muted">{{ t('cluster.systemUptime') }}</dt>
+      <dd class="text-highlighted">{{ resourceFresh ? duration(resources?.uptime_seconds) : '—' }}</dd>
+      <dt class="text-muted">{{ t('cluster.appUptime') }}</dt>
+      <dd class="flex items-center gap-1 text-highlighted"><UIcon name="i-kubai-clock" class="size-3 shrink-0 text-muted" aria-hidden="true" />{{ fresh ? duration(age(node.started_at)) : '—' }}</dd>
+      <dt class="text-muted">{{ t('cluster.version') }}</dt>
+      <dd class="break-all text-highlighted">{{ node.version }}</dd>
     </dl>
     <ClusterPerformance :node="node" :now="now" />
-    <p class="text-[11px] leading-5 text-muted-foreground">{{ t('cluster.resourceScope') }}</p>
+    <p class="text-[11px] leading-5 text-muted">{{ t('cluster.resourceScope') }}</p>
   </section>
 </template>

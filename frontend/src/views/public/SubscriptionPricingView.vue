@@ -18,7 +18,7 @@
                 @focus="prefetchPath(homePath)"
               >{{ t('publicSite.market.home') }}</RouterLink>
             </li>
-            <li aria-hidden="true" class="crumb-sep"><ChevronRight :size="14" /></li>
+            <li aria-hidden="true" class="crumb-sep"><UIcon name="i-kubai-chevron-right" class="size-3.5" aria-hidden="true" /></li>
             <li aria-current="page" class="crumb-current">
               {{ t('publicSite.nav.subscriptions') }}
             </li>
@@ -49,7 +49,7 @@
               @focus="prefetchPath(catalogPath)"
             >
               <span>{{ t('publicSite.subscriptionPlans.browsePaygCta') }}</span>
-              <ArrowUpRight :size="15" aria-hidden="true" />
+              <UIcon name="i-kubai-arrow-up-right" class="size-[15px] shrink-0" aria-hidden="true" />
             </RouterLink>
             <RouterLink
               :to="authStore.isAuthenticated ? '/subscriptions' : '/register'"
@@ -87,7 +87,7 @@
           class="sub-state-card"
           role="alert"
         >
-          <AlertCircle :size="28" class="state-icon" aria-hidden="true" />
+          <UIcon name="i-kubai-circle-alert" class="state-icon size-7" aria-hidden="true" />
           <h2>{{ t('publicSite.subscriptionPlans.loadErrorTitle') }}</h2>
           <p>{{ t('publicSite.subscriptionPlans.loadErrorDescription') }}</p>
           <div class="state-actions">
@@ -106,7 +106,7 @@
           data-testid="subscription-pricing-empty"
           class="sub-state-card"
         >
-          <Layers :size="28" class="state-icon" aria-hidden="true" />
+          <UIcon name="i-kubai-layers" class="state-icon size-7" aria-hidden="true" />
           <h2>{{ subscriptionEnabled ? t('publicSite.subscriptionPlans.emptyTitle') : t('publicSite.subscriptionPlans.disabledTitle') }}</h2>
           <p>{{ subscriptionEnabled ? t('publicSite.subscriptionPlans.emptyDescription') : t('publicSite.subscriptionPlans.disabledDescription') }}</p>
           <div class="state-actions">
@@ -138,7 +138,7 @@
               <div class="plan-card-head">
                 <div class="plan-card-meta-row">
                   <span class="plan-group-pill">
-                    <Layers v-if="plan.group_platform === 'composite'" :size="14" aria-hidden="true" />
+                    <UIcon v-if="plan.group_platform === 'composite'" name="i-kubai-layers" class="size-3.5 shrink-0" aria-hidden="true" />
                     <PlatformIcon
                       v-else-if="plan.group_platform"
                       :platform="plan.group_platform as GroupPlatform"
@@ -222,15 +222,15 @@
                   class="plan-cap-badges"
                 >
                   <span v-if="plan.group_platform === 'composite'" class="cap-badge cap-badge-indigo">
-                    <Layers :size="12" aria-hidden="true" />
+                    <UIcon name="i-kubai-layers" class="size-3 shrink-0" aria-hidden="true" />
                     {{ t('publicSite.subscriptionPlans.multiModelBadge') }}
                   </span>
                   <span v-if="plan.allow_balance_overflow" class="cap-badge cap-badge-emerald">
-                    <Sparkles :size="12" aria-hidden="true" />
+                    <UIcon name="i-kubai-sparkles" class="size-3 shrink-0" aria-hidden="true" />
                     {{ t('publicSite.subscriptionPlans.extraUsageBadge') }}
                   </span>
                   <span v-if="plan.waffo_recurring" class="cap-badge cap-badge-blue">
-                    <RefreshCw :size="12" aria-hidden="true" />
+                    <UIcon name="i-kubai-rotate-cw" class="size-3 shrink-0" aria-hidden="true" />
                     {{ t('publicSite.subscriptionPlans.autoRenewBadge') }}
                   </span>
                   <span v-if="hasPeakRate(plan)" class="cap-badge cap-badge-amber">
@@ -252,7 +252,7 @@
                     @click="focusPlanModels(plan.id)"
                   >
                     {{ t('publicSite.subscriptionPlans.viewModelPricing') }}
-                    <ArrowDown :size="13" aria-hidden="true" />
+                    <UIcon name="i-kubai-arrow-down" class="size-[13px] shrink-0" aria-hidden="true" />
                   </button>
                 </div>
 
@@ -289,7 +289,7 @@
               <!-- Features List -->
               <ul v-if="plan.features?.length" class="plan-features">
                 <li v-for="(feat, idx) in plan.features" :key="idx">
-                  <Check :size="15" class="feat-check" aria-hidden="true" />
+                  <UIcon name="i-kubai-check" class="feat-check size-[15px]" aria-hidden="true" />
                   <span>{{ feat }}</span>
                 </li>
               </ul>
@@ -304,7 +304,7 @@
                   :data-testid="`plan-cta-${plan.id}`"
                 >
                   <span>{{ authStore.isAuthenticated ? t('publicSite.subscriptionPlans.subscribeNowCta') : t('publicSite.subscriptionPlans.signUpToSubscribeCta') }}</span>
-                  <ArrowUpRight :size="15" aria-hidden="true" />
+                  <UIcon name="i-kubai-arrow-up-right" class="size-[15px] shrink-0" aria-hidden="true" />
                 </RouterLink>
                 <RouterLink
                   v-else
@@ -370,7 +370,7 @@
             <!-- Search + Provider Filters -->
             <div class="matrix-filters">
               <div class="matrix-search-wrap">
-                <Search :size="15" class="matrix-search-icon" aria-hidden="true" />
+                <UIcon name="i-kubai-search" class="matrix-search-icon size-[15px]" aria-hidden="true" />
                 <input
                   v-model="searchQuery"
                   type="search"
@@ -386,7 +386,7 @@
                   :aria-label="t('publicSite.subscriptionPlans.clearFilters')"
                   @click="searchQuery = ''"
                 >
-                  <X :size="14" aria-hidden="true" />
+                  <UIcon name="i-kubai-x" class="size-3.5" aria-hidden="true" />
                 </button>
               </div>
 
@@ -538,18 +538,6 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute } from 'vue-router'
-import {
-  AlertCircle,
-  ArrowDown,
-  ArrowUpRight,
-  Check,
-  ChevronRight,
-  Layers,
-  RefreshCw,
-  Search,
-  Sparkles,
-  X,
-} from '@lucide/vue'
 import PublicSiteHeader from '@/components/public/PublicSiteHeader.vue'
 import PublicSiteFooter from '@/components/public/PublicSiteFooter.vue'
 import PlatformIcon from '@/components/common/PlatformIcon.vue'
@@ -879,13 +867,8 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .sub-pricing-page {
-  background: #fafafa;
-  color: #09090b;
-}
-
-html.dark .sub-pricing-page {
-  background: #09090b;
-  color: #fafafa;
+  background: var(--app-page-bg);
+  color: var(--ui-text-highlighted);
 }
 
 .sub-pricing-main {
@@ -916,7 +899,7 @@ html.dark .sub-pricing-page {
   padding: 0;
   list-style: none;
   font-size: 13px;
-  color: #71717a;
+  color: var(--ui-text-muted);
 }
 
 .sub-breadcrumb a {
@@ -926,39 +909,26 @@ html.dark .sub-pricing-page {
 }
 
 .sub-breadcrumb a:hover {
-  color: #09090b;
-}
-
-html.dark .sub-breadcrumb a:hover {
-  color: #fafafa;
+  color: var(--ui-primary);
 }
 
 .crumb-sep {
   display: inline-flex;
-  opacity: 0.55;
+  align-items: center;
+  opacity: 0.6;
 }
 
 .crumb-current {
-  color: #09090b;
+  color: var(--ui-text-highlighted);
   font-weight: 500;
-}
-
-html.dark .crumb-current {
-  color: #fafafa;
 }
 
 /* Card surface */
 .sub-card {
-  border: 1px solid rgba(228, 228, 231, 0.9);
-  border-radius: 16px;
-  background: #ffffff;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--radius-card, 16px);
+  background: var(--ui-bg);
   padding: 24px;
-  box-shadow: 0 1px 2px rgba(9, 9, 11, 0.04);
-}
-
-html.dark .sub-card {
-  border-color: rgba(255, 255, 255, 0.1);
-  background: #111114;
   box-shadow: none;
 }
 
@@ -997,38 +967,23 @@ html.dark .sub-card {
   font-size: 12px;
   font-weight: 600;
   line-height: 1.4;
+  font-variant-numeric: tabular-nums;
 }
 
 .badge-accent {
-  background: rgba(37, 99, 235, 0.1);
-  color: #1d4ed8;
-}
-
-html.dark .badge-accent {
-  background: rgba(59, 130, 246, 0.18);
-  color: #93c5fd;
+  background: color-mix(in oklab, var(--ui-primary) 12%, transparent);
+  color: var(--ui-primary);
 }
 
 .badge-neutral {
-  border: 1px solid rgba(228, 228, 231, 0.9);
-  background: #f4f4f5;
-  color: #3f3f46;
-}
-
-html.dark .badge-neutral {
-  border-color: rgba(255, 255, 255, 0.1);
-  background: rgba(255, 255, 255, 0.05);
-  color: #d4d4d8;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-bg-muted);
+  color: var(--ui-text-toned);
 }
 
 .badge-savings {
-  background: rgba(16, 185, 129, 0.12);
-  color: #047857;
-}
-
-html.dark .badge-savings {
-  background: rgba(16, 185, 129, 0.18);
-  color: #6ee7b7;
+  background: color-mix(in oklab, var(--ui-success) 12%, transparent);
+  color: var(--ui-success);
 }
 
 .sub-hero-title {
@@ -1044,11 +999,7 @@ html.dark .badge-savings {
   max-width: 64ch;
   font-size: 15px;
   line-height: 1.6;
-  color: #52525b;
-}
-
-html.dark .sub-hero-subtitle {
-  color: #a1a1aa;
+  color: var(--ui-text-muted);
 }
 
 .sub-hero-actions {
@@ -1066,63 +1017,39 @@ html.dark .sub-hero-subtitle {
   gap: 6px;
   min-height: 40px;
   padding: 0 18px;
-  border-radius: 10px;
+  border-radius: var(--radius-control, 10px);
   font-size: 14px;
   font-weight: 600;
   text-decoration: none;
+  box-shadow: none;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
 }
 
 .cta-primary {
-  border: 1px solid #09090b;
-  background: #09090b;
-  color: #ffffff;
+  border: 1px solid var(--ui-primary);
+  background: var(--ui-primary);
+  color: var(--ui-text-inverted);
 }
 
 .cta-primary:hover {
-  background: #27272a;
-}
-
-html.dark .cta-primary {
-  border-color: #ffffff;
-  background: #ffffff;
-  color: #09090b;
-}
-
-html.dark .cta-primary:hover {
-  background: #e4e4e7;
+  opacity: 0.9;
 }
 
 .cta-outline {
-  border: 1px solid #d4d4d8;
-  background: transparent;
-  color: #09090b;
+  border: 1px solid var(--ui-border-accented);
+  background: var(--ui-bg);
+  color: var(--ui-text-highlighted);
 }
 
 .cta-outline:hover {
-  border-color: #a1a1aa;
-  background: #f4f4f5;
-}
-
-html.dark .cta-outline {
-  border-color: rgba(255, 255, 255, 0.16);
-  color: #fafafa;
-}
-
-html.dark .cta-outline:hover {
-  border-color: rgba(255, 255, 255, 0.3);
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--ui-bg-elevated);
 }
 
 /* Loading & Empty States */
 .sub-skeleton-bar {
-  background: #e4e4e7;
+  background: var(--ui-bg-elevated);
   animation: sub-pulse 1.5s ease-in-out infinite;
-}
-
-html.dark .sub-skeleton-bar {
-  background: rgba(255, 255, 255, 0.08);
 }
 
 @keyframes sub-pulse {
@@ -1137,14 +1064,10 @@ html.dark .sub-skeleton-bar {
   text-align: center;
   gap: 12px;
   padding: 56px 24px;
-  border: 1px solid rgba(228, 228, 231, 0.9);
-  border-radius: 16px;
-  background: #ffffff;
-}
-
-html.dark .sub-state-card {
-  border-color: rgba(255, 255, 255, 0.1);
-  background: #111114;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--radius-card, 16px);
+  background: var(--ui-bg);
+  box-shadow: none;
 }
 
 .sub-state-card h2 {
@@ -1158,15 +1081,11 @@ html.dark .sub-state-card {
   max-width: 52ch;
   font-size: 14px;
   line-height: 1.6;
-  color: #71717a;
-}
-
-html.dark .sub-state-card p {
-  color: #a1a1aa;
+  color: var(--ui-text-muted);
 }
 
 .state-icon {
-  color: #71717a;
+  color: var(--ui-text-muted);
 }
 
 .state-actions {
@@ -1203,17 +1122,12 @@ html.dark .sub-state-card p {
   display: flex;
   flex-direction: column;
   gap: 18px;
-  transition: border-color 0.2s ease, transform 0.2s ease;
+  transition: border-color 0.15s ease;
 }
 
 .plan-card-featured {
-  border-color: rgba(37, 99, 235, 0.55);
-  box-shadow: 0 8px 30px -12px rgba(37, 99, 235, 0.18);
-}
-
-html.dark .plan-card-featured {
-  border-color: rgba(96, 165, 250, 0.45);
-  box-shadow: 0 8px 30px -12px rgba(59, 130, 246, 0.22);
+  border-color: color-mix(in oklab, var(--ui-primary) 55%, var(--ui-border));
+  box-shadow: none;
 }
 
 .plan-card-head {
@@ -1236,18 +1150,12 @@ html.dark .plan-card-featured {
   gap: 6px;
   max-width: 100%;
   border-radius: 9999px;
-  border: 1px solid rgba(228, 228, 231, 0.9);
-  background: #f4f4f5;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-bg-muted);
   padding: 3px 10px;
   font-size: 12px;
   font-weight: 500;
-  color: #3f3f46;
-}
-
-html.dark .plan-group-pill {
-  border-color: rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.05);
-  color: #d4d4d8;
+  color: var(--ui-text-toned);
 }
 
 .plan-tag-list {
@@ -1264,33 +1172,18 @@ html.dark .plan-group-pill {
 }
 
 .plan-tag-recommended {
-  background: rgba(37, 99, 235, 0.12);
-  color: #1d4ed8;
-}
-
-html.dark .plan-tag-recommended {
-  background: rgba(59, 130, 246, 0.2);
-  color: #93c5fd;
+  background: color-mix(in oklab, var(--ui-primary) 12%, transparent);
+  color: var(--ui-primary);
 }
 
 .plan-tag-popular {
-  background: rgba(245, 158, 11, 0.14);
-  color: #b45309;
-}
-
-html.dark .plan-tag-popular {
-  background: rgba(245, 158, 11, 0.2);
-  color: #fcd34d;
+  background: color-mix(in oklab, var(--ui-warning) 14%, transparent);
+  color: var(--ui-warning);
 }
 
 .plan-tag-new {
-  background: rgba(16, 185, 129, 0.12);
-  color: #047857;
-}
-
-html.dark .plan-tag-new {
-  background: rgba(16, 185, 129, 0.2);
-  color: #6ee7b7;
+  background: color-mix(in oklab, var(--ui-success) 12%, transparent);
+  color: var(--ui-success);
 }
 
 .plan-name {
@@ -1304,11 +1197,7 @@ html.dark .plan-tag-new {
   margin: 0;
   font-size: 13.5px;
   line-height: 1.55;
-  color: #52525b;
-}
-
-html.dark .plan-desc {
-  color: #a1a1aa;
+  color: var(--ui-text-muted);
 }
 
 /* Price */
@@ -1334,7 +1223,7 @@ html.dark .plan-desc {
 
 .plan-price-unit {
   font-size: 14px;
-  color: #71717a;
+  color: var(--ui-text-muted);
 }
 
 .plan-price-sub {
@@ -1342,24 +1231,19 @@ html.dark .plan-desc {
   flex-wrap: wrap;
   gap: 10px;
   font-size: 12.5px;
-  color: #71717a;
+  color: var(--ui-text-muted);
   font-variant-numeric: tabular-nums;
 }
 
 /* Quotas Box */
 .plan-quota-box {
-  border-radius: 12px;
-  border: 1px solid rgba(228, 228, 231, 0.85);
-  background: #fafafa;
+  border-radius: var(--radius-control, 12px);
+  border: 1px solid var(--ui-border);
+  background: var(--ui-bg-muted);
   padding: 14px;
   display: flex;
   flex-direction: column;
   gap: 10px;
-}
-
-html.dark .plan-quota-box {
-  border-color: rgba(255, 255, 255, 0.08);
-  background: rgba(255, 255, 255, 0.03);
 }
 
 .plan-quota-grid {
@@ -1376,7 +1260,7 @@ html.dark .plan-quota-box {
 
 .quota-label {
   font-size: 11.5px;
-  color: #71717a;
+  color: var(--ui-text-muted);
 }
 
 .quota-value {
@@ -1390,11 +1274,7 @@ html.dark .plan-quota-box {
   flex-wrap: wrap;
   gap: 6px;
   padding-top: 8px;
-  border-top: 1px dashed rgba(212, 212, 216, 0.8);
-}
-
-html.dark .plan-cap-badges {
-  border-top-color: rgba(255, 255, 255, 0.1);
+  border-top: 1px dashed var(--ui-border);
 }
 
 .cap-badge {
@@ -1405,46 +1285,27 @@ html.dark .plan-cap-badges {
   padding: 2px 8px;
   font-size: 11px;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .cap-badge-emerald {
-  background: rgba(16, 185, 129, 0.12);
-  color: #047857;
-}
-
-html.dark .cap-badge-emerald {
-  background: rgba(16, 185, 129, 0.18);
-  color: #6ee7b7;
+  background: color-mix(in oklab, var(--ui-success) 12%, transparent);
+  color: var(--ui-success);
 }
 
 .cap-badge-blue {
-  background: rgba(37, 99, 235, 0.1);
-  color: #1d4ed8;
-}
-
-html.dark .cap-badge-blue {
-  background: rgba(59, 130, 246, 0.18);
-  color: #93c5fd;
+  background: color-mix(in oklab, var(--ui-primary) 12%, transparent);
+  color: var(--ui-primary);
 }
 
 .cap-badge-indigo {
-  background: rgba(99, 102, 241, 0.1);
-  color: #4338ca;
-}
-
-html.dark .cap-badge-indigo {
-  background: rgba(99, 102, 241, 0.2);
-  color: #a5b4fc;
+  background: color-mix(in oklab, var(--ui-info) 12%, transparent);
+  color: var(--ui-info);
 }
 
 .cap-badge-amber {
-  background: rgba(245, 158, 11, 0.12);
-  color: #b45309;
-}
-
-html.dark .cap-badge-amber {
-  background: rgba(245, 158, 11, 0.2);
-  color: #fcd34d;
+  background: color-mix(in oklab, var(--ui-warning) 14%, transparent);
+  color: var(--ui-warning);
 }
 
 /* Included Models Preview */
@@ -1464,11 +1325,7 @@ html.dark .cap-badge-amber {
 .plan-models-title {
   font-size: 12.5px;
   font-weight: 650;
-  color: #3f3f46;
-}
-
-html.dark .plan-models-title {
-  color: #d4d4d8;
+  color: var(--ui-text-toned);
 }
 
 .plan-models-jump {
@@ -1480,16 +1337,12 @@ html.dark .plan-models-title {
   padding: 0;
   font-size: 12px;
   font-weight: 600;
-  color: #2563eb;
+  color: var(--ui-primary);
   cursor: pointer;
 }
 
 .plan-models-jump:hover {
   text-decoration: underline;
-}
-
-html.dark .plan-models-jump {
-  color: #60a5fa;
 }
 
 .plan-model-chips {
@@ -1504,47 +1357,32 @@ html.dark .plan-models-jump {
   gap: 5px;
   max-width: 100%;
   border-radius: 8px;
-  border: 1px solid rgba(228, 228, 231, 0.9);
-  background: #ffffff;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-bg-muted);
   padding: 4px 8px;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 12px;
-  color: #18181b;
+  color: var(--ui-text-highlighted);
   text-decoration: none;
-  transition: border-color 0.15s ease, background 0.15s ease;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
 .model-chip:hover {
-  border-color: #a1a1aa;
-  background: #f4f4f5;
-}
-
-html.dark .model-chip {
-  border-color: rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.04);
-  color: #e4e4e7;
-}
-
-html.dark .model-chip:hover {
-  border-color: rgba(255, 255, 255, 0.25);
-  background: rgba(255, 255, 255, 0.08);
+  border-color: var(--ui-border-accented);
+  background: var(--ui-bg-elevated);
 }
 
 .model-chip-more {
   font-family: inherit;
   font-weight: 600;
-  color: #2563eb;
+  color: var(--ui-primary);
   cursor: pointer;
-}
-
-html.dark .model-chip-more {
-  color: #60a5fa;
 }
 
 .plan-models-fallback {
   margin: 0;
   font-size: 12.5px;
-  color: #71717a;
+  color: var(--ui-text-muted);
 }
 
 /* Features */
@@ -1556,11 +1394,7 @@ html.dark .model-chip-more {
   flex-direction: column;
   gap: 7px;
   font-size: 13.5px;
-  color: #3f3f46;
-}
-
-html.dark .plan-features {
-  color: #d4d4d8;
+  color: var(--ui-text);
 }
 
 .plan-features li {
@@ -1572,7 +1406,7 @@ html.dark .plan-features {
 .feat-check {
   flex-shrink: 0;
   margin-top: 2px;
-  color: #10b981;
+  color: var(--ui-success);
 }
 
 .plan-card-footer {
@@ -1603,11 +1437,7 @@ html.dark .plan-features {
   margin: 6px 0 0;
   font-size: 14px;
   line-height: 1.55;
-  color: #52525b;
-}
-
-html.dark .matrix-header p {
-  color: #a1a1aa;
+  color: var(--ui-text-muted);
 }
 
 .plan-tabs {
@@ -1620,40 +1450,26 @@ html.dark .matrix-header p {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  border-radius: 10px;
-  border: 1px solid rgba(228, 228, 231, 0.9);
+  border-radius: var(--radius-control, 10px);
+  border: 1px solid var(--ui-border);
   background: transparent;
   padding: 7px 13px;
   font-size: 13.5px;
   font-weight: 600;
-  color: #3f3f46;
+  color: var(--ui-text-toned);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .plan-tab:hover {
-  background: #f4f4f5;
+  background: var(--ui-bg-elevated);
+  color: var(--ui-text-highlighted);
 }
 
 .plan-tab.active {
-  border-color: #09090b;
-  background: #09090b;
-  color: #ffffff;
-}
-
-html.dark .plan-tab {
-  border-color: rgba(255, 255, 255, 0.12);
-  color: #d4d4d8;
-}
-
-html.dark .plan-tab:hover {
-  background: rgba(255, 255, 255, 0.06);
-}
-
-html.dark .plan-tab.active {
-  border-color: #ffffff;
-  background: #ffffff;
-  color: #09090b;
+  border-color: var(--ui-bg-inverted);
+  background: var(--ui-bg-inverted);
+  color: var(--ui-text-inverted);
 }
 
 .plan-tab-count {
@@ -1664,15 +1480,12 @@ html.dark .plan-tab.active {
   padding: 1px 6px;
   border-radius: 9999px;
   font-size: 11.5px;
-  background: rgba(113, 113, 122, 0.14);
+  font-variant-numeric: tabular-nums;
+  background: color-mix(in oklab, var(--ui-text-muted) 16%, transparent);
 }
 
 .plan-tab.active .plan-tab-count {
-  background: rgba(255, 255, 255, 0.22);
-}
-
-html.dark .plan-tab.active .plan-tab-count {
-  background: rgba(9, 9, 11, 0.16);
+  background: color-mix(in oklab, var(--ui-text-inverted) 18%, transparent);
 }
 
 /* Filters */
@@ -1701,7 +1514,7 @@ html.dark .plan-tab.active .plan-tab-count {
 .matrix-search-icon {
   position: absolute;
   left: 12px;
-  color: #71717a;
+  color: var(--ui-text-muted);
   pointer-events: none;
 }
 
@@ -1709,21 +1522,22 @@ html.dark .plan-tab.active .plan-tab-count {
   width: 100%;
   height: 38px;
   padding: 0 34px 0 36px;
-  border-radius: 10px;
-  border: 1px solid rgba(212, 212, 216, 0.9);
-  background: #ffffff;
-  color: inherit;
+  border-radius: var(--radius-control, 10px);
+  border: 1px solid var(--app-control-border, var(--ui-border-accented));
+  background: var(--ui-bg);
+  color: var(--ui-text-highlighted);
   font-size: 13.5px;
+  box-shadow: none;
+}
+
+.matrix-search-input::placeholder {
+  color: var(--ui-text-dimmed);
 }
 
 .matrix-search-input:focus {
-  outline: 2px solid #2563eb;
-  outline-offset: -1px;
-}
-
-html.dark .matrix-search-input {
-  border-color: rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.04);
+  border-color: var(--ui-primary);
+  outline: 2px solid color-mix(in oklab, var(--ui-primary) 24%, transparent);
+  outline-offset: 0;
 }
 
 .matrix-search-clear {
@@ -1737,8 +1551,13 @@ html.dark .matrix-search-input {
   border: none;
   border-radius: 6px;
   background: transparent;
-  color: #71717a;
+  color: var(--ui-text-muted);
   cursor: pointer;
+}
+
+.matrix-search-clear:hover {
+  background: var(--ui-bg-elevated);
+  color: var(--ui-text-highlighted);
 }
 
 .provider-chips {
@@ -1752,43 +1571,33 @@ html.dark .matrix-search-input {
   align-items: center;
   gap: 5px;
   border-radius: 9999px;
-  border: 1px solid rgba(228, 228, 231, 0.9);
+  border: 1px solid var(--ui-border);
   background: transparent;
   padding: 5px 11px;
   font-size: 12.5px;
   font-weight: 500;
-  color: #3f3f46;
+  color: var(--ui-text-toned);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.provider-chip:hover {
+  background: var(--ui-bg-elevated);
+  color: var(--ui-text-highlighted);
 }
 
 .provider-chip.active {
-  border-color: #2563eb;
-  background: rgba(37, 99, 235, 0.1);
-  color: #1d4ed8;
-}
-
-html.dark .provider-chip {
-  border-color: rgba(255, 255, 255, 0.12);
-  color: #d4d4d8;
-}
-
-html.dark .provider-chip.active {
-  border-color: #60a5fa;
-  background: rgba(59, 130, 246, 0.18);
-  color: #93c5fd;
+  border-color: color-mix(in oklab, var(--ui-primary) 45%, var(--ui-border));
+  background: color-mix(in oklab, var(--ui-primary) 10%, transparent);
+  color: var(--ui-primary);
 }
 
 /* Table */
 .matrix-table-wrap {
   width: 100%;
   overflow-x: auto;
-  border: 1px solid rgba(228, 228, 231, 0.85);
-  border-radius: 12px;
-}
-
-html.dark .matrix-table-wrap {
-  border-color: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--radius-control, 12px);
 }
 
 .matrix-table {
@@ -1802,26 +1611,20 @@ html.dark .matrix-table-wrap {
   padding: 11px 14px;
   font-size: 12px;
   font-weight: 600;
-  color: #71717a;
-  background: #fafafa;
-  border-bottom: 1px solid rgba(228, 228, 231, 0.85);
+  color: var(--ui-text-muted);
+  background: var(--ui-bg-muted);
+  border-bottom: 1px solid var(--ui-border);
   white-space: nowrap;
-}
-
-html.dark .matrix-table th {
-  color: #a1a1aa;
-  background: rgba(255, 255, 255, 0.03);
-  border-bottom-color: rgba(255, 255, 255, 0.08);
 }
 
 .matrix-table td {
   padding: 12px 14px;
-  border-bottom: 1px solid rgba(228, 228, 231, 0.65);
+  border-bottom: 1px solid var(--ui-border-muted);
   vertical-align: middle;
 }
 
-html.dark .matrix-table td {
-  border-bottom-color: rgba(255, 255, 255, 0.06);
+.matrix-table tbody tr:hover {
+  background: color-mix(in oklab, var(--ui-bg-elevated) 50%, transparent);
 }
 
 .matrix-table tbody tr:last-child td {
@@ -1832,22 +1635,14 @@ html.dark .matrix-table td {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 13px;
   font-weight: 600;
-  color: #09090b;
+  color: var(--ui-text-highlighted);
   text-decoration: none;
   white-space: nowrap;
 }
 
 .model-name-link:hover {
-  color: #2563eb;
+  color: var(--ui-primary);
   text-decoration: underline;
-}
-
-html.dark .model-name-link {
-  color: #fafafa;
-}
-
-html.dark .model-name-link:hover {
-  color: #60a5fa;
 }
 
 .provider-cell-badge {
@@ -1858,25 +1653,22 @@ html.dark .model-name-link:hover {
 }
 
 .plan-inline-badge {
-  border: 1px solid rgba(228, 228, 231, 0.9);
+  border: 1px solid var(--ui-border);
   border-radius: 8px;
-  background: #fafafa;
+  background: var(--ui-bg-muted);
   padding: 3px 9px;
   font-size: 12px;
   font-weight: 600;
-  color: #27272a;
+  color: var(--ui-text);
   cursor: pointer;
   white-space: nowrap;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
 }
 
 .plan-inline-badge:hover {
-  border-color: #a1a1aa;
-}
-
-html.dark .plan-inline-badge {
-  border-color: rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.05);
-  color: #e4e4e7;
+  border-color: var(--ui-border-accented);
+  background: var(--ui-bg-elevated);
+  color: var(--ui-text-highlighted);
 }
 
 .rate-token-line {
@@ -1895,27 +1687,27 @@ html.dark .plan-inline-badge {
 }
 
 .rate-pill-muted {
-  color: #71717a;
+  color: var(--ui-text-muted);
 }
 
 .rate-k {
   font-size: 11.5px;
-  color: #71717a;
+  color: var(--ui-text-muted);
 }
 
 .rate-unit {
   font-size: 12px;
-  color: #71717a;
+  color: var(--ui-text-muted);
 }
 
 .official-pair {
   font-variant-numeric: tabular-nums;
-  color: #71717a;
+  color: var(--ui-text-muted);
   white-space: nowrap;
 }
 
 .text-muted {
-  color: #a1a1aa;
+  color: var(--ui-text-muted);
 }
 
 .matrix-empty {
@@ -1936,13 +1728,13 @@ html.dark .plan-inline-badge {
 .matrix-empty-desc {
   margin: 0 0 6px;
   font-size: 13.5px;
-  color: #71717a;
+  color: var(--ui-text-muted);
 }
 
 .matrix-footnote {
   margin: 0;
   font-size: 12.5px;
   line-height: 1.55;
-  color: #71717a;
+  color: var(--ui-text-muted);
 }
 </style>

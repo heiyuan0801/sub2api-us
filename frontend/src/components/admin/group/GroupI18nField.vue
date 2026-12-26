@@ -79,10 +79,10 @@
                   <span class="truncate font-medium text-foreground">{{ locale.name }}</span>
                   <span class="shrink-0 font-mono text-[10px] text-muted-foreground">{{ locale.code }}</span>
                 </span>
-                <ATag
-                  size="small"
-                  :color="locale.hasMissing ? 'orange' : 'green'"
-                  bordered
+                <UBadge
+                  size="xs"
+                  :color="locale.hasMissing ? 'warning' : 'success'"
+                  variant="subtle"
                   class="shrink-0"
                 >
                   {{
@@ -90,7 +90,7 @@
                       ? t('admin.groups.i18nField.statusMissing')
                       : t('admin.groups.i18nField.statusFilled')
                   }}
-                </ATag>
+                </UBadge>
               </label>
             </div>
 
@@ -216,7 +216,7 @@
       >
         <div class="mb-1 flex items-center justify-between gap-2 text-[11px] font-medium text-muted-foreground">
           <span>{{ t('admin.groups.i18nField.default') }}</span>
-          <ATag size="small" color="arcoblue" bordered>{{ activeLocaleName }} ({{ activeLocale }})</ATag>
+          <UBadge size="xs" color="primary" variant="subtle">{{ activeLocaleName }} ({{ activeLocale }})</UBadge>
         </div>
         <p class="whitespace-pre-wrap break-words text-sm text-foreground">
           {{ modelValue || '—' }}
@@ -253,8 +253,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import ATag from '@arco-design/web-vue/es/tag'
-import '@arco-design/web-vue/es/tag/style/css.js'
+import UBadge from '@nuxt/ui/components/Badge.vue'
 import Icon from '@/components/icons/Icon.vue'
 import { availableLocales } from '@/i18n'
 import { groupsAPI } from '@/api/admin/groups'

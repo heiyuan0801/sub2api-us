@@ -1,7 +1,7 @@
 <template>
   <article class="game" :class="{ cut: isCut, invited: incoming }">
     <header>
-      <span class="icon"><Scissors v-if="isCut" :size="22" /><Users v-else :size="22" /></span>
+      <span class="icon"><UIcon :name="isCut ? 'i-lucide-scissors' : 'i-kubai-users'" class="size-[22px] shrink-0" aria-hidden="true" /></span>
       <h3>{{ isCut ? t('festival.social.cutTitle') : t('festival.social.boostTitle') }}</h3>
       <span class="tag">{{ tag }}</span>
     </header>
@@ -57,10 +57,10 @@
       <template v-else-if="!invalid && (signed || preview)">
         <button v-if="preview" disabled>{{ t('festival.social.previewOnly') }}</button>
         <button v-else-if="!share" :disabled="locked" @click="run(kind + '_start')">
-          <Gift :size="16" />{{ isCut ? t('festival.social.startCut') : t('festival.social.startBoost') }}
+          <UIcon name="i-kubai-gift" class="size-4 shrink-0" aria-hidden="true" />{{ isCut ? t('festival.social.startCut') : t('festival.social.startBoost') }}
         </button>
         <button v-else-if="!complete" :disabled="locked" @click="copyLink">
-          <Copy :size="16" />{{ isCut ? t('festival.social.copyCutLink') : t('festival.social.copyBoostLink') }}
+          <UIcon name="i-kubai-copy" class="size-4 shrink-0" aria-hidden="true" />{{ isCut ? t('festival.social.copyCutLink') : t('festival.social.copyBoostLink') }}
         </button>
         <button v-else-if="isCut" :disabled="locked || share.claimed || exhausted" @click="run('bargain')">
           {{
@@ -71,13 +71,13 @@
                 : t('festival.social.claimPackBtn', { amount: money(target) })
           }}
         </button>
-        <button v-else disabled><Check :size="16" />{{ t('festival.social.boostFull') }}</button>
+        <button v-else disabled><UIcon name="i-kubai-check" class="size-4 shrink-0" aria-hidden="true" />{{ t('festival.social.boostFull') }}</button>
       </template>
       <button v-if="incoming" class="plain" @click="router.replace({ path: '/festival', query: { key: cfg.key }, hash: '#social' })">
         {{ t('festival.social.viewMine') }}
       </button>
       <button v-if="share && !preview" class="plain" :disabled="busy || loading" @click="emit('refresh')">
-        <RefreshCw :size="14" /> {{ t('festival.social.refresh') }}
+        <UIcon name="i-kubai-rotate-cw" class="size-3.5 shrink-0" aria-hidden="true" /> {{ t('festival.social.refresh') }}
       </button>
     </div>
     <input
@@ -102,7 +102,6 @@
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { Check, Copy, Gift, RefreshCw, Scissors, Users } from '@lucide/vue'
 import {
   festivalAction,
   formatFestivalTime,
@@ -165,7 +164,8 @@ const tag = computed(() => {
 const register = computed(() => ({ path: '/register', query: { festival: props.cfg.key, [props.kind]: props.incoming } }))
 
 function selectLink(event: Event) {
-  ;(event.target as HTMLInputElement).select()
+  const input = event.target as HTMLInputElement
+  input.select()
 }
 async function copyLink() {
   if (!share.value?.own) return
@@ -208,7 +208,7 @@ header,.score,.actions,.actions button,.icon,.record{display:flex;align-items:ce
 h3{font-size:19px;font-weight:750;letter-spacing:-.4px;margin:0}
 .tag{margin-left:auto;font-size:12px;font-weight:650;background:var(--tint);padding:4px 12px;border-radius:99px;white-space:nowrap}
 .score,.record{justify-content:space-between;flex-wrap:wrap;gap:4px 10px}
-strong{font-size:28px;letter-spacing:-.8px;line-height:1.35;margin:14px 0 8px}
+strong{font-size:28px;letter-spacing:-.8px;line-height:1.35;margin:14px 0 8px;font-variant-numeric:tabular-nums}
 small{font-size:13px;font-weight:600;letter-spacing:0}
 progress{width:100%;height:9px;appearance:none;border:none;border-radius:99px;background:var(--tint);overflow:hidden;accent-color:var(--accent)}
 progress::-webkit-progress-bar{background:var(--tint)}
@@ -226,4 +226,10 @@ input{margin-top:10px;background:white;padding:8px 11px;width:100%;border:1px so
 details{border-top:1px dashed var(--edge);margin-top:15px;padding-top:12px;font-size:13px}
 summary{cursor:pointer;font-weight:600}.record{padding-top:8px;color:#536258}
 @media(max-width:680px){.game{padding:18px}strong{font-size:23px;margin:0}.score{margin:10px 0 6px}h3{font-size:17px}.actions{gap:7px}}
+:global(.dark) .game{--accent:#5cc494;--tint:rgba(16,185,129,.14);--edge:var(--ui-border,#2a2a2e);background:var(--ui-bg,#121213);box-shadow:none}
+:global(.dark) .cut{--accent:#f08a84;--tint:rgba(239,68,68,.14);--edge:var(--ui-border,#2a2a2e);background:var(--ui-bg,#121213)}
+:global(.dark) .game p,:global(.dark) .record{color:var(--ui-text-muted,#9e9ea4)}
+:global(.dark) .game button:not(.plain){color:#090909}
+:global(.dark) .game input{background:var(--ui-bg-elevated,#1e1e21);color:var(--ui-text-highlighted,#e6e6e9)}
+:global(.dark) .note{color:#5cc494}:global(.dark) .error{color:#f08a84}
 </style>

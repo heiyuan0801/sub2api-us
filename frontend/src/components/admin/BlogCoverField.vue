@@ -2,10 +2,10 @@
   <div
     data-testid="blog-editor-cover-section"
     :class="[
-      'rounded-xl border bg-[var(--app-surface-subtle)] p-3.5 transition-colors',
+      'rounded-xl border bg-elevated/60 p-3.5 shadow-none transition-colors',
       dragging
-        ? 'border-[rgb(var(--primary-6))] bg-[rgb(var(--primary-1))]/20'
-        : 'border-[var(--app-border-subtle)]',
+        ? 'border-primary bg-primary/10'
+        : 'border-default',
     ]"
     @dragenter="onDragEnter"
     @dragover="onDragOver"
@@ -17,7 +17,7 @@
       <div
         data-testid="blog-editor-cover-preview"
         :aria-busy="uploading || loading"
-        class="relative aspect-[16/9] w-full shrink-0 overflow-hidden rounded-lg border border-[var(--app-border-subtle)] bg-[var(--app-surface-card)] sm:w-52"
+        class="relative aspect-[16/9] w-full shrink-0 overflow-hidden rounded-lg border border-default bg-default sm:w-52"
       >
         <img
           v-if="previewUrl && !loadFailed"
@@ -30,30 +30,29 @@
         <div
           v-else-if="loadFailed"
           data-testid="blog-editor-cover-load-failed"
-          class="flex h-full w-full flex-col items-center justify-center gap-1.5 p-3 text-center text-xs text-[var(--app-text-secondary)]"
+          class="flex h-full w-full flex-col items-center justify-center gap-1.5 p-3 text-center text-xs text-muted"
         >
-          <ImageOff class="size-5 text-[var(--app-text-muted)]" aria-hidden="true" />
+          <UIcon name="i-lucide-image-off" class="size-5 text-dimmed" aria-hidden="true" />
           <span>{{ t('blog.media.coverLoadFailed') }}</span>
-          <AButton
-            html-type="button"
-            size="mini"
-            type="outline"
+          <UButton
+            type="button"
+            size="xs"
+            color="neutral"
+            variant="outline"
+            icon="i-kubai-rotate-cw"
             :disabled="disabled || uploading"
             data-testid="blog-editor-cover-retry"
             @click="retry"
           >
-            <template #icon>
-              <RefreshCw class="size-3" aria-hidden="true" />
-            </template>
             {{ t('blog.retry') }}
-          </AButton>
+          </UButton>
         </div>
 
         <div
           v-if="uploading || loading"
           data-testid="blog-editor-cover-loading"
           aria-live="polite"
-          class="absolute inset-0 flex items-center justify-center bg-black/45 px-2 text-center text-xs font-medium text-white backdrop-blur-[1px]"
+          class="absolute inset-0 flex items-center justify-center bg-black/55 px-2 text-center text-xs font-medium text-white"
         >
           {{ uploading ? t('blog.media.uploadingCover') : t('blog.media.loadingCover') }}
         </div>
@@ -62,53 +61,51 @@
       <!-- Cover controls & metadata -->
       <div class="min-w-0 flex-1 space-y-2">
         <div class="flex flex-wrap items-center gap-2">
-          <span class="text-sm font-medium text-[var(--app-text-primary)]">
+          <span class="text-sm font-medium text-highlighted">
             {{ t('blog.media.coverLabel') }}
           </span>
-          <ATag
-            size="small"
-            :color="isCustomCover ? 'arcoblue' : 'gray'"
+          <UBadge
+            size="sm"
+            variant="subtle"
+            :color="isCustomCover ? 'primary' : 'neutral'"
             data-testid="blog-editor-cover-badge"
           >
             {{ t(isCustomCover ? 'blog.media.customCoverBadge' : 'blog.media.defaultCoverBadge') }}
-          </ATag>
+          </UBadge>
         </div>
 
-        <p class="text-xs leading-5 text-[var(--app-text-muted)]">
+        <p class="text-xs leading-5 text-dimmed">
           {{ t('blog.media.coverHint') }}
         </p>
 
         <div class="flex flex-wrap items-center gap-2">
-          <AButton
-            html-type="button"
-            size="small"
-            type="outline"
+          <UButton
+            type="button"
+            size="sm"
+            color="neutral"
+            variant="outline"
+            icon="i-kubai-upload"
             :loading="uploading"
             :disabled="disabled || uploading"
             data-testid="blog-editor-cover-upload"
             @click="openFilePicker"
           >
-            <template #icon>
-              <Upload class="size-3.5" aria-hidden="true" />
-            </template>
             {{ t(isCustomCover ? 'blog.media.replaceCover' : 'blog.media.uploadCover') }}
-          </AButton>
+          </UButton>
 
-          <AButton
+          <UButton
             v-if="isCustomCover"
-            html-type="button"
-            size="small"
-            type="outline"
-            status="danger"
+            type="button"
+            size="sm"
+            color="error"
+            variant="outline"
+            icon="i-kubai-trash"
             :disabled="disabled || uploading"
             data-testid="blog-editor-cover-remove"
             @click="emit('remove')"
           >
-            <template #icon>
-              <Trash2 class="size-3.5" aria-hidden="true" />
-            </template>
             {{ t('blog.media.removeCover') }}
-          </AButton>
+          </UButton>
 
           <input
             ref="fileInput"
@@ -126,7 +123,7 @@
           v-if="error"
           role="alert"
           data-testid="blog-editor-cover-error"
-          class="text-xs font-medium text-red-500"
+          class="text-xs font-medium text-error"
         >
           {{ error }}
         </p>
@@ -138,10 +135,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import AButton from '@arco-design/web-vue/es/button'
-import ATag from '@arco-design/web-vue/es/tag'
-import '@arco-design/web-vue/es/tag/style/css.js'
-import { ImageOff, RefreshCw, Trash2, Upload } from '@lucide/vue'
 import {
   BLOG_IMAGE_ACCEPT,
   extractDroppedFiles,

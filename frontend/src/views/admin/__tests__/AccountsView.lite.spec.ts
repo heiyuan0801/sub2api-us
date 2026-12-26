@@ -461,7 +461,7 @@ describe('admin AccountsView lite account list', () => {
     await flushPromises()
     expect(wrapper.findComponent(AccountActionMenu).props('popupVisible')).toBe(true)
 
-    menu.get('.arco-dropdown-option').element.dispatchEvent(new Event('scroll'))
+    menu.get('[role="menuitem"]').element.dispatchEvent(new Event('scroll'))
     await flushPromises()
     expect(wrapper.findComponent(AccountActionMenu).props('popupVisible')).toBe(true)
 

@@ -13,7 +13,7 @@
               data-testid="goto-email-settings-link"
               class="btn btn-secondary h-9 px-3 text-sm"
             >
-              <Settings :size="15" aria-hidden="true" />
+              <UIcon name="i-kubai-settings" class="size-4" aria-hidden="true" />
               <span>{{ t('admin.emailBroadcasts.actions.emailSettings') }}</span>
             </router-link>
             <a
@@ -23,7 +23,7 @@
               data-testid="open-resend-dashboard-link"
               class="btn btn-secondary h-9 px-3 text-sm"
             >
-              <ExternalLink :size="15" aria-hidden="true" />
+              <UIcon name="i-kubai-external-link" class="size-4" aria-hidden="true" />
               <span>{{ t('admin.emailBroadcasts.actions.openResendDashboard') }}</span>
             </a>
             <button
@@ -34,8 +34,9 @@
               data-testid="refresh-all-btn"
               @click="refreshAll"
             >
-              <RefreshCw
-                :size="15"
+              <UIcon
+                name="i-kubai-rotate-cw"
+                class="size-4"
                 :class="(loadingConfig || loadingBroadcasts || loadingSegments) ? 'animate-spin' : ''"
                 aria-hidden="true"
               />
@@ -51,7 +52,7 @@
           class="flex flex-wrap items-center gap-2.5 rounded-xl border border-border/80 bg-card px-4 py-3 text-xs"
         >
           <div class="flex items-center gap-1.5 text-foreground">
-            <Mail :size="14" class="text-primary" aria-hidden="true" />
+            <UIcon name="i-kubai-mail" class="size-3.5 text-primary" aria-hidden="true" />
             <span class="font-medium text-muted-foreground">
               {{ t('admin.emailBroadcasts.status.fromLabel') }}:
             </span>
@@ -84,7 +85,7 @@
               data-testid="dedicated-broadcast-domain-badge"
               class="ml-auto inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 font-medium text-emerald-700 dark:text-emerald-300"
             >
-              <ShieldCheck :size="13" aria-hidden="true" />
+              <UIcon name="i-kubai-shield-check" class="size-3.5" aria-hidden="true" />
               {{ t('admin.emailBroadcasts.status.dedicatedDomainBadge') }}
             </span>
             <span
@@ -93,7 +94,7 @@
               :title="t('admin.emailBroadcasts.status.subdomainTipHint')"
               class="ml-auto inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 font-medium text-amber-800 dark:text-amber-300"
             >
-              <Info :size="13" aria-hidden="true" />
+              <UIcon name="i-kubai-info" class="size-3.5" aria-hidden="true" />
               {{ t('admin.emailBroadcasts.status.subdomainTipBadge') }}
             </span>
           </template>
@@ -107,7 +108,7 @@
         class="flex flex-col gap-3 rounded-2xl border border-amber-500/35 bg-amber-500/10 px-5 py-4 text-sm text-amber-950 dark:text-amber-200 sm:flex-row sm:items-center sm:justify-between"
       >
         <div class="flex items-start gap-3">
-          <AlertTriangle :size="18" class="mt-0.5 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+          <UIcon name="i-kubai-triangle-alert" class="size-4.5 mt-0.5 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />
           <div class="space-y-1">
             <p class="font-semibold">{{ t('admin.emailBroadcasts.alerts.notConfiguredTitle') }}</p>
             <p class="text-xs leading-5 opacity-90">
@@ -130,7 +131,7 @@
         class="flex flex-col gap-3 rounded-2xl border border-red-500/35 bg-red-500/10 px-5 py-4 text-sm text-red-950 dark:text-red-200 sm:flex-row sm:items-center sm:justify-between"
       >
         <div class="flex items-start gap-3">
-          <KeyRound :size="18" class="mt-0.5 shrink-0 text-red-600 dark:text-red-400" aria-hidden="true" />
+          <UIcon name="i-kubai-key" class="size-4.5 mt-0.5 shrink-0 text-red-600 dark:text-red-400" aria-hidden="true" />
           <div class="space-y-1">
             <p class="font-semibold">{{ t('admin.emailBroadcasts.alerts.fullAccessTitle') }}</p>
             <p class="text-xs leading-5 opacity-90">
@@ -146,7 +147,7 @@
             data-testid="full-access-api-keys-link"
             class="btn btn-secondary btn-sm"
           >
-            <ExternalLink :size="13" aria-hidden="true" />
+            <UIcon name="i-kubai-external-link" class="size-3.5" aria-hidden="true" />
             <span>{{ t('admin.emailBroadcasts.alerts.openResendApiKeys') }}</span>
           </a>
           <router-link to="/admin/settings" class="btn btn-primary btn-sm">
@@ -171,7 +172,7 @@
             "
             @click="activeTab = 'broadcasts'"
           >
-            <Send :size="15" aria-hidden="true" />
+            <UIcon name="i-kubai-arrow-up-right" class="size-4" aria-hidden="true" />
             <span>{{ t('admin.emailBroadcasts.tabs.broadcasts') }}</span>
             <span class="rounded-full bg-muted px-2 py-0.5 text-xs tabular-nums text-muted-foreground">
               {{ broadcasts.length }}
@@ -191,13 +192,13 @@
             "
             @click="switchToDirectBatchTab"
           >
-            <Zap :size="15" aria-hidden="true" />
+            <UIcon name="i-kubai-zap" class="size-4" aria-hidden="true" />
             <span>{{ t('admin.emailBroadcasts.tabs.directBatch') }}</span>
             <span
               v-if="directBatchJob?.status === 'running'"
               class="inline-flex items-center gap-1 rounded-full bg-sky-500/15 px-2 py-0.5 text-[11px] font-medium text-sky-700 dark:text-sky-300"
             >
-              <RefreshCw :size="10" class="animate-spin" aria-hidden="true" />
+              <UIcon name="i-kubai-rotate-cw" class="size-2.5 animate-spin" aria-hidden="true" />
               {{ directBatchProgressPercent }}%
             </span>
             <span
@@ -221,7 +222,7 @@
             "
             @click="switchToSegmentsTab"
           >
-            <Users :size="15" aria-hidden="true" />
+            <UIcon name="i-kubai-users" class="size-4" aria-hidden="true" />
             <span>{{ t('admin.emailBroadcasts.tabs.segmentsSync') }}</span>
             <span class="rounded-full bg-muted px-2 py-0.5 text-xs tabular-nums text-muted-foreground">
               {{ segments.length }}
@@ -244,7 +245,7 @@
               data-testid="new-broadcast-btn"
               @click="openComposer"
             >
-              <Plus :size="15" aria-hidden="true" />
+              <UIcon name="i-kubai-plus" class="size-4" aria-hidden="true" />
               <span>{{ t('admin.emailBroadcasts.actions.newBroadcast') }}</span>
             </button>
           </div>
@@ -262,7 +263,7 @@
             data-testid="broadcasts-empty-state"
             class="flex min-h-56 flex-col items-center justify-center px-6 py-12 text-center"
           >
-            <Mail :size="32" class="text-muted-foreground/50" aria-hidden="true" />
+            <UIcon name="i-kubai-mail" class="size-8 text-muted-foreground/50" aria-hidden="true" />
             <p class="mt-3 font-medium text-foreground">
               {{ t('admin.emailBroadcasts.table.emptyTitle') }}
             </p>
@@ -275,7 +276,7 @@
               :disabled="config !== null && !config.resend_configured"
               @click="openComposer"
             >
-              <Plus :size="15" aria-hidden="true" />
+              <UIcon name="i-kubai-plus" class="size-4" aria-hidden="true" />
               <span>{{ t('admin.emailBroadcasts.actions.newBroadcast') }}</span>
             </button>
           </div>
@@ -354,7 +355,7 @@
                         :data-testid="`view-broadcast-${item.id}`"
                         @click="openBroadcastDetail(item.id)"
                       >
-                        <Eye :size="13" aria-hidden="true" />
+                        <UIcon name="i-kubai-eye" class="size-3.5" aria-hidden="true" />
                         <span>{{ t('admin.emailBroadcasts.table.viewDetail') }}</span>
                       </button>
 
@@ -365,7 +366,7 @@
                           :data-testid="`send-draft-${item.id}`"
                           @click="promptSendDraft(item)"
                         >
-                          <Send :size="13" aria-hidden="true" />
+                          <UIcon name="i-kubai-arrow-up-right" class="size-3.5" aria-hidden="true" />
                           <span>{{ t('admin.emailBroadcasts.table.sendNow') }}</span>
                         </button>
                         <button
@@ -374,7 +375,7 @@
                           :data-testid="`schedule-draft-${item.id}`"
                           @click="openScheduleDraftDialog(item)"
                         >
-                          <Calendar :size="13" aria-hidden="true" />
+                          <UIcon name="i-kubai-calendar" class="size-3.5" aria-hidden="true" />
                           <span>{{ t('admin.emailBroadcasts.table.schedule') }}</span>
                         </button>
                       </template>
@@ -387,7 +388,7 @@
                         :data-testid="`delete-broadcast-${item.id}`"
                         @click="promptDeleteBroadcast(item)"
                       >
-                        <Trash2 :size="14" aria-hidden="true" />
+                        <UIcon name="i-kubai-trash" class="size-3.5" aria-hidden="true" />
                       </button>
                     </div>
                   </td>
@@ -402,7 +403,7 @@
       <section v-else-if="activeTab === 'directBatch'" data-testid="direct-batch-section" class="space-y-6">
         <!-- Zero-Contacts Info Banner -->
         <div class="flex items-start gap-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-5 py-4 text-sm text-emerald-950 dark:text-emerald-200">
-          <Zap :size="18" class="mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+          <UIcon name="i-kubai-zap" class="size-4.5 mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
           <div class="space-y-1">
             <p class="font-semibold">{{ t('admin.emailBroadcasts.directBatch.bannerTitle') }}</p>
             <p class="text-xs leading-5 opacity-90">
@@ -427,10 +428,10 @@
                 class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium"
                 :class="directBatchStatusBadgeClass(directBatchJob.status)"
               >
-                <RefreshCw
+                <UIcon name="i-kubai-rotate-cw"
                   v-if="directBatchJob.status === 'running'"
-                  :size="11"
-                  class="animate-spin"
+                  
+                  class="size-3 animate-spin"
                   aria-hidden="true"
                 />
                 <span>{{ directBatchStatusLabel(directBatchJob.status) }}</span>
@@ -646,7 +647,7 @@
                 :disabled="previewingDirectBatch"
                 @click="handlePreviewDirectBatch"
               >
-                <Eye :size="15" aria-hidden="true" />
+                <UIcon name="i-kubai-eye" class="size-4" aria-hidden="true" />
                 <span>
                   {{
                     previewingDirectBatch
@@ -728,7 +729,7 @@
                   class="inline-flex items-center gap-1.5 rounded-lg border border-border bg-muted/40 px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-primary/50 hover:bg-primary/5 hover:text-primary"
                   @click="applyDirectStarterTemplate(tpl)"
                 >
-                  <Sparkles :size="13" aria-hidden="true" />
+                  <UIcon name="i-kubai-sparkles" class="size-3.5" aria-hidden="true" />
                   <span>{{ starterTemplateLabel(tpl.id) }}</span>
                 </button>
               </div>
@@ -781,9 +782,9 @@
                 @click="showDirectSenderOverrides = !showDirectSenderOverrides"
               >
                 <span>{{ t('admin.emailBroadcasts.composer.senderOverridesToggle') }}</span>
-                <ChevronDown
-                  :size="15"
-                  class="transition-transform"
+                <UIcon name="i-kubai-chevron-down"
+                  
+                  class="size-4 transition-transform"
                   :class="showDirectSenderOverrides ? 'rotate-180' : ''"
                   aria-hidden="true"
                 />
@@ -933,7 +934,7 @@
                   :disabled="sendingDirectTest || !directTestEmail.trim()"
                   @click="handleSendDirectTestPreview"
                 >
-                  <Mail :size="14" aria-hidden="true" />
+                  <UIcon name="i-kubai-mail" class="size-3.5" aria-hidden="true" />
                   <span>
                     {{
                       sendingDirectTest
@@ -955,7 +956,7 @@
                 "
                 @click="promptConfirmDirectBatch"
               >
-                <Zap :size="15" aria-hidden="true" />
+                <UIcon name="i-kubai-zap" class="size-4" aria-hidden="true" />
                 <span>
                   {{
                     launchingDirectBatch
@@ -1054,7 +1055,7 @@
                 data-testid="create-segment-btn"
                 :disabled="creatingSegment || !newSegmentName.trim() || (config !== null && !config.resend_configured)"
               >
-                <Plus :size="15" aria-hidden="true" />
+                <UIcon name="i-kubai-plus" class="size-4" aria-hidden="true" />
                 <span>{{ t('admin.emailBroadcasts.segments.createButton') }}</span>
               </button>
             </form>
@@ -1097,7 +1098,7 @@
                       :data-testid="`copy-segment-id-${segment.id}`"
                       @click="copySegmentId(segment.id)"
                     >
-                      <Copy :size="11" aria-hidden="true" />
+                      <UIcon name="i-kubai-copy" class="size-3" aria-hidden="true" />
                       <span>
                         {{ copiedSegmentId === segment.id
                           ? t('admin.emailBroadcasts.segments.copiedId')
@@ -1116,7 +1117,7 @@
                   :data-testid="`delete-segment-${segment.id}`"
                   @click="promptDeleteSegment(segment)"
                 >
-                  <Trash2 :size="14" aria-hidden="true" />
+                  <UIcon name="i-kubai-trash" class="size-3.5" aria-hidden="true" />
                 </button>
               </li>
             </ul>
@@ -1279,7 +1280,7 @@
 
             <!-- Unsubscribe preservation reassurance -->
             <div class="flex items-start gap-2.5 rounded-xl border border-emerald-500/25 bg-emerald-500/5 px-3.5 py-2.5 text-xs text-emerald-900 dark:text-emerald-200">
-              <ShieldCheck :size="15" class="mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+              <UIcon name="i-kubai-shield-check" class="size-4 mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
               <span>{{ t('admin.emailBroadcasts.sync.unsubscribeNote') }}</span>
             </div>
 
@@ -1292,7 +1293,7 @@
                 :disabled="previewingSync"
                 @click="handlePreviewSync"
               >
-                <Eye :size="15" aria-hidden="true" />
+                <UIcon name="i-kubai-eye" class="size-4" aria-hidden="true" />
                 <span>
                   {{ previewingSync
                     ? t('admin.emailBroadcasts.sync.previewing')
@@ -1307,7 +1308,7 @@
                 :disabled="syncingContacts || (config !== null && !config.resend_configured)"
                 @click="handleRunSync"
               >
-                <RefreshCw :size="15" :class="syncingContacts ? 'animate-spin' : ''" aria-hidden="true" />
+                <UIcon name="i-kubai-rotate-cw" class="size-4" :class="syncingContacts ? 'animate-spin' : ''" aria-hidden="true" />
                 <span>
                   {{ syncingContacts
                     ? t('admin.emailBroadcasts.sync.syncing')
@@ -1331,7 +1332,7 @@
                   data-testid="free-tier-warning"
                   class="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-xs font-medium text-amber-800 dark:text-amber-300"
                 >
-                  <AlertTriangle :size="13" aria-hidden="true" />
+                  <UIcon name="i-kubai-triangle-alert" class="size-3.5" aria-hidden="true" />
                   {{ t('admin.emailBroadcasts.sync.freeTierWarning', { limit: syncPreview.free_tier_limit }) }}
                 </span>
               </div>
@@ -1369,10 +1370,10 @@
                     class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium"
                     :class="syncStatusBadgeClass"
                   >
-                    <RefreshCw
+                    <UIcon name="i-kubai-rotate-cw"
                       v-if="syncResult.status === 'running'"
-                      :size="11"
-                      class="animate-spin"
+                      
+                      class="size-3 animate-spin"
                       aria-hidden="true"
                     />
                     <span>{{ syncStatusLabel }}</span>
@@ -1512,7 +1513,7 @@
               class="inline-flex items-center gap-1.5 rounded-lg border border-border bg-muted/40 px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-primary/50 hover:bg-primary/5 hover:text-primary"
               @click="applyStarterTemplate(tpl)"
             >
-              <Sparkles :size="13" aria-hidden="true" />
+              <UIcon name="i-kubai-sparkles" class="size-3.5" aria-hidden="true" />
               <span>{{ starterTemplateLabel(tpl.id) }}</span>
             </button>
           </div>
@@ -1544,7 +1545,7 @@
                 :disabled="loadingSegments"
                 @click="loadSegments"
               >
-                <RefreshCw :size="11" :class="loadingSegments ? 'animate-spin' : ''" aria-hidden="true" />
+                <UIcon name="i-kubai-rotate-cw" class="size-3" :class="loadingSegments ? 'animate-spin' : ''" aria-hidden="true" />
                 <span>{{ t('admin.emailBroadcasts.actions.refresh') }}</span>
               </button>
             </div>
@@ -1605,9 +1606,9 @@
             @click="showSenderOverrides = !showSenderOverrides"
           >
             <span>{{ t('admin.emailBroadcasts.composer.senderOverridesToggle') }}</span>
-            <ChevronDown
-              :size="15"
-              class="transition-transform"
+            <UIcon name="i-kubai-chevron-down"
+              
+              class="size-4 transition-transform"
               :class="showSenderOverrides ? 'rotate-180' : ''"
               aria-hidden="true"
             />
@@ -1749,7 +1750,7 @@
           </div>
 
           <p class="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <ShieldCheck :size="14" class="shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+            <UIcon name="i-kubai-shield-check" class="size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
             <span>{{ t('admin.emailBroadcasts.composer.complianceNote') }}</span>
           </p>
         </div>
@@ -1776,7 +1777,7 @@
               :disabled="sendingTestPreview || !testPreviewEmail.trim()"
               @click="handleSendTestPreview"
             >
-              <Mail :size="14" aria-hidden="true" />
+              <UIcon name="i-kubai-mail" class="size-3.5" aria-hidden="true" />
               <span>
                 {{ sendingTestPreview
                   ? t('admin.emailBroadcasts.composer.sendingTest')
@@ -1808,7 +1809,7 @@
               :disabled="submittingBroadcast || !composerForm.scheduled_at"
               @click="handleCreateScheduledBroadcast"
             >
-              <Calendar :size="14" aria-hidden="true" />
+              <UIcon name="i-kubai-calendar" class="size-3.5" aria-hidden="true" />
               <span>{{ t('admin.emailBroadcasts.composer.scheduleSend') }}</span>
             </button>
           </div>
@@ -1848,7 +1849,7 @@
               :disabled="submittingBroadcast"
               @click="showComposerSchedulePicker = !showComposerSchedulePicker"
             >
-              <Calendar :size="14" aria-hidden="true" />
+              <UIcon name="i-kubai-calendar" class="size-3.5" aria-hidden="true" />
               <span>{{ t('admin.emailBroadcasts.composer.scheduleSend') }}</span>
             </button>
 
@@ -1859,7 +1860,7 @@
               :disabled="submittingBroadcast"
               @click="promptConfirmSendComposer"
             >
-              <Send :size="14" aria-hidden="true" />
+              <UIcon name="i-kubai-arrow-up-right" class="size-3.5" aria-hidden="true" />
               <span>
                 {{ submittingBroadcast
                   ? t('admin.emailBroadcasts.composer.sending')
@@ -1995,7 +1996,7 @@
             :disabled="submittingBroadcast"
             @click="executeConfirmedSend"
           >
-            <Send :size="14" aria-hidden="true" />
+            <UIcon name="i-kubai-arrow-up-right" class="size-3.5" aria-hidden="true" />
             <span>{{ t('admin.emailBroadcasts.confirmSend.confirmButton') }}</span>
           </button>
         </div>
@@ -2044,7 +2045,7 @@
             :disabled="submittingBroadcast || !scheduleDraftModal.scheduledAt"
             @click="executeScheduleDraft"
           >
-            <Calendar :size="14" aria-hidden="true" />
+            <UIcon name="i-kubai-calendar" class="size-3.5" aria-hidden="true" />
             <span>{{ t('admin.emailBroadcasts.scheduleDialog.confirmButton') }}</span>
           </button>
         </div>
@@ -2106,7 +2107,7 @@
             :disabled="launchingDirectBatch"
             @click="executeDirectBatchSend"
           >
-            <Zap :size="14" aria-hidden="true" />
+            <UIcon name="i-kubai-zap" class="size-3.5" aria-hidden="true" />
             <span>{{ t('admin.emailBroadcasts.directBatch.confirmButton') }}</span>
           </button>
         </div>
@@ -2138,26 +2139,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import {
-  AlertTriangle,
-  Calendar,
-  ChevronDown,
-  Copy,
-  ExternalLink,
-  Eye,
-  Info,
-  KeyRound,
-  Mail,
-  Plus,
-  RefreshCw,
-  Send,
-  Settings,
-  ShieldCheck,
-  Sparkles,
-  Trash2,
-  Users,
-  Zap,
-} from '@lucide/vue'
+import UIcon from '@nuxt/ui/components/Icon.vue'
 
 import { adminAPI } from '@/api/admin'
 import {

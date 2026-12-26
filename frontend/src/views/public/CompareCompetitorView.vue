@@ -18,7 +18,7 @@
                 @focus="prefetchPath(homePath)"
               >{{ t('publicSite.market.home') }}</RouterLink>
             </li>
-            <li aria-hidden="true" class="crumb-sep"><ChevronRight :size="14" /></li>
+            <li aria-hidden="true" class="crumb-sep"><UIcon name="i-kubai-chevron-right" class="size-3.5" aria-hidden="true" /></li>
             <li>
               <RouterLink
                 :to="catalogPath"
@@ -26,7 +26,7 @@
                 @focus="prefetchPath(catalogPath)"
               >{{ t('publicSite.modelPage.breadcrumbPricing') }}</RouterLink>
             </li>
-            <li aria-hidden="true" class="crumb-sep"><ChevronRight :size="14" /></li>
+            <li aria-hidden="true" class="crumb-sep"><UIcon name="i-kubai-chevron-right" class="size-3.5" aria-hidden="true" /></li>
             <li aria-current="page" class="crumb-current">
               {{ spec ? `${siteName} vs ${spec.name}` : requestedSlug }}
             </li>
@@ -39,7 +39,7 @@
           data-testid="compare-not-found"
           class="hub-state-card"
         >
-          <SearchX :size="28" class="state-icon" aria-hidden="true" />
+          <UIcon name="i-kubai-search-x" class="state-icon size-7" aria-hidden="true" />
           <h1>{{ isZh ? '未找到该对比页面' : 'Comparison page not found' }}</h1>
           <p>
             {{
@@ -158,7 +158,7 @@
                     <td class="model-cell">
                       <RouterLink :to="modelDetailPath(row.name)" class="model-link">
                         <span class="mono">{{ row.name }}</span>
-                        <ArrowUpRight :size="14" aria-hidden="true" />
+                        <UIcon name="i-kubai-arrow-up-right" class="size-3.5 shrink-0" aria-hidden="true" />
                       </RouterLink>
                       <span class="group-sub">{{ row.groupName }} · {{ row.rate }}x</span>
                     </td>
@@ -194,7 +194,7 @@
                 <h3>{{ isZh ? `更适合选择 ${siteName}` : `Choose ${siteName} when...` }}</h3>
                 <ul>
                   <li v-for="item in (isZh ? spec.bestForOpenMoZh : spec.bestForOpenMoEn)" :key="item">
-                    <Check :size="15" class="verdict-check" aria-hidden="true" />
+                    <UIcon name="i-kubai-check" class="verdict-check size-[15px]" aria-hidden="true" />
                     <span>{{ item }}</span>
                   </li>
                 </ul>
@@ -203,7 +203,7 @@
                 <h3>{{ isZh ? `更适合继续使用 ${spec.name}` : `Choose ${spec.name} when...` }}</h3>
                 <ul>
                   <li v-for="item in (isZh ? spec.bestForOtherZh : spec.bestForOtherEn)" :key="item">
-                    <ChevronRight :size="15" class="verdict-arrow" aria-hidden="true" />
+                    <UIcon name="i-kubai-chevron-right" class="verdict-arrow size-[15px]" aria-hidden="true" />
                     <span>{{ item }}</span>
                   </li>
                 </ul>
@@ -250,8 +250,8 @@
               <div class="code-box-head">
                 <span class="mono text-xs">{{ snippetFilename }}</span>
                 <button type="button" class="copy-btn" @click="copyCode(activeSnippet)">
-                  <Check v-if="copied" :size="14" aria-hidden="true" />
-                  <Copy v-else :size="14" aria-hidden="true" />
+                  <UIcon v-if="copied" name="i-kubai-check" class="size-3.5" aria-hidden="true" />
+                  <UIcon v-else name="i-kubai-copy" class="size-3.5" aria-hidden="true" />
                   {{ copied ? (isZh ? '已复制' : 'Copied') : (isZh ? '复制' : 'Copy') }}
                 </button>
               </div>
@@ -317,7 +317,6 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
-import { ArrowUpRight, Check, ChevronRight, Copy, SearchX } from '@lucide/vue'
 import PublicSiteHeader from '@/components/public/PublicSiteHeader.vue'
 import PublicSiteFooter from '@/components/public/PublicSiteFooter.vue'
 import {
@@ -607,29 +606,22 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .growth-hub-page {
-  --hub-bg: var(--app-surface-canvas, #f2f5fa);
-  --hub-card: var(--app-surface-card, #ffffff);
-  --hub-ink: var(--app-text-primary, #1d2129);
-  --hub-muted: var(--app-text-secondary, #4e5969);
-  --hub-border: var(--app-border-subtle, #e5e8ef);
-  --hub-subtle: var(--app-surface-subtle, #f7f8fa);
-  --hub-accent: #165dff;
-  --hub-accent-soft: #e8f3ff;
-  --hub-success: #15803d;
+  --hub-bg: var(--app-page-bg);
+  --hub-card: var(--ui-bg);
+  --hub-ink: var(--ui-text-highlighted);
+  --hub-text: var(--ui-text);
+  --hub-muted: var(--ui-text-muted);
+  --hub-border: var(--ui-border);
+  --hub-border-muted: var(--ui-border-muted);
+  --hub-border-accented: var(--ui-border-accented);
+  --hub-subtle: var(--ui-bg-muted);
+  --hub-elevated: var(--ui-bg-elevated);
+  --hub-accent: var(--ui-primary);
+  --hub-accent-soft: color-mix(in oklab, var(--ui-primary) 10%, var(--ui-bg));
+  --hub-success: var(--ui-success);
+  --hub-success-soft: color-mix(in oklab, var(--ui-success) 12%, transparent);
   background: var(--hub-bg);
   color: var(--hub-ink);
-}
-
-:global(.dark) .growth-hub-page {
-  --hub-bg: #101520;
-  --hub-card: #171f2e;
-  --hub-ink: #edf2fa;
-  --hub-muted: #9aa7bd;
-  --hub-border: #253147;
-  --hub-subtle: #1e283a;
-  --hub-accent: #4080ff;
-  --hub-accent-soft: #182a4a;
-  --hub-success: #34d399;
 }
 
 .growth-hub-shell {
@@ -656,10 +648,17 @@ onBeforeUnmount(() => {
 .hub-breadcrumb a {
   color: var(--hub-muted);
   text-decoration: none;
+  transition: color 0.15s ease;
 }
 
 .hub-breadcrumb a:hover {
   color: var(--hub-accent);
+}
+
+.crumb-sep {
+  display: inline-flex;
+  align-items: center;
+  opacity: 0.6;
 }
 
 .crumb-current {
@@ -670,8 +669,9 @@ onBeforeUnmount(() => {
 .hub-card,
 .hub-state-card {
   border: 1px solid var(--hub-border);
-  border-radius: 20px;
+  border-radius: var(--radius-card, 18px);
   background: var(--hub-card);
+  box-shadow: none;
   padding: clamp(20px, 3vw, 32px);
 }
 
@@ -715,6 +715,7 @@ onBeforeUnmount(() => {
   border-radius: 999px;
   font-size: 12px;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .badge-accent {
@@ -723,6 +724,7 @@ onBeforeUnmount(() => {
 }
 
 .badge-neutral {
+  border: 1px solid var(--hub-border);
   background: var(--hub-subtle);
   color: var(--hub-muted);
 }
@@ -757,28 +759,43 @@ onBeforeUnmount(() => {
   min-height: 42px;
   padding: 9px 18px;
   border: 1px solid transparent;
-  border-radius: 10px;
+  border-radius: var(--radius-control, 10px);
   font-size: 14px;
   font-weight: 600;
   text-decoration: none;
+  box-shadow: none;
   cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
 }
 
 .cta-primary {
   background: var(--hub-accent);
-  color: #ffffff;
+  color: var(--ui-text-inverted);
+}
+
+.cta-primary:hover {
+  opacity: 0.9;
 }
 
 .cta-secondary {
-  border-color: var(--hub-accent);
+  border-color: color-mix(in oklab, var(--hub-accent) 36%, var(--hub-border));
   background: var(--hub-accent-soft);
   color: var(--hub-accent);
 }
 
+.cta-secondary:hover {
+  border-color: var(--hub-accent);
+  background: color-mix(in oklab, var(--ui-primary) 16%, var(--ui-bg));
+}
+
 .cta-outline {
-  border-color: var(--hub-border);
+  border-color: var(--hub-border-accented);
   background: var(--hub-card);
   color: var(--hub-ink);
+}
+
+.cta-outline:hover {
+  background: var(--hub-elevated);
 }
 
 .section-header {
@@ -800,7 +817,7 @@ onBeforeUnmount(() => {
 
 .hub-table-scroll {
   border: 1px solid var(--hub-border);
-  border-radius: 14px;
+  border-radius: var(--radius-control, 12px);
 }
 
 .hub-table {
@@ -819,18 +836,28 @@ onBeforeUnmount(() => {
 .hub-table th,
 .hub-table td {
   padding: 12px 14px;
-  border-top: 1px solid var(--hub-border);
+  border-top: 1px solid var(--hub-border-muted);
   vertical-align: top;
 }
 
 .hub-table thead th {
   border-top: 0;
+  border-bottom: 1px solid var(--hub-border);
   font-weight: 600;
+}
+
+.hub-table tbody tr:first-child td {
+  border-top: 0;
+}
+
+.hub-table tbody tr:hover {
+  background: color-mix(in oklab, var(--hub-elevated) 50%, transparent);
 }
 
 .hub-table .num {
   text-align: right;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .hub-table .strong {
@@ -869,6 +896,7 @@ onBeforeUnmount(() => {
 .group-sub {
   font-size: 12px;
   color: var(--hub-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .mono {
@@ -882,7 +910,8 @@ onBeforeUnmount(() => {
   border-radius: 999px;
   font-size: 12px;
   font-weight: 600;
-  background: rgb(22 163 74 / 14%);
+  font-variant-numeric: tabular-nums;
+  background: var(--hub-success-soft);
   color: var(--hub-success);
 }
 
@@ -895,12 +924,13 @@ onBeforeUnmount(() => {
 .verdict-box {
   padding: 18px 20px;
   border: 1px solid var(--hub-border);
-  border-radius: 14px;
+  border-radius: var(--radius-control, 12px);
   background: var(--hub-subtle);
+  box-shadow: none;
 }
 
 .verdict-primary {
-  border-color: var(--hub-accent);
+  border-color: color-mix(in oklab, var(--hub-accent) 42%, var(--hub-border));
   background: var(--hub-accent-soft);
 }
 
@@ -918,6 +948,7 @@ onBeforeUnmount(() => {
   gap: 10px;
   font-size: 13.5px;
   line-height: 1.55;
+  color: var(--hub-text);
 }
 
 .verdict-box li {
@@ -954,18 +985,25 @@ onBeforeUnmount(() => {
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.snippet-tab:hover {
+  background: var(--hub-elevated);
+  color: var(--hub-ink);
 }
 
 .snippet-tab.active {
-  border-color: var(--hub-accent);
+  border-color: color-mix(in oklab, var(--hub-accent) 45%, var(--hub-border));
   background: var(--hub-accent-soft);
   color: var(--hub-accent);
 }
 
 .code-box {
-  border-radius: 14px;
-  background: #0f1624;
-  color: #e2e8f0;
+  border: 1px solid var(--hub-border);
+  border-radius: var(--radius-control, 12px);
+  background: var(--hub-subtle);
+  color: var(--hub-ink);
   overflow: hidden;
 }
 
@@ -973,9 +1011,11 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   padding: 10px 14px;
-  border-bottom: 1px solid rgb(255 255 255 / 10%);
-  color: #94a3b8;
+  border-bottom: 1px solid var(--hub-border);
+  background: var(--hub-elevated);
+  color: var(--hub-muted);
 }
 
 .copy-btn {
@@ -984,11 +1024,18 @@ onBeforeUnmount(() => {
   gap: 6px;
   padding: 4px 10px;
   border-radius: 8px;
-  border: 1px solid rgb(255 255 255 / 14%);
-  background: rgb(255 255 255 / 6%);
-  color: #e2e8f0;
+  border: 1px solid var(--hub-border-accented);
+  background: var(--hub-card);
+  color: var(--hub-text);
   font-size: 12px;
+  font-weight: 500;
   cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.copy-btn:hover {
+  background: var(--hub-elevated);
+  color: var(--hub-ink);
 }
 
 .code-pre {
@@ -1008,7 +1055,7 @@ onBeforeUnmount(() => {
 .faq-item {
   padding: 14px 16px;
   border: 1px solid var(--hub-border);
-  border-radius: 12px;
+  border-radius: var(--radius-control, 12px);
   background: var(--hub-subtle);
 }
 
@@ -1037,15 +1084,16 @@ onBeforeUnmount(() => {
   gap: 4px;
   padding: 14px 16px;
   border: 1px solid var(--hub-border);
-  border-radius: 14px;
+  border-radius: var(--radius-control, 12px);
   background: var(--hub-subtle);
   color: var(--hub-ink);
   text-decoration: none;
-  transition: border-color 0.15s ease;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
 .related-card:hover {
-  border-color: var(--hub-accent);
+  border-color: var(--hub-border-accented);
+  background: var(--hub-elevated);
 }
 
 .related-kind {

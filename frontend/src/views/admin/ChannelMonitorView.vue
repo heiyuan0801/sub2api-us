@@ -2,22 +2,22 @@
   <AppLayout>
     <div class="w-full min-w-0 space-y-5 pb-8">
       <header
-        class="page-header mb-0 rounded-2xl border border-[var(--app-border-subtle)] bg-[var(--app-surface-card)] p-5 shadow-sm sm:p-6"
+        class="page-header mb-0 rounded-2xl border border-default bg-default p-5 shadow-none sm:p-6"
       >
         <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div class="min-w-0 space-y-2">
             <div class="flex flex-wrap items-center gap-2.5">
-              <h1 class="page-title flex items-center gap-2.5 text-xl font-semibold tracking-tight text-[var(--app-text-primary)]">
-                <span class="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-[var(--app-border-subtle)] bg-[var(--app-surface-subtle)] text-[rgb(var(--primary-6))]">
+              <h1 class="page-title flex items-center gap-2.5 text-xl font-semibold tracking-tight text-highlighted">
+                <span class="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-default bg-muted text-primary">
                   <Icon name="chart" size="sm" />
                 </span>
                 {{ t('admin.channelMonitor.title') }}
               </h1>
-              <ATag size="small" :color="isV1Mode ? 'orangered' : 'arcoblue'">
+              <UBadge size="sm" variant="subtle" :color="isV1Mode ? 'warning' : 'primary'">
                 {{ t('channelMonitorV2.admin.modeLabel') }}: {{ isV1Mode ? t('channelMonitorV2.settings.modeV1') : t('channelMonitorV2.settings.modeV2') }}
-              </ATag>
+              </UBadge>
             </div>
-            <p class="page-description max-w-3xl text-sm leading-6 text-[var(--app-text-secondary)]">
+            <p class="page-description max-w-3xl text-sm leading-6 text-muted">
               {{
                 isV1Mode
                   ? t('channelMonitorV2.admin.descriptionV1')
@@ -30,14 +30,14 @@
             <div class="flex flex-wrap items-center gap-2">
               <router-link
                 to="/monitor"
-                class="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--app-border-subtle)] bg-[var(--app-surface-card)] px-3 text-xs font-medium text-[var(--app-text-secondary)] transition-colors hover:border-[var(--app-border-strong)] hover:text-[var(--app-text-primary)]"
+                class="inline-flex h-8 items-center gap-1.5 rounded-lg border border-default bg-default px-3 text-xs font-medium text-toned transition-colors hover:border-accented hover:text-highlighted"
               >
                 <Icon name="externalLink" size="xs" />
                 {{ t('channelMonitorV2.admin.openUserView') }}
               </router-link>
               <router-link
                 to="/admin/settings"
-                class="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--app-border-subtle)] bg-[var(--app-surface-card)] px-3 text-xs font-medium text-[var(--app-text-secondary)] transition-colors hover:border-[var(--app-border-strong)] hover:text-[var(--app-text-primary)]"
+                class="inline-flex h-8 items-center gap-1.5 rounded-lg border border-default bg-default px-3 text-xs font-medium text-toned transition-colors hover:border-accented hover:text-highlighted"
               >
                 <Icon name="cog" size="xs" />
                 {{ t('channelMonitorV2.admin.openFeatureSettings') }}
@@ -77,9 +77,12 @@
       <MonitorSettingsPanel v-if="adminMonitorTab === 'v2'" />
 
       <div v-else class="space-y-4">
-        <AAlert :type="isV1Mode ? 'info' : 'warning'" show-icon>
-          {{ isV1Mode ? t('channelMonitorV2.admin.v1ActiveNotice') : t('channelMonitorV2.admin.v1InactiveNotice') }}
-        </AAlert>
+        <UAlert
+          :color="isV1Mode ? 'info' : 'warning'"
+          variant="subtle"
+          :icon="isV1Mode ? 'i-kubai-info' : 'i-kubai-triangle-alert'"
+          :description="isV1Mode ? t('channelMonitorV2.admin.v1ActiveNotice') : t('channelMonitorV2.admin.v1InactiveNotice')"
+        />
 
         <TablePageLayout>
       <template #filters>
@@ -204,10 +207,6 @@
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import AAlert from '@arco-design/web-vue/es/alert'
-import ATag from '@arco-design/web-vue/es/tag'
-import '@arco-design/web-vue/es/alert/style/css.js'
-import '@arco-design/web-vue/es/tag/style/css.js'
 import { useAppStore } from '@/stores/app'
 import { extractApiErrorMessage } from '@/utils/apiError'
 import { adminAPI } from '@/api/admin'

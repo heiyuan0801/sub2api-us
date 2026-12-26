@@ -1,30 +1,24 @@
 <template>
-  <AModal
-    :visible="visible"
-    :width="modalWidth"
-    :footer="false"
-    unmount-on-close
-    modal-class="ticket-image-preview-modal"
-    @cancel="handleClose"
+  <BaseDialog
+    :show="visible"
+    :title="activeItem?.name || t('tickets.imagePreviewTitle')"
+    width="wide"
+    panel-class="ticket-image-preview-modal"
+    @close="handleClose"
   >
-    <template #title>
-      <div class="flex min-w-0 items-center gap-2 pr-4">
-        <span class="truncate text-sm font-medium text-[var(--app-text-primary)]">
-          {{ activeItem?.name || t('tickets.imagePreviewTitle') }}
-        </span>
-        <span
-          v-if="metaLabel"
-          class="shrink-0 text-xs font-normal text-[var(--app-text-muted)]"
-        >
-          {{ metaLabel }}
-        </span>
-        <span
-          v-if="items.length > 1"
-          class="shrink-0 text-xs font-normal tabular-nums text-[var(--app-text-muted)]"
-        >
-          ({{ currentIndex + 1 }}/{{ items.length }})
-        </span>
-      </div>
+    <template #title-extra>
+      <span
+        v-if="metaLabel"
+        class="shrink-0 text-xs font-normal text-muted"
+      >
+        {{ metaLabel }}
+      </span>
+      <span
+        v-if="items.length > 1"
+        class="shrink-0 text-xs font-normal tabular-nums text-muted"
+      >
+        ({{ currentIndex + 1 }}/{{ items.length }})
+      </span>
     </template>
 
     <div
@@ -32,7 +26,7 @@
       data-testid="ticket-image-preview-modal"
     >
       <div
-        class="relative flex max-h-[75vh] w-full items-center justify-center overflow-auto rounded-xl bg-[var(--app-surface-subtle)] p-2 sm:p-4"
+        class="relative flex max-h-[75vh] w-full items-center justify-center overflow-auto rounded-xl border border-default bg-elevated/60 p-2 sm:p-4"
       >
         <img
           v-if="activeItem?.url"
@@ -47,44 +41,39 @@
         v-if="items.length > 1"
         class="flex items-center justify-center gap-2"
       >
-        <AButton
-          type="outline"
-          size="small"
+        <UButton
+          type="button"
+          color="neutral"
+          variant="outline"
+          size="sm"
+          icon="i-kubai-chevron-left"
           :disabled="currentIndex <= 0"
           data-testid="ticket-image-preview-prev"
           @click="goTo(currentIndex - 1)"
         >
-          <template #icon>
-            <ChevronLeft :size="14" aria-hidden="true" />
-          </template>
           {{ t('tickets.prevImage') }}
-        </AButton>
-        <AButton
-          type="outline"
-          size="small"
+        </UButton>
+        <UButton
+          type="button"
+          color="neutral"
+          variant="outline"
+          size="sm"
+          trailing-icon="i-kubai-chevron-right"
           :disabled="currentIndex >= items.length - 1"
           data-testid="ticket-image-preview-next"
           @click="goTo(currentIndex + 1)"
         >
           {{ t('tickets.nextImage') }}
-          <template #icon>
-            <ChevronRight :size="14" aria-hidden="true" />
-          </template>
-        </AButton>
+        </UButton>
       </div>
     </div>
-  </AModal>
+  </BaseDialog>
 </template>
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { useWindowSize } from '@vueuse/core'
 import { useI18n } from 'vue-i18n'
-import { ChevronLeft, ChevronRight } from '@lucide/vue'
-import AButton from '@arco-design/web-vue/es/button'
-import AModal from '@arco-design/web-vue/es/modal'
-import '@arco-design/web-vue/es/button/style/css.js'
-import '@arco-design/web-vue/es/modal/style/css.js'
+import BaseDialog from '@/components/common/BaseDialog.vue'
 import { formatTicketFileSize } from '@/utils/ticketImages'
 
 export interface TicketPreviewImageItem {
@@ -112,7 +101,6 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
-const { width: viewportWidth } = useWindowSize()
 
 const currentIndex = ref(0)
 
@@ -130,10 +118,6 @@ watch(
 )
 
 const activeItem = computed(() => props.items[currentIndex.value] ?? null)
-
-const modalWidth = computed(() =>
-  viewportWidth.value < 640 ? 'calc(100vw - 24px)' : Math.min(viewportWidth.value - 64, 920)
-)
 
 const metaLabel = computed(() => {
   const item = activeItem.value

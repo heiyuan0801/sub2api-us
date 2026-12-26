@@ -54,16 +54,16 @@
         <h4>{{ t('publicSite.modelDetail.groupInformation') }}</h4>
         <p v-if="selectedGroup.description" class="group-description">{{ selectedGroup.description }}</p>
         <div v-if="selectedGroup.is_exclusive || selectedGroup.subscription_type === 'subscription'" class="group-flags">
-          <span v-if="selectedGroup.is_exclusive"><LockKeyhole :size="13" aria-hidden="true" />{{ t('modelPlaza.badges.exclusive') }}</span>
-          <span v-if="selectedGroup.subscription_type === 'subscription'"><Ticket :size="13" aria-hidden="true" />{{ t('modelPlaza.badges.subscription') }}</span>
+          <span v-if="selectedGroup.is_exclusive"><Icon name="lock" :size="13" aria-hidden="true" />{{ t('modelPlaza.badges.exclusive') }}</span>
+          <span v-if="selectedGroup.subscription_type === 'subscription'"><Icon name="ticket" :size="13" aria-hidden="true" />{{ t('modelPlaza.badges.subscription') }}</span>
         </div>
       </section>
 
       <section class="full-pricing" :class="{ 'is-open': fullPricingOpen }">
-        <AButton type="text" class="pricing-toggle" :aria-expanded="fullPricingOpen" :aria-controls="pricingPanelId" @click="fullPricingOpen = !fullPricingOpen">
-          <span><ListFilter :size="17" aria-hidden="true" />{{ t('publicSite.modelDetail.fullPricing') }}</span>
-          <span class="expand-icon"><ChevronDown :size="17" class="details-chevron" aria-hidden="true" /></span>
-        </AButton>
+        <UButton color="neutral" variant="ghost" class="pricing-toggle" :aria-expanded="fullPricingOpen" :aria-controls="pricingPanelId" @click="fullPricingOpen = !fullPricingOpen">
+          <span><Icon name="filter" :size="17" aria-hidden="true" />{{ t('publicSite.modelDetail.fullPricing') }}</span>
+          <span class="expand-icon"><Icon name="chevronDown" :size="17" class="details-chevron" aria-hidden="true" /></span>
+        </UButton>
         <Transition name="pricing-expand">
           <div v-show="fullPricingOpen" :id="pricingPanelId" class="pricing-panel" :inert="!fullPricingOpen">
             <div class="pricing-panel-inner">
@@ -82,11 +82,9 @@
 <script setup lang="ts">
 import { computed, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import AButton from '@arco-design/web-vue/es/button'
-import '@arco-design/web-vue/es/button/style/css.js'
 import GroupDisplayTags from '@/components/common/GroupDisplayTags.vue'
 import Select, { type SelectRawValue } from '@/components/common/Select.vue'
-import { ChevronDown, ListFilter, LockKeyhole, Ticket } from '@lucide/vue'
+import Icon from '@/components/icons/Icon.vue'
 import type { ModelPlazaGroup, PlazaModel } from '@/api/modelPlaza'
 import { BILLING_MODE_IMAGE, BILLING_MODE_TOKEN, BILLING_MODE_VIDEO } from '@/constants/channel'
 import PlazaGroupSection from './PlazaGroupSection.vue'
@@ -127,19 +125,18 @@ const billingLabel = computed(() => {
 </script>
 
 <style scoped>
-.model-overview { min-width: 0; max-width: 100%; color: var(--detail-ink); }
+.model-overview { min-width: 0; max-width: 100%; color: var(--detail-ink, var(--ui-text-highlighted)); }
 .overview-heading { margin-bottom: 25px; }
 .overview-heading h3 { margin: 0; font-size: 1.5rem; line-height: 1.25; font-weight: 650; letter-spacing: -.045em; }
-.overview-heading p { margin-top: 8px; color: var(--detail-muted); font-size: .82rem; line-height: 1.7; }
+.overview-heading p { margin-top: 8px; color: var(--detail-muted, var(--ui-text-muted)); font-size: .82rem; line-height: 1.7; }
 .group-picker { display: grid; gap: 6px; min-width: 0; margin-bottom: 22px; }
-.section-label { color: var(--detail-muted); font-size: .78rem; font-weight: 550; }
+.section-label { color: var(--detail-muted, var(--ui-text-muted)); font-size: .78rem; font-weight: 550; }
 .group-field { display: grid; justify-items: start; gap: 8px; min-width: 0; width: min(100%, 26rem); max-width: 100%; }
-.group-field :deep(.arco-select-view-single) { min-height: 40px; }
 .price-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
 .price-heading h4, .group-information h4 { font-size: .83rem; font-weight: 600; }
-.billing-label { padding: 3px 8px; border-radius: 7px; background: var(--detail-accent-soft); color: var(--detail-muted); font-size: .67rem; }
+.billing-label { padding: 3px 8px; border-radius: 7px; background: var(--detail-accent-soft, color-mix(in oklab, var(--ui-primary) 11%, var(--ui-bg))); color: var(--detail-muted, var(--ui-text-muted)); font-size: .67rem; }
 .price-columns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-.price-item { min-width: 0; padding: 24px 21px 22px; border: 1px solid var(--detail-border); border-radius: 22px; background: var(--detail-card); box-shadow: 0 2px 3px rgb(0 0 0 / 1%); }
+.price-item { min-width: 0; padding: 24px 21px 22px; border: 1px solid var(--detail-border, var(--ui-border)); border-radius: calc(var(--ui-radius) * 3); background: var(--detail-card, var(--ui-bg)); box-shadow: none; }
 .price-item dt { margin-bottom: 22px; color: var(--detail-muted); font-size: .74rem; }
 .price-item dd { display: flex; flex-direction: column; gap: 10px; }
 .price-item :deep(.quote-value) { font-size: clamp(1.65rem, 3vw, 2.25rem); line-height: 1.15; font-weight: 550; letter-spacing: -.055em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }

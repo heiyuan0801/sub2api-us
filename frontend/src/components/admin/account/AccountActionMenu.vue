@@ -1,25 +1,18 @@
 <template>
-  <ADropdown
+  <UPopover
     v-if="account"
-    trigger="click"
-    position="br"
-    :popup-visible="isOpen"
-    :popup-max-height="360"
-    :auto-fit-position="true"
-    :auto-fix-position="true"
-    :update-at-scroll="true"
-    :scroll-to-close="true"
-    :unmount-on-close="true"
-    :hide-on-select="true"
-    content-class="account-action-menu-dropdown"
-    :content-style="dropdownContentStyle"
-    @popup-visible-change="handlePopupVisibleChange"
-    @select="handleSelect"
+    :open="isOpen"
+    :content="popoverContentProps"
+    :ui="{
+      content:
+        'account-action-menu-dropdown min-w-52 max-w-[calc(100vw-16px)] rounded-xl border border-default bg-default p-1 shadow-lg ring-0',
+    }"
+    @update:open="handlePopupVisibleChange"
   >
     <button
       ref="triggerRef"
       type="button"
-      class="flex flex-col items-center gap-0.5 rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+      class="flex flex-col items-center gap-0.5 rounded-md p-1.5 text-muted transition-colors hover:bg-elevated hover:text-highlighted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
       :aria-expanded="isOpen"
       aria-haspopup="menu"
       :aria-controls="isOpen ? menuId : undefined"
@@ -40,132 +33,146 @@
         ref="menuListRef"
         role="menu"
         :aria-label="t('common.more')"
-        class="account-action-menu-list"
+        class="account-action-menu-list max-h-[min(360px,calc(100vh-24px))] overflow-y-auto overscroll-contain"
+        :style="dropdownContentStyle"
         @keydown="handleMenuKeydown"
       >
-        <ADoption value="test" role="menuitem" tabindex="-1" class="account-action-menu-option">
-          <template #icon>
-            <Icon name="play" size="sm" class="text-green-500" :stroke-width="2" />
-          </template>
-          {{ t('admin.accounts.testConnection') }}
-        </ADoption>
+        <button
+          type="button"
+          role="menuitem"
+          tabindex="-1"
+          class="account-action-menu-option"
+          @click="handleSelect('test')"
+        >
+          <Icon name="play" size="sm" class="shrink-0 text-emerald-600 dark:text-emerald-400" :stroke-width="2" />
+          <span class="whitespace-nowrap">{{ t('admin.accounts.testConnection') }}</span>
+        </button>
 
-        <ADoption value="stats" role="menuitem" tabindex="-1" class="account-action-menu-option">
-          <template #icon>
-            <Icon name="chart" size="sm" class="text-indigo-500" />
-          </template>
-          {{ t('admin.accounts.viewStats') }}
-        </ADoption>
+        <button
+          type="button"
+          role="menuitem"
+          tabindex="-1"
+          class="account-action-menu-option"
+          @click="handleSelect('stats')"
+        >
+          <Icon name="chart" size="sm" class="shrink-0 text-primary" />
+          <span class="whitespace-nowrap">{{ t('admin.accounts.viewStats') }}</span>
+        </button>
 
-        <ADoption value="schedule" role="menuitem" tabindex="-1" class="account-action-menu-option">
-          <template #icon>
-            <Icon name="clock" size="sm" class="text-orange-500" />
-          </template>
-          {{ t('admin.scheduledTests.schedule') }}
-        </ADoption>
+        <button
+          type="button"
+          role="menuitem"
+          tabindex="-1"
+          class="account-action-menu-option"
+          @click="handleSelect('schedule')"
+        >
+          <Icon name="clock" size="sm" class="shrink-0 text-amber-600 dark:text-amber-400" />
+          <span class="whitespace-nowrap">{{ t('admin.scheduledTests.schedule') }}</span>
+        </button>
 
-        <ADoption v-if="canDuplicate" value="duplicate" role="menuitem" tabindex="-1" class="account-action-menu-option">
-          <template #icon>
-            <Icon name="copy" size="sm" class="text-sky-500" />
-          </template>
-          {{ t('admin.accounts.duplicateAccount') }}
-        </ADoption>
+        <button
+          v-if="canDuplicate"
+          type="button"
+          role="menuitem"
+          tabindex="-1"
+          class="account-action-menu-option"
+          @click="handleSelect('duplicate')"
+        >
+          <Icon name="copy" size="sm" class="shrink-0 text-sky-600 dark:text-sky-400" />
+          <span class="whitespace-nowrap">{{ t('admin.accounts.duplicateAccount') }}</span>
+        </button>
 
         <!-- 影子账号不持凭据:重授权/刷新 token 对其无效(后端拒绝),故隐藏(外审 G4)。 -->
         <template v-if="(account.type === 'oauth' || account.type === 'setup-token') && !isShadow">
-          <ADoption value="reauth" role="menuitem" tabindex="-1" class="account-action-menu-option text-blue-600 dark:text-blue-400">
-            <template #icon>
-              <Icon name="link" size="sm" class="text-blue-600 dark:text-blue-400" />
-            </template>
-            {{ t('admin.accounts.reAuthorize') }}
-          </ADoption>
-
-          <ADoption
-            value="refresh-token"
+          <button
+            type="button"
             role="menuitem"
             tabindex="-1"
-            class="account-action-menu-option text-purple-600 dark:text-purple-400"
-            :title="t('admin.accounts.refreshTokenHint')"
+            class="account-action-menu-option text-primary"
+            @click="handleSelect('reauth')"
           >
-            <template #icon>
-              <Icon name="refresh" size="sm" class="text-purple-600 dark:text-purple-400" />
-            </template>
-            {{ t('admin.accounts.refreshToken') }}
-          </ADoption>
+            <Icon name="link" size="sm" class="shrink-0 text-primary" />
+            <span class="whitespace-nowrap">{{ t('admin.accounts.reAuthorize') }}</span>
+          </button>
+
+          <button
+            type="button"
+            role="menuitem"
+            tabindex="-1"
+            class="account-action-menu-option text-violet-600 dark:text-violet-400"
+            :title="t('admin.accounts.refreshTokenHint')"
+            @click="handleSelect('refresh-token')"
+          >
+            <Icon name="refresh" size="sm" class="shrink-0 text-violet-600 dark:text-violet-400" />
+            <span class="whitespace-nowrap">{{ t('admin.accounts.refreshToken') }}</span>
+          </button>
         </template>
 
-        <ADoption
+        <button
           v-if="isOpenAIOAuthParent"
-          value="create-spark-shadow"
+          type="button"
           role="menuitem"
           tabindex="-1"
           class="account-action-menu-option text-amber-600 dark:text-amber-400"
+          @click="handleSelect('create-spark-shadow')"
         >
-          <template #icon>
-            <Icon name="sparkles" size="sm" class="text-amber-600 dark:text-amber-400" />
-          </template>
-          {{ t('admin.accounts.createSparkShadow') }}
-        </ADoption>
+          <Icon name="sparkles" size="sm" class="shrink-0 text-amber-600 dark:text-amber-400" />
+          <span class="whitespace-nowrap">{{ t('admin.accounts.createSparkShadow') }}</span>
+        </button>
 
-        <ADoption
+        <button
           v-if="supportsPrivacy"
-          value="set-privacy"
+          type="button"
           role="menuitem"
           tabindex="-1"
           class="account-action-menu-option text-emerald-600 dark:text-emerald-400"
+          @click="handleSelect('set-privacy')"
         >
-          <template #icon>
-            <Icon name="shield" size="sm" class="text-emerald-600 dark:text-emerald-400" />
-          </template>
-          {{ t('admin.accounts.setPrivacy') }}
-        </ADoption>
+          <Icon name="shield" size="sm" class="shrink-0 text-emerald-600 dark:text-emerald-400" />
+          <span class="whitespace-nowrap">{{ t('admin.accounts.setPrivacy') }}</span>
+        </button>
 
         <div
           v-if="hasRecoverableState || hasQuotaLimit"
           role="separator"
-          class="my-1 border-t border-border"
+          class="my-1 border-t border-default"
         />
 
-        <ADoption
+        <button
           v-if="hasRecoverableState"
-          value="recover-state"
+          type="button"
           role="menuitem"
           tabindex="-1"
           class="account-action-menu-option text-emerald-600 dark:text-emerald-400"
+          @click="handleSelect('recover-state')"
         >
-          <template #icon>
-            <Icon name="sync" size="sm" class="text-emerald-600 dark:text-emerald-400" />
-          </template>
-          {{ t('admin.accounts.recoverState') }}
-        </ADoption>
+          <Icon name="sync" size="sm" class="shrink-0 text-emerald-600 dark:text-emerald-400" />
+          <span class="whitespace-nowrap">{{ t('admin.accounts.recoverState') }}</span>
+        </button>
 
-        <ADoption
+        <button
           v-if="hasQuotaLimit"
-          value="reset-quota"
+          type="button"
           role="menuitem"
           tabindex="-1"
           class="account-action-menu-option text-teal-600 dark:text-teal-400"
+          @click="handleSelect('reset-quota')"
         >
-          <template #icon>
-            <Icon name="refresh" size="sm" class="text-teal-600 dark:text-teal-400" />
-          </template>
-          {{ t('admin.accounts.resetQuota') }}
-        </ADoption>
+          <Icon name="refresh" size="sm" class="shrink-0 text-teal-600 dark:text-teal-400" />
+          <span class="whitespace-nowrap">{{ t('admin.accounts.resetQuota') }}</span>
+        </button>
       </div>
     </template>
-  </ADropdown>
+  </UPopover>
 </template>
 
 <script setup lang="ts">
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
-import ADropdown from '@arco-design/web-vue/es/dropdown'
-import '@arco-design/web-vue/es/dropdown/style/css.js'
+import UPopover from '@nuxt/ui/components/Popover.vue'
 import { useI18n } from 'vue-i18n'
 import { Icon } from '@/components/icons'
 import type { Account } from '@/types'
 import { supportsAccountQuota } from '@/utils/accountQuota'
-
-const ADoption = ADropdown.Option
 
 type AccountActionEvent =
   | 'test'
@@ -216,6 +223,14 @@ const isControlled = computed(() => props.popupVisible !== undefined)
 const isOpen = computed(() => (isControlled.value ? Boolean(props.popupVisible) : internalOpen.value))
 const menuId = computed(() => `account-action-menu-${props.account?.id ?? 'none'}`)
 
+const popoverContentProps = {
+  side: 'bottom' as const,
+  align: 'end' as const,
+  sideOffset: 4,
+  collisionPadding: 8,
+  avoidCollisions: true,
+}
+
 const dropdownContentStyle = computed(() => ({
   maxWidth: 'calc(100vw - 16px)',
   maxHeight: 'min(360px, calc(100vh - 16px))',
@@ -261,6 +276,7 @@ const setOpen = (next: boolean) => {
 }
 
 const handlePopupVisibleChange = (visible: boolean) => {
+  if (visible === isOpen.value) return
   setOpen(visible)
 }
 
@@ -350,23 +366,8 @@ const handleMenuKeydown = (event: KeyboardEvent) => {
   }
 }
 
-const actionEvents = new Set<AccountActionEvent>([
-  'test',
-  'stats',
-  'schedule',
-  'duplicate',
-  'reauth',
-  'refresh-token',
-  'recover-state',
-  'reset-quota',
-  'set-privacy',
-  'create-spark-shadow',
-])
-
-const handleSelect = (value: string | number | Record<string, unknown> | undefined) => {
-  if (!props.account || typeof value !== 'string') return
-  if (!actionEvents.has(value as AccountActionEvent)) return
-  const action = value as AccountActionEvent
+const handleSelect = (action: AccountActionEvent) => {
+  if (!props.account) return
   switch (action) {
     case 'test':
       emit('test', props.account)
@@ -399,6 +400,7 @@ const handleSelect = (value: string | number | Record<string, unknown> | undefin
       emit('create-spark-shadow', props.account)
       break
   }
+  setOpen(false)
 }
 
 const canDuplicate = computed(() => {
@@ -459,6 +461,15 @@ const handleWindowKeydown = (event: KeyboardEvent) => {
   })
 }
 
+const handleDocumentMousedown = (event: MouseEvent) => {
+  const target = event.target as Node | null
+  if (!target) return
+  if (triggerRef.value?.contains(target) || menuListRef.value?.contains(target)) {
+    return
+  }
+  setOpen(false)
+}
+
 watch(
   [isOpen, menuListRef],
   () => {
@@ -475,8 +486,10 @@ watch(
     if (typeof window === 'undefined') return
     if (visible) {
       window.addEventListener('keydown', handleWindowKeydown)
+      document.addEventListener('mousedown', handleDocumentMousedown)
     } else {
       window.removeEventListener('keydown', handleWindowKeydown)
+      document.removeEventListener('mousedown', handleDocumentMousedown)
     }
   },
   { immediate: true }
@@ -485,6 +498,7 @@ watch(
 onUnmounted(() => {
   if (typeof window !== 'undefined') {
     window.removeEventListener('keydown', handleWindowKeydown)
+    document.removeEventListener('mousedown', handleDocumentMousedown)
   }
 })
 </script>
@@ -492,45 +506,32 @@ onUnmounted(() => {
 <style>
 .account-action-menu-dropdown {
   max-width: calc(100vw - 16px);
+  box-shadow: var(--app-shadow-popover);
 }
 
-.account-action-menu-dropdown .arco-dropdown {
-  min-width: 13rem;
-  max-width: calc(100vw - 16px);
-  padding: 4px;
-  border-radius: 12px;
-}
-
-.account-action-menu-dropdown .arco-dropdown-list-wrapper {
-  max-height: min(360px, calc(100vh - 24px)) !important;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-
-.account-action-menu-dropdown .arco-dropdown-option {
+.account-action-menu-option {
   display: flex;
+  width: 100%;
+  cursor: pointer;
   align-items: center;
   gap: 8px;
   border-radius: 8px;
   padding: 6px 10px;
   font-size: 0.875rem;
   line-height: 1.4;
+  text-align: left;
+  color: var(--ui-text);
+  transition: background-color 140ms ease, color 140ms ease;
 }
 
-.account-action-menu-dropdown .arco-dropdown-option:focus-visible,
-.account-action-menu-dropdown .arco-dropdown-option:focus {
+.account-action-menu-option:hover,
+.account-action-menu-option:focus-visible,
+.account-action-menu-option:focus {
   outline: none;
-  background-color: var(--color-fill-2);
-  box-shadow: inset 0 0 0 2px rgba(var(--primary-6), 0.35);
+  background-color: var(--ui-bg-elevated);
 }
 
-.account-action-menu-dropdown .arco-dropdown-option-icon {
-  display: inline-flex;
-  align-items: center;
-  margin-right: 0;
-}
-
-.account-action-menu-dropdown .arco-dropdown-option-content {
-  white-space: nowrap;
+.account-action-menu-option:focus-visible {
+  box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--ui-primary) 40%, transparent);
 }
 </style>

@@ -37,7 +37,7 @@
               <!-- User Dropdown -->
               <div
                 v-if="showFilterUserDropdown && (filterUserResults.length > 0 || filterUserKeyword)"
-                class="absolute z-50 mt-1.5 max-h-60 w-full overflow-auto rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-md"
+                class="absolute z-50 mt-1.5 max-h-60 w-full overflow-auto rounded-xl border border-default bg-default p-1 text-default shadow-(--app-shadow-popover)"
               >
                 <div
                   v-if="filterUserLoading"
@@ -116,7 +116,7 @@
               <!-- Dropdown menu -->
               <div
                 v-if="showColumnDropdown"
-                class="absolute right-0 top-full z-50 mt-1.5 w-48 origin-top-right rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-md"
+                class="absolute right-0 top-full z-50 mt-1.5 w-48 origin-top-right rounded-xl border border-default bg-default p-1 text-default shadow-(--app-shadow-popover)"
               >
                 <!-- User column mode selection -->
                 <div class="mb-1 border-b border-border pb-1">
@@ -944,8 +944,8 @@
     <teleport to="body">
       <transition name="modal">
         <div v-if="showGuideModal" class="fixed inset-0 z-50 flex items-center justify-center p-4" @mousedown.self="showGuideModal = false">
-          <div class="fixed inset-0 bg-black/50 backdrop-blur-[2px]" @click="showGuideModal = false"></div>
-          <div class="relative max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-border bg-card p-6 text-card-foreground shadow-xl">
+          <div class="fixed inset-0 bg-elevated/75 dark:bg-black/68" @click="showGuideModal = false"></div>
+          <div class="relative max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-default bg-default p-6 text-default shadow-(--app-shadow-dialog)">
             <button type="button" class="absolute right-4 top-4 rounded-md p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground" @click="showGuideModal = false">
               <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
             </button>

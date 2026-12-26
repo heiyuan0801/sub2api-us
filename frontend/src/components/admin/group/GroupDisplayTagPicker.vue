@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Plus, Trash2 } from '@lucide/vue'
+import UIcon from '@nuxt/ui/components/Icon.vue'
 import GroupDisplayTags from '@/components/common/GroupDisplayTags.vue'
 import {
   customGroupDisplayTagColors,
@@ -55,9 +55,9 @@ async function removeTag(index: number) {
       <label
         v-for="tag in groupDisplayTags"
         :key="tag"
-        class="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-gray-200 px-2.5 dark:border-dark-600"
+        class="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-default bg-default px-2.5 transition-colors hover:bg-elevated"
       >
-        <input v-model="tags" type="checkbox" :value="tag" class="h-4 w-4 rounded" />
+        <input v-model="tags" type="checkbox" :value="tag" class="h-4 w-4 rounded accent-primary" />
         <GroupDisplayTags :tags="[tag]" />
       </label>
     </div>
@@ -66,17 +66,17 @@ async function removeTag(index: number) {
       <div
         v-for="(tag, index) in customTags"
         :key="index"
-        class="space-y-2 rounded-lg border border-gray-200 p-3 dark:border-dark-600"
+        class="space-y-2 rounded-lg border border-default bg-default p-3"
       >
         <div class="flex items-center justify-between gap-2">
           <GroupDisplayTags :custom-tags="[{ ...tag, label: tag.label.trim() || t('planOps.customTags.preview') }]" />
           <button
             type="button"
-            class="btn btn-ghost h-8 w-8 shrink-0 p-0 text-gray-500 hover:text-red-700 dark:text-gray-400 dark:hover:text-red-400"
+            class="btn btn-ghost h-8 w-8 shrink-0 p-0 text-muted hover:text-error"
             :aria-label="t('planOps.customTags.remove', { label: tag.label.trim() || index + 1 })"
             @click="removeTag(index)"
           >
-            <Trash2 class="h-4 w-4" aria-hidden="true" />
+            <UIcon name="i-kubai-trash" class="size-4" aria-hidden="true" />
           </button>
         </div>
 
@@ -88,14 +88,14 @@ async function removeTag(index: number) {
               :value="tag.label"
               :aria-invalid="Boolean(labelErrors[index])"
               :aria-describedby="labelErrors[index] ? `${id}-error-${index}` : undefined"
-              :class="{ 'border-red-500 dark:border-red-400': labelErrors[index] }"
+              :class="{ 'border-error': labelErrors[index] }"
               type="text"
               class="input"
               required
               @input="updateLabel(index, $event)"
               @compositionend="updateLabel(index, $event)"
             />
-            <p v-if="labelErrors[index]" :id="`${id}-error-${index}`" class="mt-1 text-xs text-red-700 dark:text-red-400">
+            <p v-if="labelErrors[index]" :id="`${id}-error-${index}`" class="mt-1 text-xs text-error">
               {{ t(`planOps.customTags.errors.${labelErrors[index]}`, { limit: customGroupDisplayTagLabelLimit }) }}
             </p>
           </div>
@@ -137,10 +137,10 @@ async function removeTag(index: number) {
         :disabled="customTags.length >= customGroupDisplayTagLimit"
         @click="addTag"
       >
-        <Plus class="h-4 w-4" aria-hidden="true" />
+        <UIcon name="i-kubai-plus" class="size-4" aria-hidden="true" />
         {{ t('planOps.customTags.add') }}
       </button>
-      <span v-if="customTags.length" class="text-xs text-gray-500 dark:text-gray-400">
+      <span v-if="customTags.length" class="text-xs text-muted tabular-nums">
         {{ t('planOps.customTags.count', { count: customTags.length, limit: customGroupDisplayTagLimit }) }}
       </span>
     </div>

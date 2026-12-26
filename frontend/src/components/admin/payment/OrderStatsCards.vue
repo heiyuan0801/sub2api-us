@@ -1,17 +1,17 @@
 <template>
-  <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+  <div class="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-px lg:overflow-hidden lg:rounded-xl lg:border lg:border-default lg:bg-(--ui-border)">
     <!-- Today Revenue -->
-    <div class="card p-4">
+    <div class="rounded-xl border border-default bg-default p-4 shadow-none lg:rounded-none lg:border-0">
       <div class="flex items-center gap-3">
-        <div class="rounded-lg bg-green-100 p-2 dark:bg-green-900/30">
-          <Icon name="dollar" size="md" class="text-green-600 dark:text-green-400" :stroke-width="2" />
+        <div class="rounded-lg bg-success/10 p-2 text-success ring-1 ring-inset ring-success/20">
+          <Icon name="dollar" size="md" :stroke-width="1.75" />
         </div>
-        <div>
-          <p class="text-xs font-medium text-gray-500 dark:text-gray-400">{{ t('payment.admin.todayRevenue') }}</p>
-          <p v-for="[currency, amount] in sortedAmounts(stats.today_amount)" :key="currency" class="text-xl font-bold text-gray-900 dark:text-white">
+        <div class="min-w-0">
+          <p class="text-[11px] font-medium uppercase tracking-[0.02em] text-muted">{{ t('payment.admin.todayRevenue') }}</p>
+          <p v-for="[currency, amount] in sortedAmounts(stats.today_amount)" :key="currency" class="text-xl font-semibold tabular-nums text-highlighted">
             {{ formatMoney(currency, amount) }}
           </p>
-          <p class="text-xs text-gray-500 dark:text-gray-400">
+          <p class="text-xs tabular-nums text-muted">
             {{ stats.today_count }} {{ t('payment.admin.orders') }}
           </p>
         </div>
@@ -19,17 +19,17 @@
     </div>
 
     <!-- Total Revenue -->
-    <div class="card p-4">
+    <div class="rounded-xl border border-default bg-default p-4 shadow-none lg:rounded-none lg:border-0">
       <div class="flex items-center gap-3">
-        <div class="rounded-lg bg-blue-100 p-2 dark:bg-blue-900/30">
-          <Icon name="creditCard" size="md" class="text-blue-600 dark:text-blue-400" :stroke-width="2" />
+        <div class="rounded-lg bg-primary/10 p-2 text-primary ring-1 ring-inset ring-primary/15">
+          <Icon name="creditCard" size="md" :stroke-width="1.75" />
         </div>
-        <div>
-          <p class="text-xs font-medium text-gray-500 dark:text-gray-400">{{ t('payment.admin.totalRevenue') }}</p>
-          <p v-for="[currency, amount] in sortedAmounts(stats.total_amount)" :key="currency" class="text-xl font-bold text-gray-900 dark:text-white">
+        <div class="min-w-0">
+          <p class="text-[11px] font-medium uppercase tracking-[0.02em] text-muted">{{ t('payment.admin.totalRevenue') }}</p>
+          <p v-for="[currency, amount] in sortedAmounts(stats.total_amount)" :key="currency" class="text-xl font-semibold tabular-nums text-highlighted">
             {{ formatMoney(currency, amount) }}
           </p>
-          <p class="text-xs text-gray-500 dark:text-gray-400">
+          <p class="text-xs tabular-nums text-muted">
             {{ stats.total_count }} {{ t('payment.admin.orders') }}
           </p>
         </div>
@@ -37,27 +37,27 @@
     </div>
 
     <!-- Today Orders -->
-    <div class="card p-4">
+    <div class="rounded-xl border border-default bg-default p-4 shadow-none lg:rounded-none lg:border-0">
       <div class="flex items-center gap-3">
-        <div class="rounded-lg bg-purple-100 p-2 dark:bg-purple-900/30">
-          <Icon name="chart" size="md" class="text-purple-600 dark:text-purple-400" :stroke-width="2" />
+        <div class="rounded-lg bg-elevated/80 p-2 text-muted ring-1 ring-inset ring-default">
+          <Icon name="chart" size="md" :stroke-width="1.75" />
         </div>
-        <div>
-          <p class="text-xs font-medium text-gray-500 dark:text-gray-400">{{ t('payment.admin.todayOrders') }}</p>
-          <p class="text-xl font-bold text-gray-900 dark:text-white">{{ stats.today_count }}</p>
+        <div class="min-w-0">
+          <p class="text-[11px] font-medium uppercase tracking-[0.02em] text-muted">{{ t('payment.admin.todayOrders') }}</p>
+          <p class="text-xl font-semibold tabular-nums text-highlighted">{{ stats.today_count }}</p>
         </div>
       </div>
     </div>
 
     <!-- Average Amount -->
-    <div class="card p-4">
+    <div class="rounded-xl border border-default bg-default p-4 shadow-none lg:rounded-none lg:border-0">
       <div class="flex items-center gap-3">
-        <div class="rounded-lg bg-amber-100 p-2 dark:bg-amber-900/30">
-          <Icon name="chart" size="md" class="text-amber-600 dark:text-amber-400" :stroke-width="2" />
+        <div class="rounded-lg bg-warning/10 p-2 text-warning ring-1 ring-inset ring-warning/20">
+          <Icon name="chart" size="md" :stroke-width="1.75" />
         </div>
-        <div>
-          <p class="text-xs font-medium text-gray-500 dark:text-gray-400">{{ t('payment.admin.avgAmount') }}</p>
-          <p v-for="[currency, amount] in sortedAmounts(stats.avg_amount)" :key="currency" class="text-xl font-bold text-gray-900 dark:text-white">
+        <div class="min-w-0">
+          <p class="text-[11px] font-medium uppercase tracking-[0.02em] text-muted">{{ t('payment.admin.avgAmount') }}</p>
+          <p v-for="[currency, amount] in sortedAmounts(stats.avg_amount)" :key="currency" class="text-xl font-semibold tabular-nums text-highlighted">
             {{ formatMoney(currency, amount) }}
           </p>
         </div>

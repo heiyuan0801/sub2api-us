@@ -823,6 +823,7 @@
   letter-spacing: -0.02em;
   color: var(--ink);
   line-height: 1.2;
+  font-variant-numeric: tabular-nums;
 }
 
 .track {
@@ -1019,6 +1020,7 @@
   font-weight: 820;
   color: var(--red);
   line-height: 1.2;
+  font-variant-numeric: tabular-nums;
 }
 
 .tier-card.featured strong {
@@ -1169,6 +1171,7 @@
   font-size: 38px;
   font-weight: 850;
   color: var(--red);
+  font-variant-numeric: tabular-nums;
 }
 
 .result-note {
@@ -1200,7 +1203,9 @@
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.35);
 }
 
+.blank-card .blank-icon,
 .blank-card svg {
+  display: block;
   color: var(--red);
   margin: 0 auto 12px;
 }
@@ -1286,4 +1291,141 @@
     width: 100%;
     justify-content: center;
   }
+}
+
+/* Matte-carbon dark mode (pure neutral carbon surfaces with zero blue-slate cast, preserving festive charm) */
+:global(.dark) .festival {
+  --paper: var(--ui-bg, #121213);
+  --canvas: var(--app-page-bg, #090909);
+  --ink: var(--ui-text-highlighted, #e6e6e9);
+  --muted: var(--ui-text-muted, #9e9ea4);
+  --line: var(--ui-border, #2a2a2e);
+}
+
+:global(.dark) .hills path:first-child {
+  fill: #171719;
+}
+
+:global(.dark) .hills path:last-child {
+  fill: var(--canvas);
+}
+
+:global(.dark) .panel {
+  box-shadow: none;
+}
+
+:global(.dark) .stat-icon.emerald,
+:global(.dark) .green-stamp {
+  background: rgba(16, 185, 129, 0.14);
+  color: #5cc494;
+}
+
+:global(.dark) .stat-icon.crimson,
+:global(.dark) .red-stamp {
+  background: rgba(239, 68, 68, 0.14);
+  color: #f08a84;
+}
+
+:global(.dark) .stat-icon.gold,
+:global(.dark) .gold-stamp {
+  background: rgba(245, 212, 122, 0.14);
+  color: #f5d47a;
+}
+
+:global(.dark) .history {
+  border-color: var(--ui-border-accented, #343438);
+  background: var(--ui-bg-elevated, #1e1e21);
+  color: #5cc494;
+}
+
+:global(.dark) .history:hover {
+  background: var(--ui-bg-accented, #27272b);
+}
+
+:global(.dark) .head-chip {
+  background: var(--ui-bg-elevated, #1e1e21);
+  color: var(--ui-text-muted, #9e9ea4);
+}
+
+:global(.dark) .invite-card,
+:global(.dark) .play-box,
+:global(.dark) .play-wheel {
+  background: var(--paper);
+  border-color: var(--line);
+}
+
+:global(.dark) .reward-row {
+  border-bottom-color: var(--line);
+}
+
+:global(.dark) .pill.inviter {
+  background: rgba(16, 185, 129, 0.14);
+  color: #5cc494;
+}
+
+:global(.dark) .pill.invitee {
+  background: rgba(239, 68, 68, 0.14);
+  color: #f08a84;
+}
+
+:global(.dark) .muted-note a,
+:global(.dark) .event-footer button {
+  color: #5cc494;
+}
+
+:global(.dark) .invite-preview,
+:global(.dark) .invite-preview textarea,
+:global(.dark) .tier-card:not(.featured) {
+  background: var(--ui-bg-elevated, #1e1e21);
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+:global(.dark) .action.message {
+  background: var(--ui-bg-elevated, #1e1e21);
+  color: #5cc494;
+  border-color: var(--ui-border-accented, #343438);
+}
+
+:global(.dark) .track {
+  background: var(--ui-bg-elevated, #1e1e21);
+}
+
+:global(.dark) .winners,
+:global(.dark) .notice {
+  background: rgba(224, 179, 92, 0.12);
+  border-color: rgba(224, 179, 92, 0.28);
+  color: #f5d47a;
+}
+
+:global(.dark) .winners strong {
+  color: #f08a84;
+}
+
+:global(.dark) .notice button {
+  background: var(--ui-bg-elevated, #1e1e21);
+  border-color: rgba(224, 179, 92, 0.36);
+  color: #f5d47a;
+}
+
+:global(.dark) .modal,
+:global(.dark) .blank-card {
+  background: var(--paper);
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+:global(.dark) .modal .close {
+  background: var(--ui-bg-elevated, #1e1e21);
+  border-color: var(--line);
+  color: var(--muted);
+}
+
+:global(.dark) .modal p {
+  color: var(--muted);
+}
+
+:global(.dark) .back-link {
+  background: var(--ui-bg-elevated, #1e1e21);
+  color: var(--ink);
 }

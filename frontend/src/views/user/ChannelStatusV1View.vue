@@ -20,8 +20,8 @@
       class="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4"
     >
       <!-- 1. Healthy Channels -->
-      <div class="rounded-2xl border border-[var(--app-border-subtle)] bg-[var(--app-surface-card)] px-4 py-3 shadow-sm">
-        <div class="flex items-center justify-between gap-2 text-xs font-medium text-[var(--app-text-muted)]">
+      <div class="rounded-2xl border border-default bg-default px-4 py-3 shadow-none">
+        <div class="flex items-center justify-between gap-2 text-xs font-medium text-muted">
           <span>{{ t('channelStatus.kpi.healthyChannels') }}</span>
           <button
             v-if="summary.issues > 0"
@@ -37,11 +37,11 @@
         <div class="mt-1.5 flex items-baseline gap-1.5">
           <span
             class="font-mono text-2xl font-bold tabular-nums leading-none"
-            :class="overallStatus === 'operational' ? 'text-emerald-600 dark:text-emerald-400' : 'text-[var(--app-text-primary)]'"
+            :class="overallStatus === 'operational' ? 'text-emerald-600 dark:text-emerald-400' : 'text-highlighted'"
           >
             {{ summary.healthy }}
           </span>
-          <span class="font-mono text-sm tabular-nums text-[var(--app-text-muted)]">
+          <span class="font-mono text-sm tabular-nums text-muted">
             / {{ summary.total }}
             <span v-if="summary.unknown" class="ml-1">{{ t('channelStatus.kpi.unknownCount', { n: summary.unknown }) }}</span>
           </span>
@@ -49,8 +49,8 @@
       </div>
 
       <!-- 2. Avg Availability for active window -->
-      <div class="rounded-2xl border border-[var(--app-border-subtle)] bg-[var(--app-surface-card)] px-4 py-3 shadow-sm">
-        <div class="text-xs font-medium text-[var(--app-text-muted)]">
+      <div class="rounded-2xl border border-default bg-default px-4 py-3 shadow-none">
+        <div class="text-xs font-medium text-muted">
           {{ t('channelStatus.kpi.avgAvailability', { window: activeWindowLabel }) }}
         </div>
         <div class="mt-1.5 flex items-baseline gap-0.5">
@@ -69,8 +69,8 @@
       </div>
 
       <!-- 3. Avg Dialog Latency & PING -->
-      <div class="rounded-2xl border border-[var(--app-border-subtle)] bg-[var(--app-surface-card)] px-4 py-3 shadow-sm">
-        <div class="text-xs font-medium text-[var(--app-text-muted)]">
+      <div class="rounded-2xl border border-default bg-default px-4 py-3 shadow-none">
+        <div class="text-xs font-medium text-muted">
           {{ t('channelStatus.kpi.avgLatency') }}
         </div>
         <div class="mt-1.5 flex flex-wrap items-baseline justify-between gap-1.5">
@@ -83,12 +83,12 @@
             </span>
             <span
               v-if="avgDialogLatencyMs != null"
-              class="font-mono text-xs text-[var(--app-text-muted)]"
+              class="font-mono text-xs text-muted"
             >ms</span>
           </div>
           <span
             v-if="avgPingLatencyMs != null"
-            class="font-mono text-[11px] tabular-nums text-[var(--app-text-muted)]"
+            class="font-mono text-[11px] tabular-nums text-muted"
           >
             {{ t('channelStatus.kpi.avgPingSub', { ms: Math.round(avgPingLatencyMs) }) }}
           </span>
@@ -96,15 +96,15 @@
       </div>
 
       <!-- 4. Latest Probe Time -->
-      <div class="rounded-2xl border border-[var(--app-border-subtle)] bg-[var(--app-surface-card)] px-4 py-3 shadow-sm">
-        <div class="text-xs font-medium text-[var(--app-text-muted)]">
+      <div class="rounded-2xl border border-default bg-default px-4 py-3 shadow-none">
+        <div class="text-xs font-medium text-muted">
           {{ t('channelStatus.kpi.lastChecked') }}
         </div>
         <div class="mt-1.5 flex flex-wrap items-baseline justify-between gap-1.5">
-          <span class="font-mono text-lg font-bold tabular-nums leading-none text-[var(--app-text-primary)] sm:text-xl">
+          <span class="font-mono text-lg font-bold tabular-nums leading-none text-highlighted sm:text-xl">
             {{ latestProbeIso ? formatShortDateTime(latestProbeIso) : '-' }}
           </span>
-          <span class="text-[11px] text-[var(--app-text-muted)]">
+          <span class="text-[11px] text-muted">
             {{ latestProbeIso ? formatRelativeTime(latestProbeIso) : t('channelStatus.kpi.noChecksYet') }}
           </span>
         </div>
@@ -115,7 +115,7 @@
     <section
       v-if="items.length > 0"
       data-testid="monitor-toolbar"
-      class="mb-4 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-[var(--app-border-subtle)] bg-[var(--app-surface-card)] px-3.5 py-2.5 shadow-sm sm:px-4"
+      class="mb-4 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-default bg-default px-3.5 py-2.5 shadow-none sm:px-4"
     >
       <!-- Left: Provider pills + Status segmented control -->
       <div class="flex flex-wrap items-center gap-2">
@@ -129,8 +129,8 @@
             data-testid="provider-filter-all"
             class="inline-flex h-7 items-center gap-1 rounded-full border px-2.5 text-xs font-medium transition-colors"
             :class="selectedProvider === 'all'
-              ? 'border-[rgb(var(--primary-5))] bg-[rgb(var(--primary-6))]/10 text-[rgb(var(--primary-6))]'
-              : 'border-[var(--app-border-subtle)] bg-[var(--app-surface-subtle)]/70 text-[var(--app-text-secondary)] hover:border-[var(--app-border-strong)] hover:text-[var(--app-text-primary)]'"
+              ? 'border-primary bg-primary/10 text-primary'
+              : 'border-default bg-muted/70 text-toned hover:border-accented hover:text-highlighted'"
             @click="selectedProvider = 'all'"
           >
             {{ t('channelStatus.allProviders') }}
@@ -143,8 +143,8 @@
             :data-testid="`provider-filter-${opt.provider}`"
             class="inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors"
             :class="selectedProvider === opt.provider
-              ? 'border-[rgb(var(--primary-5))] bg-[rgb(var(--primary-6))]/10 text-[rgb(var(--primary-6))]'
-              : 'border-[var(--app-border-subtle)] bg-[var(--app-surface-subtle)]/70 text-[var(--app-text-secondary)] hover:border-[var(--app-border-strong)] hover:text-[var(--app-text-primary)]'"
+              ? 'border-primary bg-primary/10 text-primary'
+              : 'border-default bg-muted/70 text-toned hover:border-accented hover:text-highlighted'"
             @click="selectedProvider = opt.provider"
           >
             <ProviderIcon
@@ -159,7 +159,7 @@
 
         <!-- Status Filter -->
         <div
-          class="inline-flex rounded-lg border border-[var(--app-border-subtle)] bg-[var(--app-surface-subtle)] p-0.5 text-xs"
+          class="inline-flex rounded-lg border border-default bg-muted p-0.5 text-xs"
           role="group"
         >
           <button
@@ -167,8 +167,8 @@
             data-testid="status-filter-all"
             class="rounded-md px-2.5 py-1 font-medium transition-colors"
             :class="statusFilter === 'all'
-              ? 'bg-[var(--app-surface-card)] text-[var(--app-text-primary)] shadow-sm'
-              : 'text-[var(--app-text-secondary)] hover:text-[var(--app-text-primary)]'"
+              ? 'bg-default text-highlighted ring-1 ring-inset ring-default'
+              : 'text-toned hover:text-highlighted'"
             @click="statusFilter = 'all'"
           >
             {{ t('channelStatus.toolbar.allStatus') }}
@@ -178,8 +178,8 @@
             data-testid="status-filter-issues"
             class="inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-medium transition-colors"
             :class="statusFilter === 'issues'
-              ? 'bg-[var(--app-surface-card)] text-rose-600 shadow-sm dark:text-rose-400'
-              : 'text-[var(--app-text-secondary)] hover:text-[var(--app-text-primary)]'"
+              ? 'bg-default text-rose-600 ring-1 ring-inset ring-default dark:text-rose-400'
+              : 'text-toned hover:text-highlighted'"
             @click="statusFilter = 'issues'"
           >
             {{ t('channelStatus.toolbar.issuesOnly') }}
@@ -200,19 +200,19 @@
           <Icon
             name="search"
             size="xs"
-            class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--app-text-muted)]"
+            class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted"
           />
           <input
             v-model.trim="searchQuery"
             type="text"
             data-testid="monitor-search-input"
             :placeholder="t('channelStatus.searchPlaceholder')"
-            class="h-8 w-full rounded-lg border border-[var(--app-border-subtle)] bg-[var(--app-surface-subtle)]/60 pl-8 pr-7 text-xs text-[var(--app-text-primary)] placeholder:text-[var(--app-text-muted)] focus:border-[rgb(var(--primary-5))] focus:bg-[var(--app-surface-card)] focus:outline-none"
+            class="h-8 w-full rounded-lg border border-default bg-muted/60 pl-8 pr-7 text-xs text-highlighted placeholder:text-muted focus:border-primary focus:bg-default focus:outline-none"
           />
           <button
             v-if="searchQuery"
             type="button"
-            class="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--app-text-muted)] hover:text-[var(--app-text-primary)]"
+            class="absolute right-2 top-1/2 -translate-y-1/2 text-muted hover:text-highlighted"
             :aria-label="t('common.clear')"
             @click="searchQuery = ''"
           >
@@ -224,7 +224,7 @@
         <select
           v-model="sortBy"
           data-testid="monitor-sort-select"
-          class="h-8 rounded-lg border border-[var(--app-border-subtle)] bg-[var(--app-surface-card)] px-2.5 text-xs font-medium text-[var(--app-text-secondary)] focus:border-[rgb(var(--primary-5))] focus:outline-none"
+          class="h-8 rounded-lg border border-default bg-default px-2.5 text-xs font-medium text-toned focus:border-primary focus:outline-none"
         >
           <option value="default">{{ t('channelStatus.toolbar.sortDefault') }}</option>
           <option value="issues_first">{{ t('channelStatus.toolbar.sortIssuesFirst') }}</option>
@@ -234,7 +234,7 @@
 
         <!-- View Mode Switcher (Rows / Cards) -->
         <div
-          class="inline-flex rounded-lg border border-[var(--app-border-subtle)] bg-[var(--app-surface-subtle)] p-0.5"
+          class="inline-flex rounded-lg border border-default bg-muted p-0.5"
           role="group"
         >
           <button
@@ -242,8 +242,8 @@
             data-testid="view-mode-rows"
             class="inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs font-medium transition-colors"
             :class="viewMode === 'rows'
-              ? 'bg-[var(--app-surface-card)] text-[rgb(var(--primary-6))] shadow-sm'
-              : 'text-[var(--app-text-secondary)] hover:text-[var(--app-text-primary)]'"
+              ? 'bg-default text-primary ring-1 ring-inset ring-default'
+              : 'text-toned hover:text-highlighted'"
             :title="t('channelStatus.toolbar.viewRows')"
             :aria-pressed="viewMode === 'rows'"
             @click="setViewMode('rows')"
@@ -256,8 +256,8 @@
             data-testid="view-mode-cards"
             class="inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs font-medium transition-colors"
             :class="viewMode === 'cards'
-              ? 'bg-[var(--app-surface-card)] text-[rgb(var(--primary-6))] shadow-sm'
-              : 'text-[var(--app-text-secondary)] hover:text-[var(--app-text-primary)]'"
+              ? 'bg-default text-primary ring-1 ring-inset ring-default'
+              : 'text-toned hover:text-highlighted'"
             :title="t('channelStatus.toolbar.viewCards')"
             :aria-pressed="viewMode === 'cards'"
             @click="setViewMode('cards')"
@@ -430,7 +430,7 @@ const avgAvailabilityText = computed(() => {
 
 const avgAvailabilityStyle = computed(() => {
   const colour = hslForPct(avgAvailabilityValue.value)
-  return colour ? { color: colour } : { color: 'var(--app-text-muted)' }
+  return colour ? { color: colour } : { color: 'var(--ui-text-muted)' }
 })
 
 const avgDialogLatencyMs = computed<number | null>(() => {

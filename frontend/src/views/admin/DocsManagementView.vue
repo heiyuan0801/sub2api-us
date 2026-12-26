@@ -3,51 +3,73 @@
     <div class="mx-auto max-w-7xl space-y-6">
       <PageHeader :title="t('docs.adminTitle')">
         <template #actions>
-          <Button
+          <UButton
+            color="neutral"
             variant="outline"
+            size="md"
+            icon="i-kubai-settings"
             data-testid="docs-translation-settings-btn"
             @click="translationSettingsOpen = true"
           >
-            <Settings2 class="size-4" />
             {{ t('docs.translation.settings') }}
-          </Button>
-          <Button as-child variant="outline">
-            <RouterLink to="/docs" target="_blank">
+          </UButton>
+          <RouterLink to="/docs" target="_blank" class="inline-flex">
+            <UButton
+              as="span"
+              color="neutral"
+              variant="outline"
+              size="md"
+              trailing-icon="i-kubai-arrow-up-right"
+            >
               {{ t('docs.title') }}
-              <ArrowUpRight class="size-4" />
-            </RouterLink>
-          </Button>
-          <Button :disabled="!selectedCategory || busy" @click="newArticle">
-            <Plus class="size-4" />
+            </UButton>
+          </RouterLink>
+          <UButton
+            color="primary"
+            variant="solid"
+            size="md"
+            icon="i-kubai-plus"
+            :disabled="!selectedCategory || busy"
+            @click="newArticle"
+          >
             {{ t('docs.newArticle') }}
-          </Button>
+          </UButton>
         </template>
       </PageHeader>
 
-      <div
+      <UAlert
         v-if="error"
-        class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-2.5 text-sm text-destructive"
+        color="error"
+        variant="subtle"
+        icon="i-kubai-circle-alert"
+        orientation="horizontal"
         role="alert"
       >
-        <span>{{ error }}</span>
-        <Button variant="outline" size="sm" @click="load">{{ t('docs.retry') }}</Button>
-      </div>
+        <template #description>
+          <span>{{ error }}</span>
+        </template>
+        <template #actions>
+          <UButton color="neutral" variant="outline" size="xs" @click="load">{{ t('docs.retry') }}</UButton>
+        </template>
+      </UAlert>
 
       <div class="grid gap-5 lg:grid-cols-[260px_minmax(0,1fr)]">
-        <aside class="self-start rounded-2xl border border-border/80 bg-card shadow-sm">
-          <div class="flex items-center justify-between gap-2 border-b border-border/80 px-4 py-3">
-            <h3 class="text-sm font-semibold tracking-tight text-foreground">{{ t('docs.categories') }}</h3>
+        <aside class="self-start rounded-xl border border-default bg-default shadow-none">
+          <div class="flex items-center justify-between gap-2 border-b border-default px-4 py-3">
+            <h3 class="text-sm font-semibold tracking-tight text-highlighted">{{ t('docs.categories') }}</h3>
             <div class="flex items-center gap-1">
               <span
                 v-if="translatingCategories && categoryTranslateProgress"
                 data-testid="docs-categories-translate-progress"
-                class="mr-1 text-[11px] font-medium tabular-nums text-muted-foreground"
+                class="mr-1 text-[11px] font-medium tabular-nums text-muted"
               >
                 {{ categoryTranslateProgress.current }}/{{ categoryTranslateProgress.total }}
               </span>
-              <Button
+              <UButton
+                color="neutral"
                 variant="outline"
-                size="icon-sm"
+                size="xs"
+                square
                 data-testid="docs-categories-auto-translate-btn"
                 :aria-label="
                   translatingCategories && categoryTranslateProgress
@@ -62,23 +84,27 @@
                 :disabled="busy || translatingCategories || !categories.length"
                 @click="translateAllCategories"
               >
-                <Loader2 v-if="translatingCategories" class="size-3.5 animate-spin" />
-                <Sparkles v-else class="size-3.5" />
-              </Button>
-              <Button
+                <UIcon
+                  :name="translatingCategories ? 'i-kubai-loader-circle' : 'i-kubai-sparkles'"
+                  :class="['size-3.5', translatingCategories && 'animate-spin']"
+                  aria-hidden="true"
+                />
+              </UButton>
+              <UButton
+                color="neutral"
                 variant="outline"
-                size="icon-sm"
+                size="xs"
+                square
+                icon="i-kubai-plus"
                 :aria-label="t('docs.newCategory')"
                 :title="t('docs.newCategory')"
                 :disabled="busy"
                 @click="editCategory()"
-              >
-                <Plus />
-              </Button>
+              />
             </div>
           </div>
           <div v-if="loading && !categories.length" class="space-y-1.5 p-2.5">
-            <Skeleton v-for="i in 4" :key="`cat-sk-${i}`" class="h-9 w-full rounded-lg" />
+            <USkeleton v-for="i in 4" :key="`cat-sk-${i}`" class="h-9 w-full rounded-lg" />
           </div>
           <VueDraggable
             v-else
@@ -95,15 +121,15 @@
               :class="[
                 'flex min-w-0 items-center rounded-lg transition-colors',
                 selected === category.id
-                  ? 'bg-muted font-medium text-foreground'
-                  : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
+                  ? 'bg-elevated font-medium text-highlighted'
+                  : 'text-muted hover:bg-elevated/60 hover:text-highlighted'
               ]"
             >
               <span
-                class="category-drag cursor-grab px-1.5 py-2 text-muted-foreground/60 transition-colors hover:text-foreground"
+                class="category-drag cursor-grab px-1.5 py-2 text-dimmed transition-colors hover:text-highlighted"
                 :title="t('docs.ordering')"
               >
-                <GripVertical class="size-4" />
+                <UIcon name="i-kubai-grip-vertical" class="size-4" aria-hidden="true" />
               </span>
               <button
                 type="button"
@@ -113,52 +139,54 @@
               >
                 {{ category.name }}
               </button>
-              <Button
+              <UButton
+                color="neutral"
                 variant="ghost"
-                size="icon-xs"
+                size="xs"
+                square
+                icon="i-kubai-pencil"
                 :aria-label="t('docs.edit') + ' ' + category.name"
                 :disabled="busy"
                 @click="editCategory(category)"
-              >
-                <Pencil />
-              </Button>
-              <Button
+              />
+              <UButton
+                color="neutral"
                 variant="ghost"
-                size="icon-xs"
+                size="xs"
+                square
+                icon="i-kubai-trash"
                 :aria-label="t('docs.deleteCategory') + ' ' + category.name"
                 :disabled="busy"
                 @click="confirm = { kind: 'category', id: category.id, name: category.name, revision: 0 }"
-              >
-                <Trash2 />
-              </Button>
+              />
             </div>
           </VueDraggable>
-          <div v-if="selectedCategory" class="flex justify-end gap-1 border-t border-border/80 px-2.5 py-2">
-            <Button variant="ghost" size="icon-xs" :disabled="busy || categoryIndex <= 0" :aria-label="t('docs.moveUp')" @click="moveCategory(-1)"><ChevronUp /></Button>
-            <Button variant="ghost" size="icon-xs" :disabled="busy || categoryIndex >= categories.length - 1" :aria-label="t('docs.moveDown')" @click="moveCategory(1)"><ChevronDown /></Button>
+          <div v-if="selectedCategory" class="flex justify-end gap-1 border-t border-default px-2.5 py-2">
+            <UButton color="neutral" variant="ghost" size="xs" square icon="i-kubai-chevron-up" :disabled="busy || categoryIndex <= 0" :aria-label="t('docs.moveUp')" @click="moveCategory(-1)" />
+            <UButton color="neutral" variant="ghost" size="xs" square icon="i-kubai-chevron-down" :disabled="busy || categoryIndex >= categories.length - 1" :aria-label="t('docs.moveDown')" @click="moveCategory(1)" />
           </div>
         </aside>
 
-        <section class="min-w-0 overflow-hidden rounded-2xl border border-border/80 bg-card shadow-sm">
-          <div class="flex items-center justify-between gap-3 border-b border-border/80 px-5 py-3.5">
-            <h3 class="min-w-0 break-words text-sm font-semibold tracking-tight text-foreground">
+        <section class="min-w-0 overflow-hidden rounded-xl border border-default bg-default shadow-none">
+          <div class="flex items-center justify-between gap-3 border-b border-default px-5 py-3.5">
+            <h3 class="min-w-0 break-words text-sm font-semibold tracking-tight text-highlighted">
               {{ selectedCategory?.name || t('docs.articles') }}
             </h3>
-            <span class="rounded-full border border-border bg-muted px-2 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">
+            <UBadge color="neutral" variant="subtle" size="sm" class="tabular-nums">
               {{ currentArticles.length }}
-            </span>
+            </UBadge>
           </div>
-          <div v-if="loading" class="divide-y divide-border/70">
+          <div v-if="loading" class="divide-y divide-default">
             <div v-for="i in 4" :key="`art-sk-${i}`" class="flex items-center gap-3 px-4 py-3.5">
-              <Skeleton class="size-4 rounded" />
+              <USkeleton class="size-4 rounded" />
               <div class="min-w-0 flex-1 space-y-1.5">
-                <Skeleton class="h-4 w-48" />
-                <Skeleton class="h-3.5 w-32" />
+                <USkeleton class="h-4 w-48" />
+                <USkeleton class="h-3.5 w-32" />
               </div>
-              <Skeleton class="h-5 w-16 rounded-md" />
+              <USkeleton class="h-5 w-16 rounded-md" />
             </div>
           </div>
-          <p v-else-if="!currentArticles.length" class="py-12 text-center text-sm text-muted-foreground">
+          <p v-else-if="!currentArticles.length" class="py-12 text-center text-sm text-muted">
             {{ t(selectedCategory ? 'docs.noArticles' : 'docs.selectCategory') }}
           </p>
           <VueDraggable
@@ -167,52 +195,54 @@
             handle=".article-drag"
             :animation="150"
             :disabled="busy"
-            class="divide-y divide-border/70"
+            class="divide-y divide-default"
             @end="reorderArticles"
           >
             <div
               v-for="(article, index) in currentArticles"
               :key="article.id"
-              class="flex flex-wrap items-center gap-x-3 gap-y-2 px-3.5 py-3.5 transition-colors hover:bg-muted/30 sm:flex-nowrap sm:px-5"
+              class="flex flex-wrap items-center gap-x-3 gap-y-2 px-3.5 py-3.5 transition-colors hover:bg-elevated/40 sm:flex-nowrap sm:px-5"
             >
               <span
-                class="article-drag cursor-grab text-muted-foreground/60 transition-colors hover:text-foreground"
+                class="article-drag cursor-grab text-dimmed transition-colors hover:text-highlighted"
                 :title="t('docs.ordering')"
               >
-                <GripVertical class="size-4" />
+                <UIcon name="i-kubai-grip-vertical" class="size-4" aria-hidden="true" />
               </span>
               <button type="button" class="min-w-0 flex-1 break-words text-left" :disabled="busy" @click="editArticle(article.id)">
-                <span class="block text-sm font-medium text-foreground hover:underline">{{ article.title }}</span>
-                <code class="mt-1 inline-block max-w-full truncate rounded border border-border/60 bg-muted/70 px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">
+                <span class="block text-sm font-medium text-highlighted hover:text-primary hover:underline">{{ article.title }}</span>
+                <code class="mt-1 inline-block max-w-full truncate rounded border border-default bg-elevated px-1.5 py-0.5 font-mono text-[11px] text-muted">
                   /docs/{{ article.slug }}
                 </code>
               </button>
               <div class="flex flex-wrap items-center gap-1.5">
-                <span
-                  :class="[
-                    'badge',
-                    article.status === 'published' ? 'badge-success' : 'badge-gray'
-                  ]"
+                <UBadge
+                  size="sm"
+                  variant="subtle"
+                  :color="article.status === 'published' ? 'success' : 'neutral'"
                 >
                   {{ t('docs.' + article.status) }}
-                </span>
-                <span
+                </UBadge>
+                <UBadge
                   v-if="article.published_revision && article.published_revision !== article.revision"
-                  class="badge badge-warning"
+                  size="sm"
+                  color="warning"
+                  variant="subtle"
                 >
                   {{ t('docs.unpublishedChanges') }}
-                </span>
-                <LockKeyhole
+                </UBadge>
+                <UIcon
                   v-if="article.visibility === 'authenticated'"
-                  class="size-3.5 text-muted-foreground"
+                  name="i-lucide-lock-keyhole"
+                  class="size-3.5 text-dimmed"
                   :aria-label="t('docs.authenticated')"
                 />
               </div>
               <div class="ml-auto flex shrink-0 items-center gap-0.5">
-                <Button variant="ghost" size="icon-xs" :disabled="busy || index === 0" :aria-label="t('docs.moveUp') + ' ' + article.title" @click="moveArticle(index, -1)"><ChevronUp /></Button>
-                <Button variant="ghost" size="icon-xs" :disabled="busy || index === currentArticles.length - 1" :aria-label="t('docs.moveDown') + ' ' + article.title" @click="moveArticle(index, 1)"><ChevronDown /></Button>
-                <Button v-if="article.published_slug" variant="ghost" size="icon-sm" :disabled="busy" :aria-label="t('docs.takeOffline') + ' ' + article.title" :title="t('docs.takeOffline')" @click="setConfirm('offline', article)"><EyeOff /></Button>
-                <Button variant="ghost" size="icon-sm" :disabled="busy" :aria-label="t('docs.deleteArticle') + ' ' + article.title" :title="t('docs.deleteArticle')" @click="setConfirm('article', article)"><Trash2 /></Button>
+                <UButton color="neutral" variant="ghost" size="xs" square icon="i-kubai-chevron-up" :disabled="busy || index === 0" :aria-label="t('docs.moveUp') + ' ' + article.title" @click="moveArticle(index, -1)" />
+                <UButton color="neutral" variant="ghost" size="xs" square icon="i-kubai-chevron-down" :disabled="busy || index === currentArticles.length - 1" :aria-label="t('docs.moveDown') + ' ' + article.title" @click="moveArticle(index, 1)" />
+                <UButton v-if="article.published_slug" color="neutral" variant="ghost" size="xs" square icon="i-kubai-eye-off" :disabled="busy" :aria-label="t('docs.takeOffline') + ' ' + article.title" :title="t('docs.takeOffline')" @click="setConfirm('offline', article)" />
+                <UButton color="error" variant="ghost" size="xs" square icon="i-kubai-trash" :disabled="busy" :aria-label="t('docs.deleteArticle') + ' ' + article.title" :title="t('docs.deleteArticle')" @click="setConfirm('article', article)" />
               </div>
             </div>
           </VueDraggable>
@@ -238,29 +268,33 @@
           <input v-model.trim="categoryForm.name" class="input w-full" maxlength="100" required />
         </label>
 
-        <div class="space-y-2.5 rounded-xl border border-border/80 bg-muted/25 p-3">
+        <div class="space-y-2.5 rounded-xl border border-default bg-elevated/60 p-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <span class="text-xs font-semibold text-foreground">{{ t('docs.categoryI18nTitle') }}</span>
-              <p class="text-[11px] text-muted-foreground">{{ t('docs.categoryI18nHint') }}</p>
+              <span class="text-xs font-semibold text-highlighted">{{ t('docs.categoryI18nTitle') }}</span>
+              <p class="text-[11px] text-dimmed">{{ t('docs.categoryI18nHint') }}</p>
             </div>
-            <Button
+            <UButton
               type="button"
+              color="neutral"
               variant="outline"
-              size="sm"
+              size="xs"
               data-testid="docs-category-auto-translate-btn"
               :disabled="busy || translatingSingleCategory || !categoryForm.name.trim()"
               @click="autoTranslateSingleCategory"
             >
-              <Loader2 v-if="translatingSingleCategory" class="size-3.5 animate-spin" />
-              <Sparkles v-else class="size-3.5" />
+              <UIcon
+                :name="translatingSingleCategory ? 'i-kubai-loader-circle' : 'i-kubai-sparkles'"
+                :class="['size-3.5', translatingSingleCategory && 'animate-spin']"
+                aria-hidden="true"
+              />
               {{ translatingSingleCategory ? t('docs.categoryTranslating') : t('docs.categoryAutoTranslate') }}
-            </Button>
+            </UButton>
           </div>
 
           <div class="grid max-h-60 grid-cols-1 gap-2 overflow-y-auto pr-0.5 sm:grid-cols-2">
             <label v-for="loc in availableLocales" :key="loc.code" class="block">
-              <span class="mb-1 flex items-center justify-between text-[11px] font-medium text-muted-foreground">
+              <span class="mb-1 flex items-center justify-between text-[11px] font-medium text-muted">
                 <span>{{ loc.name }}</span>
                 <span class="font-mono text-[10px]">{{ loc.code }}</span>
               </span>
@@ -276,20 +310,20 @@
           </div>
         </div>
 
-        <p v-if="dialogError" role="alert" class="mt-3 text-sm text-destructive">{{ dialogError }}</p>
+        <p v-if="dialogError" role="alert" class="mt-3 text-sm text-error">{{ dialogError }}</p>
       </form>
       <template #footer>
-        <Button variant="outline" :disabled="busy || translatingSingleCategory" @click="categoryOpen = false">{{ t('common.cancel') }}</Button>
-        <Button type="submit" form="docs-category-form" :disabled="busy || translatingSingleCategory || !categoryForm.name">{{ t('common.save') }}</Button>
+        <UButton type="button" color="neutral" variant="outline" :disabled="busy || translatingSingleCategory" @click="categoryOpen = false">{{ t('common.cancel') }}</UButton>
+        <UButton type="submit" form="docs-category-form" color="primary" variant="solid" :disabled="busy || translatingSingleCategory || !categoryForm.name">{{ t('common.save') }}</UButton>
       </template>
     </BaseDialog>
 
     <BaseDialog :show="!!confirm" :title="t(confirm?.kind === 'category' ? 'docs.deleteCategory' : confirm?.kind === 'offline' ? 'docs.takeOffline' : 'docs.deleteArticle')" width="narrow" :close-on-escape="!busy" @close="!busy && (confirm = null)">
-      <p v-if="confirm" class="text-sm text-foreground">{{ t(confirm.kind === 'category' ? 'docs.confirmCategory' : confirm.kind === 'offline' ? 'docs.confirmOffline' : 'docs.confirmArticle', { name: confirm.name }) }}</p>
-      <p v-if="dialogError" role="alert" class="mt-3 text-sm text-destructive">{{ dialogError }}</p>
+      <p v-if="confirm" class="text-sm text-default">{{ t(confirm.kind === 'category' ? 'docs.confirmCategory' : confirm.kind === 'offline' ? 'docs.confirmOffline' : 'docs.confirmArticle', { name: confirm.name }) }}</p>
+      <p v-if="dialogError" role="alert" class="mt-3 text-sm text-error">{{ dialogError }}</p>
       <template #footer>
-        <Button variant="outline" :disabled="busy" @click="confirm = null">{{ t('common.cancel') }}</Button>
-        <Button variant="destructive" :disabled="busy" @click="applyConfirm">{{ t('common.confirm') }}</Button>
+        <UButton type="button" color="neutral" variant="outline" :disabled="busy" @click="confirm = null">{{ t('common.cancel') }}</UButton>
+        <UButton type="button" color="error" variant="solid" :disabled="busy" @click="applyConfirm">{{ t('common.confirm') }}</UButton>
       </template>
     </BaseDialog>
 
@@ -304,12 +338,9 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ArrowUpRight, ChevronDown, ChevronUp, EyeOff, GripVertical, Loader2, LockKeyhole, Pencil, Plus, Settings2, Sparkles, Trash2 } from '@lucide/vue'
 import { VueDraggable } from 'vue-draggable-plus'
 import { docsAPI, type DocAdminSummary, type DocArticle, type DocCategory } from '@/api/docs'
 import { availableLocales } from '@/i18n/localeConfig'
-import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
 import PageHeader from '@/components/common/PageHeader.vue'
 import BaseDialog from '@/components/common/BaseDialog.vue'
 import AppLayout from '@/components/layout/AppLayout.vue'

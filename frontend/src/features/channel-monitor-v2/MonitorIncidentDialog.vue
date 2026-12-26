@@ -116,38 +116,35 @@ function metricTone(state?: HealthState) { return props.stale ? 'tone-unknown' :
 </script>
 
 <style scoped>
-.incident-content { min-width: 0; color: var(--app-text-primary); }
+.incident-content { min-width: 0; color: var(--ui-text-highlighted); }
 .incident-heading h4 { overflow-wrap: anywhere; font-size: 1rem; font-weight: 650; }
-.incident-heading p, .incident-period { margin-top: 0.45rem; color: var(--app-text-muted); font-size: 0.75rem; line-height: 1.65; overflow-wrap: anywhere; }
-.incident-model-tag { display: inline-block; margin-inline-start: 0.5rem; border: 1px solid var(--app-border-subtle); border-radius: 5px; background: var(--app-surface-subtle); padding: 1px 6px; font-size: 0.625rem; font-weight: 500; }
-.incident-warning { margin-top: 1rem; border: 1px solid rgba(255, 125, 0, 0.35); border-radius: 10px; background: rgba(255, 125, 0, 0.08); padding: 0.875rem; color: var(--app-text-secondary); font-size: 0.8125rem; overflow-wrap: anywhere; }
-.incident-loading { padding: 2rem 0; color: var(--app-text-muted); font-size: 0.875rem; text-align: center; }
+.incident-heading p, .incident-period { margin-top: 0.45rem; color: var(--ui-text-muted); font-size: 0.75rem; line-height: 1.65; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.incident-model-tag { display: inline-block; margin-inline-start: 0.5rem; border: 1px solid var(--ui-border); border-radius: 5px; background: var(--ui-bg-muted); padding: 1px 6px; font-size: 0.625rem; font-weight: 500; }
+.incident-warning { margin-top: 1rem; border: 1px solid color-mix(in oklab, var(--ui-warning) 38%, transparent); border-radius: 10px; background: color-mix(in oklab, var(--ui-warning) 10%, var(--ui-bg)); padding: 0.875rem; color: var(--ui-text); font-size: 0.8125rem; overflow-wrap: anywhere; }
+.incident-loading { padding: 2rem 0; color: var(--ui-text-muted); font-size: 0.875rem; text-align: center; }
 .incident-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; margin-top: 1.15rem; }
-.incident-metrics > div { min-width: 0; border: 1px solid var(--app-border-subtle); border-radius: 10px; background: var(--app-surface-subtle); padding: 0.8rem; }
-.incident-metrics dt { color: var(--app-text-muted); font-size: 0.6875rem; line-height: 1.6; overflow-wrap: anywhere; }
+.incident-metrics > div { min-width: 0; border: 1px solid var(--ui-border); border-radius: 10px; background: var(--ui-bg-muted); padding: 0.8rem; }
+.incident-metrics dt { color: var(--ui-text-muted); font-size: 0.6875rem; line-height: 1.6; overflow-wrap: anywhere; }
 .incident-metrics dd { margin-top: 0.35rem; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1rem; font-weight: 600; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
-.tone-healthy { color: #009a29; }
-.tone-warning { color: #d25f00; }
-.tone-critical { color: #cb2634; }
-.tone-unknown { color: var(--app-text-muted); }
-.dark .tone-healthy { color: #4cd263; }
-.dark .tone-warning { color: #ffb657; }
-.dark .tone-critical { color: #fb7185; }
+.tone-healthy { color: var(--ui-success); }
+.tone-warning { color: var(--ui-warning); }
+.tone-critical { color: var(--ui-error); }
+.tone-unknown { color: var(--ui-text-muted); }
 .incident-failures, .incident-admin { margin-top: 1.35rem; }
 .incident-failures h4, .incident-admin h4 { font-size: 0.875rem; font-weight: 600; }
-.incident-empty { margin-top: 0.65rem; color: var(--app-text-muted); font-size: 0.75rem; line-height: 1.65; }
+.incident-empty { margin-top: 0.65rem; color: var(--ui-text-muted); font-size: 0.75rem; line-height: 1.65; }
 .failure-list { display: grid; gap: 0.85rem; margin-top: 0.85rem; }
 .failure-line { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; font-size: 0.75rem; }
 .failure-label { min-width: 0; overflow-wrap: anywhere; }
-.failure-label small { display: block; margin-top: 0.2rem; color: var(--app-text-muted); font-size: 0.625rem; }
-.failure-rate { flex: none; font-variant-numeric: tabular-nums; color: var(--app-text-secondary); }
-.failure-bar { height: 5px; margin-top: 0.45rem; overflow: hidden; border-radius: 4px; background: var(--app-surface-subtle); }
-.failure-bar > span { display: block; height: 100%; border-radius: inherit; background: #f53f3f; }
+.failure-label small { display: block; margin-top: 0.2rem; color: var(--ui-text-muted); font-size: 0.625rem; }
+.failure-rate { flex: none; font-variant-numeric: tabular-nums; color: var(--ui-text-toned); }
+.failure-bar { height: 5px; margin-top: 0.45rem; overflow: hidden; border-radius: 4px; background: var(--ui-bg-elevated); }
+.failure-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--ui-error); }
 .admin-details { display: grid; gap: 0.75rem; margin-top: 0.85rem; }
-.admin-details > li { min-width: 0; border: 1px solid var(--app-border-subtle); border-radius: 8px; background: var(--app-surface-subtle); padding: 0.75rem; }
-.admin-details p { font-size: 0.6875rem; color: var(--app-text-secondary); overflow-wrap: anywhere; }
+.admin-details > li { min-width: 0; border: 1px solid var(--ui-border); border-radius: 8px; background: var(--ui-bg-muted); padding: 0.75rem; }
+.admin-details p { font-size: 0.6875rem; color: var(--ui-text-toned); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .admin-details pre { margin-top: 0.5rem; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.6875rem; line-height: 1.65; }
 .incident-log-link { margin-top: 1rem; }
-.incident-log-link p { margin-top: 0.45rem; color: var(--app-text-muted); font-size: 0.6875rem; line-height: 1.65; }
+.incident-log-link p { margin-top: 0.45rem; color: var(--ui-text-muted); font-size: 0.6875rem; line-height: 1.65; }
 @media (max-width: 600px) { .incident-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } .incident-metrics > div { padding: 0.75rem; } .failure-line { flex-direction: column; gap: 0.25rem; } }
 </style>

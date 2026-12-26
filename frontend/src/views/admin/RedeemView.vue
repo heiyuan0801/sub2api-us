@@ -272,9 +272,9 @@
     <!-- Generate Codes Dialog -->
     <Teleport to="body">
       <div v-if="showGenerateDialog" class="fixed inset-0 z-50 flex items-center justify-center p-4">
-        <div class="fixed inset-0 bg-black/50 backdrop-blur-[2px]" @click="showGenerateDialog = false"></div>
+        <div class="fixed inset-0 bg-elevated/75 dark:bg-black/68" @click="showGenerateDialog = false"></div>
         <div
-          class="relative z-10 w-full max-w-md rounded-2xl border border-border bg-background p-6 shadow-xl"
+          class="relative z-10 w-full max-w-md rounded-2xl border border-default bg-default p-6 shadow-(--app-shadow-dialog)"
         >
           <h2 class="mb-4 text-base font-semibold tracking-tight text-foreground">
             {{ t('admin.redeem.generateCodesTitle') }}
@@ -415,9 +415,9 @@
         v-if="showBatchUpdateDialog"
         class="fixed inset-0 z-50 flex items-center justify-center p-4"
       >
-        <div class="fixed inset-0 bg-black/50 backdrop-blur-[2px]" @click="closeBatchUpdateDialog"></div>
+        <div class="fixed inset-0 bg-elevated/75 dark:bg-black/68" @click="closeBatchUpdateDialog"></div>
         <div
-          class="relative z-10 w-full max-w-lg rounded-2xl border border-border bg-background p-6 shadow-xl"
+          class="relative z-10 w-full max-w-lg rounded-2xl border border-default bg-default p-6 shadow-(--app-shadow-dialog)"
         >
           <h2 class="mb-1 text-base font-semibold tracking-tight text-foreground">
             {{ t('admin.redeem.batchUpdateTitle') }}
@@ -526,17 +526,17 @@
     <!-- Generated Codes Result Dialog -->
     <Teleport to="body">
       <div v-if="showResultDialog" class="fixed inset-0 z-50 flex items-center justify-center p-4">
-        <div class="fixed inset-0 bg-black/50 backdrop-blur-[2px]" @click="closeResultDialog"></div>
-        <div class="relative z-10 w-full max-w-lg rounded-2xl border border-border bg-background shadow-xl">
+        <div class="fixed inset-0 bg-elevated/75 dark:bg-black/68" @click="closeResultDialog"></div>
+        <div class="relative z-10 w-full max-w-lg rounded-2xl border border-default bg-default shadow-(--app-shadow-dialog)">
           <!-- Header -->
           <div
-            class="flex items-center justify-between border-b border-border px-5 py-4"
+            class="flex items-center justify-between border-b border-default px-5 py-4"
           >
             <div class="flex items-center gap-3">
               <div
-                class="flex size-9 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white shadow-sm"
+                class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-success/10 text-success ring-1 ring-inset ring-success/20"
               >
-                <Icon name="check" size="sm" :stroke-width="2.25" />
+                <Icon name="check" size="sm" :stroke-width="2" />
               </div>
               <div>
                 <h2 class="text-base font-semibold tracking-tight text-foreground">

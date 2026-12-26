@@ -8,66 +8,68 @@
       >
         <template #actions>
           <div
-            class="inline-flex h-8 items-center rounded-full border border-border bg-background p-0.5"
+            class="inline-flex h-8 items-center rounded-lg bg-elevated/95 p-0.5 ring-1 ring-default"
             role="group"
           >
             <button
               v-for="d in DAYS_OPTIONS"
               :key="d"
               type="button"
-              class="inline-flex h-7 items-center rounded-full px-3 text-xs font-medium tabular-nums transition-colors"
+              class="inline-flex h-7 items-center rounded-md px-3 text-xs font-medium tabular-nums transition-colors"
               :class="days === d
-                ? 'bg-foreground text-background shadow-sm'
-                : 'text-muted-foreground hover:text-foreground'"
+                ? 'bg-default text-highlighted ring-1 ring-accented/70 shadow-none'
+                : 'text-muted hover:text-highlighted'"
               @click="days = d"
             >
               {{ d }}{{ t('payment.admin.daySuffix') }}
             </button>
           </div>
-          <button
+          <UButton
             type="button"
-            class="inline-flex h-8 items-center gap-1.5 rounded-full border border-border bg-card px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted/60 disabled:pointer-events-none disabled:opacity-50"
+            color="neutral"
+            variant="outline"
+            size="xs"
             :disabled="loading"
             :title="t('common.refresh')"
             @click="loadDashboard"
           >
             <Icon name="refresh" size="xs" :stroke-width="1.75" :class="loading ? 'animate-spin' : ''" />
             <span>{{ t('common.refresh') }}</span>
-          </button>
+          </UButton>
         </template>
       </PageHeader>
 
       <!-- Skeleton Loading State -->
       <div v-if="loading" class="space-y-6">
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:gap-px lg:overflow-hidden lg:rounded-xl lg:border lg:border-default lg:bg-(--ui-border)">
           <div
             v-for="i in 4"
             :key="`payment-kpi-sk-${i}`"
-            class="flex flex-col justify-between rounded-2xl border border-border/80 bg-card p-5 shadow-sm"
+            class="flex flex-col justify-between rounded-xl border border-default bg-default p-5 shadow-none lg:rounded-none lg:border-0"
           >
             <div class="flex items-center justify-between gap-2">
               <Skeleton class="h-3.5 w-24" />
-              <Skeleton class="size-9 rounded-full" />
+              <Skeleton class="size-8 rounded-lg" />
             </div>
             <Skeleton class="mt-3 h-7 w-28" />
             <Skeleton class="mt-3 h-3.5 w-20" />
           </div>
         </div>
 
-        <div class="rounded-2xl border border-border/80 bg-card p-5 shadow-sm">
+        <div class="rounded-xl border border-default bg-default p-5 shadow-none">
           <Skeleton class="mb-4 h-4 w-36" />
-          <Skeleton class="h-64 w-full rounded-xl" />
+          <Skeleton class="h-64 w-full rounded-lg" />
         </div>
 
         <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <div
             v-for="i in 2"
             :key="`payment-card-sk-${i}`"
-            class="rounded-2xl border border-border/80 bg-card p-5 shadow-sm"
+            class="rounded-xl border border-default bg-default p-5 shadow-none"
           >
             <Skeleton class="mb-4 h-4 w-36" />
             <div class="space-y-3">
-              <Skeleton v-for="row in 4" :key="`payment-row-sk-${i}-${row}`" class="h-10 w-full rounded-xl" />
+              <Skeleton v-for="row in 4" :key="`payment-row-sk-${i}-${row}`" class="h-10 w-full rounded-lg" />
             </div>
           </div>
         </div>
@@ -75,115 +77,115 @@
 
       <!-- Dashboard Content -->
       <template v-else-if="stats">
-        <!-- KPI Cards -->
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <!-- Joined 4-Col Hairline KPI Grid -->
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:gap-px lg:overflow-hidden lg:rounded-xl lg:border lg:border-default lg:bg-(--ui-border)">
           <!-- Today Revenue -->
-          <div class="flex flex-col justify-between rounded-2xl border border-border/80 bg-card p-5 shadow-sm">
+          <div class="flex flex-col justify-between rounded-xl border border-default bg-default p-5 shadow-none lg:rounded-none lg:border-0">
             <div class="flex items-center justify-between gap-2">
-              <p class="truncate text-xs font-medium text-muted-foreground">
+              <p class="truncate text-[11px] font-medium uppercase tracking-[0.02em] text-muted">
                 {{ t('payment.admin.todayRevenue') }}
               </p>
-              <div class="flex size-9 shrink-0 items-center justify-center rounded-full bg-pink-500 text-white shadow-sm">
-                <Icon name="dollar" size="sm" :stroke-width="2" />
+              <div class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary ring-1 ring-inset ring-primary/15">
+                <Icon name="dollar" size="sm" :stroke-width="1.75" />
               </div>
             </div>
             <div class="mt-3 space-y-0.5">
               <p
                 v-for="[currency, amount] in sortedAmounts(stats.today_amount)"
                 :key="currency"
-                class="truncate text-2xl font-bold tracking-tight tabular-nums text-foreground"
+                class="truncate text-2xl font-semibold tracking-tight tabular-nums text-highlighted"
               >
                 {{ formatMoney(currency, amount) }}
               </p>
               <p
                 v-if="sortedAmounts(stats.today_amount).length === 0"
-                class="truncate text-2xl font-bold tracking-tight tabular-nums text-foreground"
+                class="truncate text-2xl font-semibold tracking-tight tabular-nums text-highlighted"
               >
                 0
               </p>
             </div>
-            <p class="mt-3 truncate text-xs tabular-nums text-muted-foreground">
-              <span class="font-medium text-foreground/80">{{ stats.today_count }}</span>
+            <p class="mt-3 truncate text-xs tabular-nums text-muted">
+              <span class="font-medium text-default">{{ stats.today_count }}</span>
               {{ t('payment.admin.orders') }}
             </p>
           </div>
 
           <!-- Total Revenue -->
-          <div class="flex flex-col justify-between rounded-2xl border border-border/80 bg-card p-5 shadow-sm">
+          <div class="flex flex-col justify-between rounded-xl border border-default bg-default p-5 shadow-none lg:rounded-none lg:border-0">
             <div class="flex items-center justify-between gap-2">
-              <p class="truncate text-xs font-medium text-muted-foreground">
+              <p class="truncate text-[11px] font-medium uppercase tracking-[0.02em] text-muted">
                 {{ t('payment.admin.totalRevenue') }}
               </p>
-              <div class="flex size-9 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white shadow-sm">
-                <Icon name="creditCard" size="sm" :stroke-width="2" />
+              <div class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-success/10 text-success ring-1 ring-inset ring-success/20">
+                <Icon name="creditCard" size="sm" :stroke-width="1.75" />
               </div>
             </div>
             <div class="mt-3 space-y-0.5">
               <p
                 v-for="[currency, amount] in sortedAmounts(stats.total_amount)"
                 :key="currency"
-                class="truncate text-2xl font-bold tracking-tight tabular-nums text-foreground"
+                class="truncate text-2xl font-semibold tracking-tight tabular-nums text-highlighted"
               >
                 {{ formatMoney(currency, amount) }}
               </p>
               <p
                 v-if="sortedAmounts(stats.total_amount).length === 0"
-                class="truncate text-2xl font-bold tracking-tight tabular-nums text-foreground"
+                class="truncate text-2xl font-semibold tracking-tight tabular-nums text-highlighted"
               >
                 0
               </p>
             </div>
-            <p class="mt-3 truncate text-xs tabular-nums text-muted-foreground">
-              <span class="font-medium text-foreground/80">{{ stats.total_count }}</span>
+            <p class="mt-3 truncate text-xs tabular-nums text-muted">
+              <span class="font-medium text-default">{{ stats.total_count }}</span>
               {{ t('payment.admin.orders') }}
             </p>
           </div>
 
           <!-- Today Orders -->
-          <div class="flex flex-col justify-between rounded-2xl border border-border/80 bg-card p-5 shadow-sm">
+          <div class="flex flex-col justify-between rounded-xl border border-default bg-default p-5 shadow-none lg:rounded-none lg:border-0">
             <div class="flex items-center justify-between gap-2">
-              <p class="truncate text-xs font-medium text-muted-foreground">
+              <p class="truncate text-[11px] font-medium uppercase tracking-[0.02em] text-muted">
                 {{ t('payment.admin.todayOrders') }}
               </p>
-              <div class="flex size-9 shrink-0 items-center justify-center rounded-full bg-amber-500 text-white shadow-sm">
-                <Icon name="chart" size="sm" :stroke-width="2" />
+              <div class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-warning/10 text-warning ring-1 ring-inset ring-warning/20">
+                <Icon name="chart" size="sm" :stroke-width="1.75" />
               </div>
             </div>
-            <p class="mt-3 truncate text-2xl font-bold tracking-tight tabular-nums text-foreground">
+            <p class="mt-3 truncate text-2xl font-semibold tracking-tight tabular-nums text-highlighted">
               {{ stats.today_count }}
             </p>
-            <p class="mt-3 truncate text-xs tabular-nums text-muted-foreground">
+            <p class="mt-3 truncate text-xs tabular-nums text-muted">
               {{ t('common.total') }}:
-              <span class="font-medium text-foreground/80">{{ stats.total_count }}</span>
+              <span class="font-medium text-default">{{ stats.total_count }}</span>
             </p>
           </div>
 
           <!-- Average Amount -->
-          <div class="flex flex-col justify-between rounded-2xl border border-border/80 bg-card p-5 shadow-sm">
+          <div class="flex flex-col justify-between rounded-xl border border-default bg-default p-5 shadow-none lg:rounded-none lg:border-0">
             <div class="flex items-center justify-between gap-2">
-              <p class="truncate text-xs font-medium text-muted-foreground">
+              <p class="truncate text-[11px] font-medium uppercase tracking-[0.02em] text-muted">
                 {{ t('payment.admin.avgAmount') }}
               </p>
-              <div class="flex size-9 shrink-0 items-center justify-center rounded-full bg-violet-500 text-white shadow-sm">
-                <Icon name="chart" size="sm" :stroke-width="2" />
+              <div class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-elevated/80 text-muted ring-1 ring-inset ring-default">
+                <Icon name="chart" size="sm" :stroke-width="1.75" />
               </div>
             </div>
             <div class="mt-3 space-y-0.5">
               <p
                 v-for="[currency, amount] in sortedAmounts(stats.avg_amount)"
                 :key="currency"
-                class="truncate text-2xl font-bold tracking-tight tabular-nums text-foreground"
+                class="truncate text-2xl font-semibold tracking-tight tabular-nums text-highlighted"
               >
                 {{ formatMoney(currency, amount) }}
               </p>
               <p
                 v-if="sortedAmounts(stats.avg_amount).length === 0"
-                class="truncate text-2xl font-bold tracking-tight tabular-nums text-foreground"
+                class="truncate text-2xl font-semibold tracking-tight tabular-nums text-highlighted"
               >
                 0
               </p>
             </div>
-            <p class="mt-3 truncate text-xs tabular-nums text-muted-foreground">
+            <p class="mt-3 truncate text-xs tabular-nums text-muted">
               {{ days }}{{ t('payment.admin.daySuffix') }}
             </p>
           </div>
@@ -193,13 +195,13 @@
 
         <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <!-- Payment Distribution -->
-          <div class="rounded-2xl border border-border/80 bg-card p-5 shadow-sm">
-            <h3 class="mb-4 text-sm font-semibold tracking-tight text-foreground">
+          <div class="rounded-xl border border-default bg-default p-5 shadow-none">
+            <h3 class="mb-4 text-sm font-semibold tracking-tight text-highlighted">
               {{ t('payment.admin.paymentDistribution') }}
             </h3>
             <div
               v-if="!stats.payment_methods?.length"
-              class="flex h-32 items-center justify-center text-sm text-muted-foreground"
+              class="flex h-32 items-center justify-center text-sm text-muted"
             >
               {{ t('payment.admin.noData') }}
             </div>
@@ -207,11 +209,11 @@
               <div
                 v-for="method in stats.payment_methods"
                 :key="method.type"
-                class="flex items-center justify-between gap-3 rounded-xl border border-border/60 bg-muted/20 px-3.5 py-2.5 transition-colors hover:bg-muted/40"
+                class="flex items-center justify-between gap-3 rounded-lg border border-default bg-muted/25 px-3.5 py-2.5 transition-colors hover:bg-muted/45"
               >
                 <div class="flex min-w-0 items-center gap-2.5">
                   <span :class="['inline-block size-2.5 shrink-0 rounded-full', methodColor(method.type)]"></span>
-                  <span class="truncate text-sm font-medium text-foreground">
+                  <span class="truncate text-sm font-medium text-highlighted">
                     {{ t('payment.methods.' + method.type, method.type) }}
                   </span>
                 </div>
@@ -220,52 +222,52 @@
                     <span
                       v-for="[currency, amount] in sortedAmounts(method.amount)"
                       :key="currency"
-                      class="block text-sm font-semibold tabular-nums text-foreground"
+                      class="block text-sm font-semibold tabular-nums text-highlighted"
                     >
                       {{ formatMoney(currency, amount) }}
                     </span>
                   </div>
-                  <span class="rounded-full border border-border/70 bg-background px-2 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">
+                  <UBadge color="neutral" variant="subtle" size="xs">
                     {{ method.count }}
-                  </span>
+                  </UBadge>
                 </div>
               </div>
             </div>
           </div>
 
           <!-- Top Users -->
-          <div class="rounded-2xl border border-border/80 bg-card p-5 shadow-sm">
-            <h3 class="mb-4 text-sm font-semibold tracking-tight text-foreground">
+          <div class="rounded-xl border border-default bg-default p-5 shadow-none">
+            <h3 class="mb-4 text-sm font-semibold tracking-tight text-highlighted">
               {{ t('payment.admin.topUsers') }}
             </h3>
             <div
               v-if="!hasTopUsers(stats.top_users)"
-              class="flex h-32 items-center justify-center text-sm text-muted-foreground"
+              class="flex h-32 items-center justify-center text-sm text-muted"
             >
               {{ t('payment.admin.noData') }}
             </div>
             <div v-else class="space-y-3">
               <div v-for="[currency, users] in sortedTopUsers(stats.top_users)" :key="currency" class="space-y-1.5">
-                <p class="px-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                <p class="px-1 text-[11px] font-semibold uppercase tracking-wider text-muted">
                   {{ currency }}
                 </p>
                 <div
                   v-for="(user, idx) in users"
                   :key="user.user_id"
-                  class="flex items-center justify-between gap-3 rounded-xl px-3 py-2 transition-colors hover:bg-muted/50"
+                  class="flex items-center justify-between gap-3 rounded-lg px-3 py-2 transition-colors hover:bg-muted/45"
                 >
                   <div class="flex min-w-0 items-center gap-3">
                     <span
                       :class="[
-                        'flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold tabular-nums',
+                        'flex size-6 shrink-0 items-center justify-center rounded-md text-xs font-semibold tabular-nums',
                         rankClass(idx)
                       ]"
                     >
                       {{ idx + 1 }}
                     </span>
-                    <span class="truncate text-sm text-foreground">{{ user.email }}</span>
+                    <span class="truncate text-sm text-default">{{ user.email }}</span>
                   </div>
-                  <span class="shrink-0 text-sm font-semibold tabular-nums text-foreground">
+                  <span class="shrink-0 text-sm font-semibold tabular-nums text-highlighted">
                     {{ formatMoney(currency, user.amount) }}
                   </span>
                 </div>

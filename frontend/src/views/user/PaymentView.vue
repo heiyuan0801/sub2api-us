@@ -8,14 +8,14 @@
         <!-- Tab Switcher (hide during payment and subscription confirm) -->
         <div
           v-if="tabs.length > 1 && paymentPhase === 'select' && !selectedPlan"
-          class="flex gap-1 rounded-lg bg-muted p-1"
+          class="flex gap-1 rounded-xl bg-elevated/95 p-1 ring-1 ring-default"
         >
           <button
             v-for="tab in tabs"
             :key="tab.key"
             type="button"
-            class="flex-1 rounded-md px-4 py-2 text-sm font-medium transition-all"
-            :class="activeTab === tab.key ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'"
+            class="flex-1 rounded-lg px-4 py-2 text-sm font-medium transition-colors"
+            :class="activeTab === tab.key ? 'bg-default text-highlighted ring-1 ring-accented/70 shadow-none' : 'text-muted hover:text-highlighted'"
             @click="activeTab = tab.key"
           >{{ tab.label }}</button>
         </div>
@@ -280,27 +280,29 @@
               </div>
               <!-- Active subscriptions (compact, below plan list) -->
               <div v-if="activeSubscriptions.length > 0">
-                <p class="mb-2 text-xs font-medium text-muted-foreground">{{ t('payment.activeSubscription') }}</p>
+                <p class="mb-2 text-xs font-medium text-muted">{{ t('payment.activeSubscription') }}</p>
                 <div class="space-y-2">
                   <div v-for="sub in activeSubscriptions" :key="sub.id"
-                    class="flex items-center gap-3 rounded-lg border border-border bg-card px-3.5 py-2.5">
+                    class="flex items-center gap-3 rounded-xl border border-default bg-default px-3.5 py-2.5 shadow-none">
                     <div :class="['h-6 w-1 shrink-0 rounded-full', platformAccentBarClass(sub.group?.platform || '')]" />
                     <div class="min-w-0 flex-1">
                       <div class="flex items-center gap-1.5">
-                        <span class="truncate text-xs font-semibold text-foreground">{{ sub.group?.name || t('payment.groupFallback', { id: sub.group_id }) }}</span>
+                        <span class="truncate text-xs font-semibold text-highlighted">{{ sub.group?.name || t('payment.groupFallback', { id: sub.group_id }) }}</span>
                         <span :class="['shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-medium', platformBadgeLightClass(sub.group?.platform || '')]">{{ platformLabel(sub.group?.platform || '') }}</span>
                       </div>
-                      <div class="flex flex-wrap gap-x-3 text-[11px] tabular-nums text-muted-foreground">
+                      <div class="flex flex-wrap gap-x-3 text-[11px] tabular-nums text-muted">
                         <span>{{ t('payment.planCard.rate') }}: ×{{ sub.group?.rate_multiplier ?? 1 }}</span>
                         <span v-if="subscriptionHasPeakRate(sub)">{{ t('payment.planCard.peakRate') }}: {{ subscriptionPeakRateLabel(sub) }}</span>
                         <span v-if="hasRollingWindowLimit(sub.group)">{{ t('payment.planCard.windowLimit') }}: ${{ sub.group!.window_limit_usd }} / {{ sub.group!.window_hours }}h</span>
                         <span v-if="!hasRollingWindowLimit(sub.group) && sub.group?.daily_limit_usd == null && sub.group?.weekly_limit_usd == null && sub.group?.monthly_limit_usd == null">{{ t('payment.planCard.quota') }}: {{ t('payment.planCard.unlimited') }}</span>
-                        <span v-if="sub.group?.allow_balance_overflow" class="text-emerald-600 dark:text-emerald-400">{{ t('payment.planCard.extraUsageSupported') }}</span>
+                        <span v-if="sub.group?.allow_balance_overflow" class="text-success">{{ t('payment.planCard.extraUsageSupported') }}</span>
                         <span v-if="sub.expires_at">{{ t('userSubscriptions.daysRemaining', { days: getDaysRemaining(sub.expires_at) }) }}</span>
                         <span v-else>{{ t('userSubscriptions.noExpiration') }}</span>
                       </div>
                     </div>
-                    <span class="badge badge-success shrink-0 text-[10px]">{{ t('userSubscriptions.status.active') }}</span>
+                    <UBadge color="success" variant="subtle" size="xs" class="shrink-0">
+                      {{ t('userSubscriptions.status.active') }}
+                    </UBadge>
                   </div>
                 </div>
               </div>
@@ -320,13 +322,13 @@
     <!-- Renewal Plan Selection Modal -->
     <Teleport to="body">
       <Transition name="modal">
-        <div v-if="showRenewalModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]" @click.self="closeRenewalModal">
-          <div class="relative flex max-h-full w-full max-w-lg flex-col rounded-xl border border-border bg-background p-6 shadow-xl">
+        <div v-if="showRenewalModal" class="fixed inset-0 z-50 flex items-center justify-center bg-elevated/75 p-4 dark:bg-black/68" @click.self="closeRenewalModal">
+          <div class="relative flex max-h-full w-full max-w-lg flex-col rounded-2xl border border-default bg-default p-6 shadow-(--app-shadow-dialog)">
             <!-- Close button -->
-            <button class="absolute right-4 top-4 rounded-md p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground" @click="closeRenewalModal">
+            <button class="absolute right-4 top-4 rounded-lg p-1 text-muted transition-colors hover:bg-elevated hover:text-highlighted" @click="closeRenewalModal">
               <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
             </button>
-            <h3 class="mb-4 shrink-0 text-base font-semibold tracking-tight text-foreground">{{ t('payment.selectPlan') }}</h3>
+            <h3 class="mb-4 shrink-0 text-base font-semibold tracking-tight text-highlighted">{{ t('payment.selectPlan') }}</h3>
             <div class="min-h-0 space-y-4 overflow-y-auto">
               <SubscriptionPlanCard v-for="plan in renewalPlans" :key="plan.id" :plan="plan" :active-subscriptions="activeSubscriptions" @select="selectPlanFromModal" />
             </div>
@@ -337,8 +339,8 @@
     <!-- Image Preview Overlay -->
     <Teleport to="body">
       <Transition name="modal">
-        <div v-if="previewImage" class="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 backdrop-blur-sm" @click="previewImage = ''">
-          <img :src="previewImage" alt="" class="max-h-[85vh] max-w-[90vw] rounded-xl object-contain shadow-2xl" />
+        <div v-if="previewImage" class="fixed inset-0 z-[60] flex items-center justify-center bg-black/75 p-4" @click="previewImage = ''">
+          <img :src="previewImage" alt="" class="max-h-[85vh] max-w-[90vw] rounded-xl object-contain ring-1 ring-white/15" />
         </div>
       </Transition>
     </Teleport>

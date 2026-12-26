@@ -1,21 +1,21 @@
 <template>
-  <div class="min-h-screen bg-gray-50 px-4 py-10 dark:bg-dark-900">
+  <div class="min-h-screen bg-(--app-page-bg) px-4 py-10 text-default">
     <div class="mx-auto max-w-2xl">
-      <div v-if="isProcessing" class="card p-6 text-center">
-        <div class="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-primary-500 border-t-transparent"></div>
-        <h1 class="mt-4 text-lg font-semibold text-gray-900 dark:text-white">
+      <div v-if="isProcessing" class="rounded-2xl border border-default bg-default p-6 text-center shadow-(--app-shadow-card)">
+        <UIcon name="i-kubai-loader-circle" class="mx-auto size-8 animate-spin text-primary" aria-hidden="true" />
+        <h1 class="mt-4 text-lg font-semibold text-highlighted">
           {{ t('auth.oauth.callbackTitle') }}
         </h1>
-        <p class="mt-2 text-sm text-gray-600 dark:text-gray-400">
+        <p class="mt-2 text-sm text-muted">
           {{ t('auth.oauth.callbackHint') }}
         </p>
       </div>
 
-      <div v-else-if="needsRegistrationCompletion" class="card p-6">
-        <h1 class="text-lg font-semibold text-gray-900 dark:text-white">
+      <div v-else-if="needsRegistrationCompletion" class="rounded-2xl border border-default bg-default p-6 shadow-(--app-shadow-card)">
+        <h1 class="text-lg font-semibold text-highlighted">
           {{ t('auth.oidc.callbackTitle', { providerName }) }}
         </h1>
-        <p class="mt-2 text-sm text-gray-600 dark:text-gray-400">
+        <p class="mt-2 text-sm text-muted">
           {{ registrationHint }}
         </p>
 
@@ -23,7 +23,7 @@
           <div>
             <label class="input-label">{{ t('auth.emailLabel') }}</label>
             <input
-              class="input w-full"
+              class="input w-full bg-muted! text-muted opacity-75"
               type="email"
               :value="registrationEmail"
               readonly
@@ -65,11 +65,11 @@
               @keyup.enter="handleSubmitRegistration"
             />
           </div>
-          <p v-if="registrationError" class="text-sm text-red-600 dark:text-red-400">
+          <p v-if="registrationError" class="text-sm text-error">
             {{ registrationError }}
           </p>
           <button
-            class="btn btn-primary w-full"
+            class="btn btn-primary w-full rounded-full"
             type="button"
             :disabled="isSubmitting || !canSubmitRegistration"
             @click="handleSubmitRegistration"
@@ -79,23 +79,23 @@
         </div>
       </div>
 
-      <div v-else-if="invalidCallback" class="card p-6 text-center">
-        <h1 class="text-lg font-semibold text-gray-900 dark:text-white">
+      <div v-else-if="invalidCallback" class="rounded-2xl border border-default bg-default p-6 text-center shadow-(--app-shadow-card)">
+        <h1 class="text-lg font-semibold text-highlighted">
           {{ t('auth.oauth.invalidCallbackTitle') }}
         </h1>
-        <p class="mt-2 text-sm text-gray-600 dark:text-gray-400">
+        <p class="mt-2 text-sm text-muted">
           {{ t('auth.oauth.invalidCallbackHint') }}
         </p>
-        <button class="btn btn-primary mt-6" type="button" @click="router.replace('/login')">
+        <button class="btn btn-primary mt-6 rounded-full" type="button" @click="router.replace('/login')">
           {{ t('auth.backToLogin') }}
         </button>
       </div>
 
-      <div v-else class="card p-6">
-        <h1 class="text-lg font-semibold text-gray-900 dark:text-white">
+      <div v-else class="rounded-2xl border border-default bg-default p-6 shadow-(--app-shadow-card)">
+        <h1 class="text-lg font-semibold text-highlighted">
           {{ t('auth.oauth.callbackTitle') }}
         </h1>
-        <p class="mt-2 text-sm text-gray-600 dark:text-gray-400">
+        <p class="mt-2 text-sm text-muted">
           {{ t('auth.oauth.callbackHint') }}
         </p>
 

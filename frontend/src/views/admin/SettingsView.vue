@@ -3,7 +3,7 @@
     <div class="mx-auto max-w-6xl space-y-6">
       <!-- Loading State -->
       <div v-if="loading" class="space-y-4 py-2">
-        <div class="rounded-xl border border-border bg-card p-1.5 shadow-sm">
+        <div class="rounded-xl border border-default bg-default p-1.5">
           <div class="grid grid-cols-3 gap-1.5 sm:grid-cols-6">
             <Skeleton v-for="i in 6" :key="`settings-tab-sk-${i}`" class="h-9 rounded-lg" />
           </div>
@@ -11,7 +11,7 @@
         <div
           v-for="i in 2"
           :key="`settings-card-sk-${i}`"
-          class="space-y-4 rounded-xl border border-border bg-card p-6 shadow-sm"
+          class="space-y-4 rounded-xl border border-default bg-default p-6"
         >
           <div class="space-y-2">
             <Skeleton class="h-5 w-44" />
@@ -14413,11 +14413,11 @@ watch(
 .settings-tabs-shell {
   position: sticky;
   z-index: 20;
-  top: var(--console-header-height, 48px);
-  border: 1px solid var(--app-border-subtle);
-  border-radius: var(--app-radius-lg);
-  background: var(--app-surface-card);
-  padding-inline: .5rem;
+  top: 0;
+  border: 1px solid var(--ui-border);
+  border-radius: 12px;
+  background: color-mix(in oklab, var(--ui-bg) 98%, transparent);
+  padding-inline: 0.5rem;
 }
 
 .settings-tabs-scroll {
@@ -14436,12 +14436,12 @@ watch(
 
 .settings-tab {
   @apply relative flex h-11 min-w-[6.75rem] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap border-b-2 border-transparent px-3 text-sm font-medium transition-colors duration-150;
-  color: var(--app-text-secondary);
+  color: var(--ui-text-muted);
 }
 
 .settings-tab:hover {
-  background-color: var(--app-surface-subtle);
-  color: var(--app-text-primary);
+  background-color: var(--ui-bg-elevated);
+  color: var(--ui-text-highlighted);
 }
 
 @media (min-width: 768px) {
@@ -14459,14 +14459,14 @@ watch(
 }
 
 .settings-tab:focus-visible {
-  outline: 2px solid var(--console-rail-indicator);
+  outline: 2px solid var(--ui-primary);
   outline-offset: -3px;
 }
 
 .settings-tab-active,
 .settings-tab-active:hover {
-  border-bottom-color: var(--console-rail-indicator);
-  color: var(--console-rail-active-text);
+  border-bottom-color: var(--ui-primary);
+  color: var(--ui-text-highlighted);
   font-weight: 600;
 }
 
@@ -14480,9 +14480,10 @@ watch(
 
 /* ============ 系统设置 保存浮标 ============ */
 .settings-save-dock {
-  @apply sticky bottom-3 z-20 ml-auto flex w-fit items-center border p-1.5 shadow-sm;
-  border-color: var(--app-border-subtle);
-  border-radius: var(--app-radius-lg);
-  background: var(--app-surface-card);
+  @apply sticky bottom-3 z-20 ml-auto flex w-fit items-center border p-1.5;
+  border-color: var(--ui-border);
+  border-radius: 12px;
+  background: var(--ui-bg);
+  box-shadow: var(--app-shadow-card);
 }
 </style>

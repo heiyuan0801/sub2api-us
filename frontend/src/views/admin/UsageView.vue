@@ -13,7 +13,7 @@
             aria-controls="usage-analytics"
             @click="showCharts = !showCharts"
           >
-            <ChartNoAxesCombined :size="16" />
+            <UIcon name="i-kubai-chart-line" class="size-4" aria-hidden="true" />
             <span>{{ t(showCharts ? 'design.hideCharts' : 'design.showCharts') }}</span>
           </Button>
         </template>
@@ -21,7 +21,7 @@
       <UsageStatsCards :stats="usageStats" />
       <!-- Charts Section -->
       <div class="space-y-4">
-        <Card class="rounded-2xl border border-border/80 bg-card p-4 shadow-sm">
+        <Card class="rounded-xl border border-default bg-default p-4 shadow-none">
           <div class="flex flex-wrap items-center gap-4">
             <div class="flex items-center gap-2">
               <span class="text-xs font-medium text-muted-foreground">{{ t('admin.dashboard.timeRange') }}:</span>
@@ -82,18 +82,18 @@
         </div>
       </div>
       <!-- 明细区：tab 栏 + 筛选 + 内容收进同一张卡片，消除割裂感 -->
-      <Card class="rounded-2xl border border-border/80 bg-card shadow-sm">
-        <div class="flex flex-wrap items-center border-b border-border bg-muted/30 px-4 py-2.5">
-          <div class="inline-flex flex-wrap items-center rounded-full border border-border bg-background p-0.5">
+      <Card class="rounded-xl border border-default bg-default shadow-none">
+        <div class="flex flex-wrap items-center border-b border-default bg-muted/40 px-4 py-2.5">
+          <div class="inline-flex flex-wrap items-center rounded-xl bg-elevated/95 p-0.5 ring-1 ring-default">
             <button
               v-for="tab in detailTabs"
               :key="tab.key"
               type="button"
               data-testid="usage-detail-tab"
-              class="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors"
+              class="inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors"
               :class="activeTab === tab.key
-                ? 'bg-foreground text-background shadow-sm'
-                : 'text-muted-foreground hover:text-foreground'"
+                ? 'bg-default text-highlighted ring-1 ring-accented/70'
+                : 'text-muted hover:text-highlighted'"
               @click="switchTab(tab.key)"
             >
               <Icon :name="tab.icon" size="xs" />
@@ -213,7 +213,7 @@
 
 <script setup lang="ts">
 import { formatUsageCacheRatePercent } from '@/utils/usageCacheRate'
-import { ChartNoAxesCombined } from '@lucide/vue'
+import UIcon from '@nuxt/ui/components/Icon.vue'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { ref, reactive, computed, onMounted, onUnmounted, watch } from 'vue'

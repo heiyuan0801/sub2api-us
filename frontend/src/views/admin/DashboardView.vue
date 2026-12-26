@@ -1,387 +1,373 @@
 <template>
   <AppLayout>
-    <div class="space-y-6">
+    <div class="signal-admin-dashboard flex min-w-0 flex-col gap-5 sm:gap-6">
       <PageHeader
         :title="t('admin.dashboard.title')"
         :description="t('admin.dashboard.description')"
       >
         <template #actions>
-          <button
-            type="button"
-            class="inline-flex h-8 items-center gap-1.5 rounded-full border border-border bg-card px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted/60 disabled:pointer-events-none disabled:opacity-50"
+          <UButton
+            color="neutral"
+            variant="outline"
+            size="sm"
+            class="shadow-none"
             :disabled="loading || chartsLoading"
             @click="loadDashboardStats"
           >
-            <Icon
-              name="refresh"
-              size="xs"
-              :stroke-width="1.75"
-              :class="{ 'animate-spin': loading || chartsLoading }"
-            />
+            <template #leading>
+              <Icon
+                name="refresh"
+                size="xs"
+                :stroke-width="1.75"
+                :class="{ 'animate-spin': loading || chartsLoading }"
+              />
+            </template>
             <span>{{ t('common.refresh') }}</span>
-          </button>
+          </UButton>
         </template>
       </PageHeader>
 
-      <!-- Loading State -->
+      <!-- Loading State: joined 4-column hairline KPI skeleton -->
       <div v-if="loading" class="space-y-6">
-        <!-- Row 1 KPI Skeletons -->
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 lg:gap-px">
           <div
-            v-for="i in 4"
-            :key="`kpi-r1-${i}`"
-            class="flex flex-col justify-between rounded-2xl border border-border/80 bg-card p-5"
+            v-for="i in 8"
+            :key="`kpi-sk-${i}`"
+            class="h-32 rounded-xl bg-default p-4 ring-1 ring-default sm:p-5"
+            :class="statCorner(i - 1, 8)"
           >
-            <div class="flex items-center justify-between gap-2">
-              <Skeleton class="h-3.5 w-20" />
-              <Skeleton class="size-9 rounded-full" />
-            </div>
-            <Skeleton class="mt-3 h-7 w-24" />
-            <div class="mt-3 flex items-center justify-between gap-2">
-              <Skeleton class="h-3.5 w-28" />
-              <Skeleton class="h-5 w-14 rounded-full" />
-            </div>
+            <Skeleton class="mb-3 size-8 rounded-lg" />
+            <Skeleton class="h-3 w-20" />
+            <Skeleton class="mt-2.5 h-7 w-28" />
           </div>
         </div>
 
-        <!-- Row 2 KPI Skeletons -->
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div
-            v-for="i in 4"
-            :key="`kpi-r2-${i}`"
-            class="flex items-center gap-3.5 rounded-2xl border border-border/80 bg-card p-4"
-          >
-            <Skeleton class="size-10 shrink-0 rounded-full" />
-            <div class="min-w-0 flex-1 space-y-1.5">
-              <Skeleton class="h-3 w-20" />
-              <Skeleton class="h-5 w-24" />
-              <Skeleton class="h-3 w-32" />
-            </div>
-          </div>
+        <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
+          <Skeleton class="h-16 rounded-xl" />
+          <Skeleton class="h-16 rounded-xl" />
         </div>
 
-        <!-- Quick Actions Skeleton -->
-        <div class="rounded-2xl border border-border/80 bg-card p-5">
-          <Skeleton class="mb-3 h-4 w-28" />
-          <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
-            <Skeleton class="h-16 rounded-xl" />
-            <Skeleton class="h-16 rounded-xl" />
-          </div>
-        </div>
-
-        <!-- Analytics Toolbar & Charts Skeleton -->
-        <Skeleton class="h-14 rounded-2xl" />
-        <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <Skeleton class="h-12 rounded-xl" />
+        <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
           <div
             v-for="i in 2"
             :key="`chart-sk-${i}`"
-            class="rounded-2xl border border-border/80 bg-card p-5"
+            class="rounded-xl border border-default bg-default p-5"
           >
             <Skeleton class="mb-4 h-4 w-36" />
-            <Skeleton class="h-64 w-full rounded-xl" />
+            <Skeleton class="h-60 w-full rounded-lg" />
           </div>
         </div>
       </div>
 
       <template v-else-if="stats">
-        <!-- Row 1: Core Stats -->
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <!-- Total API Keys -->
-          <div class="flex flex-col justify-between rounded-2xl border border-border/80 bg-card p-5">
+        <!-- Joined 2x4 Hairline Matte-Carbon KPI Grid -->
+        <div class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 lg:gap-px">
+          <!-- 1. Total API Keys -->
+          <div
+            class="flex flex-col gap-2 rounded-xl bg-default p-3.5 ring-1 ring-default transition-colors duration-150 hover:bg-muted/65 dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.035)] sm:p-5"
+            :class="statCorner(0, 8)"
+          >
             <div class="flex items-center justify-between gap-2">
-              <p class="truncate text-xs font-medium text-muted-foreground">
-                {{ t('admin.dashboard.apiKeys') }}
-              </p>
-              <div class="flex size-9 shrink-0 items-center justify-center rounded-full bg-pink-500 text-white shadow-sm">
-                <Icon name="key" size="sm" :stroke-width="2" />
-              </div>
+              <span class="inline-flex items-center justify-center rounded-lg bg-elevated/80 p-2 text-toned ring-1 ring-inset ring-default">
+                <Icon name="key" size="sm" :stroke-width="1.75" />
+              </span>
             </div>
-            <p class="mt-3 truncate text-2xl font-bold tracking-tight tabular-nums text-foreground">
-              {{ formatNumber(stats.total_api_keys) }}
+            <p class="truncate text-[11px] font-medium uppercase tracking-[0.02em] text-muted">
+              {{ t('admin.dashboard.apiKeys') }}
             </p>
-            <div class="mt-3 flex items-center justify-between gap-2">
-              <p class="flex min-w-0 items-center gap-1.5 truncate text-xs tabular-nums">
-                <span class="size-1.5 shrink-0 rounded-full bg-emerald-500"></span>
-                <span class="truncate font-medium text-emerald-600 dark:text-emerald-400">
-                  {{ stats.active_api_keys }} {{ t('common.active') }}
-                </span>
-              </p>
+            <div class="flex min-w-0 flex-wrap items-center gap-1.5 sm:gap-2">
+              <span class="truncate text-xl font-semibold leading-tight tracking-[-0.02em] tabular-nums text-highlighted sm:text-2xl">
+                {{ formatNumber(stats.total_api_keys) }}
+              </span>
+              <UBadge color="success" variant="subtle" size="xs">
+                {{ stats.active_api_keys }} {{ t('common.active') }}
+              </UBadge>
             </div>
           </div>
 
-          <!-- Service Accounts -->
-          <div class="flex flex-col justify-between rounded-2xl border border-border/80 bg-card p-5">
+          <!-- 2. Service Accounts -->
+          <div
+            class="flex flex-col gap-2 rounded-xl bg-default p-3.5 ring-1 ring-default transition-colors duration-150 hover:bg-muted/65 dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.035)] sm:p-5"
+            :class="statCorner(1, 8)"
+          >
             <div class="flex items-center justify-between gap-2">
-              <p class="truncate text-xs font-medium text-muted-foreground">
-                {{ t('admin.dashboard.accounts') }}
-              </p>
-              <div class="flex size-9 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white shadow-sm">
-                <Icon name="server" size="sm" :stroke-width="2" />
-              </div>
-            </div>
-            <p class="mt-3 truncate text-2xl font-bold tracking-tight tabular-nums text-foreground">
-              {{ formatNumber(stats.total_accounts) }}
-            </p>
-            <div class="mt-3 flex items-center justify-between gap-2">
-              <p class="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs tabular-nums">
-                <span class="inline-flex items-center gap-1.5 font-medium text-emerald-600 dark:text-emerald-400">
-                  <span class="size-1.5 shrink-0 rounded-full bg-emerald-500"></span>
-                  {{ stats.normal_accounts }} {{ t('common.active') }}
-                </span>
-                <span
-                  v-if="stats.error_accounts > 0"
-                  class="inline-flex items-center gap-1.5 font-medium text-red-600 dark:text-red-400"
-                >
-                  <span class="size-1.5 shrink-0 rounded-full bg-red-500"></span>
-                  {{ stats.error_accounts }} {{ t('common.error') }}
-                </span>
-              </p>
+              <span
+                class="inline-flex items-center justify-center rounded-lg p-2 ring-1 ring-inset"
+                :class="
+                  stats.error_accounts > 0
+                    ? 'bg-error/10 text-error ring-error/25'
+                    : 'bg-elevated/80 text-toned ring-default'
+                "
+              >
+                <Icon name="server" size="sm" :stroke-width="1.75" />
+              </span>
               <button
                 type="button"
-                class="inline-flex shrink-0 items-center gap-1 rounded-full border border-border bg-muted/40 px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                class="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium text-muted ring-1 ring-inset ring-default transition-colors hover:bg-elevated hover:text-highlighted"
                 @click="router.push('/admin/accounts')"
               >
                 <span>{{ t('common.view') }}</span>
                 <span aria-hidden="true">→</span>
               </button>
             </div>
+            <p class="truncate text-[11px] font-medium uppercase tracking-[0.02em] text-muted">
+              {{ t('admin.dashboard.accounts') }}
+            </p>
+            <div class="flex min-w-0 flex-wrap items-center gap-1.5 sm:gap-2">
+              <span class="truncate text-xl font-semibold leading-tight tracking-[-0.02em] tabular-nums text-highlighted sm:text-2xl">
+                {{ formatNumber(stats.total_accounts) }}
+              </span>
+              <UBadge color="success" variant="subtle" size="xs">
+                {{ stats.normal_accounts }} {{ t('common.active') }}
+              </UBadge>
+              <UBadge v-if="stats.error_accounts > 0" color="error" variant="subtle" size="xs">
+                {{ stats.error_accounts }} {{ t('common.error') }}
+              </UBadge>
+            </div>
           </div>
 
-          <!-- Today Requests -->
-          <div class="flex flex-col justify-between rounded-2xl border border-border/80 bg-card p-5">
+          <!-- 3. Today Requests -->
+          <div
+            class="flex flex-col gap-2 rounded-xl bg-default p-3.5 ring-1 ring-default transition-colors duration-150 hover:bg-muted/65 dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.035)] sm:p-5"
+            :class="statCorner(2, 8)"
+          >
             <div class="flex items-center justify-between gap-2">
-              <p class="truncate text-xs font-medium text-muted-foreground">
-                {{ t('admin.dashboard.todayRequests') }}
-              </p>
-              <div class="flex size-9 shrink-0 items-center justify-center rounded-full bg-amber-500 text-white shadow-sm">
-                <Icon name="chart" size="sm" :stroke-width="2" />
-              </div>
-            </div>
-            <p class="mt-3 truncate text-2xl font-bold tracking-tight tabular-nums text-foreground">
-              {{ formatNumber(stats.today_requests) }}
-            </p>
-            <div class="mt-3 flex items-center justify-between gap-2">
-              <p class="truncate text-xs text-muted-foreground tabular-nums">
-                {{ t('common.total') }}:
-                <span class="font-medium text-foreground/80">{{ formatNumber(stats.total_requests) }}</span>
-              </p>
+              <span class="inline-flex items-center justify-center rounded-lg bg-elevated/80 p-2 text-toned ring-1 ring-inset ring-default">
+                <Icon name="chart" size="sm" :stroke-width="1.75" />
+              </span>
               <button
                 type="button"
-                class="inline-flex shrink-0 items-center gap-1 rounded-full border border-border bg-muted/40 px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                class="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium text-muted ring-1 ring-inset ring-default transition-colors hover:bg-elevated hover:text-highlighted"
                 @click="router.push('/admin/usage')"
               >
                 <span>{{ t('common.view') }}</span>
                 <span aria-hidden="true">→</span>
               </button>
             </div>
+            <p class="truncate text-[11px] font-medium uppercase tracking-[0.02em] text-muted">
+              {{ t('admin.dashboard.todayRequests') }}
+            </p>
+            <div class="flex min-w-0 flex-wrap items-center gap-1.5 sm:gap-2">
+              <span class="truncate text-xl font-semibold leading-tight tracking-[-0.02em] tabular-nums text-highlighted sm:text-2xl">
+                {{ formatNumber(stats.today_requests) }}
+              </span>
+            </div>
+            <p class="truncate text-xs leading-relaxed text-muted tabular-nums">
+              {{ t('common.total') }}:
+              <span class="font-medium text-highlighted">{{ formatNumber(stats.total_requests) }}</span>
+            </p>
           </div>
 
-          <!-- New Users Today -->
-          <div class="flex flex-col justify-between rounded-2xl border border-border/80 bg-card p-5">
+          <!-- 4. Users -->
+          <div
+            class="flex flex-col gap-2 rounded-xl bg-default p-3.5 ring-1 ring-default transition-colors duration-150 hover:bg-muted/65 dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.035)] sm:p-5"
+            :class="statCorner(3, 8)"
+          >
             <div class="flex items-center justify-between gap-2">
-              <p class="truncate text-xs font-medium text-muted-foreground">
-                {{ t('admin.dashboard.users') }}
-              </p>
-              <div class="flex size-9 shrink-0 items-center justify-center rounded-full bg-violet-500 text-white shadow-sm">
-                <Icon name="userPlus" size="sm" :stroke-width="2" />
-              </div>
-            </div>
-            <p class="mt-3 truncate text-2xl font-bold tracking-tight tabular-nums text-foreground">
-              +{{ formatNumber(stats.today_new_users) }}
-            </p>
-            <div class="mt-3 flex items-center justify-between gap-2">
-              <p class="truncate text-xs text-muted-foreground tabular-nums">
-                {{ t('common.total') }}:
-                <span class="font-medium text-foreground/80">{{ formatNumber(stats.total_users) }}</span>
-              </p>
+              <span class="inline-flex items-center justify-center rounded-lg bg-elevated/80 p-2 text-toned ring-1 ring-inset ring-default">
+                <Icon name="userPlus" size="sm" :stroke-width="1.75" />
+              </span>
               <button
                 type="button"
-                class="inline-flex shrink-0 items-center gap-1 rounded-full border border-border bg-muted/40 px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                class="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium text-muted ring-1 ring-inset ring-default transition-colors hover:bg-elevated hover:text-highlighted"
                 @click="router.push('/admin/users')"
               >
                 <span>{{ t('common.view') }}</span>
                 <span aria-hidden="true">→</span>
               </button>
             </div>
-          </div>
-        </div>
-
-        <!-- Row 2: Compact Horizontal Stat Cards -->
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <!-- Today Tokens -->
-          <div class="flex items-center gap-3.5 rounded-2xl border border-border/80 bg-card p-4">
-            <div class="flex size-10 shrink-0 items-center justify-center rounded-full bg-pink-500 text-white shadow-sm">
-              <Icon name="cube" size="sm" :stroke-width="2" />
+            <p class="truncate text-[11px] font-medium uppercase tracking-[0.02em] text-muted">
+              {{ t('admin.dashboard.users') }}
+            </p>
+            <div class="flex min-w-0 flex-wrap items-center gap-1.5 sm:gap-2">
+              <span class="truncate text-xl font-semibold leading-tight tracking-[-0.02em] tabular-nums text-highlighted sm:text-2xl">
+                +{{ formatNumber(stats.today_new_users) }}
+              </span>
             </div>
-            <div class="min-w-0 flex-1">
-              <p class="truncate text-xs font-medium text-muted-foreground">
-                {{ t('admin.dashboard.todayTokens') }}
-              </p>
-              <p class="mt-0.5 truncate text-lg font-bold tracking-tight tabular-nums text-foreground">
-                {{ formatTokens(stats.today_tokens) }}
-              </p>
-              <p class="mt-0.5 truncate text-xs tabular-nums">
-                <span
-                  class="font-medium text-emerald-600 dark:text-emerald-400"
-                  :title="t('admin.dashboard.actual')"
-                  >${{ formatCost(stats.today_actual_cost) }}</span
-                >
-                <span class="text-muted-foreground/50"> / </span>
-                <span
-                  class="font-medium text-amber-600 dark:text-amber-400"
-                  :title="t('admin.dashboard.accountCost')"
-                  >${{ formatCost(stats.today_account_cost) }}</span
-                >
-                <span class="text-muted-foreground/50"> / </span>
-                <span
-                  class="text-muted-foreground"
-                  :title="t('admin.dashboard.standard')"
-                  >${{ formatCost(stats.today_cost) }}</span
-                >
-              </p>
-            </div>
+            <p class="truncate text-xs leading-relaxed text-muted tabular-nums">
+              {{ t('common.total') }}:
+              <span class="font-medium text-highlighted">{{ formatNumber(stats.total_users) }}</span>
+            </p>
           </div>
 
-          <!-- Total Tokens -->
-          <div class="flex items-center gap-3.5 rounded-2xl border border-border/80 bg-card p-4">
-            <div class="flex size-10 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white shadow-sm">
-              <Icon name="database" size="sm" :stroke-width="2" />
+          <!-- 5. Today Tokens -->
+          <div
+            class="flex flex-col gap-2 rounded-xl bg-default p-3.5 ring-1 ring-default transition-colors duration-150 hover:bg-muted/65 dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.035)] sm:p-5"
+            :class="statCorner(4, 8)"
+          >
+            <div>
+              <span class="inline-flex items-center justify-center rounded-lg bg-elevated/80 p-2 text-toned ring-1 ring-inset ring-default">
+                <Icon name="cube" size="sm" :stroke-width="1.75" />
+              </span>
             </div>
-            <div class="min-w-0 flex-1">
-              <p class="truncate text-xs font-medium text-muted-foreground">
-                {{ t('admin.dashboard.totalTokens') }}
-              </p>
-              <p class="mt-0.5 truncate text-lg font-bold tracking-tight tabular-nums text-foreground">
-                {{ formatTokens(stats.total_tokens) }}
-              </p>
-              <p class="mt-0.5 truncate text-xs tabular-nums">
-                <span
-                  class="font-medium text-emerald-600 dark:text-emerald-400"
-                  :title="t('admin.dashboard.actual')"
-                  >${{ formatCost(stats.total_actual_cost) }}</span
-                >
-                <span class="text-muted-foreground/50"> / </span>
-                <span
-                  class="font-medium text-amber-600 dark:text-amber-400"
-                  :title="t('admin.dashboard.accountCost')"
-                  >${{ formatCost(stats.total_account_cost) }}</span
-                >
-                <span class="text-muted-foreground/50"> / </span>
-                <span
-                  class="text-muted-foreground"
-                  :title="t('admin.dashboard.standard')"
-                  >${{ formatCost(stats.total_cost) }}</span
-                >
-              </p>
-            </div>
+            <p class="truncate text-[11px] font-medium uppercase tracking-[0.02em] text-muted">
+              {{ t('admin.dashboard.todayTokens') }}
+            </p>
+            <span class="truncate text-xl font-semibold leading-tight tracking-[-0.02em] tabular-nums text-highlighted sm:text-2xl">
+              {{ formatTokens(stats.today_tokens) }}
+            </span>
+            <p class="truncate text-xs leading-relaxed tabular-nums">
+              <span
+                class="font-medium text-emerald-600 dark:text-emerald-400"
+                :title="t('admin.dashboard.actual')"
+              >${{ formatCost(stats.today_actual_cost) }}</span>
+              <span class="text-dimmed"> / </span>
+              <span
+                class="font-medium text-amber-600 dark:text-amber-400"
+                :title="t('admin.dashboard.accountCost')"
+              >${{ formatCost(stats.today_account_cost) }}</span>
+              <span class="text-dimmed"> / </span>
+              <span
+                class="text-muted"
+                :title="t('admin.dashboard.standard')"
+              >${{ formatCost(stats.today_cost) }}</span>
+            </p>
           </div>
 
-          <!-- Performance (RPM/TPM) -->
-          <div class="flex items-center gap-3.5 rounded-2xl border border-border/80 bg-card p-4">
-            <div class="flex size-10 shrink-0 items-center justify-center rounded-full bg-amber-500 text-white shadow-sm">
-              <Icon name="bolt" size="sm" :stroke-width="2" />
+          <!-- 6. Total Tokens -->
+          <div
+            class="flex flex-col gap-2 rounded-xl bg-default p-3.5 ring-1 ring-default transition-colors duration-150 hover:bg-muted/65 dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.035)] sm:p-5"
+            :class="statCorner(5, 8)"
+          >
+            <div>
+              <span class="inline-flex items-center justify-center rounded-lg bg-elevated/80 p-2 text-toned ring-1 ring-inset ring-default">
+                <Icon name="database" size="sm" :stroke-width="1.75" />
+              </span>
             </div>
-            <div class="min-w-0 flex-1">
-              <p class="truncate text-xs font-medium text-muted-foreground">
-                {{ t('admin.dashboard.performance') }}
-              </p>
-              <div class="mt-0.5 flex items-baseline gap-1.5">
-                <p class="truncate text-lg font-bold tracking-tight tabular-nums text-foreground">
-                  {{ formatTokens(stats.rpm) }}
-                </p>
-                <span class="text-xs font-medium text-muted-foreground">RPM</span>
-              </div>
-              <div class="mt-0.5 flex items-baseline gap-1.5 truncate text-xs text-muted-foreground">
-                <span class="font-medium tabular-nums text-foreground/80">
-                  {{ formatTokens(stats.tpm) }}
-                </span>
-                <span>TPM</span>
-              </div>
-            </div>
+            <p class="truncate text-[11px] font-medium uppercase tracking-[0.02em] text-muted">
+              {{ t('admin.dashboard.totalTokens') }}
+            </p>
+            <span class="truncate text-xl font-semibold leading-tight tracking-[-0.02em] tabular-nums text-highlighted sm:text-2xl">
+              {{ formatTokens(stats.total_tokens) }}
+            </span>
+            <p class="truncate text-xs leading-relaxed tabular-nums">
+              <span
+                class="font-medium text-emerald-600 dark:text-emerald-400"
+                :title="t('admin.dashboard.actual')"
+              >${{ formatCost(stats.total_actual_cost) }}</span>
+              <span class="text-dimmed"> / </span>
+              <span
+                class="font-medium text-amber-600 dark:text-amber-400"
+                :title="t('admin.dashboard.accountCost')"
+              >${{ formatCost(stats.total_account_cost) }}</span>
+              <span class="text-dimmed"> / </span>
+              <span
+                class="text-muted"
+                :title="t('admin.dashboard.standard')"
+              >${{ formatCost(stats.total_cost) }}</span>
+            </p>
           </div>
 
-          <!-- Avg Response Time -->
-          <div class="flex items-center gap-3.5 rounded-2xl border border-border/80 bg-card p-4">
-            <div class="flex size-10 shrink-0 items-center justify-center rounded-full bg-sky-500 text-white shadow-sm">
-              <Icon name="clock" size="sm" :stroke-width="2" />
+          <!-- 7. Performance (RPM/TPM) -->
+          <div
+            class="flex flex-col gap-2 rounded-xl bg-default p-3.5 ring-1 ring-default transition-colors duration-150 hover:bg-muted/65 dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.035)] sm:p-5"
+            :class="statCorner(6, 8)"
+          >
+            <div>
+              <span class="inline-flex items-center justify-center rounded-lg bg-elevated/80 p-2 text-toned ring-1 ring-inset ring-default">
+                <Icon name="bolt" size="sm" :stroke-width="1.75" />
+              </span>
             </div>
-            <div class="min-w-0 flex-1">
-              <p class="truncate text-xs font-medium text-muted-foreground">
-                {{ t('admin.dashboard.avgResponse') }}
-              </p>
-              <p class="mt-0.5 truncate text-lg font-bold tracking-tight tabular-nums text-foreground">
-                {{ formatDuration(stats.average_duration_ms) }}
-              </p>
-              <p class="mt-0.5 truncate text-xs text-muted-foreground tabular-nums">
-                {{ stats.active_users }} {{ t('admin.dashboard.activeUsers') }}
-              </p>
+            <p class="truncate text-[11px] font-medium uppercase tracking-[0.02em] text-muted">
+              {{ t('admin.dashboard.performance') }}
+            </p>
+            <div class="flex items-baseline gap-1.5">
+              <span class="truncate text-xl font-semibold leading-tight tracking-[-0.02em] tabular-nums text-highlighted sm:text-2xl">
+                {{ formatTokens(stats.rpm) }}
+              </span>
+              <span class="text-xs font-medium text-muted">RPM</span>
             </div>
+            <p class="truncate text-xs leading-relaxed text-muted tabular-nums">
+              <span class="font-medium text-highlighted">{{ formatTokens(stats.tpm) }}</span>
+              TPM
+            </p>
+          </div>
+
+          <!-- 8. Avg Response Time -->
+          <div
+            class="flex flex-col gap-2 rounded-xl bg-default p-3.5 ring-1 ring-default transition-colors duration-150 hover:bg-muted/65 dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.035)] sm:p-5"
+            :class="statCorner(7, 8)"
+          >
+            <div>
+              <span class="inline-flex items-center justify-center rounded-lg bg-elevated/80 p-2 text-toned ring-1 ring-inset ring-default">
+                <Icon name="clock" size="sm" :stroke-width="1.75" />
+              </span>
+            </div>
+            <p class="truncate text-[11px] font-medium uppercase tracking-[0.02em] text-muted">
+              {{ t('admin.dashboard.avgResponse') }}
+            </p>
+            <span class="truncate text-xl font-semibold leading-tight tracking-[-0.02em] tabular-nums text-highlighted sm:text-2xl">
+              {{ formatDuration(stats.average_duration_ms) }}
+            </span>
+            <p class="truncate text-xs leading-relaxed text-muted tabular-nums">
+              <span class="font-medium text-highlighted">{{ stats.active_users }}</span>
+              {{ t('admin.dashboard.activeUsers') }}
+            </p>
           </div>
         </div>
 
         <!-- Quick Actions -->
-        <div class="rounded-2xl border border-border/80 bg-card p-5">
-          <div class="mb-3 flex items-center justify-between">
-            <h3 class="text-sm font-semibold tracking-tight text-foreground">
-              {{ t('admin.dashboard.quickActions') }}
-            </h3>
-          </div>
+        <section class="space-y-2.5">
+          <h2 class="px-0.5 text-[11px] font-medium uppercase tracking-[0.04em] text-muted">
+            {{ t('admin.dashboard.quickActions') }}
+          </h2>
           <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
             <button
               v-if="canUseBatchImage"
               type="button"
-              class="group flex items-center gap-3 rounded-xl border border-border/80 bg-card p-3 text-left transition-colors hover:bg-muted/40"
+              class="group flex items-center gap-3 rounded-xl border border-default bg-default p-3.5 text-left transition-colors hover:bg-elevated/60"
               @click="router.push('/batch-image')"
             >
-              <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-foreground transition-colors group-hover:bg-background">
+              <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-elevated/80 text-toned ring-1 ring-inset ring-default">
                 <Icon name="sparkles" size="sm" :stroke-width="1.75" />
               </span>
               <span class="min-w-0 flex-1">
-                <span class="block text-sm font-medium text-foreground">
+                <span class="block text-sm font-medium text-highlighted">
                   {{ t('admin.dashboard.batchImage') }}
                 </span>
-                <span class="block truncate text-xs text-muted-foreground">
+                <span class="block truncate text-xs text-muted">
                   {{ t('admin.dashboard.batchImageDesc') }}
                 </span>
               </span>
               <Icon
                 name="chevronRight"
                 size="sm"
-                class="shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground"
+                class="shrink-0 text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-highlighted"
               />
             </button>
             <button
               type="button"
-              class="group flex items-center gap-3 rounded-xl border border-border/80 bg-card p-3 text-left transition-colors hover:bg-muted/40"
+              class="group flex items-center gap-3 rounded-xl border border-default bg-default p-3.5 text-left transition-colors hover:bg-elevated/60"
               @click="router.push('/admin/groups')"
             >
-              <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-foreground transition-colors group-hover:bg-background">
+              <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-elevated/80 text-toned ring-1 ring-inset ring-default">
                 <Icon name="grid" size="sm" :stroke-width="1.75" />
               </span>
               <span class="min-w-0 flex-1">
-                <span class="block text-sm font-medium text-foreground">
+                <span class="block text-sm font-medium text-highlighted">
                   {{ t('admin.dashboard.groupPricing') }}
                 </span>
-                <span class="block truncate text-xs text-muted-foreground">
+                <span class="block truncate text-xs text-muted">
                   {{ t('admin.dashboard.groupPricingDesc') }}
                 </span>
               </span>
               <Icon
                 name="chevronRight"
                 size="sm"
-                class="shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground"
+                class="shrink-0 text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-highlighted"
               />
             </button>
           </div>
-        </div>
+        </section>
 
         <!-- Charts Section -->
-        <div class="space-y-6">
-          <!-- Date Range Filter -->
-          <div class="rounded-2xl border border-border/80 bg-card px-4 py-3">
+        <div class="space-y-5">
+          <!-- Date Range & Granularity Toolbar -->
+          <div class="rounded-xl border border-default bg-default px-4 py-3">
             <div class="flex flex-wrap items-center gap-3">
               <div class="flex items-center gap-2">
-                <span class="text-xs font-medium text-muted-foreground">
+                <span class="text-xs font-medium text-muted">
                   {{ t('admin.dashboard.timeRange') }}:
                 </span>
                 <DateRangePicker
@@ -391,11 +377,11 @@
                 />
               </div>
               <div class="ml-auto flex items-center gap-2">
-                <span class="text-xs font-medium text-muted-foreground">
+                <span class="text-xs font-medium text-muted">
                   {{ t('admin.dashboard.granularity') }}:
                 </span>
                 <div
-                  class="inline-flex items-center rounded-full border border-border bg-background p-0.5"
+                  class="inline-flex items-center rounded-lg bg-elevated/95 p-0.5 ring-1 ring-default"
                   role="group"
                   :aria-label="t('admin.dashboard.granularity')"
                 >
@@ -403,11 +389,11 @@
                     v-for="opt in granularityOptions"
                     :key="opt.value"
                     type="button"
-                    class="rounded-full px-3 py-1 text-xs font-medium transition-colors"
+                    class="rounded-md px-3 py-1 text-xs font-medium transition-colors"
                     :class="
                       granularity === opt.value
-                        ? 'bg-foreground text-background shadow-sm'
-                        : 'text-muted-foreground hover:text-foreground'
+                        ? 'bg-default text-highlighted ring-1 ring-accented/70'
+                        : 'text-muted hover:text-highlighted'
                     "
                     :aria-pressed="granularity === opt.value"
                     @click="setGranularity(opt.value)"
@@ -420,7 +406,7 @@
           </div>
 
           <!-- Charts Grid -->
-          <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
             <ModelDistributionChart
               :model-stats="modelStats"
               :enable-ranking-view="true"
@@ -439,13 +425,13 @@
           </div>
 
           <!-- User Usage Trend (Full Width) -->
-          <div class="rounded-2xl border border-border/80 bg-card p-5">
+          <div class="rounded-xl border border-default bg-default p-4 sm:p-5">
             <div class="mb-4 flex items-center justify-between gap-3">
-              <h3 class="text-sm font-semibold tracking-tight text-foreground">
+              <h3 class="text-sm font-semibold tracking-tight text-highlighted">
                 {{ t('admin.dashboard.recentUsage') }} (Top 12)
               </h3>
               <div
-                class="inline-flex items-center rounded-full border border-border bg-background p-0.5"
+                class="inline-flex items-center rounded-lg bg-elevated/95 p-0.5 ring-1 ring-default"
                 role="group"
                 :aria-label="t('admin.dashboard.recentUsage')"
               >
@@ -453,11 +439,11 @@
                   v-for="metric in (['tokens', 'actual_cost'] as const)"
                   :key="metric"
                   type="button"
-                  class="rounded-full px-3 py-1 text-xs font-medium transition-colors"
+                  class="rounded-md px-3 py-1 text-xs font-medium transition-colors"
                   :class="
                     userTrendMetric === metric
-                      ? 'bg-foreground text-background shadow-sm'
-                      : 'text-muted-foreground hover:text-foreground'
+                      ? 'bg-default text-highlighted ring-1 ring-accented/70'
+                      : 'text-muted hover:text-highlighted'
                   "
                   :aria-pressed="userTrendMetric === metric"
                   @click="setUserTrendMetric(metric)"
@@ -473,7 +459,7 @@
               <Line v-else-if="userTrendChartData" :data="userTrendChartData" :options="lineOptions" />
               <div
                 v-else
-                class="flex h-full items-center justify-center text-sm text-muted-foreground"
+                class="flex h-full items-center justify-center text-sm text-muted"
               >
                 {{ t('admin.dashboard.noDataAvailable') }}
               </div>
@@ -489,9 +475,9 @@
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
+import UBadge from '@nuxt/ui/components/Badge.vue'
+import UButton from '@nuxt/ui/components/Button.vue'
 import { useAppStore } from '@/stores/app'
-
-const { t } = useI18n()
 import { adminAPI } from '@/api/admin'
 import type {
   DashboardStats,
@@ -509,6 +495,7 @@ import DateRangePicker from '@/components/common/DateRangePicker.vue'
 import ModelDistributionChart from '@/components/charts/ModelDistributionChart.vue'
 import TokenUsageTrend from '@/components/charts/TokenUsageTrend.vue'
 import { useBatchImageAccess } from '@/composables/useBatchImageAccess'
+import { chartTooltipStyle, useChartTheme } from '@/utils/chartTheme'
 
 import {
   Chart as ChartJS,
@@ -522,7 +509,6 @@ import {
 } from 'chart.js'
 import { Line } from 'vue-chartjs'
 
-// Register Chart.js components
 ChartJS.register(
   CategoryScale,
   LinearScale,
@@ -533,8 +519,10 @@ ChartJS.register(
   Filler
 )
 
+const { t } = useI18n()
 const appStore = useAppStore()
 const router = useRouter()
+const chartTheme = useChartTheme()
 const { canUseBatchImage, refreshBatchImageAccess } = useBatchImageAccess()
 const stats = ref<DashboardStats | null>(null)
 const loading = ref(false)
@@ -557,6 +545,23 @@ let usersTrendLoadSeq = 0
 let rankingLoadSeq = 0
 const rankingLimit = 12
 
+const statCorner = (index: number, count: number, columns = 4): string => {
+  const column = index % columns
+  const hasLeft = column > 0
+  const hasRight = column < columns - 1 && index + 1 < count
+  const hasAbove = index >= columns
+  const hasBelow = index + columns < count
+  return [
+    'lg:rounded-none',
+    !hasLeft && !hasAbove && 'lg:rounded-tl-lg',
+    !hasRight && !hasAbove && 'lg:rounded-tr-lg',
+    !hasLeft && !hasBelow && 'lg:rounded-bl-lg',
+    !hasRight && !hasBelow && 'lg:rounded-br-lg',
+  ]
+    .filter(Boolean)
+    .join(' ')
+}
+
 // Helper function to format date in local timezone
 const formatLocalDate = (date: Date): string => {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
@@ -577,7 +582,6 @@ const defaultRange = getLast24HoursRangeDates()
 const startDate = ref(defaultRange.start)
 const endDate = ref(defaultRange.end)
 
-// Granularity options for segmented toggle
 const granularityOptions = computed<Array<{ value: 'day' | 'hour'; label: string }>>(() => [
   { value: 'day', label: t('admin.dashboard.day') },
   { value: 'hour', label: t('admin.dashboard.hour') }
@@ -589,77 +593,70 @@ const setGranularity = (value: 'day' | 'hour') => {
   loadChartData()
 }
 
-// Dark mode detection
-const isDarkMode = computed(() => {
-  return document.documentElement.classList.contains('dark')
-})
-
-// Chart colors
-const chartColors = computed(() => ({
-  text: isDarkMode.value ? '#a3a3a3' : '#525252',
-  grid: isDarkMode.value ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)'
-}))
-
 // Line chart options (for user trend chart)
-const lineOptions = computed(() => ({
-  responsive: true,
-  maintainAspectRatio: false,
-  interaction: {
-    intersect: false,
-    mode: 'index' as const
-  },
-  plugins: {
-    legend: {
-      position: 'top' as const,
-      labels: {
-        color: chartColors.value.text,
-        usePointStyle: true,
-        pointStyle: 'circle',
-        padding: 15,
-        font: {
-          size: 11
-        }
-      }
+const lineOptions = computed(() => {
+  const theme = chartTheme.value
+  return {
+    responsive: true,
+    maintainAspectRatio: false,
+    interaction: {
+      intersect: false,
+      mode: 'index' as const
     },
-    tooltip: {
-      itemSort: (a: any, b: any) => {
-        const aValue = typeof a?.raw === 'number' ? a.raw : Number(a?.parsed?.y ?? 0)
-        const bValue = typeof b?.raw === 'number' ? b.raw : Number(b?.parsed?.y ?? 0)
-        return bValue - aValue
-      },
-      callbacks: {
-        label: (context: any) => {
-          return `${context.dataset.label}: ${formatUserTrendValue(Number(context.raw))}`
+    plugins: {
+      legend: {
+        position: 'top' as const,
+        labels: {
+          color: theme.text,
+          usePointStyle: true,
+          pointStyle: 'circle',
+          padding: 15,
+          font: {
+            size: 11
+          }
         }
-      }
-    }
-  },
-  scales: {
-    x: {
-      grid: {
-        color: chartColors.value.grid
       },
-      ticks: {
-        color: chartColors.value.text,
-        font: {
-          size: 10
-        }
-      }
-    },
-    y: {
-      grid: {
-        color: chartColors.value.grid
-      },
-      ticks: {
-        color: chartColors.value.text,
-        font: {
-          size: 10
+      tooltip: {
+        ...chartTooltipStyle(theme),
+        itemSort: (a: any, b: any) => {
+          const aValue = typeof a?.raw === 'number' ? a.raw : Number(a?.parsed?.y ?? 0)
+          const bValue = typeof b?.raw === 'number' ? b.raw : Number(b?.parsed?.y ?? 0)
+          return bValue - aValue
         },
-        callback: (value: string | number) => formatUserTrendValue(Number(value))
+        callbacks: {
+          label: (context: any) => {
+            return `${context.dataset.label}: ${formatUserTrendValue(Number(context.raw))}`
+          }
+        }
+      }
+    },
+    scales: {
+      x: {
+        grid: {
+          color: theme.grid
+        },
+        ticks: {
+          color: theme.text,
+          font: {
+            size: 10
+          }
+        }
+      },
+      y: {
+        grid: {
+          color: theme.grid
+        },
+        ticks: {
+          color: theme.text,
+          font: {
+            size: 10
+          },
+          callback: (value: string | number) => formatUserTrendValue(Number(value))
+        }
       }
     }
   }
-}))
+})
 
 // User trend chart data
 const userTrendChartData = computed(() => {
@@ -679,7 +676,6 @@ const userTrendChartData = computed(() => {
     return t('admin.redeem.userPrefix', { id: point.user_id })
   }
 
-  // Group by user_id to avoid merging different users with the same display name
   const userGroups = new Map<number, { name: string; data: Map<string, number> }>()
   const allDates = new Set<string>()
 
@@ -693,20 +689,7 @@ const userTrendChartData = computed(() => {
   })
 
   const sortedDates = Array.from(allDates).sort()
-  const colors = [
-    '#3b82f6',
-    '#10b981',
-    '#f59e0b',
-    '#ef4444',
-    '#8b5cf6',
-    '#ec4899',
-    '#14b8a6',
-    '#f97316',
-    '#6366f1',
-    '#84cc16',
-    '#06b6d4',
-    '#a855f7'
-  ]
+  const colors = chartTheme.value.categorical
 
   const datasets = Array.from(userGroups.values()).map((group, idx) => ({
     label: group.name,
@@ -778,18 +761,15 @@ const goToUserUsage = (item: UserSpendingRankingItem) => {
   })
 }
 
-// Date range change handler
 const onDateRangeChange = (range: {
   startDate: string
   endDate: string
   preset: string | null
 }) => {
-  // Auto-select granularity based on date range
   const start = new Date(range.startDate)
   const end = new Date(range.endDate)
   const daysDiff = Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24))
 
-  // If range is 1 day, use hourly granularity
   if (daysDiff <= 1) {
     granularity.value = 'hour'
   } else {
@@ -799,7 +779,6 @@ const onDateRangeChange = (range: {
   loadChartData()
 }
 
-// Load data
 const loadDashboardSnapshot = async (includeStats: boolean) => {
   const currentSeq = ++chartLoadSeq
   if (includeStats && !stats.value) {
@@ -917,6 +896,3 @@ onMounted(() => {
   loadDashboardStats()
 })
 </script>
-
-<style scoped>
-</style>
