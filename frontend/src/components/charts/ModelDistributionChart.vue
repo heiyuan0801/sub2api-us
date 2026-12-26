@@ -101,21 +101,21 @@
     </div>
     <div
       v-else-if="activeView === 'model_distribution' && displayModelStats.length > 0 && chartData"
-      class="flex flex-col items-center gap-4 sm:flex-row sm:gap-6"
+      class="flex flex-col items-center gap-4 sm:flex-row sm:gap-6 lg:flex-col lg:gap-4"
     >
-      <div class="h-48 w-48 shrink-0">
+      <div class="h-40 w-40 shrink-0">
         <Doughnut :data="chartData" :options="doughnutOptions" />
       </div>
-      <div class="max-h-48 w-full min-w-0 flex-1 overflow-auto">
+      <div class="max-h-52 w-full min-w-0 flex-1 overflow-x-auto overflow-y-auto">
         <table class="w-full text-xs tabular-nums">
           <thead>
             <tr class="text-muted">
-              <th class="pb-2 text-left font-medium">{{ t('admin.dashboard.model') }}</th>
-              <th class="pb-2 text-right font-medium">{{ t('admin.dashboard.requests') }}</th>
-              <th class="pb-2 text-right font-medium">{{ t('admin.dashboard.tokens') }}</th>
-              <th class="pb-2 text-right font-medium">{{ t('admin.dashboard.actual') }}</th>
-              <th v-if="showAccountCost" class="pb-2 text-right font-medium">{{ t('admin.dashboard.accountCost') }}</th>
-              <th class="pb-2 text-right font-medium">{{ t('admin.dashboard.standard') }}</th>
+              <th class="pb-2 pl-1 pr-2 text-left font-medium whitespace-nowrap">{{ t('admin.dashboard.model') }}</th>
+              <th class="px-2 pb-2 text-right font-medium whitespace-nowrap">{{ t('admin.dashboard.requests') }}</th>
+              <th class="px-2 pb-2 text-right font-medium whitespace-nowrap">{{ t('admin.dashboard.tokens') }}</th>
+              <th class="px-2 pb-2 text-right font-medium whitespace-nowrap">{{ t('admin.dashboard.actual') }}</th>
+              <th v-if="showAccountCost" class="px-2 pb-2 text-right font-medium whitespace-nowrap">{{ t('admin.dashboard.accountCost') }}</th>
+              <th class="pb-2 pl-2 pr-1 text-right font-medium whitespace-nowrap">{{ t('admin.dashboard.standard') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -126,29 +126,29 @@
                 @click="enableBreakdown && toggleBreakdown('model', model.model)"
               >
                 <td
-                  class="max-w-[100px] truncate py-1.5 font-medium"
+                  class="max-w-[180px] py-1.5 pl-1 pr-2 font-medium"
                   :class="enableBreakdown ? 'text-primary hover:underline' : 'text-highlighted'"
                   :title="model.model"
                 >
-                  <span class="inline-flex items-center gap-1">
+                  <span class="flex min-w-0 max-w-full items-center gap-1">
                     <svg v-if="enableBreakdown && expandedKey === `model-${model.model}`" class="h-3 w-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                     <svg v-else-if="enableBreakdown" class="h-3 w-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
-                    {{ model.model }}
+                    <span class="truncate">{{ model.model }}</span>
                   </span>
                 </td>
-                <td class="py-1.5 text-right text-toned">
+                <td class="px-2 py-1.5 text-right whitespace-nowrap text-toned">
                   {{ formatNumber(model.requests) }}
                 </td>
-                <td class="py-1.5 text-right text-toned">
+                <td class="px-2 py-1.5 text-right whitespace-nowrap text-toned">
                   {{ formatTokens(model.total_tokens) }}
                 </td>
-                <td class="py-1.5 text-right text-emerald-600 dark:text-emerald-400">
+                <td class="px-2 py-1.5 text-right whitespace-nowrap text-emerald-600 dark:text-emerald-400">
                   ${{ formatCost(model.actual_cost) }}
                 </td>
-                <td v-if="showAccountCost" class="py-1.5 text-right text-amber-600 dark:text-amber-400">
+                <td v-if="showAccountCost" class="px-2 py-1.5 text-right whitespace-nowrap text-amber-600 dark:text-amber-400">
                   ${{ formatCost(model.account_cost) }}
                 </td>
-                <td class="py-1.5 text-right text-muted">
+                <td class="py-1.5 pl-2 pr-1 text-right whitespace-nowrap text-muted">
                   ${{ formatCost(model.cost) }}
                 </td>
               </tr>
@@ -182,18 +182,21 @@
     >
       {{ t('admin.dashboard.failedToLoad') }}
     </div>
-    <div v-else-if="rankingDisplayItems.length > 0 && rankingChartData" class="flex flex-col items-center gap-4 sm:flex-row sm:gap-6">
-      <div class="h-48 w-48 shrink-0">
+    <div
+      v-else-if="rankingDisplayItems.length > 0 && rankingChartData"
+      class="flex flex-col items-center gap-4 sm:flex-row sm:gap-6 lg:flex-col lg:gap-4"
+    >
+      <div class="h-40 w-40 shrink-0">
         <Doughnut :data="rankingChartData" :options="rankingDoughnutOptions" />
       </div>
-      <div class="max-h-48 w-full min-w-0 flex-1 overflow-auto">
+      <div class="max-h-52 w-full min-w-0 flex-1 overflow-x-auto overflow-y-auto">
         <table class="w-full text-xs tabular-nums">
           <thead>
             <tr class="text-muted">
-              <th class="pb-2 text-left font-medium">{{ t('admin.dashboard.spendingRankingUser') }}</th>
-              <th class="pb-2 text-right font-medium">{{ t('admin.dashboard.spendingRankingRequests') }}</th>
-              <th class="pb-2 text-right font-medium">{{ t('admin.dashboard.spendingRankingTokens') }}</th>
-              <th class="pb-2 text-right font-medium">{{ t('admin.dashboard.spendingRankingSpend') }}</th>
+              <th class="pb-2 pl-1 pr-2 text-left font-medium whitespace-nowrap">{{ t('admin.dashboard.spendingRankingUser') }}</th>
+              <th class="px-2 pb-2 text-right font-medium whitespace-nowrap">{{ t('admin.dashboard.spendingRankingRequests') }}</th>
+              <th class="px-2 pb-2 text-right font-medium whitespace-nowrap">{{ t('admin.dashboard.spendingRankingTokens') }}</th>
+              <th class="pb-2 pl-2 pr-1 text-right font-medium whitespace-nowrap">{{ t('admin.dashboard.spendingRankingSpend') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -206,26 +209,26 @@
                 : 'cursor-pointer hover:bg-elevated/60'"
               @click="item.isOther ? undefined : emit('ranking-click', item)"
             >
-              <td class="py-1.5">
-                <div class="flex min-w-0 items-center gap-2">
+              <td class="max-w-[180px] py-1.5 pl-1 pr-2">
+                <div class="flex min-w-0 max-w-full items-center gap-2">
                   <span class="shrink-0 text-[11px] font-semibold text-muted">
                     {{ item.isOther ? 'Σ' : `#${index + 1}` }}
                   </span>
                   <span
-                    class="block max-w-[140px] truncate font-medium text-highlighted"
+                    class="block truncate font-medium text-highlighted"
                     :title="getRankingRowLabel(item)"
                   >
                     {{ getRankingRowLabel(item) }}
                   </span>
                 </div>
               </td>
-              <td class="py-1.5 text-right text-toned">
+              <td class="px-2 py-1.5 text-right whitespace-nowrap text-toned">
                 {{ formatNumber(item.requests) }}
               </td>
-              <td class="py-1.5 text-right text-toned">
+              <td class="px-2 py-1.5 text-right whitespace-nowrap text-toned">
                 {{ formatTokens(item.tokens) }}
               </td>
-              <td class="py-1.5 text-right text-emerald-600 dark:text-emerald-400">
+              <td class="py-1.5 pl-2 pr-1 text-right whitespace-nowrap text-emerald-600 dark:text-emerald-400">
                 ${{ formatCost(item.actual_cost) }}
               </td>
             </tr>
