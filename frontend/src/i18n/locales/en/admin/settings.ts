@@ -175,6 +175,15 @@ export default {
         emailDomainQuota: 'Non-allowlist Domain Quota',
         emailDomainQuotaHint:
           'When enabled and the allowlist is not empty, every other registrable domain can register one account. When disabled, non-allowlist domains are rejected. Has no effect while the allowlist is empty',
+        ipLimit: 'Same-IP Registration Limit',
+        ipLimitHint: 'Cap how many accounts can self-register from the same IP (IPv4 exact / IPv6 /64) within the rolling window',
+        ipLimitMaxCount: 'Max per IP',
+        ipLimitWindowHours: 'Window (hours, 0 = all-time)',
+        subnetLimit: 'Same-Subnet Registration Limit',
+        subnetLimitHint: 'Cap registrations per IPv4 /24 or IPv6 /48 subnet within the window to block rotating-proxy signup farms',
+        subnetLimitMaxCount: 'Max per Subnet',
+        antiSelfInvite: 'Anti-Self-Invite Signup Bonus Guard',
+        antiSelfInviteHint: 'Automatically suppress free signup bonuses when invitee shares the inviter IP/subnet or bursts from one subnet (still preserves attribution and paid recharge rebates)',
         emailBlacklist: {
           title: 'Email Blacklist (Exact Match)',
           hint: 'Listed addresses cannot register or be bound as an account email. Matching is per inbox: dots in Gmail addresses, the googlemail.com domain and +suffixes are treated as the same address. Existing accounts are not affected; use Check Registered Users to find and disable them. The list is saved from its own dialog, independent of the Save button at the bottom of this page.',

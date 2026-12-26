@@ -42,7 +42,19 @@ var (
 		"EMAIL_DOMAIN_REGISTRATION_LIMIT",
 		"this email domain cannot register another account; use a mainstream email or contact support to add the enterprise domain",
 	)
-	ErrRegDisabled             = infraerrors.Forbidden("REGISTRATION_DISABLED", "registration is currently disabled")
+	ErrRegDisabled                  = infraerrors.Forbidden("REGISTRATION_DISABLED", "registration is currently disabled")
+	ErrAdminPasswordResetSelfTarget = infraerrors.BadRequest(
+		"ADMIN_PASSWORD_RESET_SELF_TARGET",
+		"cannot send a password reset link to yourself",
+	)
+	ErrAdminPasswordResetAdminTarget = infraerrors.BadRequest(
+		"ADMIN_PASSWORD_RESET_ADMIN_TARGET",
+		"cannot send a password reset link to an administrator account",
+	)
+	ErrAdminPasswordResetEmailUnsendable = infraerrors.BadRequest(
+		"EMAIL_UNSENDABLE",
+		"target account does not have a real deliverable email address",
+	)
 	ErrOAuthOnlyRegistration   = infraerrors.Forbidden("OAUTH_ONLY_REGISTRATION", "direct email registration is disabled; please register using a third-party sign-in provider")
 	ErrServiceUnavailable      = infraerrors.ServiceUnavailable("SERVICE_UNAVAILABLE", "service temporarily unavailable")
 	ErrInvitationCodeRequired  = infraerrors.BadRequest("INVITATION_CODE_REQUIRED", "invitation code is required")
@@ -247,6 +259,9 @@ func (s *AuthService) RegisterWithVerification(ctx context.Context, email, passw
 	if err := s.validateRegistrationEmailQuota(ctx, email); err != nil {
 		return "", nil, err
 	}
+	if err := s.validateRegistrationIPLimit(ctx); err != nil {
+		return "", nil, err
+	}
 
 	// 密码哈希
 	hashedPassword, err := s.HashPassword(password)
@@ -280,6 +295,10 @@ func (s *AuthService) RegisterWithVerification(ctx context.Context, email, passw
 			return "", nil, ErrEmailExists
 		case errors.Is(err, ErrEmailDomainRegistrationLimit):
 			return "", nil, ErrEmailDomainRegistrationLimit
+		case errors.Is(err, ErrRegistrationIPLimitExceeded):
+			return "", nil, ErrRegistrationIPLimitExceeded
+		case errors.Is(err, ErrRegistrationSubnetLimitExceeded):
+			return "", nil, ErrRegistrationSubnetLimitExceeded
 		case errors.Is(err, ErrInvitationCodeInvalid):
 			return "", nil, ErrInvitationCodeInvalid
 		default:
@@ -1321,16 +1340,36 @@ func (s *AuthService) createUserWithRegistrationEmailGuard(ctx context.Context, 
 	if s.settingService != nil {
 		whitelist = s.settingService.GetRegistrationEmailSuffixWhitelist(ctx)
 	}
-	domain := RegistrationEmailDomain(user.Email)
-	if !IsRegistrationEmailSuffixLimited(user.Email, whitelist) {
+	domainLimit := ""
+	if IsRegistrationEmailSuffixLimited(user.Email, whitelist) {
+		// 开关关闭时非白名单域名在校验阶段已被拒绝；此处兜底防御设置竞态变更。
+		if s.settingService == nil || !s.settingService.IsRegistrationEmailDomainQuotaEnabled(ctx) {
+			return buildEmailSuffixNotAllowedError(whitelist)
+		}
+		domain := RegistrationEmailDomain(user.Email)
+		if domain == "" {
+			return buildEmailSuffixNotAllowedError(whitelist)
+		}
+		domainLimit = domain
+	}
+	ipGuard, err := s.resolveRegistrationIPGuard(ctx)
+	if err != nil {
+		return err
+	}
+	if ipGuard != nil {
+		if guardRepo, ok := s.userRepo.(RegistrationIPRepository); ok {
+			return guardRepo.CreateWithRegistrationGuards(ctx, user, RegistrationGuardOptions{
+				GuardEmailAlias: true,
+				DomainLimit:     domainLimit,
+				IPLimit:         ipGuard,
+			})
+		}
+		if (ipGuard.EnforceIP || ipGuard.EnforceSubnet) && s.entClient != nil {
+			return ErrServiceUnavailable
+		}
+	}
+	if domainLimit == "" {
 		return s.userRepo.CreateWithEmailAliasGuard(ctx, user)
-	}
-	// 开关关闭时非白名单域名在校验阶段已被拒绝；此处兜底防御设置竞态变更。
-	if s.settingService == nil || !s.settingService.IsRegistrationEmailDomainQuotaEnabled(ctx) {
-		return buildEmailSuffixNotAllowedError(whitelist)
-	}
-	if domain == "" {
-		return buildEmailSuffixNotAllowedError(whitelist)
 	}
 	quotaRepo, ok := s.userRepo.(RegistrationEmailDomainRepository)
 	if !ok {
@@ -1339,7 +1378,7 @@ func (s *AuthService) createUserWithRegistrationEmailGuard(ctx context.Context, 
 		}
 		return s.userRepo.CreateWithEmailAliasGuard(ctx, user)
 	}
-	return quotaRepo.CreateWithEmailAliasGuardAndDomainLimit(ctx, user, domain)
+	return quotaRepo.CreateWithEmailAliasGuardAndDomainLimit(ctx, user, domainLimit)
 }
 
 // createUserAndClaimInvitation 原子化完成“用户创建 + 邀请码占用”。
@@ -1681,16 +1720,103 @@ func (s *AuthService) RequestPasswordResetAsync(ctx context.Context, email, fron
 	return nil
 }
 
+// AdminSendPasswordResetLinkResult describes a delivered admin-issued one-time
+// password reset email. Plaintext reset URLs and tokens are NEVER included.
+type AdminSendPasswordResetLinkResult struct {
+	UserID           int64  `json:"user_id"`
+	EmailMasked      string `json:"email_masked"`
+	ExpiresInMinutes int    `json:"expires_in_minutes"`
+}
+
+func isDeliverableRealEmail(raw string) bool {
+	normalized := strings.ToLower(strings.TrimSpace(raw))
+	if normalized == "" || len(normalized) > 255 {
+		return false
+	}
+	addr, err := mail.ParseAddress(normalized)
+	if err != nil || addr == nil || !strings.EqualFold(addr.Address, normalized) {
+		return false
+	}
+	atIdx := strings.LastIndex(normalized, "@")
+	if atIdx < 1 || atIdx >= len(normalized)-1 {
+		return false
+	}
+	domain := normalized[atIdx+1:]
+	if domain == "" || domain == "localhost" || !strings.Contains(domain, ".") ||
+		strings.HasSuffix(domain, ".local") || strings.HasSuffix(domain, ".invalid") {
+		return false
+	}
+	return !isReservedEmail(normalized)
+}
+
+// AdminSendPasswordResetLink sends a one-time, admin-issued password reset link
+// solely via email to targetUserID without ever exposing plaintext tokens or URLs.
+func (s *AuthService) AdminSendPasswordResetLink(
+	ctx context.Context,
+	actorAdminID int64,
+	targetUserID int64,
+	locale ...string,
+) (*AdminSendPasswordResetLinkResult, error) {
+	if s == nil || s.userRepo == nil || s.emailService == nil || s.settingService == nil {
+		return nil, ErrServiceUnavailable
+	}
+	if targetUserID <= 0 {
+		return nil, ErrUserNotFound
+	}
+	if actorAdminID > 0 && actorAdminID == targetUserID {
+		return nil, ErrAdminPasswordResetSelfTarget
+	}
+
+	user, err := s.userRepo.GetByID(ctx, targetUserID)
+	if err != nil {
+		if errors.Is(err, ErrUserNotFound) {
+			return nil, ErrUserNotFound
+		}
+		return nil, ErrServiceUnavailable
+	}
+	if user == nil || !user.IsActive() {
+		return nil, ErrUserNotFound
+	}
+	if user.IsAdmin() {
+		return nil, ErrAdminPasswordResetAdminTarget
+	}
+	if !isDeliverableRealEmail(user.Email) {
+		return nil, ErrAdminPasswordResetEmailUnsendable
+	}
+
+	frontendBaseURL := strings.TrimSuffix(strings.TrimSpace(s.settingService.GetFrontendURL(ctx)), "/")
+	if frontendBaseURL == "" {
+		return nil, infraerrors.BadRequest("FRONTEND_URL_NOT_CONFIGURED", "frontend_url is not configured")
+	}
+	siteName := strings.TrimSpace(s.settingService.GetSiteName(ctx))
+	if siteName == "" {
+		siteName = "Sub2API"
+	}
+	resetURLBase := frontendBaseURL + "/reset-password"
+
+	if err := s.emailService.SendAdminPasswordResetEmail(ctx, user.Email, siteName, resetURLBase, firstEmailLocale(locale)); err != nil {
+		return nil, err
+	}
+
+	logger.LegacyPrintf("service.auth", "[Auth] Admin %d sent one-time password reset link to user %d (%s)",
+		actorAdminID, user.ID, MaskEmail(user.Email))
+
+	return &AdminSendPasswordResetLinkResult{
+		UserID:           user.ID,
+		EmailMasked:      MaskEmail(user.Email),
+		ExpiresInMinutes: int(passwordResetTokenTTL / time.Minute),
+	}, nil
+}
+
 // ResetPassword 重置密码
 // Security: Increments TokenVersion to invalidate all existing JWT tokens
 func (s *AuthService) ResetPassword(ctx context.Context, email, token, newPassword string) error {
-	// Check if password reset is enabled
-	if !s.IsPasswordResetEnabled(ctx) {
-		return infraerrors.Forbidden("PASSWORD_RESET_DISABLED", "password reset is not enabled")
-	}
-
 	if s.emailService == nil {
 		return ErrServiceUnavailable
+	}
+	// Check if password reset is enabled, or if the presented token was issued directly by an admin.
+	if !s.IsPasswordResetEnabled(ctx) && !s.emailService.IsAdminIssuedPasswordResetToken(ctx, email, token) {
+		return infraerrors.Forbidden("PASSWORD_RESET_DISABLED", "password reset is not enabled")
 	}
 
 	// Verify and consume the reset token (one-time use)

@@ -171,6 +171,27 @@ func (s *SettingService) buildSystemSettingsUpdates(ctx context.Context, setting
 	}
 	updates[SettingKeyRegistrationEmailSuffixWhitelist] = string(registrationEmailSuffixWhitelistJSON)
 	updates[SettingKeyRegistrationEmailDomainQuotaEnabled] = strconv.FormatBool(settings.RegistrationEmailDomainQuotaEnabled)
+	if settings.RegistrationIPLimitCount == 0 && !settings.RegistrationIPLimitEnabled {
+		settings.RegistrationIPLimitCount = DefaultRegistrationIPLimitCount
+	}
+	if settings.RegistrationIPLimitCount < MinRegistrationIPLimitCount || settings.RegistrationIPLimitCount > MaxRegistrationIPLimitCount {
+		return nil, infraerrors.BadRequest("INVALID_REGISTRATION_IP_LIMIT", fmt.Sprintf("registration_ip_limit_count must be between %d and %d", MinRegistrationIPLimitCount, MaxRegistrationIPLimitCount))
+	}
+	if settings.RegistrationIPLimitWindowHours < MinRegistrationIPLimitWindowHours || settings.RegistrationIPLimitWindowHours > MaxRegistrationIPLimitWindowHours {
+		return nil, infraerrors.BadRequest("INVALID_REGISTRATION_IP_LIMIT", fmt.Sprintf("registration_ip_limit_window_hours must be between %d and %d", MinRegistrationIPLimitWindowHours, MaxRegistrationIPLimitWindowHours))
+	}
+	if settings.RegistrationSubnetLimitCount == 0 && !settings.RegistrationSubnetLimitEnabled {
+		settings.RegistrationSubnetLimitCount = DefaultRegistrationSubnetLimitCount
+	}
+	if settings.RegistrationSubnetLimitCount < MinRegistrationSubnetLimitCount || settings.RegistrationSubnetLimitCount > MaxRegistrationSubnetLimitCount {
+		return nil, infraerrors.BadRequest("INVALID_REGISTRATION_IP_LIMIT", fmt.Sprintf("registration_subnet_limit_count must be between %d and %d", MinRegistrationSubnetLimitCount, MaxRegistrationSubnetLimitCount))
+	}
+	updates[SettingKeyRegistrationIPLimitEnabled] = strconv.FormatBool(settings.RegistrationIPLimitEnabled)
+	updates[SettingKeyRegistrationIPLimitCount] = strconv.Itoa(settings.RegistrationIPLimitCount)
+	updates[SettingKeyRegistrationIPLimitWindowHours] = strconv.Itoa(settings.RegistrationIPLimitWindowHours)
+	updates[SettingKeyRegistrationSubnetLimitEnabled] = strconv.FormatBool(settings.RegistrationSubnetLimitEnabled)
+	updates[SettingKeyRegistrationSubnetLimitCount] = strconv.Itoa(settings.RegistrationSubnetLimitCount)
+	updates[SettingKeyAffiliateAntiSelfInviteEnabled] = strconv.FormatBool(settings.AffiliateAntiSelfInviteEnabled)
 	updates[SettingKeyPromoCodeEnabled] = strconv.FormatBool(settings.PromoCodeEnabled)
 	updates[SettingKeyPasswordResetEnabled] = strconv.FormatBool(settings.PasswordResetEnabled)
 	updates[SettingKeyFrontendURL] = settings.FrontendURL

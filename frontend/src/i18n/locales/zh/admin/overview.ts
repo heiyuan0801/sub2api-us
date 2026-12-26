@@ -741,6 +741,11 @@ export default {
       failedToLoadBalanceHistory: '加载余额记录失败',
       createdAt: '创建时间',
       totalRecharged: '总充值',
+      sendPasswordReset: '发送重置密码邮件',
+      sendPasswordResetTitle: '发送重置密码链接',
+      sendPasswordResetConfirm: '确定要向 {email} 发送一次性密码重置链接吗？该链接 30 分钟内有效，仅通过邮件送达，后台不会展示明文链接。',
+      sendPasswordResetSuccess: '重置密码邮件已发送至 {email}',
+      sendPasswordResetFailed: '发送重置密码邮件失败',
       // Settings Dropdowns
       filterSettings: '筛选设置',
       columnSettings: '列设置',

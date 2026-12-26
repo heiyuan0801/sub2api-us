@@ -83,7 +83,7 @@ func TestProvideCleanup_WithMinimalDependencies_NoPanic(t *testing.T) {
 		billingCacheSvc,
 		&service.UsageRecordWorkerPool{},
 		nil, // usageBillingLanes
-		service.ProvideBalanceNotifyService(nil, nil, nil, nil),
+		service.ProvideBalanceNotifyService(nil, nil, nil, nil, nil),
 		service.NewDigestSessionStore(),
 		&service.SubscriptionService{},
 		oauthSvc,
@@ -110,6 +110,7 @@ func TestProvideCleanup_WithMinimalDependencies_NoPanic(t *testing.T) {
 		nil, // openAIAutoReset
 		nil, // promptAudit
 		nil, // pluginManager
+		nil, // cryptoService
 	)
 
 	require.NotPanics(t, func() {

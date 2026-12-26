@@ -33,6 +33,12 @@ type SystemSettings struct {
 	EmailVerifyEnabled                  bool                     `json:"email_verify_enabled"`
 	RegistrationEmailSuffixWhitelist    []string                 `json:"registration_email_suffix_whitelist"`
 	RegistrationEmailDomainQuotaEnabled bool                     `json:"registration_email_domain_quota_enabled"`
+	RegistrationIPLimitEnabled          bool                     `json:"registration_ip_limit_enabled"`
+	RegistrationIPLimitCount            int                      `json:"registration_ip_limit_count"`
+	RegistrationIPLimitWindowHours      int                      `json:"registration_ip_limit_window_hours"`
+	RegistrationSubnetLimitEnabled      bool                     `json:"registration_subnet_limit_enabled"`
+	RegistrationSubnetLimitCount        int                      `json:"registration_subnet_limit_count"`
+	AffiliateAntiSelfInviteEnabled      bool                     `json:"affiliate_anti_self_invite_enabled"`
 	PromoCodeEnabled                    bool                     `json:"promo_code_enabled"`
 	PasswordResetEnabled                bool                     `json:"password_reset_enabled"`
 	FrontendURL                         string                   `json:"frontend_url"`
@@ -459,6 +465,7 @@ type PublicSettings struct {
 	// user shell can derive the site billing mode (recharge & subscription / recharge only /
 	// subscription only) before any authenticated checkout call.
 	PaymentBalanceDisabled bool   `json:"payment_balance_disabled"`
+	CryptoEnabled          bool   `json:"crypto_enabled"`
 	Version                string `json:"version"`
 	// 服务器全局时区（IANA 名称与当前 UTC 偏移，如 "Asia/Shanghai" / "+08:00"）。
 	// 高峰时段等按服务器本地时间判定的窗口，前端展示时据此标注，避免用户按浏览器本地时间误读。

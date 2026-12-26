@@ -24,5 +24,6 @@ func registerSupportTicketRoutes(group *gin.RouterGroup, h *handler.SupportTicke
 	tickets.POST("/:id/close", h.Close(staff))
 	if staff {
 		tickets.POST("/:id/ai-reply", h.AIReply)
+		tickets.POST("/:id/messages/:messageId/recall", h.RecallMessage)
 	}
 }

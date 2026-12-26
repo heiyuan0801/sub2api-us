@@ -60,6 +60,7 @@ var auditExtraAllowedKeys = map[string]struct{}{
 	"http_status": {}, "latency_ms": {}, "token_applied": {}, "retryable": {},
 	"event_id": {}, "requested_count": {}, "deleted_events": {}, "deleted_jobs": {},
 	"matched_count": {}, "snapshot_max_id": {}, "filter_hash": {}, "confirm": {},
+	"target_user_id": {}, "email_masked": {},
 }
 
 // SetAuditExtra adds allowlisted, scalar details to the current audit entry.
@@ -127,6 +128,8 @@ var auditSensitiveReads = map[string]string{
 	"GET /api/v1/admin/support/tickets/ai-settings":                   "admin.support_tickets.ai_settings.read",
 	"GET /api/v1/admin/support/tickets/:id":                           "admin.support_tickets.read",
 	"GET /api/v1/admin/support/tickets/:id/attachments/:attachmentId": "admin.support_tickets.attachment.read",
+	"GET /api/v1/admin/crypto/config/private":                         "admin.crypto.rpc_config.read",
+	"GET /api/v1/admin/crypto/deposits.csv":                           "admin.crypto.deposits.export",
 }
 
 // auditActionOverrides 变更类请求的动作名精确映射（未命中时自动推导）。
@@ -151,6 +154,26 @@ var auditActionOverrides = map[string]string{
 	"POST /api/v1/admin/prompt-audit/events/batch-delete":     "admin.prompt_audit.events.batch_delete",
 	"POST /api/v1/admin/prompt-audit/events/delete-preview":   "admin.prompt_audit.events.delete_preview",
 	"POST /api/v1/admin/prompt-audit/events/delete-by-filter": "admin.prompt_audit.events.filter_delete",
+	"POST /api/v1/admin/users/:id/send-password-reset":        "admin.users.send_password_reset",
+	"POST /api/v1/admin/crypto/scan/run":                      "admin.crypto.scan.run",
+	"POST /api/v1/admin/crypto/deposits/confirm":              "admin.crypto.deposit.manual_confirm",
+	"POST /api/v1/admin/crypto/shared-orders/:id/confirm":     "admin.crypto.shared_order.manual_confirm",
+	"POST /api/v1/admin/crypto/shared-orders/:id/cancel":      "admin.crypto.shared_order.cancel",
+	"PUT /api/v1/admin/crypto/config":                         "admin.crypto.config.update",
+	"POST /api/v1/admin/crypto/addresses/:id/status":          "admin.crypto.address.status.update",
+	"POST /api/v1/admin/crypto/addresses/:id/rotate":          "admin.crypto.address.rotate",
+	"POST /api/v1/admin/crypto/addresses/:id/export-private-key": "admin.crypto.address.private_key.export",
+	"POST /api/v1/admin/crypto/sweep/run":                     "admin.crypto.sweep.run",
+	"POST /api/v1/admin/crypto/scan/runs/:id/cancel":          "admin.crypto.scan.run.cancel",
+	"POST /api/v1/admin/crypto/wallet/initialize":             "admin.crypto.wallet.initialize",
+	"POST /api/v1/admin/crypto/wallet/hot-mnemonic":           "admin.crypto.wallet.hot_mnemonic.import",
+	"POST /api/v1/admin/crypto/wallet/export-mnemonics":       "admin.crypto.wallet.mnemonics.export",
+	"POST /api/v1/admin/crypto/pool/top-up":                   "admin.crypto.pool.top_up",
+	"POST /api/v1/admin/crypto/security/setup":                "admin.crypto.security.setup",
+	"POST /api/v1/admin/crypto/security/enable":               "admin.crypto.security.enable",
+	"POST /api/v1/admin/crypto/security/verify":               "admin.crypto.security.verify",
+	"POST /api/v1/admin/crypto/rpc/test":                      "admin.crypto.rpc.test",
+	"POST /api/v1/admin/crypto/rpc/auto-pick":                 "admin.crypto.rpc.auto_pick",
 }
 
 // auditBodyOmittedRoutes 请求体几乎整体由凭证构成的路由（如整块粘贴 auth JSON 的导入接口）。
@@ -177,7 +200,25 @@ var auditBodyOmittedRoutes = map[string]struct{}{
 	"POST /api/v1/admin/support/tickets/:id/close":              {},
 	"PUT /api/v1/admin/support/tickets/ai-settings":             {},
 	"POST /api/v1/admin/support/tickets/ai-settings/test":       {},
-	"POST /api/v1/admin/support/tickets/:id/ai-reply":           {},
+	"POST /api/v1/admin/support/tickets/:id/ai-reply":                   {},
+	"POST /api/v1/admin/support/tickets/:id/messages/:messageId/recall": {},
+	"PUT /api/v1/admin/crypto/config":                                   {},
+	"POST /api/v1/admin/crypto/rpc/test":                                {},
+	"POST /api/v1/admin/crypto/rpc/auto-pick":                           {},
+	"POST /api/v1/admin/crypto/wallet/initialize":                       {},
+	"POST /api/v1/admin/crypto/wallet/export-mnemonics":                 {},
+	"POST /api/v1/admin/crypto/addresses/:id/export-private-key":        {},
+	"POST /api/v1/admin/crypto/wallet/hot-mnemonic":                     {},
+	"POST /api/v1/admin/crypto/security/setup":                          {},
+	"POST /api/v1/admin/crypto/security/enable":                         {},
+	"POST /api/v1/admin/crypto/security/verify":                         {},
+	"POST /api/v1/admin/crypto/signer/setup":                            {},
+	"POST /api/v1/admin/crypto/signer/resplit":                          {},
+	"POST /api/v1/admin/crypto/signer/verify-share":                     {},
+	"POST /api/v1/admin/crypto/signer/unlock":                           {},
+	"POST /api/v1/admin/crypto/signer/auto-sweep":                       {},
+	"POST /api/v1/admin/crypto/signer/sweep-destination":                {},
+	"POST /api/v1/admin/crypto/sweep/run":                               {},
 }
 
 // NewAuditLogMiddleware 创建审计中间件。

@@ -222,6 +222,8 @@ export default {
     auditLogs: '操作日志',
     supportTickets: '在线工单',
     ticketManagement: '工单管理',
+    cryptoDeposit: '链上 USDT 充值',
+    cryptoAdmin: '链上 USDT 收款',
     sections: {
       overview: '概览与监控',
       resources: '用户与资源',

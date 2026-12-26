@@ -35,6 +35,7 @@ type UserHandler struct {
 	totpService           *service.TotpService                // 角色提升为管理员的 step-up 门控
 	userService           *service.UserService
 	settingService        *service.SettingService // step-up 功能开关
+	authService           *service.AuthService
 }
 
 // NewUserHandler creates a new admin user handler
@@ -56,6 +57,69 @@ func NewUserHandler(
 		userService:           userService,
 		settingService:        settingService,
 	}
+}
+
+// ProvideUserHandler constructs UserHandler for wire DI with AuthService attached.
+func ProvideUserHandler(
+	adminService service.AdminService,
+	concurrencyService *service.ConcurrencyService,
+	userPlatformQuotaRepo service.UserPlatformQuotaRepository,
+	billingCache service.BillingCache,
+	totpService *service.TotpService,
+	userService *service.UserService,
+	settingService *service.SettingService,
+	authService *service.AuthService,
+) *UserHandler {
+	h := NewUserHandler(
+		adminService,
+		concurrencyService,
+		userPlatformQuotaRepo,
+		billingCache,
+		totpService,
+		userService,
+		settingService,
+	)
+	h.SetAuthService(authService)
+	return h
+}
+
+// SetAuthService attaches AuthService for admin-issued password reset emails.
+func (h *UserHandler) SetAuthService(authService *service.AuthService) {
+	if h != nil {
+		h.authService = authService
+	}
+}
+
+// SendPasswordResetLink sends a one-time, admin-issued password reset link solely
+// via email to the target user without ever exposing plaintext tokens or URLs.
+// POST /api/v1/admin/users/:id/send-password-reset
+func (h *UserHandler) SendPasswordResetLink(c *gin.Context) {
+	c.Header("Cache-Control", "no-store")
+	targetUserID, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	if err != nil || targetUserID <= 0 {
+		response.BadRequest(c, "Invalid user ID")
+		return
+	}
+	if h.authService == nil {
+		response.ErrorFrom(c, service.ErrServiceUnavailable)
+		return
+	}
+	actorSubject, _ := middleware.GetAuthSubjectFromContext(c)
+	result, err := h.authService.AdminSendPasswordResetLink(
+		c.Request.Context(),
+		actorSubject.UserID,
+		targetUserID,
+		c.GetHeader("Accept-Language"),
+	)
+	if err != nil {
+		response.ErrorFrom(c, err)
+		return
+	}
+	middleware.SetAuditExtra(c, map[string]any{
+		"target_user_id": result.UserID,
+		"email_masked":   result.EmailMasked,
+	})
+	response.Success(c, result)
 }
 
 // CreateUserRequest represents admin create user request

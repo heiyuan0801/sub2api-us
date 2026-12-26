@@ -80,6 +80,37 @@ type OpenAIEndpointCapability string
 
 const openAILongContextBillingEnabledKey = "openai_long_context_billing_enabled"
 
+// AccountExtraCircuitBreakerEnabled opts an account into or out of automatic
+// rate-limit/temp-unsched circuit breaking (defaults to true when unset).
+const AccountExtraCircuitBreakerEnabled = "circuit_breaker_enabled"
+
+// IsCircuitBreakerEnabled reports whether automatic error-driven circuit
+// breaking / temporary unscheduling is enabled for this account (default true).
+func (a *Account) IsCircuitBreakerEnabled() bool {
+	if a == nil || a.Extra == nil {
+		return true
+	}
+	raw, exists := a.Extra[AccountExtraCircuitBreakerEnabled]
+	if !exists || raw == nil {
+		return true
+	}
+	switch v := raw.(type) {
+	case bool:
+		return v
+	case string:
+		trimmed := strings.TrimSpace(v)
+		return !strings.EqualFold(trimmed, "false") && trimmed != "0"
+	case int:
+		return v != 0
+	case int64:
+		return v != 0
+	case float64:
+		return v != 0
+	default:
+		return true
+	}
+}
+
 // OpenAIIgnoreDefaultServiceTierDowngradeExtraKey opts an OpenAI API-key account
 // into treating terminal "default" response service_tier echoes as
 // non-authoritative (matching the private ChatGPT/Codex OAuth backend contract).

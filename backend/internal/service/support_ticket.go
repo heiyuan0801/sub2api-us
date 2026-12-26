@@ -18,9 +18,10 @@ const (
 )
 
 var (
-	ErrSupportTicketNotFound = infraerrors.NotFound("SUPPORT_TICKET_NOT_FOUND", "Ticket not found")
-	ErrSupportTicketClosed   = infraerrors.Conflict("SUPPORT_TICKET_CLOSED", "This ticket is closed")
-	ErrTicketImageNotFound   = infraerrors.NotFound("SUPPORT_TICKET_IMAGE_NOT_FOUND", "Ticket image not found")
+	ErrSupportTicketNotFound        = infraerrors.NotFound("SUPPORT_TICKET_NOT_FOUND", "Ticket not found")
+	ErrSupportTicketClosed          = infraerrors.Conflict("SUPPORT_TICKET_CLOSED", "This ticket is closed")
+	ErrSupportTicketMessageNotFound = infraerrors.NotFound("SUPPORT_TICKET_MESSAGE_NOT_FOUND", "Ticket message not found or cannot be recalled")
+	ErrTicketImageNotFound          = infraerrors.NotFound("SUPPORT_TICKET_IMAGE_NOT_FOUND", "Ticket image not found")
 )
 
 // SupportTicketAITriage captures structured AI classification & diagnostic metadata
@@ -102,4 +103,5 @@ type SupportTicketRepository interface {
 	GetAttachment(ctx context.Context, actor SupportTicketActor, ticketID, attachmentID int64) (*SupportTicketImage, error)
 	SaveAssistantReply(ctx context.Context, id int64, body string, triage *SupportTicketAITriage, keepOpen bool) (*SupportTicketDetail, error)
 	SaveAITriage(ctx context.Context, id int64, triage *SupportTicketAITriage) error
+	RecallMessage(ctx context.Context, ticketID, messageID int64) (*SupportTicketDetail, error)
 }

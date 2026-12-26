@@ -348,6 +348,14 @@ func (s *RateLimitService) HandleUpstreamError(ctx context.Context, account *Acc
 		return false
 	}
 
+	// 账号级自动熔断开关关闭时，跳过非认证类（非 401/403）自动限流/过载/临时不可调度熔断，
+	// 仍保留人工暂停与显式自定义错误码规则。
+	if !account.IsCircuitBreakerEnabled() && !customErrorCodesEnabled &&
+		statusCode != http.StatusUnauthorized && statusCode != http.StatusForbidden {
+		slog.Info("account_circuit_breaker_disabled_error_skipped", "account_id", account.ID, "status_code", statusCode)
+		return false
+	}
+
 	// apikey 类型账号：检查自定义错误码配置
 	// 如果启用且错误码不在列表中，则不处理（不停止调度、不标记限流/过载）
 	if !account.ShouldHandleErrorCode(statusCode) {

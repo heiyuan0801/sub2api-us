@@ -78,6 +78,70 @@ func (r *affiliateRepository) GetAffiliateByCode(ctx context.Context, code strin
 	return queryAffiliateByCode(ctx, client, code)
 }
 
+// DetectSuspiciousSelfInvite checks if the invitee's registration IP or network
+// subnet (/24 IPv4, /48 IPv6) matches the inviter's registration IP/subnet or
+// repeats across >=2 other invitees of the same inviter in the last 24 hours.
+func (r *affiliateRepository) DetectSuspiciousSelfInvite(ctx context.Context, inviterID, inviteeID int64, inviteeRawIP string) (bool, string) {
+	if r == nil || r.client == nil || inviterID <= 0 || inviteeID <= 0 {
+		return false, ""
+	}
+	inviteeIPKey := service.NormalizeRegistrationIPKey(inviteeRawIP)
+	inviteeSubnetKey := service.NormalizeRegistrationSubnetKey(inviteeRawIP)
+	if inviteeIPKey == "" {
+		return false, ""
+	}
+	client := clientFromContext(ctx, r.client)
+
+	// 1. Check inviter's own registration IP/subnet (supports both new table and historical attributions).
+	inviterIPs := make([]string, 0, 2)
+	if rows, err := client.QueryContext(ctx, `
+		SELECT raw_ip FROM user_registration_ips WHERE user_id = $1
+		UNION ALL
+		SELECT registration_ip FROM user_registration_attributions WHERE user_id = $1 AND registration_ip <> ''`,
+		inviterID,
+	); err == nil {
+		for rows.Next() {
+			var ip string
+			if rows.Scan(&ip) == nil && strings.TrimSpace(ip) != "" {
+				inviterIPs = append(inviterIPs, ip)
+			}
+		}
+		_ = rows.Close()
+	}
+	for _, raw := range inviterIPs {
+		if service.NormalizeRegistrationIPKey(raw) == inviteeIPKey {
+			return true, "same_ip_as_inviter"
+		}
+		if inviteeSubnetKey != "" && service.NormalizeRegistrationSubnetKey(raw) == inviteeSubnetKey {
+			return true, "same_subnet_as_inviter"
+		}
+	}
+
+	// 2. Check if the same inviter already invited >=2 other accounts from this exact IP or subnet in 24h.
+	if inviteeSubnetKey != "" {
+		if rows, err := client.QueryContext(ctx, `
+			SELECT COUNT(DISTINCT ua.user_id)
+			FROM user_affiliates ua
+			JOIN user_registration_ips uri ON uri.user_id = ua.user_id
+			WHERE ua.inviter_id = $1
+			  AND ua.user_id <> $2
+			  AND uri.created_at >= NOW() - INTERVAL '24 hours'
+			  AND (uri.ip_key = $3 OR uri.subnet_key = $4)`,
+			inviterID, inviteeID, inviteeIPKey, inviteeSubnetKey,
+		); err == nil {
+			var clusterCount int
+			if rows.Next() {
+				_ = rows.Scan(&clusterCount)
+			}
+			_ = rows.Close()
+			if clusterCount >= 2 {
+				return true, "same_subnet_invite_burst"
+			}
+		}
+	}
+	return false, ""
+}
+
 func (r *affiliateRepository) BindInviter(ctx context.Context, userID, inviterID int64, signup service.AffiliateAccrual) (bool, error) {
 	if userID == inviterID {
 		return false, service.ErrAffiliateCodeInvalid

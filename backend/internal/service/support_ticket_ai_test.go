@@ -177,6 +177,30 @@ func (r *stubSupportTicketRepo) SaveAITriage(_ context.Context, id int64, triage
 	return nil
 }
 
+func (r *stubSupportTicketRepo) RecallMessage(_ context.Context, ticketID, messageID int64) (*SupportTicketDetail, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.detail == nil || r.detail.Ticket.ID != ticketID {
+		return nil, ErrSupportTicketNotFound
+	}
+	filtered := make([]SupportTicketMessage, 0, len(r.detail.Messages))
+	found := false
+	for _, m := range r.detail.Messages {
+		if m.ID == messageID && (m.Role == SupportTicketRoleStaff || m.Role == SupportTicketRoleAssistant) {
+			found = true
+			continue
+		}
+		filtered = append(filtered, m)
+	}
+	if !found {
+		return nil, ErrSupportTicketMessageNotFound
+	}
+	r.detail.Messages = filtered
+	cp := *r.detail
+	cp.Messages = append([]SupportTicketMessage(nil), r.detail.Messages...)
+	return &cp, nil
+}
+
 func ticketAIStrPtr(s string) *string { return &s }
 
 func TestSupportTicketAISettingsPersistenceAndURLBinding(t *testing.T) {

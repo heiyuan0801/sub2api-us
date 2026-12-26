@@ -118,6 +118,13 @@ func (s *OpenAIGatewayService) Forward(ctx context.Context, c *gin.Context, acco
 	// 显式为 null 的工具 Schema type，否则 upstream 的 400 会被归一成可重试的 502，
 	// 同一份坏定义在账号池里反复重放。
 	if sanitizedToolBody, toolSchemaSanitized, toolSchemaErr := sanitizeOpenAIResponsesToolSchemasForPlatform(body, account.Platform); toolSchemaErr != nil {
+		if isOpenAIResponsesToolSchemaInputError(toolSchemaErr) {
+			MarkOpsRequestScopedError(c, "invalid_request_error")
+			setOpsUpstreamError(c, http.StatusBadRequest, toolSchemaErr.Error(), "")
+			c.JSON(http.StatusBadRequest, gin.H{"error": gin.H{
+				"type": "invalid_request_error", "message": "Invalid UTF-8 or malformed JSON in request body",
+			}})
+		}
 		return nil, toolSchemaErr
 	} else if toolSchemaSanitized {
 		body = sanitizedToolBody

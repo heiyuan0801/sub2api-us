@@ -27,6 +27,19 @@ const (
 
 var errOpenAIResponsesToolSchemaLimit = errors.New("OpenAI Responses tool schema safety limit exceeded")
 
+type openAIResponsesToolSchemaInputError struct {
+	message string
+}
+
+func (e *openAIResponsesToolSchemaInputError) Error() string {
+	return e.message
+}
+
+func isOpenAIResponsesToolSchemaInputError(err error) bool {
+	var target *openAIResponsesToolSchemaInputError
+	return errors.As(err, &target)
+}
+
 // shouldRepairOpenAIResponsesNullToolSchemaType reports whether the upstream
 // path requires a concrete object type at a function tool's parameter root.
 // This defect is shared by the OpenAI, Anthropic, Grok, and CN-compatible paths.
@@ -273,7 +286,7 @@ func sanitizeOpenAIResponsesToolSchemas(
 		return body, false, nil
 	}
 	if !utf8.Valid(body) {
-		return nil, false, fmt.Errorf("sanitize OpenAI Responses tool schemas: invalid UTF-8")
+		return nil, false, &openAIResponsesToolSchemaInputError{message: "sanitize OpenAI Responses tool schemas: invalid UTF-8"}
 	}
 	p := openAIResponsesToolSchemaParser{body: body, options: options}
 	if err := p.parseValue(openAIResponsesToolSchemaDocument, false, 0); err != nil {
@@ -284,7 +297,9 @@ func sanitizeOpenAIResponsesToolSchemas(
 	}
 	p.skipWhitespace()
 	if p.pos != len(body) {
-		return nil, false, fmt.Errorf("sanitize OpenAI Responses tool schemas: trailing data at byte %d", p.pos)
+		return nil, false, &openAIResponsesToolSchemaInputError{
+			message: fmt.Sprintf("sanitize OpenAI Responses tool schemas: trailing data at byte %d", p.pos),
+		}
 	}
 	if len(p.edits) == 0 {
 		// The walk above already rejected everything encoding/json rejects, so a
@@ -895,7 +910,9 @@ func (p *openAIResponsesToolSchemaParser) consume(want byte) bool {
 }
 
 func (p *openAIResponsesToolSchemaParser) syntaxError(message string) error {
-	return fmt.Errorf("sanitize OpenAI Responses tool schemas: %s at byte %d", message, p.pos)
+	return &openAIResponsesToolSchemaInputError{
+		message: fmt.Sprintf("sanitize OpenAI Responses tool schemas: %s at byte %d", message, p.pos),
+	}
 }
 
 func decodeOpenAIResponsesJSONString(raw []byte) (string, error) {

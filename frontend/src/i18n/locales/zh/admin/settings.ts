@@ -175,6 +175,15 @@ export default {
         emailDomainQuota: '非白名单域名限量注册',
         emailDomainQuotaHint:
           '开启后，白名单非空时，其他可注册主域名各限注册一个账户；关闭时非白名单域名直接拒绝注册。白名单为空时本开关无效果',
+        ipLimit: '同 IP 注册数量限制',
+        ipLimitHint: '限制同一 IP（IPv4 精确 / IPv6 /64）在时间窗内最多可自主注册的账号数量，防止批量刷号',
+        ipLimitMaxCount: '单 IP 上限',
+        ipLimitWindowHours: '统计窗口（小时，0=永久）',
+        subnetLimit: '同网段注册数量限制',
+        subnetLimitHint: '限制同一网段（IPv4 /24 / IPv6 /48）在时间窗内最大注册数，有效拦截代理池切 IP 批量刷号',
+        subnetLimitMaxCount: '单网段上限',
+        antiSelfInvite: '防自刷邀请注册奖励',
+        antiSelfInviteHint: '开启后，当被邀请人与邀请人同 IP/同网段，或 24 小时内同一邀请人下同网段集中注册时，自动跳过免费注册赠金（不影响正常绑定与实充返利）',
         emailBlacklist: {
           title: '邮箱黑名单（精确匹配）',
           hint: '禁止名单中的邮箱注册，或绑定为账号邮箱。按收件箱匹配：Gmail 地址里的点号、googlemail.com 域名，以及各邮箱的 + 后缀都视为同一邮箱。已注册的账号不受影响，可用「检查已注册用户」找出后禁用。名单在弹窗里单独保存，不受页面底部保存按钮影响。',

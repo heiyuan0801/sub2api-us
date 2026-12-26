@@ -17,6 +17,12 @@ type SystemSettings struct {
 	EmailVerifyEnabled                  bool
 	RegistrationEmailSuffixWhitelist    []string
 	RegistrationEmailDomainQuotaEnabled bool // 白名单非空时放行非白名单域名限量注册（默认关闭）
+	RegistrationIPLimitEnabled          bool
+	RegistrationIPLimitCount            int
+	RegistrationIPLimitWindowHours      int
+	RegistrationSubnetLimitEnabled      bool
+	RegistrationSubnetLimitCount        int
+	AffiliateAntiSelfInviteEnabled      bool
 	PromoCodeEnabled                    bool
 	PasswordResetEnabled                bool
 	FrontendURL                         string
@@ -412,6 +418,7 @@ type PublicSettings struct {
 	MCPEnabled               bool // 由部署配置 MCP_PUBLIC_URL 决定，不可在后台修改
 	PaymentEnabled           bool
 	PaymentBalanceDisabled   bool
+	CryptoEnabled            bool
 	OIDCOAuthEnabled         bool
 	OIDCOAuthProviderName    string
 	GitHubOAuthEnabled       bool

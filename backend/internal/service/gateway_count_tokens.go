@@ -47,6 +47,18 @@ func (s *GatewayService) ForwardCountTokens(ctx context.Context, c *gin.Context,
 		}
 	}
 
+	rawClientBody := parsed.Body.Bytes()
+	fallbackMode := account.GetCountTokensRateLimitFallbackMode()
+	if fallbackMode == CountTokensRateLimitFallbackLocalOnly {
+		s.writeCountTokensRateLimitFallback(c, account, rawClientBody, fallbackMode, "local_only", 0)
+		return nil
+	}
+	if (fallbackMode == CountTokensRateLimitFallbackLocalEstimate || fallbackMode == CountTokensRateLimitFallbackReturn404) &&
+		s.countTokensRLGuard.isCoolingDown(account.ID) {
+		s.writeCountTokensRateLimitFallback(c, account, rawClientBody, fallbackMode, "cooldown", 0)
+		return nil
+	}
+
 	if account != nil && account.IsAnthropicAPIKeyPassthroughEnabled() {
 		passthroughBody := parsed.Body.Bytes()
 		passthroughModel := parsed.Model
@@ -254,6 +266,13 @@ func (s *GatewayService) ForwardCountTokens(ctx context.Context, c *gin.Context,
 
 	// 处理错误响应
 	if resp.StatusCode >= 400 {
+		if resp.StatusCode == http.StatusTooManyRequests &&
+			(fallbackMode == CountTokensRateLimitFallbackLocalEstimate || fallbackMode == CountTokensRateLimitFallbackReturn404) &&
+			!isFinancialCountTokens429(respBody) {
+			cooldown := s.countTokensRLGuard.noteRateLimited(account.ID, resp.Header)
+			s.writeCountTokensRateLimitFallback(c, account, rawClientBody, fallbackMode, "upstream_429", cooldown)
+			return nil
+		}
 		// 标记账号状态（429/529等）；传入实际发往上游的模型，临时不可调度规则才能按模型隔离
 		s.rateLimitService.HandleUpstreamError(ctx, account, resp.StatusCode, resp.Header, respBody, reqModel)
 
@@ -296,6 +315,7 @@ func (s *GatewayService) ForwardCountTokens(ctx context.Context, c *gin.Context,
 		return fmt.Errorf("upstream error: %d message=%s", resp.StatusCode, upstreamMsg)
 	}
 
+	s.countTokensRLGuard.clear(account.ID)
 	// 透传成功响应
 	c.Data(resp.StatusCode, "application/json", respBody)
 	return nil
@@ -357,6 +377,14 @@ func (s *GatewayService) forwardCountTokensAnthropicAPIKeyPassthrough(ctx contex
 	}
 
 	if resp.StatusCode >= 400 {
+		fallbackMode := account.GetCountTokensRateLimitFallbackMode()
+		if resp.StatusCode == http.StatusTooManyRequests &&
+			(fallbackMode == CountTokensRateLimitFallbackLocalEstimate || fallbackMode == CountTokensRateLimitFallbackReturn404) &&
+			!isFinancialCountTokens429(respBody) {
+			cooldown := s.countTokensRLGuard.noteRateLimited(account.ID, resp.Header)
+			s.writeCountTokensRateLimitFallback(c, account, body, fallbackMode, "upstream_429", cooldown)
+			return nil
+		}
 		if s.rateLimitService != nil {
 			s.rateLimitService.HandleUpstreamError(ctx, account, resp.StatusCode, resp.Header, respBody, upstreamModel)
 		}
@@ -391,7 +419,7 @@ func (s *GatewayService) forwardCountTokensAnthropicAPIKeyPassthrough(ctx contex
 			AccountID:          account.ID,
 			AccountName:        account.Name,
 			UpstreamStatusCode: resp.StatusCode,
-			UpstreamRequestID:  resp.Header.Get("x-request-id"),
+			UpstreamRequestID:  ResolveOpsUpstreamRequestIDFromHeaders(account, resp.Header),
 			UpstreamURL:        safeUpstreamURL(upstreamReq.URL.String()),
 			Passthrough:        true,
 			Kind:               "http_error",

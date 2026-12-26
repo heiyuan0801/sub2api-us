@@ -9,6 +9,7 @@ import promptAudit from './promptAudit'
 import plugins from './plugins'
 import emailBroadcasts from './emailBroadcasts'
 import festival from './festival'
+import crypto from './crypto'
 
 export default {
   ...overview,
@@ -22,4 +23,5 @@ export default {
   ...plugins,
   ...emailBroadcasts,
   ...festival,
+  ...crypto,
 }

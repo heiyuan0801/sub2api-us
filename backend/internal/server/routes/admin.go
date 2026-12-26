@@ -42,7 +42,7 @@ func RegisterAdminRoutes(
 		registerDashboardRoutes(admin, h)
 
 		// 用户管理
-		registerUserManagementRoutes(admin, h)
+		registerUserManagementRoutes(admin, h, stepUpAuth)
 		registrationSources := admin.Group("/registration-sources")
 		registrationSources.GET("/summary", h.Admin.User.RegistrationSourceSummary)
 		registrationSources.GET("/users", h.Admin.User.ListRegistrationSourceUsers)
@@ -152,6 +152,9 @@ func RegisterAdminRoutes(
 
 		// 操作审计日志
 		registerAuditLogRoutes(admin, h, stepUpAuth)
+
+		// 自托管链上 USDT 充值管理（Mode 1/2/3）
+		RegisterCryptoAdminRoutes(admin, h.Crypto)
 	}
 }
 
@@ -320,12 +323,13 @@ func registerDashboardRoutes(admin *gin.RouterGroup, h *handler.Handlers) {
 	}
 }
 
-func registerUserManagementRoutes(admin *gin.RouterGroup, h *handler.Handlers) {
+func registerUserManagementRoutes(admin *gin.RouterGroup, h *handler.Handlers, stepUpAuth middleware.StepUpAuthMiddleware) {
 	users := admin.Group("/users")
 	{
 		users.GET("", h.Admin.User.List)
 		users.GET("/:id", h.Admin.User.GetByID)
 		users.POST("/:id/auth-identities", h.Admin.User.BindAuthIdentity)
+		users.POST("/:id/send-password-reset", gin.HandlerFunc(stepUpAuth), h.Admin.User.SendPasswordResetLink)
 		users.POST("", h.Admin.User.Create)
 		users.PUT("/:id", h.Admin.User.Update)
 		users.DELETE("/:id", h.Admin.User.Delete)

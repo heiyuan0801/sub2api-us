@@ -430,6 +430,22 @@ export async function resetPlatformQuotaWindow(
   return data
 }
 
+export interface AdminSendPasswordResetResult {
+  user_id: number
+  email_masked: string
+  expires_in_minutes: number
+}
+
+/**
+ * Send a one-time admin-issued password reset link solely via email.
+ */
+export async function sendPasswordReset(id: number): Promise<AdminSendPasswordResetResult> {
+  const { data } = await apiClient.post<AdminSendPasswordResetResult>(
+    `/admin/users/${id}/send-password-reset`
+  )
+  return data
+}
+
 export const usersAPI = {
   list,
   getById,
@@ -450,6 +466,7 @@ export const usersAPI = {
   getPlatformQuotas,
   updatePlatformQuotas,
   resetPlatformQuotaWindow,
+  sendPasswordReset,
 }
 
 export default usersAPI

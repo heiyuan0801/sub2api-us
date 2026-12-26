@@ -64,6 +64,19 @@
                 </div>
               </div>
             </div>
+            <!-- Self-hosted On-Chain USDT Shortcut Banner -->
+            <div
+              v-if="appStore.cachedPublicSettings?.crypto_enabled"
+              class="card flex flex-wrap items-center justify-between gap-3 border-emerald-500/30 bg-emerald-50/50 px-5 py-3.5 dark:bg-emerald-500/10"
+            >
+              <div class="min-w-0">
+                <p class="text-sm font-semibold text-foreground">{{ t('cryptoDeposit.title') }}</p>
+                <p class="mt-0.5 text-xs text-muted-foreground">{{ t('cryptoDeposit.subtitle') }}</p>
+              </div>
+              <router-link to="/deposit" class="btn btn-primary shrink-0 text-xs">
+                {{ t('nav.cryptoDeposit') }}
+              </router-link>
+            </div>
             <div v-if="enabledMethods.length === 0" class="card py-16 text-center">
               <p class="text-sm text-muted-foreground">{{ t('payment.notAvailable') }}</p>
             </div>

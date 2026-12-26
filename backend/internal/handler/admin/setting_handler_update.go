@@ -29,6 +29,12 @@ type UpdateSettingsRequest struct {
 	EmailVerifyEnabled                  bool                         `json:"email_verify_enabled"`
 	RegistrationEmailSuffixWhitelist    []string                     `json:"registration_email_suffix_whitelist"`
 	RegistrationEmailDomainQuotaEnabled *bool                        `json:"registration_email_domain_quota_enabled"` // 非白名单域名限量注册开关（省略=保持现值）
+	RegistrationIPLimitEnabled          *bool                        `json:"registration_ip_limit_enabled"`
+	RegistrationIPLimitCount            *int                         `json:"registration_ip_limit_count"`
+	RegistrationIPLimitWindowHours      *int                         `json:"registration_ip_limit_window_hours"`
+	RegistrationSubnetLimitEnabled      *bool                        `json:"registration_subnet_limit_enabled"`
+	RegistrationSubnetLimitCount        *int                         `json:"registration_subnet_limit_count"`
+	AffiliateAntiSelfInviteEnabled      *bool                        `json:"affiliate_anti_self_invite_enabled"`
 	PromoCodeEnabled                    bool                         `json:"promo_code_enabled"`
 	PasswordResetEnabled                bool                         `json:"password_reset_enabled"`
 	FrontendURL                         string                       `json:"frontend_url"`
@@ -575,6 +581,30 @@ func (h *SettingHandler) UpdateSettings(c *gin.Context) {
 	registrationEmailDomainQuotaEnabled := previousSettings.RegistrationEmailDomainQuotaEnabled
 	if req.RegistrationEmailDomainQuotaEnabled != nil {
 		registrationEmailDomainQuotaEnabled = *req.RegistrationEmailDomainQuotaEnabled
+	}
+	registrationIPLimitEnabled := previousSettings.RegistrationIPLimitEnabled
+	if req.RegistrationIPLimitEnabled != nil {
+		registrationIPLimitEnabled = *req.RegistrationIPLimitEnabled
+	}
+	registrationIPLimitCount := previousSettings.RegistrationIPLimitCount
+	if req.RegistrationIPLimitCount != nil {
+		registrationIPLimitCount = *req.RegistrationIPLimitCount
+	}
+	registrationIPLimitWindowHours := previousSettings.RegistrationIPLimitWindowHours
+	if req.RegistrationIPLimitWindowHours != nil {
+		registrationIPLimitWindowHours = *req.RegistrationIPLimitWindowHours
+	}
+	registrationSubnetLimitEnabled := previousSettings.RegistrationSubnetLimitEnabled
+	if req.RegistrationSubnetLimitEnabled != nil {
+		registrationSubnetLimitEnabled = *req.RegistrationSubnetLimitEnabled
+	}
+	registrationSubnetLimitCount := previousSettings.RegistrationSubnetLimitCount
+	if req.RegistrationSubnetLimitCount != nil {
+		registrationSubnetLimitCount = *req.RegistrationSubnetLimitCount
+	}
+	affiliateAntiSelfInviteEnabled := previousSettings.AffiliateAntiSelfInviteEnabled
+	if req.AffiliateAntiSelfInviteEnabled != nil {
+		affiliateAntiSelfInviteEnabled = *req.AffiliateAntiSelfInviteEnabled
 	}
 	oauthOnlyRegistration := previousSettings.OAuthOnlyRegistration
 	if req.OAuthOnlyRegistration != nil {
@@ -1795,6 +1825,12 @@ func (h *SettingHandler) UpdateSettings(c *gin.Context) {
 		EmailVerifyEnabled:                  req.EmailVerifyEnabled,
 		RegistrationEmailSuffixWhitelist:    req.RegistrationEmailSuffixWhitelist,
 		RegistrationEmailDomainQuotaEnabled: registrationEmailDomainQuotaEnabled,
+		RegistrationIPLimitEnabled:          registrationIPLimitEnabled,
+		RegistrationIPLimitCount:            registrationIPLimitCount,
+		RegistrationIPLimitWindowHours:      registrationIPLimitWindowHours,
+		RegistrationSubnetLimitEnabled:      registrationSubnetLimitEnabled,
+		RegistrationSubnetLimitCount:        registrationSubnetLimitCount,
+		AffiliateAntiSelfInviteEnabled:      affiliateAntiSelfInviteEnabled,
 		PromoCodeEnabled:                    req.PromoCodeEnabled,
 		PasswordResetEnabled:                req.PasswordResetEnabled,
 		FrontendURL:                         req.FrontendURL,
@@ -2493,6 +2529,12 @@ func (h *SettingHandler) UpdateSettings(c *gin.Context) {
 		EmailVerifyEnabled:                                     updatedSettings.EmailVerifyEnabled,
 		RegistrationEmailSuffixWhitelist:                       updatedSettings.RegistrationEmailSuffixWhitelist,
 		RegistrationEmailDomainQuotaEnabled:                    updatedSettings.RegistrationEmailDomainQuotaEnabled,
+		RegistrationIPLimitEnabled:                             updatedSettings.RegistrationIPLimitEnabled,
+		RegistrationIPLimitCount:                               updatedSettings.RegistrationIPLimitCount,
+		RegistrationIPLimitWindowHours:                         updatedSettings.RegistrationIPLimitWindowHours,
+		RegistrationSubnetLimitEnabled:                         updatedSettings.RegistrationSubnetLimitEnabled,
+		RegistrationSubnetLimitCount:                           updatedSettings.RegistrationSubnetLimitCount,
+		AffiliateAntiSelfInviteEnabled:                         updatedSettings.AffiliateAntiSelfInviteEnabled,
 		PromoCodeEnabled:                                       updatedSettings.PromoCodeEnabled,
 		PasswordResetEnabled:                                   updatedSettings.PasswordResetEnabled,
 		FrontendURL:                                            updatedSettings.FrontendURL,

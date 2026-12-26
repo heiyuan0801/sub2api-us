@@ -27,6 +27,26 @@ func UpstreamRequestIDHeaderName(account *Account) string {
 	return strings.TrimSpace(account.GetExtraString(AccountExtraUpstreamRequestIDHeader))
 }
 
+var knownOpsUpstreamRequestIDHeaders = []string{
+	"x-oneapi-request-id",
+	"x-client-request-id",
+	"x-request-id",
+	"request-id",
+	"xai-request-id",
+	"anthropic-request-id",
+}
+
+// NormalizeSingleUpstreamRequestID collapses comma-joined multi-value header
+// snapshots (for example "relay-id, origin-id") to the first non-empty ID.
+func NormalizeSingleUpstreamRequestID(raw string) string {
+	for _, part := range strings.Split(raw, ",") {
+		if trimmed := strings.TrimSpace(part); trimmed != "" {
+			return trimmed
+		}
+	}
+	return ""
+}
+
 // UpstreamRequestIDFromHeaders 从直接上游的响应头解析请求标识。
 // 只读账户指定的头；账户未指定头名时恒为空串。
 func UpstreamRequestIDFromHeaders(account *Account, h http.Header) string {
@@ -37,7 +57,27 @@ func UpstreamRequestIDFromHeaders(account *Account, h http.Header) string {
 	if name == "" {
 		return ""
 	}
-	return strings.TrimSpace(h.Get(name))
+	return NormalizeSingleUpstreamRequestID(h.Get(name))
+}
+
+// ResolveOpsUpstreamRequestIDFromHeaders extracts a single correlation ID for
+// error logs and upstream failure events:
+//  1. Account-configured upstream_request_id_header
+//  2. Relay-specific headers (x-oneapi-request-id / x-client-request-id) before generic x-request-id
+//  3. Deduplicates comma-joined multi-value headers to strictly one value.
+func ResolveOpsUpstreamRequestIDFromHeaders(account *Account, h http.Header) string {
+	if len(h) == 0 {
+		return ""
+	}
+	if id := UpstreamRequestIDFromHeaders(account, h); id != "" {
+		return id
+	}
+	for _, key := range knownOpsUpstreamRequestIDHeaders {
+		if id := NormalizeSingleUpstreamRequestID(h.Get(key)); id != "" {
+			return id
+		}
+	}
+	return ""
 }
 
 // usageUpstreamRequestIDPtr 生成落库到 usage_logs.upstream_request_id 的值。

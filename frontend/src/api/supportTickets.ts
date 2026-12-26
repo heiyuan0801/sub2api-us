@@ -445,4 +445,12 @@ export const adminTicketsAPI = {
     )
     return data
   },
+
+  async recallMessage(ticketId: number, messageId: number): Promise<SupportTicketDetailResponse> {
+    const { data } = await apiClient.post<SupportTicketDetailResponse>(
+      `/admin/support/tickets/${ticketId}/messages/${messageId}/recall`,
+      {}
+    )
+    return data
+  },
 }

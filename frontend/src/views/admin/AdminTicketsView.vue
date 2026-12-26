@@ -21,11 +21,13 @@
       :ai-draft-text="aiDraftText"
       :ai-draft-token="aiDraftToken"
       :ai-diagnostics="aiDiagnostics"
+      :recalling-message-id="recallingMessageId"
       @filter-change="handleFilterChange"
       @refresh="loadTickets()"
       @open-ai-settings="aiSettingsVisible = true"
       @ai-reply="handleAIReply"
       @dismiss-ai-diagnostics="aiDiagnostics = null"
+      @recall-message="handleRecallMessage"
       @select-ticket="handleSelectTicket"
       @back="handleBack"
       @update:page="handlePageChange"
@@ -90,6 +92,31 @@ const aiGenerating = ref<'' | 'draft' | 'send'>('')
 const aiDraftText = ref('')
 const aiDraftToken = ref(0)
 const aiDiagnostics = ref<SupportTicketDiagnostics | null>(null)
+const recallingMessageId = ref<number | null>(null)
+
+const handleRecallMessage = async (messageId: number) => {
+  const ticket = activeTicket.value
+  if (!ticket || ticket.status === 'closed' || recallingMessageId.value !== null) {
+    return
+  }
+  const targetTicketId = ticket.id
+  recallingMessageId.value = messageId
+  try {
+    const detail = await adminTicketsAPI.recallMessage(targetTicketId, messageId)
+    if (activeTicket.value?.id !== targetTicketId) {
+      return
+    }
+    activeTicket.value = detail.ticket
+    activeMessages.value = detail.messages ?? []
+    syncTicketIntoList(detail.ticket)
+    appStore.showSuccess(t('tickets.recallSuccess'))
+    void loadTickets({ silent: true })
+  } catch (error: unknown) {
+    appStore.showError(extractTicketErrorMessage(error, t('tickets.recallFailed')))
+  } finally {
+    recallingMessageId.value = null
+  }
+}
 
 const handleSelectTicket = (ticket: SupportTicket) => {
   if (activeTicket.value?.id !== ticket.id) {

@@ -217,6 +217,8 @@ func ProvideHandlers(
 	passkeyHandler *PasskeyHandler,
 	paymentHandler *PaymentHandler,
 	paymentWebhookHandler *PaymentWebhookHandler,
+	cryptoHandler *CryptoHandler,
+	cryptoDepositHandler *CryptoDepositHandler,
 	autoTopUpHandler *AutoTopUpHandler,
 	teamHandler *TeamHandler,
 	gdprHandler *GDPRHandler,
@@ -255,6 +257,8 @@ func ProvideHandlers(
 		Passkey:          passkeyHandler,
 		Payment:          paymentHandler,
 		PaymentWebhook:   paymentWebhookHandler,
+		Crypto:           cryptoHandler,
+		CryptoDeposit:    cryptoDepositHandler,
 		AutoTopUp:        autoTopUpHandler,
 		Team:             teamHandler,
 		GDPR:             gdprHandler,
@@ -313,7 +317,7 @@ var ProviderSet = wire.NewSet(
 
 	// Admin handlers
 	admin.NewDashboardHandler,
-	admin.NewUserHandler,
+	admin.ProvideUserHandler,
 	admin.ProvideGroupHandler,
 	admin.ProvideAccountHandler,
 	admin.NewAnnouncementHandler,

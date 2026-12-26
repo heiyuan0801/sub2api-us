@@ -1827,6 +1827,12 @@ type TotpConfig struct {
 	EncryptionKeyConfigured bool `mapstructure:"-"`
 }
 
+// HasPersistentEncryptionKey reports whether a stable 32-byte installation
+// encryption key is configured (manually or deterministically derived from JWT secret).
+func (c TotpConfig) HasPersistentEncryptionKey() bool {
+	return c.EncryptionKeyConfigured && strings.TrimSpace(c.EncryptionKey) != ""
+}
+
 type TurnstileConfig struct {
 	Required bool `mapstructure:"required"`
 }

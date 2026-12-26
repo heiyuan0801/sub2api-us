@@ -740,6 +740,11 @@ export default {
       failedToLoadBalanceHistory: 'Failed to load balance history',
       createdAt: 'Created',
       totalRecharged: 'Total Recharged',
+      sendPasswordReset: 'Send Reset Link',
+      sendPasswordResetTitle: 'Send Password Reset Link',
+      sendPasswordResetConfirm: 'Send a one-time password reset link to {email}? The link expires in 30 minutes and is delivered exclusively via email.',
+      sendPasswordResetSuccess: 'Password reset email sent to {email}',
+      sendPasswordResetFailed: 'Failed to send password reset email',
       roles: {
         admin: 'Admin',
         user: 'User'

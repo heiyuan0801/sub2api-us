@@ -88,27 +88,57 @@ func TestRequestLogger_GenerateAndPropagateRequestID(t *testing.T) {
 	}
 }
 
-func TestRequestLogger_KeepIncomingRequestID(t *testing.T) {
+func TestRequestLogger_IgnoresClientRequestIDForAuthority(t *testing.T) {
 	gin.SetMode(gin.TestMode)
+	sink := initMiddlewareTestLogger(t)
 	r := gin.New()
 	r.Use(RequestLogger())
+	var seen []string
 	r.GET("/t", func(c *gin.Context) {
 		reqID, _ := c.Request.Context().Value(ctxkey.RequestID).(string)
-		if reqID != "rid-fixed" {
-			t.Fatalf("request_id=%q, want rid-fixed", reqID)
+		if reqID == "rid-fixed" || len(reqID) != 36 {
+			t.Fatalf("expected fresh server UUIDv4, got %q", reqID)
 		}
+		seen = append(seen, reqID)
+		logger.FromContext(c.Request.Context()).Info("probe")
 		c.Status(http.StatusOK)
 	})
 
-	w := httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodGet, "/t", nil)
-	req.Header.Set(requestIDHeader, "rid-fixed")
-	r.ServeHTTP(w, req)
-	if w.Code != http.StatusOK {
-		t.Fatalf("status=%d", w.Code)
+	for i := 0; i < 2; i++ {
+		w := httptest.NewRecorder()
+		req := httptest.NewRequest(http.MethodGet, "/t", nil)
+		req.Header.Set(requestIDHeader, "rid-fixed")
+		r.ServeHTTP(w, req)
+		if w.Code != http.StatusOK {
+			t.Fatalf("status=%d", w.Code)
+		}
+		if got := w.Header().Get(requestIDHeader); got == "rid-fixed" || len(got) != 36 {
+			t.Fatalf("header=%q, want server UUIDv4", got)
+		}
 	}
-	if got := w.Header().Get(requestIDHeader); got != "rid-fixed" {
-		t.Fatalf("header=%q, want rid-fixed", got)
+	if len(seen) != 2 || seen[0] == seen[1] {
+		t.Fatalf("replayed X-Request-ID must produce unique server IDs, got %v", seen)
+	}
+	foundIncoming := false
+	for _, ev := range sink.list() {
+		if ev != nil && ev.Message == "probe" && ev.Fields["incoming_request_id"] == "rid-fixed" {
+			foundIncoming = true
+		}
+	}
+	if !foundIncoming {
+		t.Fatalf("expected valid incoming_request_id to be logged")
+	}
+}
+
+func TestNormalizeCorrelationIDRejectsControlChars(t *testing.T) {
+	if _, ok := normalizeCorrelationID("req\r\ninjected"); ok {
+		t.Fatalf("control chars must be rejected")
+	}
+	if _, ok := normalizeCorrelationID("req\x7fbad"); ok {
+		t.Fatalf("DEL byte must be rejected")
+	}
+	if got, ok := normalizeCorrelationID("  req-ok_123  "); !ok || got != "req-ok_123" {
+		t.Fatalf("unexpected normalize result: %q %v", got, ok)
 	}
 }
 

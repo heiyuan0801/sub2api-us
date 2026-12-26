@@ -77,8 +77,9 @@ type VerificationCodeData struct {
 // PasswordResetTokenData represents password reset token data
 type PasswordResetTokenData struct {
 	// Token holds the hex-encoded SHA-256 hash of the reset token (never the plaintext).
-	Token     string
-	CreatedAt time.Time
+	Token       string
+	CreatedAt   time.Time
+	AdminIssued bool `json:"admin_issued,omitempty"`
 }
 
 const (
@@ -506,6 +507,17 @@ func (s *EmailService) GeneratePasswordResetToken() (string, error) {
 
 // SendPasswordResetEmail sends a password reset email with a reset link
 func (s *EmailService) SendPasswordResetEmail(ctx context.Context, email, siteName, resetURL string, locale ...string) error {
+	return s.sendPasswordResetEmail(ctx, email, siteName, resetURL, false, locale...)
+}
+
+// SendAdminPasswordResetEmail sends an admin-issued one-time password reset email.
+// Tokens marked AdminIssued remain redeemable via ResetPassword even when self-service
+// password reset is disabled in system settings.
+func (s *EmailService) SendAdminPasswordResetEmail(ctx context.Context, email, siteName, resetURL string, locale ...string) error {
+	return s.sendPasswordResetEmail(ctx, email, siteName, resetURL, true, locale...)
+}
+
+func (s *EmailService) sendPasswordResetEmail(ctx context.Context, email, siteName, resetURL string, adminIssued bool, locale ...string) error {
 	// Only the SHA-256 hash of the token is stored, so an existing token cannot be
 	// re-sent; always issue a fresh token (the email cooldown bounds resend frequency).
 	token, err := s.GeneratePasswordResetToken()
@@ -513,8 +525,9 @@ func (s *EmailService) SendPasswordResetEmail(ctx context.Context, email, siteNa
 		return fmt.Errorf("generate token: %w", err)
 	}
 	data := &PasswordResetTokenData{
-		Token:     hashPasswordResetToken(token),
-		CreatedAt: time.Now(),
+		Token:       hashPasswordResetToken(token),
+		CreatedAt:   time.Now(),
+		AdminIssued: adminIssued,
 	}
 	if err := s.cache.SetPasswordResetToken(ctx, email, data, passwordResetTokenTTL); err != nil {
 		return fmt.Errorf("save reset token: %w", err)
@@ -553,6 +566,19 @@ func (s *EmailService) SendPasswordResetEmail(ctx context.Context, email, siteNa
 	}
 
 	return nil
+}
+
+// IsAdminIssuedPasswordResetToken reports whether the provided token matches a
+// live admin-issued password reset token for email.
+func (s *EmailService) IsAdminIssuedPasswordResetToken(ctx context.Context, email, token string) bool {
+	if s == nil || s.cache == nil || strings.TrimSpace(token) == "" {
+		return false
+	}
+	data, err := s.cache.GetPasswordResetToken(ctx, email)
+	if err != nil || data == nil || !data.AdminIssued {
+		return false
+	}
+	return subtle.ConstantTimeCompare([]byte(data.Token), []byte(hashPasswordResetToken(token))) == 1
 }
 
 // SendPasswordResetEmailWithCooldown sends password reset email with cooldown check (called by queue worker)

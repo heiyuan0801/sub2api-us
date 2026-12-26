@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -49,6 +50,9 @@ type BalanceNotifyService struct {
 	usageNotifications       *usageNotificationWorker
 	webhookClient            *http.Client
 	autoTopUpService         *AutoTopUpService
+	burnRateCache            BalanceBurnRateCache
+	lowCooldownMu            sync.Mutex
+	lowCooldown              map[int64]time.Time
 }
 
 // NewBalanceNotifyService creates a new BalanceNotifyService.
@@ -67,6 +71,10 @@ func (s *BalanceNotifyService) SetNotificationEmailService(notificationEmailServ
 
 func (s *BalanceNotifyService) SetAutoTopUpService(autoTopUpService *AutoTopUpService) {
 	s.autoTopUpService = autoTopUpService
+}
+
+func (s *BalanceNotifyService) SetBurnRateCache(cache BalanceBurnRateCache) {
+	s.burnRateCache = cache
 }
 
 // resolveBalanceThreshold returns the effective balance threshold.
@@ -99,6 +107,9 @@ func (s *BalanceNotifyService) checkBalanceTransitionWithKey(ctx context.Context
 	if s.autoTopUpService != nil && user != nil {
 		s.autoTopUpService.MaybeTriggerAfterDeduction(ctx, user, newBalance)
 	}
+	if user != nil && s.burnRateCache != nil {
+		s.recordBurnAndEvaluateRunway(ctx, user, oldBalance, newBalance)
+	}
 	if !s.canNotifyBalance(user) {
 		return
 	}
@@ -107,6 +118,9 @@ func (s *BalanceNotifyService) checkBalanceTransitionWithKey(ctx context.Context
 		return
 	}
 	if !crossedDownward(oldBalance, newBalance, effectiveThreshold) {
+		return
+	}
+	if !s.acquireLowBalanceCooldown(ctx, user.ID) {
 		return
 	}
 	if s.emailService != nil {

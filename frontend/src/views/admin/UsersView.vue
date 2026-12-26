@@ -739,6 +739,16 @@
                 {{ t('admin.users.balanceHistory') }}
               </button>
 
+              <!-- Send Password Reset Link (active non-admin users) -->
+              <button
+                v-if="user.role !== 'admin' && user.status === 'active'"
+                @click="handleSendPasswordReset(user); closeActionMenu()"
+                class="flex w-full items-center gap-2 rounded-sm px-2.5 py-1.5 text-sm text-popover-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+              >
+                <Icon name="mail" size="sm" class="text-muted-foreground" :stroke-width="2" />
+                {{ t('admin.users.sendPasswordReset') }}
+              </button>
+
               <div class="my-1 border-t border-border"></div>
 
               <!-- Delete (not for admin) -->
@@ -757,6 +767,14 @@
     </Teleport>
 
     <ConfirmDialog :show="showDeleteDialog" :title="t('admin.users.deleteUser')" :message="t('admin.users.deleteConfirm', { email: deletingUser?.email })" :danger="true" @confirm="confirmDelete" @cancel="showDeleteDialog = false" />
+    <ConfirmDialog
+      :show="showResetPasswordDialog"
+      :title="t('admin.users.sendPasswordResetTitle')"
+      :message="t('admin.users.sendPasswordResetConfirm', { email: resetPasswordUser?.email })"
+      :confirm-text="t('admin.users.sendPasswordReset')"
+      @confirm="confirmSendPasswordReset"
+      @cancel="showResetPasswordDialog = false; resetPasswordUser = null"
+    />
     <ConfirmDialog
       :show="bulkDeleteIds.length > 0"
       :title="t('admin.users.bulkDelete.title')"
@@ -1036,7 +1054,7 @@ const searchQuery = ref('')
 const USER_SORT_STORAGE_KEY = 'admin-users-table-sort'
 const loadInitialSortState = (): { sort_by: string; sort_order: 'asc' | 'desc' } => {
   const fallback = { sort_by: 'created_at', sort_order: 'desc' as 'asc' | 'desc' }
-  const sortable = new Set(['email', 'id', 'username', 'role', 'balance', 'concurrency', 'status', 'last_used_at', 'last_active_at', 'created_at'])
+  const sortable = new Set(['email', 'id', 'username', 'role', 'balance', 'total_recharged', 'concurrency', 'status', 'last_used_at', 'last_active_at', 'created_at'])
   try {
     const raw = localStorage.getItem(USER_SORT_STORAGE_KEY)
     if (!raw) return fallback
@@ -1759,6 +1777,26 @@ const closeGroupReplaceModal = () => {
   showGroupReplaceModal.value = false
   groupReplaceUser.value = null
   groupReplaceOldGroup.value = null
+}
+
+const showResetPasswordDialog = ref(false)
+const resetPasswordUser = ref<AdminUser | null>(null)
+
+const handleSendPasswordReset = (user: AdminUser) => {
+  resetPasswordUser.value = user
+  showResetPasswordDialog.value = true
+}
+
+const confirmSendPasswordReset = async () => {
+  if (!resetPasswordUser.value) return
+  try {
+    const res = await adminAPI.users.sendPasswordReset(resetPasswordUser.value.id)
+    appStore.showSuccess(t('admin.users.sendPasswordResetSuccess', { email: res.email_masked || resetPasswordUser.value.email }))
+    showResetPasswordDialog.value = false
+    resetPasswordUser.value = null
+  } catch (error: any) {
+    appStore.showError(error.response?.data?.detail || error.response?.data?.message || t('admin.users.sendPasswordResetFailed'))
+  }
 }
 
 const handleDelete = (user: AdminUser) => {

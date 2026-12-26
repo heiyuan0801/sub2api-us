@@ -496,6 +496,16 @@
                 <time class="tabular-nums text-[var(--app-text-muted)]">
                   {{ formatDateTime(msg.created_at) }}
                 </time>
+                <button
+                  v-if="mode === 'admin' && activeTicket.status !== 'closed' && (msg.role === 'staff' || msg.role === 'assistant')"
+                  type="button"
+                  class="text-[11px] text-[var(--app-text-muted)] hover:text-destructive"
+                  :disabled="recallingMessageId === msg.id"
+                  :data-testid="`ticket-recall-msg-${msg.id}`"
+                  @click="$emit('recall-message', msg.id)"
+                >
+                  {{ t('tickets.recallMessage') }}
+                </button>
               </div>
 
               <div
@@ -903,6 +913,7 @@ const props = withDefaults(
     aiDraftText?: string
     aiDraftToken?: number
     aiDiagnostics?: SupportTicketDiagnostics | null
+    recallingMessageId?: number | null
   }>(),
   {
     listLoading: false,
@@ -917,6 +928,7 @@ const props = withDefaults(
     aiDraftText: '',
     aiDraftToken: 0,
     aiDiagnostics: null,
+    recallingMessageId: null,
   }
 )
 
@@ -928,6 +940,7 @@ const emit = defineEmits<{
   (e: 'open-ai-settings'): void
   (e: 'ai-reply', mode: 'draft' | 'send'): void
   (e: 'dismiss-ai-diagnostics'): void
+  (e: 'recall-message', messageId: number): void
   (e: 'select-ticket', ticket: SupportTicket): void
   (e: 'back'): void
   (e: 'update:page', page: number): void

@@ -1561,6 +1561,94 @@
                 />
               </div>
 
+              <!-- Same-IP Registration Limit -->
+              <div
+                class="space-y-3 border-t border-gray-100 pt-4 dark:border-dark-700"
+              >
+                <div class="flex items-center justify-between">
+                  <div>
+                    <label class="font-medium text-gray-900 dark:text-white">{{
+                      t("admin.settings.registration.ipLimit")
+                    }}</label>
+                    <p class="text-sm text-gray-500 dark:text-gray-400">
+                      {{ t("admin.settings.registration.ipLimitHint") }}
+                    </p>
+                  </div>
+                  <Toggle v-model="form.registration_ip_limit_enabled" />
+                </div>
+                <div
+                  v-if="form.registration_ip_limit_enabled || form.registration_subnet_limit_enabled"
+                  class="grid grid-cols-1 gap-3 sm:grid-cols-3"
+                >
+                  <div v-if="form.registration_ip_limit_enabled">
+                    <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                      {{ t("admin.settings.registration.ipLimitMaxCount") }}
+                    </label>
+                    <input
+                      v-model.number="form.registration_ip_limit_count"
+                      type="number"
+                      min="1"
+                      max="1000"
+                      class="input"
+                    />
+                  </div>
+                  <div>
+                    <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                      {{ t("admin.settings.registration.ipLimitWindowHours") }}
+                    </label>
+                    <input
+                      v-model.number="form.registration_ip_limit_window_hours"
+                      type="number"
+                      min="0"
+                      max="8760"
+                      class="input"
+                    />
+                  </div>
+                  <div v-if="form.registration_subnet_limit_enabled">
+                    <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                      {{ t("admin.settings.registration.subnetLimitMaxCount") }}
+                    </label>
+                    <input
+                      v-model.number="form.registration_subnet_limit_count"
+                      type="number"
+                      min="1"
+                      max="2000"
+                      class="input"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <!-- Same-Subnet Registration Limit -->
+              <div
+                class="flex items-center justify-between border-t border-gray-100 pt-4 dark:border-dark-700"
+              >
+                <div>
+                  <label class="font-medium text-gray-900 dark:text-white">{{
+                    t("admin.settings.registration.subnetLimit")
+                  }}</label>
+                  <p class="text-sm text-gray-500 dark:text-gray-400">
+                    {{ t("admin.settings.registration.subnetLimitHint") }}
+                  </p>
+                </div>
+                <Toggle v-model="form.registration_subnet_limit_enabled" />
+              </div>
+
+              <!-- Anti-Self-Invite Signup Bonus Guard -->
+              <div
+                class="flex items-center justify-between border-t border-gray-100 pt-4 dark:border-dark-700"
+              >
+                <div>
+                  <label class="font-medium text-gray-900 dark:text-white">{{
+                    t("admin.settings.registration.antiSelfInvite")
+                  }}</label>
+                  <p class="text-sm text-gray-500 dark:text-gray-400">
+                    {{ t("admin.settings.registration.antiSelfInviteHint") }}
+                  </p>
+                </div>
+                <Toggle v-model="form.affiliate_anti_self_invite_enabled" />
+              </div>
+
               <!-- Exact Email Blacklist -->
               <RegistrationEmailBlacklistEditor />
 
@@ -10499,6 +10587,12 @@ const form = reactive<SettingsForm>({
   email_verify_enabled: false,
   registration_email_suffix_whitelist: [],
   registration_email_domain_quota_enabled: false,
+  registration_ip_limit_enabled: false,
+  registration_ip_limit_count: 3,
+  registration_ip_limit_window_hours: 24,
+  registration_subnet_limit_enabled: false,
+  registration_subnet_limit_count: 5,
+  affiliate_anti_self_invite_enabled: true,
   promo_code_enabled: true,
   invitation_code_enabled: false,
   password_reset_enabled: false,
@@ -12365,6 +12459,18 @@ async function saveSettings() {
         ),
       registration_email_domain_quota_enabled:
         form.registration_email_domain_quota_enabled,
+      registration_ip_limit_enabled: Boolean(form.registration_ip_limit_enabled),
+      registration_ip_limit_count: Number.isFinite(form.registration_ip_limit_count)
+        ? form.registration_ip_limit_count
+        : 3,
+      registration_ip_limit_window_hours: Number.isFinite(form.registration_ip_limit_window_hours)
+        ? form.registration_ip_limit_window_hours
+        : 24,
+      registration_subnet_limit_enabled: Boolean(form.registration_subnet_limit_enabled),
+      registration_subnet_limit_count: Number.isFinite(form.registration_subnet_limit_count)
+        ? form.registration_subnet_limit_count
+        : 5,
+      affiliate_anti_self_invite_enabled: form.affiliate_anti_self_invite_enabled !== false,
       promo_code_enabled: form.promo_code_enabled,
       invitation_code_enabled: form.invitation_code_enabled,
       password_reset_enabled: form.password_reset_enabled,

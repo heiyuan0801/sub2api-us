@@ -369,6 +369,23 @@ func (s *AffiliateService) BindInviterByCode(ctx context.Context, userID int64, 
 		signup.FreezeHours = s.settingService.GetAffiliateRebateFreezeHours(ctx)
 		signup.PerInviteeCap = s.settingService.GetAffiliateRebatePerInviteeCap(ctx)
 	}
+	if s.settingService == nil || s.settingService.IsAffiliateAntiSelfInviteEnabled(ctx) {
+		if checker, ok := s.repo.(AffiliateSelfInviteChecker); ok {
+			inviteeRawIP := RegistrationClientIPFromContext(ctx)
+			if inviteeRawIP == "" {
+				if attr, ok := RegistrationAttributionFromContext(ctx); ok {
+					inviteeRawIP = attr.RegistrationIP
+				}
+			}
+			if suspicious, reason := checker.DetectSuspiciousSelfInvite(ctx, inviterSummary.UserID, userID, inviteeRawIP); suspicious {
+				logger.LegacyPrintf("service.affiliate",
+					"[Affiliate] Suppressed free signup bonus for suspected self-invite (inviter=%d invitee=%d reason=%s)",
+					inviterSummary.UserID, userID, reason)
+				signup.Fixed = AffiliateRewardPair{}
+				signup.Festival = nil
+			}
+		}
+	}
 	bound, err := s.repo.BindInviter(ctx, userID, inviterSummary.UserID, signup)
 	if err != nil {
 		return err

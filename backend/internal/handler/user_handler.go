@@ -24,6 +24,13 @@ type UserHandler struct {
 	emailCache            service.EmailCache
 	affiliateService      *service.AffiliateService
 	userPlatformQuotaRepo service.UserPlatformQuotaRepository
+	balanceNotifyService  *service.BalanceNotifyService
+}
+
+func (h *UserHandler) SetBalanceNotifyService(svc *service.BalanceNotifyService) {
+	if h != nil {
+		h.balanceNotifyService = svc
+	}
 }
 
 // NewUserHandler creates a new UserHandler
@@ -284,6 +291,36 @@ func (h *UserHandler) TestBalanceNotifyWebhook(c *gin.Context) {
 		"status_code": statusCode,
 		"message":     "Test webhook alert delivered",
 	})
+}
+
+// GetBalanceNotifyStatus returns live burn-rate, exhaustion countdown ETA, cooldown,
+// and warning tier status for the authenticated user.
+// GET /api/v1/user/balance-notify/status
+func (h *UserHandler) GetBalanceNotifyStatus(c *gin.Context) {
+	c.Header("Cache-Control", "private, no-store")
+	subject, ok := middleware2.GetAuthSubjectFromContext(c)
+	if !ok {
+		response.Unauthorized(c, "User not authenticated")
+		return
+	}
+	user, err := h.userService.GetByID(c.Request.Context(), subject.UserID)
+	if err != nil {
+		response.ErrorFrom(c, err)
+		return
+	}
+	if h.balanceNotifyService == nil {
+		response.Success(c, &service.BalanceNotifyStatus{
+			Enabled:         user.BalanceNotifyEnabled,
+			Balance:         user.Balance,
+			TotalRecharged:  user.TotalRecharged,
+			CooldownMinutes: service.DefaultBalanceLowCooldownMinutes,
+			RunwayTiers:     service.DefaultBalanceRunwayTiers,
+			Status:          service.BalanceNotifyStatusIdle,
+			UpdatedAt:       time.Now().UTC(),
+		})
+		return
+	}
+	response.Success(c, h.balanceNotifyService.GetUserBalanceNotifyStatus(c.Request.Context(), user))
 }
 
 // GetAffiliate returns the current user's affiliate details.

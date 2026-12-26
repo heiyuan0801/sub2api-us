@@ -64,7 +64,8 @@ func RegisterUserRoutes(
 				notifyEmail.DELETE("", h.User.RemoveNotifyEmail)
 			}
 
-			// 低余额告警 Webhook 测试
+			// 低余额告警状态与 Webhook 测试
+			user.GET("/balance-notify/status", h.User.GetBalanceNotifyStatus)
 			user.POST("/balance-notify/test-webhook", h.User.TestBalanceNotifyWebhook)
 
 			// TOTP 双因素认证

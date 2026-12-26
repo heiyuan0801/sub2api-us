@@ -1100,7 +1100,26 @@ func (r *accountRepository) accountListFilteredQuery(platform, accountType, stat
 		}
 	}
 	if search != "" {
-		q = q.Where(dbaccount.NameContainsFold(search))
+		likePattern := "%" + strings.ToLower(search) + "%"
+		q = q.Where(dbpredicate.Account(func(s *entsql.Selector) {
+			if s.Dialect() == "postgres" {
+				s.Where(entsql.Or(
+					entsql.P(func(b *entsql.Builder) {
+						b.WriteString("LOWER(").Ident(s.C(dbaccount.FieldName)).WriteString(") LIKE ").Arg(likePattern)
+					}),
+					entsql.P(func(b *entsql.Builder) {
+						b.WriteString("LOWER(COALESCE(").Ident(s.C(dbaccount.FieldCredentials)).WriteString("->>'base_url', '')) LIKE ").Arg(likePattern)
+					}),
+					entsql.P(func(b *entsql.Builder) {
+						b.WriteString("LOWER(COALESCE(").Ident(s.C(dbaccount.FieldExtra)).WriteString("->>'custom_base_url', '')) LIKE ").Arg(likePattern)
+					}),
+				))
+				return
+			}
+			s.Where(entsql.P(func(b *entsql.Builder) {
+				b.WriteString("LOWER(").Ident(s.C(dbaccount.FieldName)).WriteString(") LIKE ").Arg(likePattern)
+			}))
+		}))
 	}
 	if groupID == service.AccountListGroupUngrouped {
 		q = q.Where(dbaccount.Not(dbaccount.HasAccountGroups()))

@@ -207,8 +207,11 @@ func (h *AuthHandler) Register(c *gin.Context) {
 		service.ParseRegistrationAttribution(req.RegistrationAttribution),
 		extractRegistrationRequestMeta(c, strings.TrimSpace(req.AffCode) != "", strings.TrimSpace(req.PromoCode) != ""),
 	)
-	regCtx := service.WithTrialCreditClientIP(
-		service.WithRegistrationAttribution(c.Request.Context(), attribution),
+	regCtx := service.WithRegistrationClientIP(
+		service.WithTrialCreditClientIP(
+			service.WithRegistrationAttribution(c.Request.Context(), attribution),
+			clientIP,
+		),
 		clientIP,
 	)
 	_, user, err := h.authService.RegisterWithVerification(

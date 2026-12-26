@@ -228,6 +228,22 @@ func (h *SupportTicketHandler) AIReply(c *gin.Context) {
 	}
 }
 
+func (h *SupportTicketHandler) RecallMessage(c *gin.Context) {
+	_, ticketID, ok := supportTicketTarget(c, true)
+	if !ok {
+		return
+	}
+	messageID, err := strconv.ParseInt(c.Param("messageId"), 10, 64)
+	if err != nil || messageID <= 0 {
+		response.BadRequest(c, "Invalid ticket message ID")
+		return
+	}
+	detail, err := h.tickets.RecallMessage(c.Request.Context(), ticketID, messageID)
+	if !response.ErrorFrom(c, err) {
+		response.Success(c, detail)
+	}
+}
+
 func supportTicketActor(c *gin.Context, staff bool) (service.SupportTicketActor, bool) {
 	c.Header("Cache-Control", "private, no-store")
 	subject, ok := middleware.GetAuthSubjectFromContext(c)

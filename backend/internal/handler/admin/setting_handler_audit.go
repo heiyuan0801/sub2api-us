@@ -48,6 +48,16 @@ func diffSettings(before *service.SystemSettings, after *service.SystemSettings,
 	if before.RegistrationEmailDomainQuotaEnabled != after.RegistrationEmailDomainQuotaEnabled {
 		changed = append(changed, "registration_email_domain_quota_enabled")
 	}
+	if before.RegistrationIPLimitEnabled != after.RegistrationIPLimitEnabled ||
+		before.RegistrationIPLimitCount != after.RegistrationIPLimitCount ||
+		before.RegistrationIPLimitWindowHours != after.RegistrationIPLimitWindowHours ||
+		before.RegistrationSubnetLimitEnabled != after.RegistrationSubnetLimitEnabled ||
+		before.RegistrationSubnetLimitCount != after.RegistrationSubnetLimitCount {
+		changed = append(changed, "registration_ip_limit")
+	}
+	if before.AffiliateAntiSelfInviteEnabled != after.AffiliateAntiSelfInviteEnabled {
+		changed = append(changed, "affiliate_anti_self_invite_enabled")
+	}
 	if before.PromoCodeEnabled != after.PromoCodeEnabled {
 		changed = append(changed, "promo_code_enabled")
 	}

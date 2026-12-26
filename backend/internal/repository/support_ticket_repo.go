@@ -157,6 +157,57 @@ func (r *supportTicketRepository) Close(ctx context.Context, actor service.Suppo
 	})
 }
 
+// RecallMessage deletes a staff or AI assistant reply atomically, cancels any
+// unsent email notification in support_ticket_email_outbox, and reopens an
+// answered ticket if the latest remaining message is from the user.
+func (r *supportTicketRepository) RecallMessage(ctx context.Context, ticketID, messageID int64) (*service.SupportTicketDetail, error) {
+	actor := service.SupportTicketActor{Staff: true}
+	return r.mutate(ctx, actor, func(tx *sql.Tx) (int64, error) {
+		var status string
+		if err := tx.QueryRowContext(ctx, `SELECT status FROM support_tickets WHERE id = $1 FOR UPDATE`, ticketID).Scan(&status); err != nil {
+			return 0, supportTicketLookupError(err)
+		}
+		if status == service.SupportTicketClosed {
+			return 0, service.ErrSupportTicketClosed
+		}
+		var role string
+		if err := tx.QueryRowContext(ctx,
+			`SELECT role FROM support_ticket_messages WHERE id = $1 AND ticket_id = $2`,
+			messageID, ticketID,
+		).Scan(&role); err != nil {
+			if errors.Is(err, sql.ErrNoRows) {
+				return 0, service.ErrSupportTicketMessageNotFound
+			}
+			return 0, err
+		}
+		if role != service.SupportTicketRoleStaff && role != service.SupportTicketRoleAssistant {
+			return 0, service.ErrSupportTicketMessageNotFound
+		}
+		if _, err := tx.ExecContext(ctx, `DELETE FROM support_ticket_email_outbox WHERE message_id = $1`, messageID); err != nil {
+			return 0, err
+		}
+		if _, err := tx.ExecContext(ctx, `DELETE FROM support_ticket_messages WHERE id = $1 AND ticket_id = $2`, messageID, ticketID); err != nil {
+			return 0, err
+		}
+
+		nextStatus := status
+		if status == service.SupportTicketAnswered {
+			var latestRole string
+			err := tx.QueryRowContext(ctx,
+				`SELECT role FROM support_ticket_messages WHERE ticket_id = $1 ORDER BY created_at DESC, id DESC LIMIT 1`,
+				ticketID,
+			).Scan(&latestRole)
+			if err != nil || latestRole == service.SupportTicketRoleUser {
+				nextStatus = service.SupportTicketOpen
+			}
+		}
+		if _, err := tx.ExecContext(ctx, `UPDATE support_tickets SET status = $2, updated_at = clock_timestamp() WHERE id = $1`, ticketID, nextStatus); err != nil {
+			return 0, err
+		}
+		return ticketID, nil
+	})
+}
+
 func insertSupportTicketMessage(ctx context.Context, tx *sql.Tx, ticketID int64, authorID sql.NullInt64, role, emailEvent string, input service.NewSupportTicketMessage) error {
 	var messageID int64
 	if err := tx.QueryRowContext(ctx, `INSERT INTO support_ticket_messages (ticket_id, author_id, role, body, created_at)
