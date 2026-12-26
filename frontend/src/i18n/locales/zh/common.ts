@@ -71,6 +71,16 @@ export default {
     invalidEmail: '请输入有效的邮箱地址',
     optional: '可选',
     selectOption: '请选择',
+    selectKeyboardHint: '↑↓ 选择 · Enter 确认 · Esc 关闭',
+    sortAscending: '升序',
+    sortDescending: '降序',
+    todayUsed: '今日已用',
+    quickRecharge: {
+      heading: '快捷入口',
+      online: '在线充值',
+      redeemCode: '兑换码',
+      billing: '我的订单',
+    },
     searchPlaceholder: '搜索...',
     noOptionsFound: '无匹配选项',
     noGroupsAvailable: '无可用分组',
@@ -236,6 +246,7 @@ export default {
 
   // Auth
   auth: {
+    defaultSubtitle: '统一 AI API 网关',
     welcomeBack: '欢迎回来',
     signInToAccount: '登录您的账户以继续',
     signIn: '登录',
@@ -536,6 +547,33 @@ export default {
     },
     hints: {
       navigate: '切换',
+      select: '确认',
+      close: '关闭'
+    }
+  },
+
+  commandPalette: {
+    placeholder: '搜索页面、功能或路径…',
+    currentPage: '当前页',
+    groups: {
+      recent: '最近访问',
+      navigation: '页面导航',
+      admin: '管理控制台',
+      quickActions: '快捷操作'
+    },
+    actions: {
+      toggleTheme: '切换明暗主题',
+      toggleThemeDesc: '在浅色与深色外观间快速切换',
+      focusSearch: '聚焦当前页搜索框',
+      focusSearchDesc: '定位到当前页面中的搜索输入框'
+    },
+    emptyHint: '可输入页面名称、路由路径或关键词（如 密钥、账单、主题）',
+    clearSearch: '清空搜索',
+    shortcuts: {
+      palette: '命令面板',
+      theme: '切换主题',
+      pageSearch: '页内搜索',
+      navigate: '移动',
       select: '确认',
       close: '关闭'
     }

@@ -600,6 +600,16 @@ export default {
     invalidEmail: 'Introduce un correo electrónico válido',
     optional: 'opcional',
     selectOption: 'Selecciona una opción',
+    "selectKeyboardHint": "↑↓ elegir · Enter confirmar · Esc cerrar",
+    "sortAscending": "Ascendente",
+    "sortDescending": "Descendente",
+    "todayUsed": "Uso de hoy",
+    "quickRecharge": {
+      "heading": "Acciones rápidas",
+      "online": "Recargar",
+      "redeemCode": "Canjear código",
+      "billing": "Pedidos",
+    },
     searchPlaceholder: 'Buscar...',
     noOptionsFound: 'No se encontraron opciones',
     noGroupsAvailable: 'No hay grupos disponibles',
@@ -912,6 +922,35 @@ export default {
       sidebar: 'Clásico'
     },
     reset: 'Restablecer valores'
+  },
+  "auth": {
+    "defaultSubtitle": "Pasarela unificada de API de IA",
+  },
+  "commandPalette": {
+    "placeholder": "Buscar páginas, acciones o rutas…",
+    "currentPage": "Página actual",
+    "groups": {
+      "recent": "Visitadas recientemente",
+      "navigation": "Navegación",
+      "admin": "Administración",
+      "quickActions": "Acciones rápidas",
+    },
+    "actions": {
+      "toggleTheme": "Cambiar tema claro / oscuro",
+      "toggleThemeDesc": "Alternar entre apariencia clara y oscura",
+      "focusSearch": "Enfocar búsqueda de página",
+      "focusSearchDesc": "Ir al campo de búsqueda de esta página",
+    },
+    "emptyHint": "Prueba un nombre de página, ruta o palabra clave (p. ej. claves, pedidos, tema)",
+    "clearSearch": "Limpiar búsqueda",
+    "shortcuts": {
+      "palette": "Paleta",
+      "theme": "Tema",
+      "pageSearch": "Buscar en página",
+      "navigate": "Navegar",
+      "select": "Seleccionar",
+      "close": "Cerrar",
+    },
   },
   commandMenu: {
     title: 'Menú de comandos',

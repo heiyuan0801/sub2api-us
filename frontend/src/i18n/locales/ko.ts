@@ -597,6 +597,16 @@ export default {
     "invalidEmail": "올바른 이메일 주소를 입력하세요",
     "optional": "선택 사항",
     "selectOption": "옵션 선택",
+    "selectKeyboardHint": "↑↓ 선택 · Enter 확인 · Esc 닫기",
+    "sortAscending": "오름차순",
+    "sortDescending": "내림차순",
+    "todayUsed": "오늘 사용량",
+    "quickRecharge": {
+      "heading": "빠른 실행",
+      "online": "충전",
+      "redeemCode": "코드 교환",
+      "billing": "주문 내역",
+    },
     "searchPlaceholder": "검색…",
     "noOptionsFound": "일치하는 옵션이 없습니다",
     "noGroupsAvailable": "사용 가능한 그룹이 없습니다",
@@ -900,6 +910,35 @@ export default {
       "sidebar": "클래식"
     },
     "reset": "기본값으로 복원"
+  },
+  "auth": {
+    "defaultSubtitle": "통합 AI API 게이트웨이",
+  },
+  "commandPalette": {
+    "placeholder": "페이지, 작업 또는 경로 검색…",
+    "currentPage": "현재 페이지",
+    "groups": {
+      "recent": "최근 방문",
+      "navigation": "탐색",
+      "admin": "관리 콘솔",
+      "quickActions": "빠른 작업",
+    },
+    "actions": {
+      "toggleTheme": "라이트 / 다크 모드 전환",
+      "toggleThemeDesc": "라이트 및 다크 테마 간 빠르게 전환합니다",
+      "focusSearch": "페이지 검색 포커스",
+      "focusSearchDesc": "현재 페이지의 검색 입력창으로 이동합니다",
+    },
+    "emptyHint": "페이지 이름, 경로 또는 키워드(예: 키, 결제, 테마)를 입력해 보세요",
+    "clearSearch": "검색 지우기",
+    "shortcuts": {
+      "palette": "팔레트",
+      "theme": "테마",
+      "pageSearch": "페이지 검색",
+      "navigate": "이동",
+      "select": "선택",
+      "close": "닫기",
+    },
   },
   "commandMenu": {
     "title": "명령 메뉴",

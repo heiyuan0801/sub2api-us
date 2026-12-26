@@ -597,6 +597,16 @@ export default {
     "invalidEmail": "有効なメールアドレスを入力してください",
     "optional": "任意",
     "selectOption": "選択してください",
+    "selectKeyboardHint": "↑↓ 選択 · Enter 決定 · Esc 閉じる",
+    "sortAscending": "昇順",
+    "sortDescending": "降順",
+    "todayUsed": "本日の利用額",
+    "quickRecharge": {
+      "heading": "クイック操作",
+      "online": "チャージ",
+      "redeemCode": "コード引き換え",
+      "billing": "注文履歴",
+    },
     "searchPlaceholder": "検索…",
     "noOptionsFound": "該当する選択肢がありません",
     "noGroupsAvailable": "利用可能なグループがありません",
@@ -900,6 +910,35 @@ export default {
       "sidebar": "クラシック"
     },
     "reset": "デフォルトに戻す"
+  },
+  "auth": {
+    "defaultSubtitle": "統合 AI API ゲートウェイ",
+  },
+  "commandPalette": {
+    "placeholder": "ページ、操作、パスを検索…",
+    "currentPage": "現在のページ",
+    "groups": {
+      "recent": "最近のアクセス",
+      "navigation": "ナビゲーション",
+      "admin": "管理コンソール",
+      "quickActions": "クイック操作",
+    },
+    "actions": {
+      "toggleTheme": "ライト / ダーク切替",
+      "toggleThemeDesc": "ライトとダークの外観を素早く切り替えます",
+      "focusSearch": "ページ内検索にフォーカス",
+      "focusSearchDesc": "現在のページの検索入力欄に移動します",
+    },
+    "emptyHint": "ページ名、パス、またはキーワード（例：キー、請求、テーマ）を入力してください",
+    "clearSearch": "検索をクリア",
+    "shortcuts": {
+      "palette": "パレット",
+      "theme": "テーマ",
+      "pageSearch": "ページ検索",
+      "navigate": "移動",
+      "select": "選択",
+      "close": "閉じる",
+    },
   },
   "commandMenu": {
     "title": "コマンドメニュー",

@@ -2668,6 +2668,7 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
+@reference "../../style.css";
 .account-tools-menu-item {
   @apply flex w-full items-center gap-2.5 rounded-sm px-2.5 py-1.5 text-sm text-popover-foreground transition-colors hover:bg-accent hover:text-accent-foreground;
 }

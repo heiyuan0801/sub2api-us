@@ -343,6 +343,7 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
+@reference "../../style.css";
 .date-picker-trigger {
   @apply flex h-[34px] items-center gap-2;
   @apply rounded-[var(--app-radius-md,6px)] border px-3 text-[13px];

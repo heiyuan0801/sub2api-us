@@ -597,6 +597,16 @@ export default {
     "invalidEmail": "請輸入有效的電子郵件位址",
     "optional": "可選",
     "selectOption": "請選擇",
+    "selectKeyboardHint": "↑↓ 選擇 · Enter 確認 · Esc 關閉",
+    "sortAscending": "升序",
+    "sortDescending": "降序",
+    "todayUsed": "今日已用",
+    "quickRecharge": {
+      "heading": "快捷入口",
+      "online": "線上儲值",
+      "redeemCode": "兌換碼",
+      "billing": "我的訂單",
+    },
     "searchPlaceholder": "搜尋...",
     "noOptionsFound": "無符合條件的選項",
     "noGroupsAvailable": "無可用群組",
@@ -900,6 +910,35 @@ export default {
       "sidebar": "經典式"
     },
     "reset": "恢復預設"
+  },
+  "auth": {
+    "defaultSubtitle": "統一 AI API 閘道",
+  },
+  "commandPalette": {
+    "placeholder": "搜尋頁面、功能或路徑…",
+    "currentPage": "目前頁面",
+    "groups": {
+      "recent": "最近造訪",
+      "navigation": "頁面導覽",
+      "admin": "管理主控台",
+      "quickActions": "快捷操作",
+    },
+    "actions": {
+      "toggleTheme": "切換明暗主題",
+      "toggleThemeDesc": "在淺色與深色外觀間快速切換",
+      "focusSearch": "聚焦目前頁面搜尋框",
+      "focusSearchDesc": "定位到目前頁面中的搜尋輸入框",
+    },
+    "emptyHint": "可輸入頁面名稱、路由路徑或關鍵詞（如 金鑰、帳單、主題）",
+    "clearSearch": "清除搜尋",
+    "shortcuts": {
+      "palette": "命令面板",
+      "theme": "切換主題",
+      "pageSearch": "頁內搜尋",
+      "navigate": "移動",
+      "select": "確認",
+      "close": "關閉",
+    },
   },
   "commandMenu": {
     "title": "快捷命令",

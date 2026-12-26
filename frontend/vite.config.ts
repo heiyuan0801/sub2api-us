@@ -1,7 +1,9 @@
-import { defineConfig, loadEnv, Plugin } from 'vite'
+import { defineConfig, loadEnv, Plugin, searchForWorkspaceRoot } from 'vite'
 import vue from '@vitejs/plugin-vue'
+import ui from '@nuxt/ui/vite'
 import checker from 'vite-plugin-checker'
 import { resolve } from 'path'
+import { nuxtUiOptions } from './nuxt-ui.config'
 
 function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (character) => ({
@@ -77,6 +79,38 @@ function injectPublicSettings(backendUrl: string): Plugin {
   }
 }
 
+/**
+ * Temporary Phase 2–3 CSS cascade layer wrapper for `@arco-design/web-vue`.
+ *
+ * Arco's base stylesheet (`es/style/index.css`) bundles unlayered `normalize.css`
+ * element resets (`h1`, `a`, `button`, `input`, `select`, `textarea`), which
+ * would otherwise override every Tailwind v4 `@layer utilities` rule and break
+ * Nuxt UI components. Placing `es/style/index.css` into `@layer arco-reset`
+ * (below Tailwind's `@layer base`) and component styles + `arco-theme.css` into
+ * `@layer arco` (above `base`, below `components`/`utilities`) allows Arco and
+ * Nuxt UI v4 + Tailwind v4 to coexist safely until Phase 4 removes Arco.
+ */
+function wrapArcoCssInLayer(): Plugin {
+  const layerOrder = '@layer properties, arco-reset, theme, base, arco, components, utilities;\n'
+  return {
+    name: 'wrap-arco-css-in-layer',
+    enforce: 'pre',
+    transform(code, id) {
+      const cleanId = id.split('?')[0].replace(/\\/g, '/')
+      if (cleanId.endsWith('/@arco-design/web-vue/es/style/index.css')) {
+        return { code: `${layerOrder}@layer arco-reset {\n${code}\n}`, map: null }
+      }
+      if (
+        (cleanId.includes('/@arco-design/web-vue/es/') && cleanId.endsWith('.css')) ||
+        cleanId.endsWith('/src/styles/arco-theme.css')
+      ) {
+        return { code: `${layerOrder}@layer arco {\n${code}\n}`, map: null }
+      }
+      return null
+    }
+  }
+}
+
 export default defineConfig(({ mode }) => {
   // 加载环境变量
   const env = loadEnv(mode, process.cwd(), '')
@@ -85,51 +119,96 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [
+      wrapArcoCssInLayer(),
       vue(),
+      // Nuxt UI in Vue mode; also registers @tailwindcss/vite. Light/dark stays with the app
+      // (`.dark` on <html> from localStorage `theme`), so Nuxt UI's color-mode plugin is off.
+      ui({
+        ...nuxtUiOptions,
+        experimental: {
+          componentDetection: true,
+        },
+      }),
       checker({
-        vueTsc: true
+        vueTsc: true,
+        // `pnpm run build` already runs `vue-tsc -b` before `vite build`; avoid spawning a second full typecheck.
+        enableBuild: false
       }),
       injectPublicSettings(backendUrl)
     ],
-  resolve: {
-    alias: {
-      '@': resolve(__dirname, 'src'),
-      // 使用 vue-i18n 运行时版本，避免 CSP unsafe-eval 问题；
-      // v10 起 JIT 编译恒开启，消息编译为 AST 对象而非 JS 代码，无需 unsafe-eval
-      'vue-i18n': 'vue-i18n/dist/vue-i18n.runtime.esm-bundler.js'
-    }
-  },
-  build: {
-    outDir: '../backend/internal/web/dist',
-    emptyOutDir: true,
-    rollupOptions: {
-      output: {
-        chunkFileNames(chunkInfo) {
-          const id = chunkInfo.facadeModuleId?.replace(/\\/g, '/') ?? ''
-          const splitMatch = id.match(/\/src\/i18n\/locales\/(en|zh)\/public\.ts$/)
-          if (splitMatch) {
-            return `assets/locale-public-${splitMatch[1]}-[hash].js`
-          }
-          const singleMatch = id.match(/\/src\/i18n\/locales\/(zh-TW|ja|ko|es|fr|de|pt-BR)\.ts$/)
-          if (singleMatch) {
-            return `assets/locale-public-${singleMatch[1]}-[hash].js`
-          }
-          return 'assets/[name]-[hash].js'
-        },
-        // Let Rollup place Vue and its dependent UI libraries together. Splitting
-        // them into generic vendor buckets can create cross-chunk initialization
-        // cycles (for example Arco Design Vue -> Vue -> shared vendor dependencies).
-        manualChunks(id: string) {
-          if (id.includes('/node_modules/') && id.includes('/@stripe/stripe-js/')) {
-            return 'vendor-stripe'
+    resolve: {
+      alias: {
+        '@runtime/context': resolve(__dirname, 'src/runtime/context.ts'),
+        '@': resolve(__dirname, 'src'),
+        // 使用 vue-i18n 运行时版本，避免 CSP unsafe-eval 问题；
+        // v10 起 JIT 编译恒开启，消息编译为 AST 对象而非 JS 代码，无需 unsafe-eval
+        'vue-i18n': 'vue-i18n/dist/vue-i18n.runtime.esm-bundler.js'
+      }
+    },
+    define: {
+      // 启用 vue-i18n JIT 编译，在 CSP 环境下处理消息插值
+      __INTLIFY_JIT_COMPILATION__: true
+    },
+    build: {
+      outDir: '../backend/internal/web/dist',
+      emptyOutDir: true,
+      rollupOptions: {
+        output: {
+          chunkFileNames(chunkInfo) {
+            const id = chunkInfo.facadeModuleId?.replace(/\\/g, '/') ?? ''
+            // Preserved for Go backend SEO preload scanner (backend/internal/web/seo_head.go)
+            const splitMatch = id.match(/\/src\/i18n\/locales\/(en|zh)\/public\.ts$/)
+            if (splitMatch) {
+              return `assets/locale-public-${splitMatch[1]}-[hash].js`
+            }
+            const singleMatch = id.match(/\/src\/i18n\/locales\/(zh-TW|ja|ko|es|fr|de|pt-BR)\.ts$/)
+            if (singleMatch) {
+              return `assets/locale-public-${singleMatch[1]}-[hash].js`
+            }
+            return 'assets/[name]-[hash].js'
+          },
+          manualChunks(id: string) {
+            if (id.includes('node_modules')) {
+              // Stripe 仅在支付流程中按需加载，避免进入首页公共依赖。
+              if (id.includes('/@stripe/stripe-js/')) {
+                return 'vendor-stripe'
+              }
+
+              // Airwallex SDK 仅在 /payment/airwallex 按需加载
+              if (id.includes('/@airwallex/')) {
+                return 'vendor-airwallex'
+              }
+
+              // Let Rollup keep Reka UI, Nuxt UI, Arco, and Vue together post-treeshake
+              // so lazy-route widgets stay on-demand and Arco/Vue never form cross-chunk cycles.
+              if (
+                /[\\/]node_modules[\\/](?:reka-ui|@nuxt[\\/]ui|@internationalized|@tanstack|@floating-ui|aria-hidden|@arco-design)[\\/]/.test(
+                  id,
+                )
+              ) {
+                return undefined
+              }
+
+              if (id.includes('/chart.js/') || id.includes('/vue-chartjs/')) {
+                return 'vendor-chart'
+              }
+
+              if (id.includes('/vue-i18n/') || id.includes('/@intlify/')) {
+                return 'vendor-i18n'
+              }
+
+              return undefined
+            }
           }
         }
       }
-    }
-  },
+    },
     server: {
       host: '0.0.0.0',
       port: devPort,
+      fs: {
+        allow: [searchForWorkspaceRoot(process.cwd()), resolve(__dirname, '..')],
+      },
       proxy: {
         '^/blog/rss\\.xml(?:\\?|$)': {
           target: backendUrl,

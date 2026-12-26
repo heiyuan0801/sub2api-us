@@ -600,6 +600,16 @@ export default {
     invalidEmail: 'Veuillez saisir une adresse e-mail valide',
     optional: 'facultatif',
     selectOption: 'Sélectionner une option',
+    "selectKeyboardHint": "↑↓ choisir · Entrée confirmer · Échap fermer",
+    "sortAscending": "Croissant",
+    "sortDescending": "Décroissant",
+    "todayUsed": "Utilisé aujourd’hui",
+    "quickRecharge": {
+      "heading": "Accès rapides",
+      "online": "Recharger",
+      "redeemCode": "Utiliser un code",
+      "billing": "Commandes",
+    },
     searchPlaceholder: 'Rechercher...',
     noOptionsFound: 'Aucune option trouvée',
     noGroupsAvailable: 'Aucun groupe disponible',
@@ -912,6 +922,35 @@ export default {
       sidebar: 'Classique'
     },
     reset: 'Réinitialiser'
+  },
+  "auth": {
+    "defaultSubtitle": "Passerelle unifiée d’API IA",
+  },
+  "commandPalette": {
+    "placeholder": "Rechercher des pages, actions ou chemins…",
+    "currentPage": "Page actuelle",
+    "groups": {
+      "recent": "Consultées récemment",
+      "navigation": "Navigation",
+      "admin": "Administration",
+      "quickActions": "Actions rapides",
+    },
+    "actions": {
+      "toggleTheme": "Basculer le thème clair / sombre",
+      "toggleThemeDesc": "Passer rapidement entre le mode clair et le mode sombre",
+      "focusSearch": "Activer la recherche de la page",
+      "focusSearchDesc": "Accéder au champ de recherche de cette page",
+    },
+    "emptyHint": "Essayez un nom de page, un chemin ou un mot-clé (ex. clés, facturation, thème)",
+    "clearSearch": "Effacer la recherche",
+    "shortcuts": {
+      "palette": "Palette",
+      "theme": "Thème",
+      "pageSearch": "Recherche page",
+      "navigate": "Naviguer",
+      "select": "Sélectionner",
+      "close": "Fermer",
+    },
   },
   commandMenu: {
     title: 'Menu de commandes',

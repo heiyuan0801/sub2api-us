@@ -35,6 +35,10 @@ backend/.gocache/
 node_modules/
 frontend/node_modules/
 frontend/dist/
+frontend/auto-imports.d.ts
+frontend/components.d.ts
+nuxt-ui.config.d.ts
+nuxt-ui.config.js
 *.local
 *.tsbuildinfo
 vite.config.d.ts
@@ -124,6 +128,8 @@ CLAUDE.md
 scripts
 !backend/scripts/
 !backend/scripts/resolve-version.sh
+!frontend/scripts/
+!frontend/scripts/build-kubai-collection.mjs
 .code-review-state
 #openspec/
 code-reviews/

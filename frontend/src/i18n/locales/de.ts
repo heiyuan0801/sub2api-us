@@ -600,6 +600,16 @@ export default {
     invalidEmail: 'Bitte geben Sie eine gültige E-Mail-Adresse ein',
     optional: 'optional',
     selectOption: 'Option auswählen',
+    "selectKeyboardHint": "↑↓ wählen · Enter bestätigen · Esc schließen",
+    "sortAscending": "Aufsteigend",
+    "sortDescending": "Absteigend",
+    "todayUsed": "Heute verbraucht",
+    "quickRecharge": {
+      "heading": "Schnellaktionen",
+      "online": "Aufladen",
+      "redeemCode": "Code einlösen",
+      "billing": "Bestellungen",
+    },
     searchPlaceholder: 'Suchen...',
     noOptionsFound: 'Keine Optionen gefunden',
     noGroupsAvailable: 'Keine Gruppen verfügbar',
@@ -912,6 +922,35 @@ export default {
       sidebar: 'Klassisch'
     },
     reset: 'Standard wiederherstellen'
+  },
+  "auth": {
+    "defaultSubtitle": "Einheitliches KI-API-Gateway",
+  },
+  "commandPalette": {
+    "placeholder": "Seiten, Aktionen oder Pfade suchen…",
+    "currentPage": "Aktuelle Seite",
+    "groups": {
+      "recent": "Zuletzt besucht",
+      "navigation": "Navigation",
+      "admin": "Verwaltung",
+      "quickActions": "Schnellaktionen",
+    },
+    "actions": {
+      "toggleTheme": "Hell-/Dunkelmodus umschalten",
+      "toggleThemeDesc": "Zwischen hellem und dunklem Erscheinungsbild wechseln",
+      "focusSearch": "Seitensuche fokussieren",
+      "focusSearchDesc": "Zum Suchfeld dieser Seite springen",
+    },
+    "emptyHint": "Versuchen Sie einen Seitennamen, Pfad oder Begriff (z. B. Schlüssel, Bestellungen, Design)",
+    "clearSearch": "Suche leeren",
+    "shortcuts": {
+      "palette": "Palette",
+      "theme": "Design",
+      "pageSearch": "Seitensuche",
+      "navigate": "Navigieren",
+      "select": "Auswählen",
+      "close": "Schließen",
+    },
   },
   commandMenu: {
     title: 'Befehlsmenü',
