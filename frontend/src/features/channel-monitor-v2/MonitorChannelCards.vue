@@ -54,6 +54,12 @@
                   {{ cardStatusLabel(entry) }}
                 </span>
               </div>
+              <div v-if="!stale && entry.row.affected_models?.length" class="break-words text-xs text-amber-600">
+                {{ t('channelMonitorV2.affectedModels', { models: entry.row.affected_models.join(', ') }) }}
+              </div>
+              <div v-if="!stale && entry.row.unrated_model_errors?.length" class="break-words text-xs text-amber-600">
+                {{ t('channelMonitorV2.unratedErrors', { models: entry.row.unrated_model_errors.join(', ') }) }}
+              </div>
               <div class="channel-tags">
                 <span :class="providerBadgeClass(section.platform)">{{ providerLabel(section.platform) }}</span>
                 <span v-if="entry.rate != null" class="rate-tag">{{ t('channelMonitorV2.channels.userRate', { value: formatRate(entry.rate) }) }}</span>
@@ -89,7 +95,7 @@
               <dt>{{ t('channelMonitorV2.cards.availability') }}</dt>
               <dd :class="stale || !entry.hasData ? 'tone-unknown' : `tone-${entry.row.health.success_rate ?? entry.row.health.error_rate}`">{{ availability(entry.row.metrics, entry.hasData) }}</dd>
             </div>
-            <div :title="latencyDetail(entry.row.metrics.ttft)">
+            <div :title="[t('channelMonitorV2.metrics.ttftHint'), latencyDetail(entry.row.metrics.ttft)].join(' ')">
               <dt>{{ t('channelMonitorV2.availability.ttft') }}</dt>
               <dd>{{ firstToken(entry.row.metrics, entry.hasData) }}</dd>
             </div>
@@ -245,7 +251,8 @@ function cardStatusLabel(entry: CardEntry): string {
 }
 
 function groupName(row: MonitorMatrixRow) {
-  return row.group_name || t('channelMonitorV2.cards.nameFallback', { id: row.group_id })
+  const group = row.group_name || t('channelMonitorV2.cards.nameFallback', { id: row.group_id })
+  return row.model ? `${row.model} · ${group}` : group
 }
 
 function availability(metric: MonitorMetric, hasData: boolean) {

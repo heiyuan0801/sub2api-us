@@ -32,19 +32,19 @@
         <!-- Mobile-only inline status pill -->
         <span
           class="inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium lg:hidden"
-          :class="statusBadgeClass(item.primary_status)"
+          :class="statusBadgeClass(badgeStatus)"
         >
           <span
             class="h-1.5 w-1.5 shrink-0 rounded-full"
-            :class="statusDotClass(item.primary_status)"
+            :class="statusDotClass(badgeStatus)"
             aria-hidden="true"
           ></span>
-          {{ statusLabel(item.primary_status) }}
+          {{ t('channelStatus.shortStatus.' + health) }}
         </span>
       </div>
 
       <!-- Col 2: Test Model + Copy + Extra models badge -->
-      <div class="flex min-w-0 items-center gap-1">
+      <div class="flex min-w-0 flex-wrap items-center gap-1">
         <span
           class="truncate font-mono text-[12.5px] text-[var(--app-text-secondary)]"
           :title="formatMonitorModel(item.primary_model)"
@@ -78,20 +78,23 @@
           ></span>
           +{{ extraModelsTotal }}
         </span>
+        <span v-if="extraModelsIssueCount" class="basis-full truncate font-mono text-[11px] text-amber-600" :title="affectedModels">
+          {{ affectedModels }}
+        </span>
       </div>
 
       <!-- Col 3: Latest status pill (desktop) -->
       <div class="hidden items-center lg:flex">
         <span
           class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium"
-          :class="statusBadgeClass(item.primary_status)"
+          :class="statusBadgeClass(badgeStatus)"
         >
           <span
             class="h-1.5 w-1.5 shrink-0 rounded-full"
-            :class="statusDotClass(item.primary_status)"
+            :class="statusDotClass(badgeStatus)"
             aria-hidden="true"
           ></span>
-          {{ statusLabel(item.primary_status) }}
+          {{ t('channelStatus.shortStatus.' + health) }}
         </span>
       </div>
 
@@ -163,7 +166,7 @@
     <!-- Top status accent line -->
     <span
       class="pointer-events-none absolute inset-x-4 top-0 h-[3px] rounded-b-full"
-      :class="statusDotClass(item.primary_status)"
+      :class="statusDotClass(badgeStatus)"
       aria-hidden="true"
     ></span>
 
@@ -196,14 +199,14 @@
       </div>
       <span
         class="inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold"
-        :class="statusBadgeClass(item.primary_status)"
+        :class="statusBadgeClass(badgeStatus)"
       >
         <span
           class="h-1.5 w-1.5 shrink-0 rounded-full"
-          :class="statusDotClass(item.primary_status)"
+          :class="statusDotClass(badgeStatus)"
           aria-hidden="true"
         ></span>
-        {{ statusLabel(item.primary_status) }}
+        {{ t('channelStatus.shortStatus.' + health) }}
       </span>
     </div>
 
@@ -306,7 +309,7 @@ import {
   formatShortDateTime,
 } from '@/composables/useChannelMonitorFormat'
 import { isChannelMonitorQuotaVisible } from '@/utils/featureFlags'
-import { STATUS_OPERATIONAL } from '@/constants/channelMonitor'
+import { channelHealth, probeHealth } from '@/utils/channelHealth'
 import Icon from '@/components/icons/Icon.vue'
 import ProviderIcon from './ProviderIcon.vue'
 import MonitorMetricPair from './MonitorMetricPair.vue'
@@ -330,7 +333,6 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const {
-  statusLabel,
   statusBadgeClass,
   statusDotClass,
   providerLabel,
@@ -340,6 +342,13 @@ const {
   formatRelativeTime,
 } = useChannelMonitorFormat()
 
+const health = computed(() => channelHealth(props.item))
+const badgeStatus = computed(() => {
+  const state = health.value
+  if (state === 'unavailable') return 'failed'
+  if (state === 'unknown') return ''
+  return state
+})
 const copied = ref(false)
 let copyTimer: number | null = null
 
@@ -400,9 +409,11 @@ const availabilityLabel = computed(() => {
 
 const extraModelsTotal = computed(() => props.item.extra_models?.length ?? 0)
 
-const extraModelsIssueCount = computed(() =>
-  (props.item.extra_models ?? []).filter(m => m.status !== STATUS_OPERATIONAL).length
+const extraIssues = computed(() =>
+  (props.item.extra_models ?? []).filter(m => m.status && m.status !== 'operational')
 )
+const extraModelsIssueCount = computed(() => extraIssues.value.length)
+const affectedModels = computed(() => extraIssues.value.map(m => m.model).join(', '))
 
 const extraModelsCountLabel = computed(() => {
   if (extraModelsTotal.value === 0) return undefined
@@ -419,9 +430,8 @@ const extraModelsTooltip = computed(() => {
 const sortedExtraModels = computed(() => {
   const list = [...(props.item.extra_models ?? [])]
   return list.sort((a, b) => {
-    const aBad = a.status === STATUS_OPERATIONAL ? 1 : 0
-    const bBad = b.status === STATUS_OPERATIONAL ? 1 : 0
-    return aBad - bBad
+    const rank = { unavailable: 0, degraded: 1, unknown: 2, operational: 3 }
+    return rank[probeHealth(a.status)] - rank[probeHealth(b.status)]
   })
 })
 

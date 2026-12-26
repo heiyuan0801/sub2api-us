@@ -651,17 +651,21 @@ export default {
       '15d': '15 days',
       '30d': '30 days'
     },
+    shortStatus: { operational: 'Healthy', degraded: 'Degraded', unavailable: 'Failed', unknown: 'Unknown' },
+    lastSnapshot: 'Showing the last snapshot.',
     overall: {
       operational: 'OPERATIONAL',
       degraded: 'DEGRADED',
-      unavailable: 'UNAVAILABLE'
+      unavailable: 'All checks failed',
+      unknown: 'Unknown'
     },
     kpi: {
       healthyChannels: 'Healthy Channels',
       healthyRatio: '{healthy} / {total} online',
+      unknownCount: '{n} unknown',
       issuesBadge: '{n} issue(s)',
-      avgAvailability: '{window} Avg Availability',
-      avgLatency: 'Avg Dialog Latency',
+      avgAvailability: '{window} Primary model availability',
+      avgLatency: 'Primary · Avg full response time',
       avgPingSub: 'Avg PING {ms} ms',
       lastChecked: 'Latest Check',
       noChecksYet: 'No probes yet'

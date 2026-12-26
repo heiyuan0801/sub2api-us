@@ -52,6 +52,9 @@ func (h *ChannelMonitorUserHandler) quotaVisible(c *gin.Context) bool {
 // --- Response ---
 
 type channelMonitorUserListItem struct {
+	CheckMode            string                               `json:"check_mode"`
+	PrimaryCheckedAt     *time.Time                           `json:"primary_checked_at"`
+	ValidForSeconds      int                                  `json:"valid_for_seconds"`
 	ID                   int64                                `json:"id"`
 	Name                 string                               `json:"name"`
 	Provider             string                               `json:"provider"`
@@ -86,19 +89,21 @@ type channelMonitorUserDetailResponse struct {
 }
 
 type channelMonitorUserModelStat struct {
-	Model           string  `json:"model"`
-	LatestStatus    string  `json:"latest_status"`
-	LatestLatencyMs *int    `json:"latest_latency_ms"`
-	Availability7d  float64 `json:"availability_7d"`
-	Availability15d float64 `json:"availability_15d"`
-	Availability30d float64 `json:"availability_30d"`
-	AvgLatency7dMs  *int    `json:"avg_latency_7d_ms"`
+	LatestCheckedAt *time.Time `json:"latest_checked_at"`
+	Model           string     `json:"model"`
+	LatestStatus    string     `json:"latest_status"`
+	LatestLatencyMs *int       `json:"latest_latency_ms"`
+	Availability7d  float64    `json:"availability_7d"`
+	Availability15d float64    `json:"availability_15d"`
+	Availability30d float64    `json:"availability_30d"`
+	AvgLatency7dMs  *int       `json:"avg_latency_7d_ms"`
 }
 
 func userMonitorViewToItem(v *service.UserMonitorView, includeQuota bool) channelMonitorUserListItem {
 	extras := make([]dto.ChannelMonitorExtraModelStatus, 0, len(v.ExtraModels))
 	for _, e := range v.ExtraModels {
 		extras = append(extras, dto.ChannelMonitorExtraModelStatus{
+			CheckedAt: e.CheckedAt,
 			Model:     e.Model,
 			Status:    e.Status,
 			LatencyMs: e.LatencyMs,
@@ -114,6 +119,9 @@ func userMonitorViewToItem(v *service.UserMonitorView, includeQuota bool) channe
 		})
 	}
 	item := channelMonitorUserListItem{
+		CheckMode:            v.CheckMode,
+		ValidForSeconds:      v.ValidForSeconds,
+		PrimaryCheckedAt:     v.PrimaryCheckedAt,
 		ID:                   v.ID,
 		Name:                 v.Name,
 		Provider:             v.Provider,
@@ -136,6 +144,7 @@ func userMonitorDetailToResponse(d *service.UserMonitorDetail) *channelMonitorUs
 	models := make([]channelMonitorUserModelStat, 0, len(d.Models))
 	for _, m := range d.Models {
 		models = append(models, channelMonitorUserModelStat{
+			LatestCheckedAt: m.LatestCheckedAt,
 			Model:           m.Model,
 			LatestStatus:    m.LatestStatus,
 			LatestLatencyMs: m.LatestLatencyMs,
@@ -172,7 +181,7 @@ func (h *ChannelMonitorUserHandler) List(c *gin.Context) {
 	for _, v := range views {
 		items = append(items, userMonitorViewToItem(v, includeQuota))
 	}
-	response.Success(c, gin.H{"items": items})
+	response.Success(c, gin.H{"items": items, "server_time": time.Now().UTC()})
 }
 
 // GetStatus GET /api/v1/channel-monitors/:id/status

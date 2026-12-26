@@ -1,6 +1,11 @@
 /** Channel Monitor V2 (user + admin passive monitor UI) */
 export default {
   channelMonitorV2: {
+    showModels: 'Show models',
+    showGroups: 'Show groups',
+    unratedErrors: 'Errors with insufficient samples: {models}',
+    modelCount: '{total} model routes',
+    affectedModels: 'Affected models: {models}',
     title: 'Channel Monitor',
     updating: 'Updating data',
     updatedTo: 'Updated to {time}',
@@ -97,6 +102,7 @@ export default {
       "healthReasons": "Health explanation"
     },
     healthReasons: {
+      "model_health_floor": "A model reached an error rate or latency threshold.",
       "success_rate_warning": "Actual success rate is below the warning threshold.",
       "success_rate_critical": "Actual success rate is below the critical threshold.",
       "ignored_errors_excluded": "Ignored errors still affect actual success rate but are excluded from upstream health scoring.",
@@ -172,6 +178,7 @@ export default {
       tpsDetail: 'Derived as TPM ÷ 60',
       errorRate: 'Error rate',
       ttft: 'First token',
+      ttftHint: 'Median time to first meaningful streaming output. Chat Completions may include reasoning or a tool call.',
       ttftP50: 'First token P50',
       durationP50: 'Duration P50',
       cacheRate: 'Cache rate',

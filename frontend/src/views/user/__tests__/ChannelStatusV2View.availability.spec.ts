@@ -576,6 +576,25 @@ describe('ChannelStatusV2View group availability', () => {
     expect(dialog.props('loading')).toBe(false)
   })
 
+  it('isolates a failing model within its group and the selected incident interval', async () => {
+    wrapper = render()
+    await flushPromises()
+    const selected = { ...rows[0], model: 'deepseek-v4-pro' }
+    mocks.getMatrix.mockResolvedValue({ coverage, group_by: 'platform_group_model', items: [selected] })
+    await wrapper.get('[data-testid="model-breakdown"]').trigger('click')
+    await flushPromises()
+    const cards = wrapper.getComponent(CardsStub)
+    expect(cards.props('rows')).toEqual([selected])
+    cards.vm.$emit('inspect', { row: selected })
+    await flushPromises()
+    const scope = {
+      range: '90m', platforms: [selected.platform], groupIds: [selected.group_id],
+      models: ['deepseek-v4-pro'], start: coverage.requested_start, end: coverage.requested_end,
+    }
+    expect(mocks.getMatrix).toHaveBeenLastCalledWith(scope, 'platform_group_model', false, expect.any(AbortSignal))
+    expect(mocks.getErrors).toHaveBeenLastCalledWith(scope, false, expect.any(AbortSignal))
+  })
+
   it('aborts old incident requests and prevents late responses replacing a newer row', async () => {
     wrapper = render()
     await flushPromises()

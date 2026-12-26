@@ -659,3 +659,30 @@ func TestChannelMonitorV2CatalogFilterClearsMultiSelectDimensions(t *testing.T) 
 	require.Equal(t, []int64{3, 4}, configuredChannelMonitorV2GroupIDs(catalog, cfg))
 	require.Equal(t, []int64{3}, configuredChannelMonitorV2GroupIDs(filter, cfg))
 }
+
+func TestChannelMonitorV2AffectedModels(t *testing.T) {
+	pro := channelMonitorV2MatrixKey{platform: "deepseek", groupID: 3, model: "deepseek-v4-pro"}
+	flash := channelMonitorV2MatrixKey{platform: "deepseek", groupID: 3, model: "deepseek-v4.1-flash"}
+	models := map[channelMonitorV2MatrixKey]*monitorModelTotal{
+		pro:   {name: pro.model, metrics: newMetricAccumulator()},
+		flash: {name: flash.model, metrics: newMetricAccumulator()},
+	}
+	thresholds := service.DefaultChannelMonitorV2HealthThresholds()
+	models[flash].metrics.addFact(channelMonitorV2Fact{Success: 9950})
+	models[pro].metrics.addFact(channelMonitorV2Fact{Errors: 49})
+	row := service.ChannelMonitorV2MatrixRow{Health: service.ChannelMonitorV2Health{Overall: "healthy"}}
+	applyMonitorModelSignals(&row, models, nil, thresholds, 5)
+	require.Empty(t, row.AffectedModels)
+	require.Equal(t, []string{pro.model}, row.UnratedModelErrors)
+	models[pro].metrics.addFact(channelMonitorV2Fact{Errors: 1})
+	row = service.ChannelMonitorV2MatrixRow{Health: service.ChannelMonitorV2Health{Overall: "healthy"}}
+	applyMonitorModelSignals(&row, models, nil, thresholds, 5)
+	require.Equal(t, []string{pro.model}, row.AffectedModels)
+	require.Equal(t, "warning", row.Health.Overall)
+	require.Empty(t, row.UnratedModelErrors)
+	row = service.ChannelMonitorV2MatrixRow{Health: service.ChannelMonitorV2Health{Overall: "healthy"}}
+	applyMonitorModelSignals(&row, models, map[channelMonitorV2MatrixKey]int64{pro: 50}, thresholds, 5)
+	require.Empty(t, row.AffectedModels)
+	require.Empty(t, row.UnratedModelErrors)
+	require.Equal(t, "healthy", row.Health.Overall)
+}

@@ -174,6 +174,8 @@ export interface MonitorMatrixBucket {
 }
 
 export interface MonitorMatrixRow {
+  affected_models?: string[]
+  unrated_model_errors?: string[]
   platform: string
   /** Backend classification for dedicated image-generation model families. */
   is_image_model?: boolean

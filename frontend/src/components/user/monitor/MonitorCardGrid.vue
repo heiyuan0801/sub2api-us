@@ -209,7 +209,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { UserMonitorView, UserMonitorDetail } from '@/api/channelMonitor'
-import { STATUS_OPERATIONAL } from '@/constants/channelMonitor'
+import { channelHealth } from '@/utils/channelHealth'
 import {
   useChannelMonitorFormat,
   providerAccentBarClass,
@@ -263,7 +263,7 @@ const providerGroups = computed<ProviderGroup[]>(() => {
       map.set(key, group)
     }
     group.items.push(item)
-    if (item.primary_status === STATUS_OPERATIONAL) {
+    if (channelHealth(item) === 'operational') {
       group.healthyCount += 1
     }
   }

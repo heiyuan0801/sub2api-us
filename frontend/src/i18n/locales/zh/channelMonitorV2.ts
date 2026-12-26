@@ -1,6 +1,11 @@
 /** Channel Monitor V2 (user + admin passive monitor UI) */
 export default {
   channelMonitorV2: {
+    showModels: '按模型查看',
+    showGroups: '按分组查看',
+    unratedErrors: '已有错误，样本不足：{models}',
+    modelCount: '共 {total} 个分组模型',
+    affectedModels: '异常模型：{models}',
     title: '渠道监控',
     updating: '正在更新数据',
     updatedTo: '更新至 {time}',
@@ -48,7 +53,7 @@ export default {
       emptyDescription: '没有匹配的模型分组，请调整搜索内容、分组、状态或时间范围。',
       retry: '重试', stale: '当前保留上次成功加载的数据。',
       modelFallback: '全部模型', groupFallback: '分组 {id}', allGroups: '全部分组', group: '分组',
-      successRate: '成功率', trend: '可用率趋势', cacheRate: '缓存率', ttft: '首字延迟 P50',
+      successRate: '成功率', trend: '可用率趋势', cacheRate: '缓存率', ttft: '首 Token 延迟 P50',
       averageLatency: '平均延迟', healthy: '正常', warning: '波动', critical: '异常',
       insufficient: '样本不足', noData: '暂无数据', selectGroup: '查看 {group} 分组',
       timelineHelp: '左右方向键切换时间段，Home/End 跳转首尾，Esc 关闭详情',
@@ -97,13 +102,14 @@ export default {
       "healthReasons": "状态说明"
     },
     healthReasons: {
+      "model_health_floor": "有模型的错误率或延迟达到告警阈值。",
       "success_rate_warning": "真实调用成功率低于关注阈值。",
       "success_rate_critical": "真实调用成功率低于异常阈值。",
       "ignored_errors_excluded": "已忽略的错误仍计入真实成功率，但不影响上游健康评分。",
       "error_rate_warning": "计入健康评分的错误率达到关注阈值。",
       "error_rate_critical": "计入健康评分的错误率达到异常阈值。",
-      "ttft_warning": "首字延迟达到关注阈值。",
-      "ttft_critical": "首字延迟达到异常阈值。",
+      "ttft_warning": "首 Token 延迟达到关注阈值。",
+      "ttft_critical": "首 Token 延迟达到异常阈值。",
       "cache_warning": "缓存率低于关注阈值。",
       "cache_critical": "缓存率低于异常阈值。",
       "generation_warning": "生图生成耗时达到关注阈值。",
@@ -115,13 +121,13 @@ export default {
       "metrics": {
         "successRate": "V2 调用成功率",
         "cacheRate": "V2 缓存率",
-        "ttft": "V2 首字延迟 P50",
+        "ttft": "V2 首 Token 延迟 P50",
         "generation": "V2 生图耗时 P95"
       },
       "descriptions": {
         "successRate": "指定平台、模型和分组的真实成功率，包含被忽略的错误。",
         "cacheRate": "指定模型分组的缓存命中率；无缓存统计时不判断。",
-        "ttft": "指定模型分组的首字延迟 P50；无流式数据时不判断。",
+        "ttft": "指定模型分组的首 Token 延迟 P50；无流式数据时不判断。",
         "generation": "生图模型耗时优先 P95，再回退 P90、P50；无延迟样本时不判断。"
       },
       "selectPlatform": "请选择平台",
@@ -161,7 +167,7 @@ export default {
       label: '展示维度', platform: '平台', platformGroup: '平台 / 分组', platformModel: '平台 / 模型', platformGroupModel: '平台 / 分组 / 模型'
     },
     trendView: { label: '趋势视图', pulse: '色块矩阵', line: '折线图' },
-    healthMode: { label: '健康显示', overall: '综合', success: '真实成功率', ttft: '首字 / 生图耗时', cache: '缓存率' },
+    healthMode: { label: '健康显示', overall: '综合', success: '真实成功率', ttft: '首 Token / 生图耗时', cache: '缓存率' },
     tabs: { aria: '明细维度', models: '模型', errors: '错误原因', users: '用户排行' },
     metrics: {
       rpm: 'RPM',
@@ -172,6 +178,7 @@ export default {
       tpsDetail: '由 TPM ÷ 60 换算',
       errorRate: '错误率',
       ttft: '首 Token',
+      ttftHint: '流式请求首个有效输出的中位耗时。Chat Completions 可包含推理或工具调用。',
       ttftP50: '首 Token P50',
       durationP50: '请求时长 P50',
       cacheRate: '缓存率',
