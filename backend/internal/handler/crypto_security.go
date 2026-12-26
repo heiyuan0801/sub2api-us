@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"net"
 	"net/http"
+	"net/netip"
 	"strings"
 
 	"github.com/Wei-Shaw/sub2api/internal/config"
@@ -205,9 +206,22 @@ func cryptoSecureTransport(r *http.Request, cfg *config.Config) bool {
 	if err != nil {
 		peer = r.RemoteAddr
 	}
+	peer = strings.Trim(strings.TrimSpace(peer), "[]")
 	peerIP := net.ParseIP(peer)
 	if peerIP == nil {
 		return false
+	}
+	// When no explicit non-wildcard trusted_proxies list is configured (typical
+	// Docker/Nginx/Caddy/Cloudflared reverse-proxy deployments), accept a single
+	// unambiguous X-Forwarded-Proto: https header only when the immediate TCP
+	// peer is loopback or RFC1918/ULA private. Public peers still cannot spoof
+	// it, and explicit non-wildcard trusted_proxies lists remain strictly enforced.
+	if (!trustedProxiesConfigured || !hasStrictTrustedProxyEntries(trustedProxies)) &&
+		(peerIP.IsLoopback() || peerIP.IsPrivate()) {
+		values := r.Header.Values("X-Forwarded-Proto")
+		if len(values) == 1 && strings.EqualFold(strings.TrimSpace(values[0]), "https") {
+			return true
+		}
 	}
 	// Loopback means both the actual socket peer and Host. Forwarded requests
 	// cannot disguise a public HTTP request as a localhost SSH tunnel.
@@ -225,6 +239,26 @@ func cryptoSecureTransport(r *http.Request, cfg *config.Config) bool {
 	}
 	host = strings.Trim(host, "[]")
 	return strings.EqualFold(host, "localhost") || (net.ParseIP(host) != nil && net.ParseIP(host).IsLoopback())
+}
+
+func hasStrictTrustedProxyEntries(proxies []string) bool {
+	for _, raw := range proxies {
+		raw = strings.TrimSpace(raw)
+		if raw == "" {
+			continue
+		}
+		if strings.Contains(raw, "/") {
+			prefix, err := netip.ParsePrefix(raw)
+			if err == nil && prefix.IsValid() && prefix.Bits() > 0 {
+				return true
+			}
+			continue
+		}
+		if addr, err := netip.ParseAddr(raw); err == nil && addr.IsValid() {
+			return true
+		}
+	}
+	return false
 }
 
 // AdminCryptoSecurityStatus reports effective payment-TOTP readiness.

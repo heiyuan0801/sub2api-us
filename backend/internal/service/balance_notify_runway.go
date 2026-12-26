@@ -268,7 +268,7 @@ func buildBalanceRunwayEmailBody(siteName string, user *User, balance, burnPerHo
 		displayName = user.Email
 	}
 	var b strings.Builder
-	b.WriteString(`<div style="font-family:sans-serif;max-width:560px;margin:0 auto;padding:20px">`)
+	_, _ = b.WriteString(`<div style="font-family:sans-serif;max-width:560px;margin:0 auto;padding:20px">`)
 	fmt.Fprintf(&b, `<h3>[%s] Balance Exhaustion Countdown / 余额预计耗尽提醒</h3>`, html.EscapeString(siteName))
 	fmt.Fprintf(&b, `<p>Hi %s,</p>`, html.EscapeString(displayName))
 	fmt.Fprintf(&b, `<p>At your current burn rate (<strong>$%.2f/hr</strong>), your remaining balance of <strong>$%.4f</strong> is estimated to run out in approximately <strong>%d minutes</strong>.</p>`, burnPerHour, balance, tierMinutes)
@@ -276,7 +276,7 @@ func buildBalanceRunwayEmailBody(siteName string, user *User, balance, burnPerHo
 	if strings.TrimSpace(rechargeURL) != "" {
 		fmt.Fprintf(&b, `<p><a href="%s">Top up now / 立即充值</a></p>`, html.EscapeString(rechargeURL))
 	}
-	b.WriteString(`</div>`)
+	_, _ = b.WriteString(`</div>`)
 	return b.String()
 }
 

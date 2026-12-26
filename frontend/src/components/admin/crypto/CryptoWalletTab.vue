@@ -16,7 +16,7 @@
             type="button"
             class="btn btn-primary text-xs"
             :disabled="initializing"
-            @click="handleInitializeWallet"
+            @click="openInitWalletDialog"
           >
             {{ t('admin.crypto.wallet.initWallet') }}
           </button>
@@ -221,6 +221,75 @@
       </template>
     </BaseDialog>
 
+    <!-- Initialize Wallet Dialog (Two Independent BIP-39 Seeds) -->
+    <BaseDialog :show="showInitWalletDialog" :title="t('admin.crypto.wallet.initDialogTitle')" width="normal" @close="closeInitWalletDialog">
+      <div class="space-y-3">
+        <p class="text-xs text-muted-foreground">{{ t('admin.crypto.wallet.initDialogDesc') }}</p>
+        <div>
+          <label class="mb-1 block text-xs font-medium text-muted-foreground">{{ t('admin.crypto.wallet.depositMnemonicLabel') }}</label>
+          <textarea
+            v-model.trim="initWalletForm.depositMnemonic"
+            rows="2"
+            autocomplete="off"
+            class="input w-full font-mono text-xs"
+            :placeholder="t('admin.crypto.wallet.mnemonicPlaceholder')"
+          ></textarea>
+        </div>
+        <div>
+          <label class="mb-1 block text-xs font-medium text-muted-foreground">{{ t('admin.crypto.wallet.hotMnemonicLabel') }}</label>
+          <textarea
+            v-model.trim="initWalletForm.hotMnemonic"
+            rows="2"
+            autocomplete="off"
+            class="input w-full font-mono text-xs"
+            :placeholder="t('admin.crypto.wallet.mnemonicPlaceholder')"
+          ></textarea>
+        </div>
+      </div>
+      <template #footer>
+        <div class="flex justify-end gap-2">
+          <button type="button" class="btn btn-secondary text-xs" @click="closeInitWalletDialog">{{ t('admin.crypto.common.cancel') }}</button>
+          <button
+            type="button"
+            class="btn btn-primary text-xs"
+            :disabled="initializing || !initWalletForm.depositMnemonic || !initWalletForm.hotMnemonic"
+            @click="handleInitializeWallet"
+          >
+            {{ t('admin.crypto.common.confirm') }}
+          </button>
+        </div>
+      </template>
+    </BaseDialog>
+
+    <!-- Export Mnemonics Recovery Share Dialog (Vault V3 Locked) -->
+    <BaseDialog :show="showExportShareDialog" :title="t('admin.crypto.wallet.exportMnemonicsBtn')" width="normal" @close="closeExportShareDialog">
+      <div class="space-y-3">
+        <p class="text-xs text-muted-foreground">{{ t('admin.crypto.wallet.exportSharePromptDesc') }}</p>
+        <div>
+          <label class="mb-1 block text-xs text-muted-foreground">{{ t('admin.crypto.wallet.recoveryShareLabel') }}</label>
+          <textarea
+            v-model.trim="exportShareInput"
+            rows="3"
+            class="input w-full font-mono text-xs"
+            :placeholder="t('admin.crypto.wallet.recoverySharePlaceholder')"
+          ></textarea>
+        </div>
+      </div>
+      <template #footer>
+        <div class="flex justify-end gap-2">
+          <button type="button" class="btn btn-secondary text-xs" @click="closeExportShareDialog">{{ t('admin.crypto.common.cancel') }}</button>
+          <button
+            type="button"
+            class="btn btn-primary text-xs"
+            :disabled="exporting || !exportShareInput"
+            @click="submitExportWithShare"
+          >
+            {{ t('admin.crypto.common.confirm') }}
+          </button>
+        </div>
+      </template>
+    </BaseDialog>
+
     <!-- Exported Mnemonics Dialog -->
     <BaseDialog :show="!!exportedMnemonics" :title="t('admin.crypto.wallet.exportMnemonicsTitle')" width="normal" @close="exportedMnemonics = null">
       <div v-if="exportedMnemonics" class="space-y-3 text-xs">
@@ -247,6 +316,7 @@ import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BaseDialog from '@/components/common/BaseDialog.vue'
 import { useAppStore } from '@/stores/app'
+import { getCryptoAuthErrorKind } from '@/composables/cryptoGrant'
 import {
   exportWalletMnemonics,
   importHotMnemonic,
@@ -286,15 +356,19 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   (e: 'refresh'): void
-  (e: 'require-2fa'): void
+  (e: 'require-2fa', err?: unknown): void
 }>()
 
 const { t, locale } = useI18n()
 const appStore = useAppStore()
 
 const initializing = ref(false)
+const showInitWalletDialog = ref(false)
+const initWalletForm = reactive({ depositMnemonic: '', hotMnemonic: '' })
 const importingHot = ref(false)
 const exporting = ref(false)
+const showExportShareDialog = ref(false)
+const exportShareInput = ref('')
 const hotMnemonicInput = ref('')
 const exportedMnemonics = ref<CryptoMnemonicExport | null>(null)
 
@@ -353,18 +427,51 @@ function closeSetupShardsDialog() {
   generatedShares.value = null
 }
 
+function openInitWalletDialog() {
+  if (!props.verification) {
+    emit('require-2fa')
+    return
+  }
+  initWalletForm.depositMnemonic = ''
+  initWalletForm.hotMnemonic = ''
+  showInitWalletDialog.value = true
+}
+
+function closeInitWalletDialog() {
+  showInitWalletDialog.value = false
+  initWalletForm.depositMnemonic = ''
+  initWalletForm.hotMnemonic = ''
+}
+
+function closeExportShareDialog() {
+  showExportShareDialog.value = false
+  exportShareInput.value = ''
+}
+
 async function handleInitializeWallet() {
   if (!props.verification) {
     emit('require-2fa')
     return
   }
+  const deposit = initWalletForm.depositMnemonic.trim()
+  const hot = initWalletForm.hotMnemonic.trim()
+  if (!deposit || !hot) return
+  if (deposit.replace(/\s+/g, ' ').toLowerCase() === hot.replace(/\s+/g, ' ').toLowerCase()) {
+    appStore.showError(t('admin.crypto.wallet.distinctMnemonicError'))
+    return
+  }
   initializing.value = true
   try {
-    await initializeWallet('', '', props.verification)
+    await initializeWallet(deposit, hot, props.verification)
+    closeInitWalletDialog()
     appStore.showSuccess(t('admin.crypto.wallet.initSuccess'))
     emit('refresh')
   } catch (err: unknown) {
-    appStore.showError((err as { message?: string })?.message || 'Wallet init failed')
+    if (getCryptoAuthErrorKind(err)) {
+      emit('require-2fa', err)
+    } else {
+      appStore.showError((err as { message?: string })?.message || 'Wallet init failed')
+    }
   } finally {
     initializing.value = false
   }
@@ -382,7 +489,11 @@ async function handleImportHotMnemonic() {
     appStore.showSuccess(t('admin.crypto.wallet.importHotSuccess'))
     emit('refresh')
   } catch (err: unknown) {
-    appStore.showError((err as { message?: string })?.message || 'Import failed')
+    if (getCryptoAuthErrorKind(err)) {
+      emit('require-2fa', err)
+    } else {
+      appStore.showError((err as { message?: string })?.message || 'Import failed')
+    }
   } finally {
     importingHot.value = false
   }
@@ -393,11 +504,42 @@ async function handleExportMnemonics() {
     emit('require-2fa')
     return
   }
+  if (props.signerStatus?.configured && props.signerStatus.locked) {
+    exportShareInput.value = ''
+    showExportShareDialog.value = true
+    return
+  }
   exporting.value = true
   try {
     exportedMnemonics.value = await exportWalletMnemonics(props.verification)
   } catch (err: unknown) {
-    appStore.showError((err as { message?: string })?.message || 'Export failed')
+    if (getCryptoAuthErrorKind(err)) {
+      emit('require-2fa', err)
+    } else {
+      appStore.showError((err as { message?: string })?.message || 'Export failed')
+    }
+  } finally {
+    exporting.value = false
+  }
+}
+
+async function submitExportWithShare() {
+  if (!props.verification) {
+    emit('require-2fa')
+    return
+  }
+  const share = exportShareInput.value.trim()
+  if (!share) return
+  exporting.value = true
+  try {
+    exportedMnemonics.value = await exportWalletMnemonics(props.verification, share)
+    closeExportShareDialog()
+  } catch (err: unknown) {
+    if (getCryptoAuthErrorKind(err)) {
+      emit('require-2fa', err)
+    } else {
+      appStore.showError((err as { message?: string })?.message || 'Export failed')
+    }
   } finally {
     exporting.value = false
   }

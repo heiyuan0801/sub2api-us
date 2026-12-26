@@ -106,6 +106,7 @@ import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BaseDialog from '@/components/common/BaseDialog.vue'
 import { useAppStore } from '@/stores/app'
+import { getCryptoAuthErrorKind } from '@/composables/cryptoGrant'
 import {
   cancelAdminSharedOrder,
   confirmAdminSharedOrder,
@@ -119,7 +120,7 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
-  (e: 'require-2fa'): void
+  (e: 'require-2fa', err?: unknown): void
 }>()
 
 const { t } = useI18n()
@@ -165,7 +166,11 @@ async function submitConfirm() {
     confirmTxHash.value = ''
     await loadOrders()
   } catch (err: unknown) {
-    appStore.showError((err as { message?: string })?.message || 'Confirm failed')
+    if (getCryptoAuthErrorKind(err)) {
+      emit('require-2fa', err)
+    } else {
+      appStore.showError((err as { message?: string })?.message || 'Confirm failed')
+    }
   } finally {
     submitting.value = false
   }
@@ -181,7 +186,11 @@ async function handleCancel(id: number) {
     appStore.showSuccess(t('admin.crypto.sharedOrders.cancelSuccess'))
     await loadOrders()
   } catch (err: unknown) {
-    appStore.showError((err as { message?: string })?.message || 'Cancel failed')
+    if (getCryptoAuthErrorKind(err)) {
+      emit('require-2fa', err)
+    } else {
+      appStore.showError((err as { message?: string })?.message || 'Cancel failed')
+    }
   }
 }
 

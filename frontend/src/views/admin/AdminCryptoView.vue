@@ -57,6 +57,20 @@
         </div>
       </div>
 
+      <!-- Error / Configuration Warning Banners -->
+      <div
+        v-if="loadError"
+        class="rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive"
+      >
+        {{ loadError }}
+      </div>
+      <div
+        v-else-if="securityStatus && !securityStatus.feature_enabled"
+        class="rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs text-amber-800 dark:text-amber-200"
+      >
+        {{ t('admin.crypto.security.totpKeyMissingBanner') }}
+      </div>
+
       <!-- KPI Status Cards -->
       <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <div class="card p-4">
@@ -154,6 +168,7 @@
         :verification="currentVerification"
         @save="handleSaveConfig"
         @load-private="handleLoadPrivateConfig"
+        @require-2fa="promptFor2FA"
       />
       <CryptoWalletTab
         v-else-if="activeTab === 'wallet'"
@@ -164,22 +179,22 @@
         :hot-address="hotAddress"
         :verification="currentVerification"
         @refresh="loadOverview"
-        @require-2fa="showVerifyDialog = true"
+        @require-2fa="promptFor2FA"
       />
       <CryptoDepositsTab
         v-else-if="activeTab === 'deposits'"
         :verification="currentVerification"
-        @require-2fa="showVerifyDialog = true"
+        @require-2fa="promptFor2FA"
       />
       <CryptoSharedOrdersTab
         v-else-if="activeTab === 'sharedOrders'"
         :verification="currentVerification"
-        @require-2fa="showVerifyDialog = true"
+        @require-2fa="promptFor2FA"
       />
       <CryptoSweepTab
         v-else-if="activeTab === 'sweep'"
         :verification="currentVerification"
-        @require-2fa="showVerifyDialog = true"
+        @require-2fa="promptFor2FA"
       />
     </div>
 
@@ -267,8 +282,8 @@ import {
   clearCryptoGrant,
   cryptoGrantExpiresAt,
   currentCryptoSession,
+  getCryptoAuthErrorKind,
   getCryptoGrant,
-  isCryptoGrantRejected,
   retainCryptoGrant,
 } from '@/composables/cryptoGrant'
 import {
@@ -311,6 +326,7 @@ const appStore = useAppStore()
 
 const activeTab = ref<AdminCryptoTab>('config')
 const loading = ref(false)
+const loadError = ref('')
 const savingConfig = ref(false)
 const loadingPrivate = ref(false)
 const scanning = ref(false)
@@ -368,12 +384,45 @@ const effectiveRateLabel = computed(() => {
   return Number(r).toFixed(4).replace(/\.?0+$/, '') || '1'
 })
 
+function extractErrorMessage(err: unknown): string {
+  if (!err || typeof err !== 'object') return ''
+  const e = err as { message?: string; reason?: string; code?: string | number }
+  const msg = typeof e.message === 'string' ? e.message.trim() : ''
+  const tag = typeof e.reason === 'string' && e.reason ? e.reason : (typeof e.code === 'string' ? e.code : '')
+  if (msg && tag && !msg.includes(tag)) return `${msg} (${tag})`
+  return msg || tag
+}
+
+function promptFor2FA(err?: unknown) {
+  const kind = getCryptoAuthErrorKind(err)
+  if (kind) clearCryptoGrant()
+  if (kind === 'setup' || (!securityStatus.value?.enabled && securityStatus.value?.can_setup)) {
+    void openSetupTotp()
+    return
+  }
+  showVerifyDialog.value = true
+}
+
+function handleSensitiveError(err: unknown, fallbackMessage: string) {
+  if (getCryptoAuthErrorKind(err)) {
+    promptFor2FA(err)
+    return
+  }
+  appStore.showError((err as { message?: string })?.message || fallbackMessage)
+}
+
 async function loadOverview() {
   loading.value = true
+  loadError.value = ''
   try {
+    let firstErr: unknown = null
+    const captureErr = (err: unknown) => {
+      if (!firstErr) firstErr = err
+      return null
+    }
     const [sec, cfg, rate, wallet, signer, fwd, pool, chains, hotBal, hotAddr] = await Promise.all([
-      getCryptoSecurityStatus().catch(() => null),
-      getCryptoConfig().catch(() => null),
+      getCryptoSecurityStatus().catch(captureErr),
+      getCryptoConfig().catch(captureErr),
       getCryptoCreditRate().catch(() => null),
       getWalletStatus().catch(() => null),
       getSignerShardStatus().catch(() => null),
@@ -393,6 +442,9 @@ async function loadOverview() {
     chainReport.value = chains
     hotBalances.value = hotBal
     hotAddress.value = hotAddr
+    if (!sec && !cfg && firstErr) {
+      loadError.value = extractErrorMessage(firstErr) || t('admin.crypto.loadFailed')
+    }
   } finally {
     loading.value = false
   }
@@ -446,7 +498,7 @@ async function handleEnableTotp() {
 
 async function handleLoadPrivateConfig() {
   if (!currentVerification.value) {
-    showVerifyDialog.value = true
+    promptFor2FA()
     return
   }
   loadingPrivate.value = true
@@ -454,12 +506,7 @@ async function handleLoadPrivateConfig() {
     config.value = await getCryptoConfigPrivate(currentVerification.value)
     appStore.showSuccess(t('admin.crypto.security.privateLoaded'))
   } catch (err: unknown) {
-    if (isCryptoGrantRejected(err)) {
-      clearCryptoGrant()
-      showVerifyDialog.value = true
-    } else {
-      appStore.showError((err as { message?: string })?.message || t('admin.crypto.loadFailed'))
-    }
+    handleSensitiveError(err, t('admin.crypto.loadFailed'))
   } finally {
     loadingPrivate.value = false
   }
@@ -472,12 +519,7 @@ async function handleSaveConfig(patch: CryptoConfigPatch) {
     appStore.showSuccess(res.applied ? t('admin.crypto.saved') : t('admin.crypto.savedDeferred'))
     await loadOverview()
   } catch (err: unknown) {
-    if (isCryptoGrantRejected(err)) {
-      clearCryptoGrant()
-      showVerifyDialog.value = true
-    } else {
-      appStore.showError((err as { message?: string })?.message || 'Failed to save config')
-    }
+    handleSensitiveError(err, 'Failed to save config')
   } finally {
     savingConfig.value = false
   }
@@ -498,7 +540,7 @@ async function handleRunScan() {
 
 async function handleTopUpPool() {
   if (!currentVerification.value) {
-    showVerifyDialog.value = true
+    promptFor2FA()
     return
   }
   toppingUp.value = true
@@ -506,12 +548,7 @@ async function handleTopUpPool() {
     poolStatus.value = await topUpAddressPool(200, currentVerification.value)
     appStore.showSuccess(t('admin.crypto.overview.topUpSuccess'))
   } catch (err: unknown) {
-    if (isCryptoGrantRejected(err)) {
-      clearCryptoGrant()
-      showVerifyDialog.value = true
-    } else {
-      appStore.showError((err as { message?: string })?.message || 'Top-up failed')
-    }
+    handleSensitiveError(err, 'Top-up failed')
   } finally {
     toppingUp.value = false
   }

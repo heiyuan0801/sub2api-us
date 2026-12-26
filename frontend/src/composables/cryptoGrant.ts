@@ -63,3 +63,17 @@ export function isCryptoGrantRejected(error: unknown): boolean {
   const value = error as { status?: number; reason?: string; code?: string | number }
   return value.status === 403 && (value.reason === 'CRYPTO_GRANT_REQUIRED' || value.code === 'CRYPTO_GRANT_REQUIRED')
 }
+
+export type CryptoAuthErrorKind = 'setup' | 'verify' | null
+
+// Identifies 403 authentication challenges from /api/v1/admin/crypto/* so the UI
+// can prompt the operator to bind TOTP or refresh their 5-minute 2FA grant.
+export function getCryptoAuthErrorKind(error: unknown): CryptoAuthErrorKind {
+  if (!error || typeof error !== 'object') return null
+  const value = error as { status?: number; reason?: string; code?: string | number }
+  if (value.status !== 403) return null
+  const tag = String(value.reason || value.code || '')
+  if (tag === 'CRYPTO_TOTP_NOT_SETUP') return 'setup'
+  if (tag === 'CRYPTO_GRANT_REQUIRED' || tag === 'CRYPTO_TOTP_REQUIRED') return 'verify'
+  return null
+}

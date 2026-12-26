@@ -270,6 +270,7 @@ import { reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { LockOpen } from '@lucide/vue'
 import { useAppStore } from '@/stores/app'
+import { getCryptoAuthErrorKind } from '@/composables/cryptoGrant'
 import {
   EVM_FORWARDER_CHAINS,
   autoPickRPC,
@@ -294,6 +295,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'save', patch: CryptoConfigPatch): void
   (e: 'load-private'): void
+  (e: 'require-2fa', err?: unknown): void
 }>()
 
 const { t } = useI18n()
@@ -389,6 +391,10 @@ function toggleChain(chain: string) {
 }
 
 async function handleTestRpc(chain: string) {
+  if (!props.verification) {
+    emit('require-2fa')
+    return
+  }
   testingChain.value = chain
   try {
     const res = await testRPCEndpoint(chain, draft.rpc[chain], props.verification)
@@ -398,13 +404,21 @@ async function handleTestRpc(chain: string) {
       appStore.showError(res.error || 'RPC test failed')
     }
   } catch (err: unknown) {
-    appStore.showError((err as { message?: string })?.message || 'RPC test failed')
+    if (getCryptoAuthErrorKind(err)) {
+      emit('require-2fa', err)
+    } else {
+      appStore.showError((err as { message?: string })?.message || 'RPC test failed')
+    }
   } finally {
     testingChain.value = ''
   }
 }
 
 async function handleAutoPickRpc(chain: string) {
+  if (!props.verification) {
+    emit('require-2fa')
+    return
+  }
   pickingChain.value = chain
   try {
     const existing = (draft.rpc[chain] || '').split(',').map(s => s.trim()).filter(Boolean)
@@ -417,7 +431,11 @@ async function handleAutoPickRpc(chain: string) {
       appStore.showError('No healthy public RPC candidates found')
     }
   } catch (err: unknown) {
-    appStore.showError((err as { message?: string })?.message || 'Auto-pick failed')
+    if (getCryptoAuthErrorKind(err)) {
+      emit('require-2fa', err)
+    } else {
+      appStore.showError((err as { message?: string })?.message || 'Auto-pick failed')
+    }
   } finally {
     pickingChain.value = ''
   }
@@ -432,6 +450,29 @@ function handleSave() {
   for (const [chain, addr] of Object.entries(draft.evm_forwarder.hub_addresses)) {
     if (addr && addr.trim()) hubAddresses[chain] = addr.trim()
   }
+  const includeForwarder =
+    draft.evm_forwarder.enabled ||
+    !!props.config?.evm_forwarder?.enabled ||
+    !!draft.evm_forwarder.treasury.trim() ||
+    !!draft.evm_forwarder.init_code_hash.trim() ||
+    Object.keys(hubAddresses).length > 0
+
+  const configuredSharedChains: Record<string, CryptoSharedChainConfig> = {}
+  for (const [chain, cfg] of Object.entries(draft.shared_address.chains)) {
+    const addr = (cfg.receive_address || '').trim()
+    if (cfg.enabled || addr) {
+      configuredSharedChains[chain] = {
+        enabled: !!cfg.enabled,
+        receive_address: addr,
+        tokens: [...(cfg.tokens || ['USDT'])],
+      }
+    }
+  }
+  const includeSharedAddress =
+    draft.shared_address.enabled ||
+    !!props.config?.shared_address?.enabled ||
+    Object.keys(configuredSharedChains).length > 0
+
   const patch: CryptoConfigPatch = {
     enabled: draft.enabled,
     chains: [...draft.chains],
@@ -444,24 +485,32 @@ function handleSave() {
     sweep_global_threshold: draft.sweep_global_threshold,
     sweep_auto: draft.sweep_auto,
     auto_gas_on_deposit: draft.auto_gas_on_deposit,
-    evm_forwarder: {
-      enabled: draft.evm_forwarder.enabled,
-      auto_rotate_legacy: draft.evm_forwarder.auto_rotate_legacy,
-      treasury: draft.evm_forwarder.treasury,
-      init_code_hash: draft.evm_forwarder.init_code_hash,
-      hub_addresses: hubAddresses,
-    },
-    shared_address: {
-      enabled: draft.shared_address.enabled,
-      min_amount: draft.shared_address.min_amount,
-      max_amount: draft.shared_address.max_amount,
-      order_ttl_minutes: draft.shared_address.order_ttl_minutes,
-      amount_step: draft.shared_address.amount_step,
-      max_active_orders_per_user: draft.shared_address.max_active_orders_per_user,
-      user_cooldown_seconds: draft.shared_address.user_cooldown_seconds,
-      slot_reuse_cooldown_minutes: draft.shared_address.slot_reuse_cooldown_minutes,
-      chains: draft.shared_address.chains,
-    },
+    ...(includeForwarder
+      ? {
+          evm_forwarder: {
+            enabled: draft.evm_forwarder.enabled,
+            auto_rotate_legacy: draft.evm_forwarder.auto_rotate_legacy,
+            treasury: draft.evm_forwarder.treasury.trim(),
+            init_code_hash: draft.evm_forwarder.init_code_hash.trim(),
+            hub_addresses: hubAddresses,
+          },
+        }
+      : {}),
+    ...(includeSharedAddress
+      ? {
+          shared_address: {
+            enabled: draft.shared_address.enabled,
+            min_amount: draft.shared_address.min_amount,
+            max_amount: draft.shared_address.max_amount,
+            order_ttl_minutes: draft.shared_address.order_ttl_minutes,
+            amount_step: draft.shared_address.amount_step,
+            max_active_orders_per_user: draft.shared_address.max_active_orders_per_user,
+            user_cooldown_seconds: draft.shared_address.user_cooldown_seconds,
+            slot_reuse_cooldown_minutes: draft.shared_address.slot_reuse_cooldown_minutes,
+            chains: configuredSharedChains,
+          },
+        }
+      : {}),
   }
   emit('save', patch)
 }

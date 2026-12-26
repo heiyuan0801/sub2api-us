@@ -152,6 +152,7 @@
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAppStore } from '@/stores/app'
+import { getCryptoAuthErrorKind } from '@/composables/cryptoGrant'
 import { explorerTxURL } from '@/utils/cryptoExplorer'
 import {
   getSweepPlan,
@@ -175,7 +176,7 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
-  (e: 'require-2fa'): void
+  (e: 'require-2fa', err?: unknown): void
 }>()
 
 const { t } = useI18n()
@@ -229,7 +230,11 @@ async function handleRunSweep() {
     appStore.showSuccess(t('admin.crypto.sweep.sweepStarted'))
     await loadAll()
   } catch (err: unknown) {
-    appStore.showError((err as { message?: string })?.message || 'Sweep failed')
+    if (getCryptoAuthErrorKind(err)) {
+      emit('require-2fa', err)
+    } else {
+      appStore.showError((err as { message?: string })?.message || 'Sweep failed')
+    }
   } finally {
     sweeping.value = false
   }
@@ -245,7 +250,11 @@ async function handleReconcile(jobId: number) {
     appStore.showSuccess(t('admin.crypto.sweep.reconcileSuccess'))
     await loadAll()
   } catch (err: unknown) {
-    appStore.showError((err as { message?: string })?.message || 'Reconcile failed')
+    if (getCryptoAuthErrorKind(err)) {
+      emit('require-2fa', err)
+    } else {
+      appStore.showError((err as { message?: string })?.message || 'Reconcile failed')
+    }
   }
 }
 
@@ -259,7 +268,11 @@ async function toggleAddressStatus(addr: DepositAddress) {
     await setAddressStatus(addr.id, nextStatus, props.verification)
     await loadAddresses()
   } catch (err: unknown) {
-    appStore.showError((err as { message?: string })?.message || 'Status update failed')
+    if (getCryptoAuthErrorKind(err)) {
+      emit('require-2fa', err)
+    } else {
+      appStore.showError((err as { message?: string })?.message || 'Status update failed')
+    }
   }
 }
 

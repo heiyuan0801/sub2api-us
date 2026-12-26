@@ -496,7 +496,7 @@ async function handleCreateSharedOrder() {
     await createSharedDepositOrder({
       chain: sharedForm.chain,
       token: sharedForm.token,
-      amount: sharedForm.amount,
+      amount: String(sharedForm.amount ?? '').trim(),
     })
     const activeRes = await getActiveSharedDepositOrders()
     activeSharedOrders.value = activeRes.orders

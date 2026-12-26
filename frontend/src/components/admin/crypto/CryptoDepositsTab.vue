@@ -113,6 +113,7 @@ import { onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BaseDialog from '@/components/common/BaseDialog.vue'
 import { useAppStore } from '@/stores/app'
+import { getCryptoAuthErrorKind } from '@/composables/cryptoGrant'
 import { explorerTxURL } from '@/utils/cryptoExplorer'
 import {
   confirmDeposits,
@@ -129,7 +130,7 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
-  (e: 'require-2fa'): void
+  (e: 'require-2fa', err?: unknown): void
 }>()
 
 const { t } = useI18n()
@@ -170,7 +171,11 @@ async function handleExportCsv() {
     a.click()
     URL.revokeObjectURL(url)
   } catch (err: unknown) {
-    appStore.showError((err as { message?: string })?.message || 'Export CSV failed')
+    if (getCryptoAuthErrorKind(err)) {
+      emit('require-2fa', err)
+    } else {
+      appStore.showError((err as { message?: string })?.message || 'Export CSV failed')
+    }
   }
 }
 
@@ -185,7 +190,11 @@ async function handleConfirmRow(id: number) {
     appStore.showSuccess(t('admin.crypto.deposits.confirmSuccess'))
     await loadDeposits()
   } catch (err: unknown) {
-    appStore.showError((err as { message?: string })?.message || 'Manual confirm failed')
+    if (getCryptoAuthErrorKind(err)) {
+      emit('require-2fa', err)
+    } else {
+      appStore.showError((err as { message?: string })?.message || 'Manual confirm failed')
+    }
   } finally {
     confirming.value = false
   }
@@ -206,7 +215,11 @@ async function handleManualConfirm() {
     showConfirmDialog.value = false
     await loadDeposits()
   } catch (err: unknown) {
-    appStore.showError((err as { message?: string })?.message || 'Manual confirm failed')
+    if (getCryptoAuthErrorKind(err)) {
+      emit('require-2fa', err)
+    } else {
+      appStore.showError((err as { message?: string })?.message || 'Manual confirm failed')
+    }
   } finally {
     confirming.value = false
   }
