@@ -456,6 +456,8 @@ export default {
     latencyDuration: 'Total',
     outputTps: 'Output TPS',
     outputTpsHint: 'Output tokens divided by total duration, including first-token wait, in tok/s. Output tokens may include reasoning tokens.',
+    generationSpeed: 'Gen Speed',
+    generationSpeedHint: 'Post-TTFT generation speed: output tokens divided by (total duration - first-token latency), in tok/s. Shown for streaming requests with at least 20 output tokens and a 200ms generation window.',
     time: 'Time',
     ws: 'WS',
     stream: 'Stream',

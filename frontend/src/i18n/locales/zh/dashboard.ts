@@ -461,6 +461,8 @@ export default {
     latencyDuration: '总耗时',
     outputTps: '输出 TPS',
     outputTpsHint: '输出 Token ÷ 总耗时（包含首字等待），单位 tok/s。输出 Token 可能包含推理 Token。',
+    generationSpeed: '生成速度',
+    generationSpeedHint: '首字后吐字速率：输出 Token ÷ (总耗时 - 首字耗时)，单位 tok/s。仅对流式请求且输出 ≥ 20 Token、首字后生成耗时 ≥ 200ms 时展示。',
     time: '时间',
     ws: 'WS',
     stream: '流式',

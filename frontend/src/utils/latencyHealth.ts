@@ -83,3 +83,28 @@ export const formatUsageOutputRate = (row: Pick<UsageLog,
   }
   return `${(outputTokens * 1000 / durationMs).toFixed(1)} tok/s`
 }
+
+// 首字后生成速度（Post-TTFT TPS）：剔除首字等待时间，仅计算流式吐字阶段速率。
+// 保留 >=20 tokens 与 >=200ms 窗口保护，过滤瞬时缓冲刷新与极短输出导致的虚高，
+// 同时支持高速模型在 0.2s–1.0s 内完成流式输出时正常展示。
+export const MIN_OUTPUT_TOKENS_FOR_GENERATION_SPEED = 20
+export const MIN_GENERATION_WINDOW_MS = 200
+
+export const formatUsageGenerationSpeed = (row: Pick<UsageLog,
+  'output_tokens' | 'first_token_ms' | 'duration_ms' | 'image_count' | 'image_output_tokens' | 'billing_mode' | 'request_type'
+> & { stream?: boolean }): string => {
+  const { output_tokens: outputTokens, first_token_ms: firstTokenMs, duration_ms: durationMs } = row
+  if (row.image_count > 0 || row.image_output_tokens > 0 || row.billing_mode === 'image'
+    || row.stream === false
+    || (row.request_type && !['stream', 'ws_v2', 'cyber'].includes(row.request_type))
+    || !Number.isFinite(outputTokens) || outputTokens < MIN_OUTPUT_TOKENS_FOR_GENERATION_SPEED
+    || firstTokenMs == null || !Number.isFinite(firstTokenMs) || firstTokenMs < 0
+    || durationMs == null || !Number.isFinite(durationMs) || durationMs <= 0) {
+    return '—'
+  }
+  const generationDurationMs = durationMs - firstTokenMs
+  if (generationDurationMs < MIN_GENERATION_WINDOW_MS) {
+    return '—'
+  }
+  return `${(outputTokens * 1000 / generationDurationMs).toFixed(1)} tok/s`
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { durationSeverity, firstTokenSeverity, formatUsageOutputRate } from '../latencyHealth'
+import { durationSeverity, firstTokenSeverity, formatUsageGenerationSpeed, formatUsageOutputRate } from '../latencyHealth'
 
 describe('latencyHealth', () => {
   it('classifies first-token latency at 10s/30s/60s boundaries', () => {
@@ -59,5 +59,42 @@ describe('formatUsageOutputRate', () => {
     { request_type: 'unknown' as const },
   ])('omits non-text or unknown request rates: %j', (fields) => {
     expect(formatUsageOutputRate({ ...row, ...fields })).toBe('—')
+  })
+})
+
+describe('formatUsageGenerationSpeed', () => {
+  const row = {
+    output_tokens: 1000,
+    first_token_ms: 8_000,
+    duration_ms: 11_590,
+    image_count: 0,
+    image_output_tokens: 0,
+    billing_mode: 'token',
+    request_type: 'stream' as const,
+  }
+
+  it('computes post-TTFT generation speed in tok/s', () => {
+    expect(formatUsageGenerationSpeed(row)).toBe('278.6 tok/s')
+  })
+
+  it('supports sub-second fast streaming between 200ms and 1000ms', () => {
+    expect(formatUsageGenerationSpeed({ ...row, output_tokens: 120, first_token_ms: 300, duration_ms: 550 })).toBe('480.0 tok/s')
+  })
+
+  it.each([
+    { first_token_ms: null },
+    { first_token_ms: -1 },
+    { duration_ms: null },
+    { duration_ms: 8_199 }, // <200ms generation window
+    { output_tokens: 19 }, // <20 tokens
+    { request_type: 'sync' as const },
+    { request_type: 'live' as const },
+    { request_type: 'unknown' as const },
+    { stream: false },
+    { image_count: 1 },
+    { image_output_tokens: 100 },
+    { billing_mode: 'image' },
+  ])('returns em-dash for guarded edge case: %j', (fields) => {
+    expect(formatUsageGenerationSpeed({ ...row, ...fields })).toBe('—')
   })
 })
