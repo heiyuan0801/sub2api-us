@@ -202,7 +202,7 @@
         />
       </section>
 
-      <!-- Main Availability Workspace: Unified Arco Filter Bar + Matrix / Trend -->
+      <!-- Main Availability Workspace: Unified Filter Bar + Matrix / Trend -->
       <section class="availability-workspace" :aria-label="t('channelMonitorV2.channels.title')">
         <div class="channel-filters" :class="{ 'mobile-filters-expanded': mobileFiltersOpen }">
           <!-- Row 1: Platform Quick Filter + View Mode & Health Metric Switchers -->

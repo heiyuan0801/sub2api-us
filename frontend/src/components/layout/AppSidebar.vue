@@ -972,7 +972,7 @@ onBeforeUnmount(() => {
 </script>
 
 <style>
-/* Neutralize temporary Phase 2-3 @layer arco .console-sidebar rules with kedaya's semantic rail tokens. */
+/* Kedaya semantic rail tokens for the console sidebar. */
 .console-sidebar {
   background-color: var(--app-sidebar-bg);
   color: var(--ui-text);

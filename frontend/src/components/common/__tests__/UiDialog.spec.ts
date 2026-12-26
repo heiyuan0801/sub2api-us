@@ -9,7 +9,7 @@ vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 const wrappers: VueWrapper[] = []
 afterEach(() => { wrappers.forEach(w => w.unmount()); wrappers.length = 0; document.body.innerHTML = '' })
 
-describe('Shared Arco UI interactions', () => {
+describe('Shared Nuxt UI dialog and input interactions', () => {
   it('forwards form attributes and values through Input', async () => {
     const wrapper = mount(Input, { props: { modelValue: '' }, attrs: { type: 'email', required: true, autocomplete: 'email' } })
     wrappers.push(wrapper)

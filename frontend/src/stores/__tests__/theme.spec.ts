@@ -34,7 +34,6 @@ describe('useThemeStore bridge to useSiteColorMode & useSiteTheme', () => {
     document.documentElement.removeAttribute('data-theme-preset')
     document.documentElement.removeAttribute('data-theme-radius')
     document.documentElement.removeAttribute('data-theme-font')
-    document.body.removeAttribute('arco-theme')
     document.getElementById(SITE_THEME_STYLE_ID)?.remove()
     mockMatchMedia(false)
     applySiteTheme(DEFAULT_SITE_THEME, { colorMode: true })
@@ -44,10 +43,9 @@ describe('useThemeStore bridge to useSiteColorMode & useSiteTheme', () => {
   afterEach(() => {
     localStorage.clear()
     document.documentElement.classList.remove('dark')
-    document.body.removeAttribute('arco-theme')
   })
 
-  it('syncs dark mode bidirectionally with useSiteColorMode and body[arco-theme="dark"]', () => {
+  it('syncs dark mode bidirectionally with useSiteColorMode and html.dark', () => {
     const store = useThemeStore()
     const colorMode = useSiteColorMode()
 
@@ -55,7 +53,6 @@ describe('useThemeStore bridge to useSiteColorMode & useSiteTheme', () => {
     expect(store.mode).toBe('system')
     expect(store.isDark).toBe(false)
     expect(document.documentElement.classList.contains('dark')).toBe(false)
-    expect(document.body.hasAttribute('arco-theme')).toBe(false)
 
     store.setMode('dark')
     expect(store.mode).toBe('dark')
@@ -63,7 +60,6 @@ describe('useThemeStore bridge to useSiteColorMode & useSiteTheme', () => {
     expect(colorMode.preference.value).toBe('dark')
     expect(colorMode.isDark.value).toBe(true)
     expect(document.documentElement.classList.contains('dark')).toBe(true)
-    expect(document.body.getAttribute('arco-theme')).toBe('dark')
     expect(localStorage.getItem(THEME_STORAGE_KEYS.mode)).toBe('dark')
 
     // External toggle through useSiteColorMode stays reflected in useThemeStore.
@@ -71,14 +67,13 @@ describe('useThemeStore bridge to useSiteColorMode & useSiteTheme', () => {
     expect(store.mode).toBe('light')
     expect(store.isDark).toBe(false)
     expect(document.documentElement.classList.contains('dark')).toBe(false)
-    expect(document.body.hasAttribute('arco-theme')).toBe(false)
 
     // Store toggleDark delegates back through useSiteColorMode.
     store.toggleDark()
     expect(store.mode).toBe('dark')
     expect(store.isDark).toBe(true)
     expect(colorMode.isDark.value).toBe(true)
-    expect(document.body.getAttribute('arco-theme')).toBe('dark')
+    expect(document.documentElement.classList.contains('dark')).toBe(true)
   })
 
   it('bridges legacy preset, radius, and font updates into useSiteTheme CSS vars', () => {
@@ -129,7 +124,7 @@ describe('useThemeStore bridge to useSiteColorMode & useSiteTheme', () => {
     expect(siteTheme.theme.value).toEqual(DEFAULT_SITE_THEME)
     expect(localStorage.getItem(THEME_STORAGE_KEYS.mode)).toBeNull()
     expect(localStorage.getItem(THEME_STORAGE_KEYS.preset)).toBeNull()
-    expect(document.body.hasAttribute('arco-theme')).toBe(false)
+    expect(document.documentElement.classList.contains('dark')).toBe(false)
   })
 
   it('hydrates stored theme cleanly via applyStoredThemeToDom', () => {
@@ -141,7 +136,6 @@ describe('useThemeStore bridge to useSiteColorMode & useSiteTheme', () => {
     applyStoredThemeToDom()
 
     expect(document.documentElement.classList.contains('dark')).toBe(true)
-    expect(document.body.getAttribute('arco-theme')).toBe('dark')
     expect(document.documentElement.getAttribute('data-theme-preset')).toBe('ocean-breeze')
     expect(document.documentElement.getAttribute('data-theme-radius')).toBe('sm')
     expect(document.documentElement.getAttribute('data-theme-font')).toBe('sans')

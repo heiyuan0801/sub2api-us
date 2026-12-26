@@ -1,10 +1,9 @@
 /**
  * Theme System & Presets Store (Compatibility Bridge)
  *
- * Bridges legacy `useThemeStore` consumers to Gate 2A's `useSiteColorMode()` +
- * `useSiteTheme()` engine while preserving all existing exported types, constants,
- * store state/actions, and temporary `body[arco-theme="dark"]` synchronization
- * until Phase 4 removes Arco Design.
+ * Bridges legacy `useThemeStore` consumers to `useSiteColorMode()` +
+ * `useSiteTheme()` while preserving all existing exported types, constants,
+ * and store state/actions.
  */
 
 import { defineStore } from 'pinia'
@@ -147,16 +146,6 @@ function readStoredSidebarVariant(): SidebarVariant {
   return DEFAULT_SIDEBAR_VARIANT
 }
 
-function syncArcoThemeAttribute(shouldUseDark: boolean): void {
-  // Temporary Phase 2–3 sync for remaining unmigrated Arco Design components.
-  if (typeof document === 'undefined' || !document.body) return
-  if (shouldUseDark) {
-    document.body.setAttribute('arco-theme', 'dark')
-  } else {
-    document.body.removeAttribute('arco-theme')
-  }
-}
-
 function syncLegacyDataAttributes(
   presetValue: ThemePreset,
   radiusValue: ThemeRadius,
@@ -195,7 +184,6 @@ export function applyStoredThemeToDom(): void {
 
   applySiteTheme(buildStoredSiteThemeOverrides(DEFAULT_SITE_THEME), { colorMode: true })
   syncLegacyDataAttributes(presetValue, radiusValue, fontValue)
-  syncArcoThemeAttribute(document.documentElement.classList.contains('dark'))
 }
 
 export const useThemeStore = defineStore('theme', () => {
@@ -220,7 +208,6 @@ export const useThemeStore = defineStore('theme', () => {
 
   function syncDom(): void {
     syncLegacyDataAttributes(preset.value, radius.value, font.value)
-    syncArcoThemeAttribute(isDark.value)
   }
 
   // ==================== Actions ====================
@@ -237,12 +224,10 @@ export const useThemeStore = defineStore('theme', () => {
 
   function setMode(m: ThemeMode): void {
     colorMode.setPreference(m)
-    syncArcoThemeAttribute(isDark.value)
   }
 
   function toggleDark(): void {
     colorMode.toggle()
-    syncArcoThemeAttribute(isDark.value)
   }
 
   function setPreset(p: ThemePreset): void {

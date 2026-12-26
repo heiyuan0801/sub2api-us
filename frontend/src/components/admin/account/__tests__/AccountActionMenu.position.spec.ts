@@ -81,7 +81,7 @@ describe('AccountActionMenu Nuxt UI UPopover behavior', () => {
     expect(isDropdownVisible()).toBe(false)
   })
 
-  it('selects an Arco option, emits the action event, and closes the dropdown', async () => {
+  it('selects a menu option, emits the action event, and closes the dropdown', async () => {
     const wrapper = mount(AccountActionMenu, {
       props: { account: oauthAccount },
       attachTo: document.body,

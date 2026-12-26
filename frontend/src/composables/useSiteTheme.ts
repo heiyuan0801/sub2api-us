@@ -266,19 +266,8 @@ function prefersReducedMotion(): boolean {
     (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
 }
 
-function syncArcoBodyTheme(dark: boolean): void {
-  // Temporary Phase 2–3 sync for remaining unmigrated Arco Design components.
-  if (typeof document === 'undefined' || !document.body) return
-  if (dark) {
-    document.body.setAttribute('arco-theme', 'dark')
-  } else {
-    document.body.removeAttribute('arco-theme')
-  }
-}
-
 function applyDarkClass(dark: boolean): void {
   document.documentElement.classList.toggle('dark', dark)
-  syncArcoBodyTheme(dark)
   htmlDark.value = dark
   if (dark !== lastSyncedDark) syncThemeColor(dark)
 }
@@ -353,12 +342,10 @@ function watchColorMode(): void {
   colorModeWatched = true
   const root = document.documentElement
   htmlDark.value = root.classList.contains('dark')
-  syncArcoBodyTheme(htmlDark.value)
   if (htmlDark.value !== lastSyncedDark) syncThemeColor(htmlDark.value)
   if (typeof MutationObserver === 'function') {
     new MutationObserver(() => {
       const dark = root.classList.contains('dark')
-      syncArcoBodyTheme(dark)
       if (dark === htmlDark.value && dark === lastSyncedDark) return
       htmlDark.value = dark
       if (dark !== lastSyncedDark) syncThemeColor(dark)

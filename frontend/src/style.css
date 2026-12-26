@@ -1,6 +1,3 @@
-/* Explicit cascade order so temporary Phase 2-3 Arco CSS never overrides Tailwind v4 utilities. */
-@layer properties, arco-reset, theme, base, arco, components, utilities;
-
 @import 'tailwindcss';
 /* Explicitly declare src/ so Tailwind v4 scans all Vue/TS sources reliably. */
 @source "../src";
@@ -895,11 +892,6 @@ html[data-theme-switching]::view-transition-new(root) {
     -webkit-appearance: none;
     appearance: none;
     outline-offset: 0;
-  }
-
-  /* Kept in style.css during Phase 2 until Wave 2B replaces AppSidebar & AppSidebar.spec.ts. */
-  .sidebar-header {
-    @apply flex h-12 shrink-0 items-center gap-2.5 px-3.5;
   }
 }
 

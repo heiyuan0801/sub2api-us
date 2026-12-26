@@ -426,13 +426,13 @@ const attachPanelListeners = (panel: HTMLElement | null) => {
 const handleEscape = (event: KeyboardEvent) => {
   if (!props.show || !isTopmost.value) return
   const panel = panelElement()
-  // An open overlay inside the dialog (Nuxt UI menu/popover/tooltip or staged legacy popup) takes Escape first.
+  // An open overlay inside the dialog (Nuxt UI menu/popover/tooltip) takes Escape first.
   if (event.key === 'Escape') {
     if (event.defaultPrevented) return
     const layers = overlayRef.value?.querySelectorAll('[data-dismissable-layer]') ?? []
     if (Array.from(layers).some(layer => layer !== panel)) return
     const target = event.target
-    if (target instanceof Element && target.closest('[aria-haspopup][aria-expanded="true"], .arco-trigger-popup')) return
+    if (target instanceof Element && target.closest('[aria-haspopup][aria-expanded="true"]')) return
   }
   if (effectiveCloseOnEscape.value && event.key === 'Escape') {
     event.preventDefault()

@@ -296,7 +296,7 @@ describe('user TicketsView (inline chat workspace)', () => {
     expect(msgNodes[0].text()).toBe(multilineError)
     expect(msgNodes[0].element.querySelector('img')).toBeNull()
 
-    // Authenticated attachment fetched as blob -> objectURL -> click opens Arco Modal lightbox
+    // Authenticated attachment fetched as blob -> objectURL -> click opens Modal lightbox
     expect(getAttachment).toHaveBeenCalledWith(101, 701, expect.any(AbortSignal))
     const attBtn = wrapper.get('[data-testid="ticket-attachment-701"]')
     const attImg = attBtn.get('img')

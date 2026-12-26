@@ -79,38 +79,6 @@ function injectPublicSettings(backendUrl: string): Plugin {
   }
 }
 
-/**
- * Temporary Phase 2–3 CSS cascade layer wrapper for `@arco-design/web-vue`.
- *
- * Arco's base stylesheet (`es/style/index.css`) bundles unlayered `normalize.css`
- * element resets (`h1`, `a`, `button`, `input`, `select`, `textarea`), which
- * would otherwise override every Tailwind v4 `@layer utilities` rule and break
- * Nuxt UI components. Placing `es/style/index.css` into `@layer arco-reset`
- * (below Tailwind's `@layer base`) and component styles + `arco-theme.css` into
- * `@layer arco` (above `base`, below `components`/`utilities`) allows Arco and
- * Nuxt UI v4 + Tailwind v4 to coexist safely until Phase 4 removes Arco.
- */
-function wrapArcoCssInLayer(): Plugin {
-  const layerOrder = '@layer properties, arco-reset, theme, base, arco, components, utilities;\n'
-  return {
-    name: 'wrap-arco-css-in-layer',
-    enforce: 'pre',
-    transform(code, id) {
-      const cleanId = id.split('?')[0].replace(/\\/g, '/')
-      if (cleanId.endsWith('/@arco-design/web-vue/es/style/index.css')) {
-        return { code: `${layerOrder}@layer arco-reset {\n${code}\n}`, map: null }
-      }
-      if (
-        (cleanId.includes('/@arco-design/web-vue/es/') && cleanId.endsWith('.css')) ||
-        cleanId.endsWith('/src/styles/arco-theme.css')
-      ) {
-        return { code: `${layerOrder}@layer arco {\n${code}\n}`, map: null }
-      }
-      return null
-    }
-  }
-}
-
 export default defineConfig(({ mode }) => {
   // 加载环境变量
   const env = loadEnv(mode, process.cwd(), '')
@@ -119,7 +87,6 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [
-      wrapArcoCssInLayer(),
       vue(),
       // Nuxt UI in Vue mode; also registers @tailwindcss/vite. Light/dark stays with the app
       // (`.dark` on <html> from localStorage `theme`), so Nuxt UI's color-mode plugin is off.
@@ -179,10 +146,10 @@ export default defineConfig(({ mode }) => {
                 return 'vendor-airwallex'
               }
 
-              // Let Rollup keep Reka UI, Nuxt UI, Arco, and Vue together post-treeshake
-              // so lazy-route widgets stay on-demand and Arco/Vue never form cross-chunk cycles.
+              // Let Rollup keep Reka UI, Nuxt UI, and Vue together post-treeshake
+              // so lazy-route widgets stay on-demand without cross-chunk cycles.
               if (
-                /[\\/]node_modules[\\/](?:reka-ui|@nuxt[\\/]ui|@internationalized|@tanstack|@floating-ui|aria-hidden|@arco-design)[\\/]/.test(
+                /[\\/]node_modules[\\/](?:reka-ui|@nuxt[\\/]ui|@internationalized|@tanstack|@floating-ui|aria-hidden)[\\/]/.test(
                   id,
                 )
               ) {
