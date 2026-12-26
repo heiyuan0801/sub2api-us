@@ -29,7 +29,7 @@
             <span>{{ t('publicPortal.support.openUsageCta') }}</span>
           </RouterLink>
           <RouterLink :to="localizedPublicPath('/status', locale)" class="support-header-link">
-            <UIcon name="i-lucide-activity" class="size-4" aria-hidden="true" />
+            <UIcon name="i-kubai-activity" class="size-4" aria-hidden="true" />
             <span>{{ t('publicPortal.support.openStatusCta') }}</span>
           </RouterLink>
         </div>
@@ -220,7 +220,7 @@
                   <div class="grid gap-2">
                     <RouterLink :to="localizedPublicPath('/docs', locale)" class="support-exit-link">
                       <span class="flex items-center gap-2 text-sm font-medium">
-                        <UIcon name="i-lucide-book-open" class="size-4 text-primary" aria-hidden="true" />
+                        <UIcon name="i-kubai-book-open" class="size-4 text-primary" aria-hidden="true" />
                         {{ t('publicPortal.support.openDocsCta') }}
                       </span>
                       <UIcon name="i-kubai-arrow-up-right" class="size-4 text-muted" aria-hidden="true" />
@@ -240,7 +240,7 @@
                     </a>
                     <RouterLink :to="localizedPublicPath('/status', locale)" class="support-exit-link">
                       <span class="flex items-center gap-2 text-sm font-medium">
-                        <UIcon name="i-lucide-activity" class="size-4 text-primary" aria-hidden="true" />
+                        <UIcon name="i-kubai-activity" class="size-4 text-primary" aria-hidden="true" />
                         {{ t('publicPortal.support.openStatusCta') }}
                       </span>
                       <UIcon name="i-kubai-arrow-up-right" class="size-4 text-muted" aria-hidden="true" />
@@ -254,7 +254,7 @@
                     </RouterLink>
                     <RouterLink to="/key-usage" class="support-exit-link">
                       <span class="flex items-center gap-2 text-sm font-medium">
-                        <UIcon name="i-lucide-key-round" class="size-4 text-primary" aria-hidden="true" />
+                        <UIcon name="i-kubai-key-round" class="size-4 text-primary" aria-hidden="true" />
                         {{ t('publicPortal.support.openKeyUsageCta') }}
                       </span>
                       <UIcon name="i-kubai-arrow-up-right" class="size-4 text-muted" aria-hidden="true" />

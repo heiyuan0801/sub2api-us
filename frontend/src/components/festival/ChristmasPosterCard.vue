@@ -3,7 +3,7 @@
     <div class="poster-layout">
       <div class="poster-controls">
         <header class="poster-head">
-          <span class="poster-stamp"><UIcon name="i-lucide-share-2" class="size-5 shrink-0" aria-hidden="true" /></span>
+          <span class="poster-stamp"><UIcon name="i-kubai-share-2" class="size-5 shrink-0" aria-hidden="true" /></span>
           <div>
             <h2>{{ t('festival.card.title') }}</h2>
             <p class="poster-desc">{{ t('festival.card.desc') }}</p>
@@ -11,7 +11,7 @@
         </header>
 
         <div class="qr-status" :class="{ personal: !!affCode }">
-          <UIcon name="i-lucide-qr-code" class="size-[15px] shrink-0" aria-hidden="true" />
+          <UIcon name="i-kubai-qr-code" class="size-[15px] shrink-0" aria-hidden="true" />
           <span>{{ affCode ? t('festival.card.personalQrActive') : t('festival.card.eventQrActive') }}</span>
         </div>
 
@@ -48,7 +48,7 @@
             <span>{{ t('festival.card.cta') }}</span>
           </button>
           <button type="button" class="btn-glass" :disabled="rendering" @click="sharePoster">
-            <UIcon name="i-lucide-share-2" class="size-4 shrink-0" aria-hidden="true" />
+            <UIcon name="i-kubai-share-2" class="size-4 shrink-0" aria-hidden="true" />
             <span>{{ t('festival.card.shareBtn') }}</span>
           </button>
           <button v-if="signed" type="button" class="btn-glass" @click="copyShareLink">

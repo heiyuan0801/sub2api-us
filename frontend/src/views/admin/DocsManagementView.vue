@@ -233,7 +233,7 @@
                 </UBadge>
                 <UIcon
                   v-if="article.visibility === 'authenticated'"
-                  name="i-lucide-lock-keyhole"
+                  name="i-kubai-lock-keyhole"
                   class="size-3.5 text-dimmed"
                   :aria-label="t('docs.authenticated')"
                 />

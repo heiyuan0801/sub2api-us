@@ -66,7 +66,7 @@
         <Card>
           <CardHeader class="pb-2">
             <CardTitle class="flex items-center gap-2 text-base">
-              <UIcon name="i-lucide-list-checks" class="size-4 text-primary" aria-hidden="true" />
+              <UIcon name="i-kubai-list-checks" class="size-4 text-primary" aria-hidden="true" />
               {{ t('publicPortal.refundPolicy.sections.selfService.title') }}
             </CardTitle>
           </CardHeader>

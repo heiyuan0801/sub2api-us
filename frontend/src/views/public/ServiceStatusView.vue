@@ -206,7 +206,7 @@
                 class="status-action-link"
               >
                 <span class="flex min-w-0 items-center gap-2.5">
-                  <UIcon name="i-lucide-activity" class="size-4 shrink-0 text-primary" aria-hidden="true" />
+                  <UIcon name="i-kubai-activity" class="size-4 shrink-0 text-primary" aria-hidden="true" />
                   <span class="min-w-0">
                     <span class="block text-sm font-medium text-highlighted">
                       {{ t('publicPortal.status.channelMonitorCta') }}
@@ -237,7 +237,7 @@
                 class="status-action-link"
               >
                 <span class="flex min-w-0 items-center gap-2.5">
-                  <UIcon name="i-lucide-book-open" class="size-4 shrink-0 text-primary" aria-hidden="true" />
+                  <UIcon name="i-kubai-book-open" class="size-4 shrink-0 text-primary" aria-hidden="true" />
                   <span class="text-sm font-medium text-highlighted">
                     {{ t('publicPortal.status.quickstartCta') }}
                   </span>

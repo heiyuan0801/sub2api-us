@@ -292,7 +292,7 @@
                 size="sm"
                 class="availability-search-input"
                 :placeholder="t(byModel ? 'channelMonitorV2.availability.searchPlaceholder' : 'channelMonitorV2.channels.search')"
-                @update:model-value="(value) => onSearchInput(String(value ?? ''))"
+                @update:model-value="(value: string | number | null | undefined) => onSearchInput(String(value ?? ''))"
               />
               <UButton type="submit" color="primary" size="sm" icon="i-kubai-search" class="shrink-0">
                 {{ t('channelMonitorV2.availability.search') }}

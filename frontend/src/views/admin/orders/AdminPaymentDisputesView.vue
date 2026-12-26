@@ -26,7 +26,7 @@
         size="sm"
         :content="false"
         class="w-fit"
-        @update:model-value="(val) => switchTab(val as ActiveTab)"
+        @update:model-value="(val: string | number) => switchTab(val as ActiveTab)"
       >
         <template #default="{ item }">
           <span :data-testid="item.testId">{{ item.label }}</span>

@@ -74,7 +74,7 @@
         :class="headings.length ? 'xl:hidden' : 'lg:hidden'"
       >
         <Button variant="ghost" size="sm" class="lg:hidden" @click="navigationOpen = true"><UIcon name="i-kubai-menu" class="size-4" aria-hidden="true" /> {{ t('docs.categories') }}</Button>
-        <Button v-if="headings.length" variant="ghost" size="sm" class="ml-auto" @click="outlineOpen = true"><UIcon name="i-lucide-list-tree" class="size-4" aria-hidden="true" /> {{ t('docs.onThisPage') }}</Button>
+        <Button v-if="headings.length" variant="ghost" size="sm" class="ml-auto" @click="outlineOpen = true"><UIcon name="i-kubai-list-tree" class="size-4" aria-hidden="true" /> {{ t('docs.onThisPage') }}</Button>
       </div>
     </header>
 
@@ -87,7 +87,7 @@
         <section v-if="loading && isIndex" class="space-y-10" aria-busy="true">
           <header class="border-b border-border pb-7">
             <div class="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-              <UIcon name="i-lucide-book-open" class="size-3.5" aria-hidden="true" />
+              <UIcon name="i-kubai-book-open" class="size-3.5" aria-hidden="true" />
               <span>{{ app.siteName }}</span>
             </div>
             <h1 class="mt-3 text-[2rem] font-semibold leading-tight tracking-tight sm:text-[2.5rem]">
@@ -135,7 +135,7 @@
           </div>
         </section>
         <section v-else-if="problem" class="rounded-xl border border-border p-6 sm:p-8">
-          <UIcon name="i-lucide-book-open" class="mb-4 size-6 text-muted-foreground" aria-hidden="true" />
+          <UIcon name="i-kubai-book-open" class="mb-4 size-6 text-muted-foreground" aria-hidden="true" />
           <h1 class="text-xl font-semibold">{{ t(problem) }}</h1>
           <div class="mt-5 flex flex-wrap gap-2">
             <Button v-if="problem === 'docs.loadFailed'" variant="outline" @click="reload">{{ t('docs.retry') }}</Button>
@@ -147,7 +147,7 @@
         <section v-else-if="isIndex" data-testid="docs-directory" class="space-y-10">
           <header class="border-b border-border pb-7">
             <div class="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-              <UIcon name="i-lucide-book-open" class="size-3.5" aria-hidden="true" />
+              <UIcon name="i-kubai-book-open" class="size-3.5" aria-hidden="true" />
               <span>{{ app.siteName }}</span>
             </div>
             <h1 class="mt-3 text-[2rem] font-semibold leading-tight tracking-tight sm:text-[2.5rem]">
@@ -172,7 +172,7 @@
           </header>
 
           <div v-if="!navigation.articles.length" class="rounded-xl border border-border p-6 sm:p-8">
-            <UIcon name="i-lucide-book-open" class="mb-4 size-6 text-muted-foreground" aria-hidden="true" />
+            <UIcon name="i-kubai-book-open" class="mb-4 size-6 text-muted-foreground" aria-hidden="true" />
             <p class="text-base font-medium">{{ t('docs.empty') }}</p>
             <div class="mt-5 flex flex-wrap gap-2">
               <Button as-child variant="outline"><RouterLink :to="localizedPublicPath('/quickstart', activeLocale)">{{ t('publicPortal.nav.quickstart') }}</RouterLink></Button>
@@ -200,7 +200,7 @@
                       {{ doc.title || doc.slug }}
                     </h3>
                     <span class="flex shrink-0 items-center gap-1 text-muted-foreground">
-                      <UIcon v-if="doc.visibility === 'authenticated'" name="i-lucide-lock-keyhole" class="size-3.5" aria-hidden="true" />
+                      <UIcon v-if="doc.visibility === 'authenticated'" name="i-kubai-lock-keyhole" class="size-3.5" aria-hidden="true" />
                       <UIcon name="i-kubai-arrow-right" class="size-4 transition-transform group-hover:translate-x-0.5 group-hover:text-primary" aria-hidden="true" />
                     </span>
                   </div>
@@ -213,7 +213,7 @@
           </div>
         </section>
         <section v-else-if="!article" class="rounded-xl border border-border p-6 sm:p-8">
-          <UIcon name="i-lucide-book-open" class="mb-4 size-6 text-muted-foreground" aria-hidden="true" />
+          <UIcon name="i-kubai-book-open" class="mb-4 size-6 text-muted-foreground" aria-hidden="true" />
           <h1 class="text-xl font-semibold">{{ t('docs.empty') }}</h1>
           <div class="mt-5 flex flex-wrap gap-2">
             <Button as-child variant="outline"><RouterLink :to="localizedPublicPath('/quickstart', activeLocale)">{{ t('publicPortal.nav.quickstart') }}</RouterLink></Button>
@@ -225,12 +225,12 @@
           <article data-testid="docs-article-view" :lang="articleHtmlLang">
             <div class="flex flex-wrap items-center gap-2 text-xs font-medium text-muted-foreground">
               <RouterLink :to="docsIndexPath" class="inline-flex items-center gap-1.5 transition-colors hover:text-foreground">
-                <UIcon name="i-lucide-book-open" class="size-3.5" aria-hidden="true" />
+                <UIcon name="i-kubai-book-open" class="size-3.5" aria-hidden="true" />
                 <span>{{ t('docs.title') }}</span>
               </RouterLink>
               <span v-if="categoryName" aria-hidden="true">/</span>
               <span v-if="categoryName">{{ categoryName }}</span>
-              <span v-if="article.visibility === 'authenticated'" class="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5"><UIcon name="i-lucide-lock-keyhole" class="size-3" aria-hidden="true" />{{ t('docs.authenticated') }}</span>
+              <span v-if="article.visibility === 'authenticated'" class="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5"><UIcon name="i-kubai-lock-keyhole" class="size-3" aria-hidden="true" />{{ t('docs.authenticated') }}</span>
             </div>
             <h1 class="mt-4 text-[2rem] font-semibold leading-tight tracking-tight sm:text-[2.65rem]">{{ article.title }}</h1>
             <p v-if="article.description" class="mt-4 text-base leading-7 text-muted-foreground">{{ article.description }}</p>
@@ -292,7 +292,7 @@
 
       <aside class="docs-right hidden pl-5 xl:block" :aria-label="t('docs.onThisPage')">
         <template v-if="headings.length">
-          <h2 class="mb-3 flex items-center gap-2 text-sm font-semibold"><UIcon name="i-lucide-list-tree" class="size-4" aria-hidden="true" /> {{ t('docs.onThisPage') }}</h2>
+          <h2 class="mb-3 flex items-center gap-2 text-sm font-semibold"><UIcon name="i-kubai-list-tree" class="size-4" aria-hidden="true" /> {{ t('docs.onThisPage') }}</h2>
           <nav class="border-l border-border">
             <a v-for="heading in headings" :key="heading.id" :href="headingHref(heading.id)" :aria-current="activeHeading === heading.id ? 'location' : undefined"
               :class="['docs-heading-link', { 'is-active': activeHeading === heading.id }]" :style="{ paddingInlineStart: `${12 + Math.max(0, heading.level - 2) * 10}px` }"

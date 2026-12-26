@@ -71,7 +71,7 @@
 
       <template v-if="tab === 0">
         <h3>
-          <UIcon name="i-lucide-calendar-days" class="size-[18px] shrink-0" aria-hidden="true" /> {{ t('festival.hub.calendarTitle') }}
+          <UIcon name="i-kubai-calendar-days" class="size-[18px] shrink-0" aria-hidden="true" /> {{ t('festival.hub.calendarTitle') }}
           <small>{{ t('festival.hub.calendarSub') }}</small>
         </h3>
         <div class="days">
@@ -242,7 +242,7 @@ const packets = computed(() => Math.max(0, props.o.packet_stock - (props.progres
 const done = (kind: string) => props.progress?.done.includes(kind)
 const icons = {
   image: 'i-kubai-image',
-  video: 'i-lucide-video',
+  video: 'i-kubai-video',
   balance: 'i-kubai-wallet',
   draw: 'i-kubai-sparkles',
   group: 'i-kubai-ticket',

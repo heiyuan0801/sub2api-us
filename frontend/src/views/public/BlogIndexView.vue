@@ -36,7 +36,7 @@
             data-testid="blog-rss-link"
             class="ml-auto inline-flex items-center gap-2 font-mono text-[12.5px] text-[var(--blog-fg)] underline decoration-[var(--blog-line-strong)] underline-offset-4 transition-colors hover:decoration-[var(--blog-fg)]"
           >
-            <UIcon name="i-lucide-rss" class="size-3.5 shrink-0" aria-hidden="true" />
+            <UIcon name="i-kubai-rss" class="size-3.5 shrink-0" aria-hidden="true" />
             <span>{{ t('blog.editorial.subscribeRss') }}</span>
           </a>
         </div>
@@ -156,7 +156,7 @@
               {{ t('blog.editorial.backPagesDocsAction') }}
             </RouterLink>
             <a href="/blog/rss.xml" class="blog-btn blog-btn-ghost">
-              <UIcon name="i-lucide-rss" class="size-3.5" aria-hidden="true" />
+              <UIcon name="i-kubai-rss" class="size-3.5" aria-hidden="true" />
               <span>{{ t('blog.editorial.rssFeed') }}</span>
             </a>
           </div>
@@ -307,7 +307,7 @@
               {{ t('blog.editorial.backPagesDocsTitle', { siteName }) }}
             </p>
             <RouterLink :to="localizedPublicPath('/docs', locale)" class="blog-link-arrow mt-5">
-              <UIcon name="i-lucide-book-open" class="size-3.5 shrink-0" aria-hidden="true" />
+              <UIcon name="i-kubai-book-open" class="size-3.5 shrink-0" aria-hidden="true" />
               <span>{{ t('blog.editorial.backPagesDocsAction') }}</span>
               <UIcon name="i-kubai-arrow-right" class="blog-arrow-icon size-3.5 shrink-0" aria-hidden="true" />
             </RouterLink>
@@ -335,7 +335,7 @@
               {{ t('blog.editorial.backPagesSubscribeBody') }}
             </p>
             <a href="/blog/rss.xml" class="blog-btn blog-btn-primary mt-5">
-              <UIcon name="i-lucide-rss" class="size-3.5 shrink-0" aria-hidden="true" />
+              <UIcon name="i-kubai-rss" class="size-3.5 shrink-0" aria-hidden="true" />
               <span>{{ t('blog.editorial.rssFeed') }}</span>
             </a>
             <div class="mt-7 border-t border-[var(--blog-line)] pt-4 text-[14px] text-[var(--blog-muted)]">

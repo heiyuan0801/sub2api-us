@@ -139,7 +139,7 @@ const subscriptionGroup: AdminGroup = {
 }
 
 const SelectStub = defineComponent({
-  name: 'Select',
+  name: 'SelectStub',
   props: {
     modelValue: [String, Number, Boolean],
     options: { type: Array, default: () => [] },

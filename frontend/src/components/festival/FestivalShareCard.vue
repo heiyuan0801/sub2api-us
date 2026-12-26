@@ -1,7 +1,7 @@
 <template>
   <article class="game" :class="{ cut: isCut, invited: incoming }">
     <header>
-      <span class="icon"><UIcon :name="isCut ? 'i-lucide-scissors' : 'i-kubai-users'" class="size-[22px] shrink-0" aria-hidden="true" /></span>
+      <span class="icon"><UIcon :name="isCut ? 'i-kubai-scissors' : 'i-kubai-users'" class="size-[22px] shrink-0" aria-hidden="true" /></span>
       <h3>{{ isCut ? t('festival.social.cutTitle') : t('festival.social.boostTitle') }}</h3>
       <span class="tag">{{ tag }}</span>
     </header>

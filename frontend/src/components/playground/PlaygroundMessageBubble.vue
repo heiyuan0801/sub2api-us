@@ -277,8 +277,8 @@ onBeforeUnmount(() => {
   margin: 0.65rem 0;
   overflow-x: auto;
   border-radius: 0.5rem;
-  border: 1px solid hsl(var(--border));
-  background: hsl(var(--muted) / 0.65);
+  border: 1px solid var(--ui-border);
+  background: var(--ui-bg-muted);
   padding: 0.75rem 0.9rem;
   font-size: 0.8rem;
   line-height: 1.5;
@@ -289,7 +289,7 @@ onBeforeUnmount(() => {
 }
 .playground-prose :deep(:not(pre) > code) {
   border-radius: 0.25rem;
-  background: hsl(var(--muted));
+  background: var(--ui-bg-muted);
   padding: 0.1rem 0.35rem;
 }
 .playground-prose :deep(ul),
@@ -311,23 +311,23 @@ onBeforeUnmount(() => {
 }
 .playground-prose :deep(th),
 .playground-prose :deep(td) {
-  border: 1px solid hsl(var(--border));
+  border: 1px solid var(--ui-border);
   padding: 0.35rem 0.6rem;
   text-align: left;
 }
 .playground-prose :deep(th) {
-  background: hsl(var(--muted) / 0.6);
+  background: var(--ui-bg-muted);
   font-weight: 600;
 }
 .playground-prose :deep(a) {
-  color: hsl(var(--primary));
+  color: var(--ui-primary);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
 .playground-prose :deep(blockquote) {
   margin: 0.5rem 0;
-  border-left: 3px solid hsl(var(--border));
+  border-left: 3px solid var(--ui-border);
   padding-left: 0.75rem;
-  color: hsl(var(--muted-foreground));
+  color: var(--ui-text-muted);
 }
 </style>

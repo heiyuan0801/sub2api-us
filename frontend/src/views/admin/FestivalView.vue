@@ -17,7 +17,7 @@
           >
             {{ t('admin.festival.previewSaved') }}
           </UButton>
-          <UButton form="campaign" type="submit" color="primary" variant="solid" size="md" icon="i-lucide-save" :loading="saving" :disabled="saving || !changed">
+          <UButton form="campaign" type="submit" color="primary" variant="solid" size="md" icon="i-kubai-save" :loading="saving" :disabled="saving || !changed">
             {{ saving ? t('admin.festival.saving') : t('admin.festival.saveConfig') }}
           </UButton>
         </template>
@@ -282,10 +282,10 @@ const tabs = computed(() => [
   { name: t('admin.festival.tabs.invite'), icon: 'i-kubai-users' },
   { name: t('admin.festival.tabs.recharge'), icon: 'i-kubai-wallet' },
   { name: t('admin.festival.tabs.shop'), icon: 'i-kubai-star' },
-  { name: t('admin.festival.tabs.special'), icon: 'i-lucide-calendar-days' },
-  { name: t('admin.festival.tabs.promo'), icon: 'i-lucide-megaphone' },
+  { name: t('admin.festival.tabs.special'), icon: 'i-kubai-calendar-days' },
+  { name: t('admin.festival.tabs.promo'), icon: 'i-kubai-megaphone' },
   { name: t('admin.festival.tabs.analytics'), icon: 'i-kubai-chart-bar-increasing' },
-  { name: t('admin.festival.tabs.ledger'), icon: 'i-lucide-clipboard-list' },
+  { name: t('admin.festival.tabs.ledger'), icon: 'i-kubai-clipboard-list' },
 ])
 const { copyToClipboard } = useClipboard()
 const changed = computed(() => JSON.stringify(data.value?.config) !== JSON.stringify(cfg.value))

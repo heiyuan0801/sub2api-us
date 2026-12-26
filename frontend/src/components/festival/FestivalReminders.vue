@@ -1,6 +1,6 @@
 <template>
   <div class="reminders">
-    <h3><UIcon name="i-lucide-bell-ring" class="size-[17px] shrink-0" aria-hidden="true" /> {{ t('admin.festival.reminders.heading') }}</h3>
+    <h3><UIcon name="i-kubai-bell-ring" class="size-[17px] shrink-0" aria-hidden="true" /> {{ t('admin.festival.reminders.heading') }}</h3>
     <div class="settings">
       <label><input v-model="r.home" type="checkbox" /> {{ t('admin.festival.reminders.homePopup') }}</label>
       <label><input v-model="r.floating" type="checkbox" /> {{ t('admin.festival.reminders.floatingGift') }}</label>
@@ -38,7 +38,7 @@
     </div>
     <p>{{ t('admin.festival.reminders.notifyHint') }}</p>
 
-    <h3><UIcon name="i-lucide-send" class="size-[17px] shrink-0" aria-hidden="true" /> {{ t('admin.festival.reminders.warmupHeading') }}</h3>
+    <h3><UIcon name="i-kubai-send" class="size-[17px] shrink-0" aria-hidden="true" /> {{ t('admin.festival.reminders.warmupHeading') }}</h3>
     <label><input v-model="r.warmup_invite" type="checkbox" /> {{ t('admin.festival.reminders.warmupEnable') }}</label>
     <p v-if="!cfg.invite" class="warn">{{ t('admin.festival.reminders.warmupNeedInvite') }}</p>
     <p v-else>

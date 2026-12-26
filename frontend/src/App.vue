@@ -3,6 +3,7 @@ import { useRouter, useRoute } from 'vue-router'
 import { computed, defineAsyncComponent, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Toast from '@/components/common/Toast.vue'
+import ConfirmHost from '@/components/common/ConfirmHost.vue'
 import NavigationProgress from '@/components/common/NavigationProgress.vue'
 import RoutePageTransition from '@/components/layout/RoutePageTransition.vue'
 import { isConsoleLayoutRoute } from '@/utils/consoleShell'
@@ -312,6 +313,7 @@ onMounted(async () => {
       <RoutePageTransition v-else />
     </Transition>
     <Toast />
+    <ConfirmHost />
     <AnnouncementPopup v-if="showAnnouncementPopup" />
     <AdminComplianceDialog v-if="showAdminComplianceDialog" />
   </UApp>

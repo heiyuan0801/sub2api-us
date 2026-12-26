@@ -222,7 +222,7 @@
                 @pointerenter="prefetchPath(quickstartPath)"
                 @focus="prefetchPath(quickstartPath)"
               >
-                <UIcon name="i-lucide-book-open" class="size-[15px] shrink-0" aria-hidden="true" />
+                <UIcon name="i-kubai-book-open" class="size-[15px] shrink-0" aria-hidden="true" />
                 <span>{{ t('publicSite.modelPage.ctaQuickstart') }}</span>
                 <UIcon name="i-kubai-arrow-right" class="size-3.5 shrink-0" aria-hidden="true" />
               </RouterLink>
@@ -625,7 +625,7 @@ const savePercent = computed<number | null>(() => {
 
 const CAPABILITY_ICONS: Record<ModelCapabilityId, string> = {
   streaming: 'i-kubai-radio',
-  toolCalling: 'i-lucide-wrench',
+  toolCalling: 'i-kubai-wrench',
   promptCaching: 'i-kubai-database',
   vision: 'i-kubai-eye',
   reasoning: 'i-kubai-brain',

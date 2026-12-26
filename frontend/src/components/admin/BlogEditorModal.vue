@@ -182,7 +182,7 @@
               size="xs"
               color="neutral"
               variant="outline"
-              icon="i-lucide-image-plus"
+              icon="i-kubai-image-plus"
               :loading="uploadingInline"
               :disabled="isMutating"
               :title="t('blog.media.insertImageHint')"

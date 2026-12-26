@@ -36,7 +36,7 @@
         <Card>
           <CardHeader class="pb-2">
             <CardTitle class="flex items-center gap-2 text-base">
-              <UIcon name="i-lucide-user-check" class="size-4 text-primary" aria-hidden="true" />
+              <UIcon name="i-kubai-user-check" class="size-4 text-primary" aria-hidden="true" />
               {{ t('publicPortal.terms.sections.serviceAccount.title') }}
             </CardTitle>
           </CardHeader>
@@ -157,7 +157,7 @@
         <Card>
           <CardHeader class="pb-2">
             <CardTitle class="flex items-center gap-2 text-base">
-              <UIcon name="i-lucide-book-open" class="size-4 text-primary" aria-hidden="true" />
+              <UIcon name="i-kubai-book-open" class="size-4 text-primary" aria-hidden="true" />
               {{ t('publicPortal.terms.sections.ipChanges.title') }}
             </CardTitle>
           </CardHeader>

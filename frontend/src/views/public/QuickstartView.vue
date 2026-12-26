@@ -47,7 +47,7 @@
             <!-- Immediate Primary Actions -->
             <div class="flex flex-wrap items-center gap-2.5">
               <RouterLink :to="protectedTarget('/keys')" class="qs-btn qs-btn-primary">
-                <UIcon name="i-lucide-key-round" class="size-4" aria-hidden="true" />
+                <UIcon name="i-kubai-key-round" class="size-4" aria-hidden="true" />
                 <span>{{ t('publicPortal.quickstart.steps.apiKey.actionKeys') }}</span>
               </RouterLink>
               <RouterLink :to="primaryStartTarget" class="qs-btn qs-btn-outline">
@@ -372,7 +372,7 @@
                   </span>
                 </RouterLink>
                 <RouterLink :to="localizedPublicPath('/docs', locale)" class="qs-btn qs-btn-ghost qs-btn-sm">
-                  <UIcon name="i-lucide-book-open" class="size-3.5" aria-hidden="true" />
+                  <UIcon name="i-kubai-book-open" class="size-3.5" aria-hidden="true" />
                   <span>{{ t('publicPortal.quickstart.steps.pricing.actionDocs') }}</span>
                 </RouterLink>
               </div>
@@ -485,7 +485,7 @@
               </p>
               <div class="flex flex-wrap items-center gap-2 pt-0.5">
                 <RouterLink :to="protectedTarget('/keys')" class="qs-btn qs-btn-outline qs-btn-sm">
-                  <UIcon name="i-lucide-key-round" class="size-3.5" aria-hidden="true" />
+                  <UIcon name="i-kubai-key-round" class="size-3.5" aria-hidden="true" />
                   <span>{{ t('publicPortal.quickstart.steps.apiKey.actionKeys') }}</span>
                 </RouterLink>
               </div>
@@ -603,7 +603,7 @@
             class="qs-resource-link"
           >
             <span class="flex min-w-0 items-center gap-2.5 text-sm font-medium">
-              <UIcon name="i-lucide-book-open" class="size-4 shrink-0 text-primary" aria-hidden="true" />
+              <UIcon name="i-kubai-book-open" class="size-4 shrink-0 text-primary" aria-hidden="true" />
               <span class="break-words">{{ t('publicPortal.quickstart.guides.docsDirectory') }}</span>
             </span>
             <UIcon name="i-kubai-arrow-up-right" class="size-4 shrink-0 text-muted" aria-hidden="true" />
@@ -613,7 +613,7 @@
         <div class="mt-3 grid gap-3 sm:grid-cols-3">
           <RouterLink :to="localizedPublicPath('/status', locale)" class="qs-resource-link">
             <span class="flex items-center gap-2.5 text-sm font-medium">
-              <UIcon name="i-lucide-activity" class="size-4 text-primary" aria-hidden="true" />
+              <UIcon name="i-kubai-activity" class="size-4 text-primary" aria-hidden="true" />
               {{ t('publicPortal.nav.serviceStatus') }}
             </span>
             <UIcon name="i-kubai-arrow-up-right" class="size-4 text-muted" aria-hidden="true" />

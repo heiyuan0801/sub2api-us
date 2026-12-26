@@ -42,3 +42,38 @@ exceptions:
     mitigation: "No zero-size custom generators in codebase; upgrade when nanoid releases fix"
     expires_on: "2026-10-13"
     owner: "security@your-domain"
+  - package: rollup
+    advisory: "GHSA-mw96-cpmx-2vgc"
+    severity: high
+    reason: "Build-time transitive dependency via @nuxt/ui -> unplugin -> rollup; never executed at runtime"
+    mitigation: "Release builds run from trusted repository inputs; untrusted archives are never passed to Rollup. Track Vite major upgrade separately"
+    expires_on: "2026-12-31"
+    owner: "security@your-domain"
+  - package: picomatch
+    advisory: "GHSA-c2c7-rcm5-vvqj"
+    severity: high
+    reason: "Build-time transitive dependency via @nuxt/ui -> @nuxt/fonts -> unstorage -> anymatch -> picomatch"
+    mitigation: "No user-controlled glob patterns reach picomatch; CI and Vite build use repository-owned patterns only"
+    expires_on: "2026-12-31"
+    owner: "security@your-domain"
+  - package: picomatch
+    advisory: "GHSA-fc5q-39xc-vjpf"
+    severity: high
+    reason: "Build-time transitive dependency via @nuxt/ui -> @nuxt/fonts -> unstorage -> anymatch -> picomatch"
+    mitigation: "No user-controlled glob patterns reach picomatch; CI and Vite build use repository-owned patterns only"
+    expires_on: "2026-12-31"
+    owner: "security@your-domain"
+  - package: vite
+    advisory: "GHSA-587h-7wmj-h5pm"
+    severity: high
+    reason: "Build-time transitive dependency via @nuxt/ui -> unplugin -> vite; production serves prebuilt static bundle embedded in Go binary"
+    mitigation: "Production never runs Vite dev server or launch-editor integration"
+    expires_on: "2026-12-31"
+    owner: "security@your-domain"
+  - package: vite
+    advisory: "GHSA-p4f5-76q4-ffq7"
+    severity: critical
+    reason: "Build-time transitive dependency via @nuxt/ui -> unplugin -> vite; production serves prebuilt static bundle embedded in Go binary"
+    mitigation: "Production never runs Vite development server"
+    expires_on: "2026-12-31"
+    owner: "security@your-domain"

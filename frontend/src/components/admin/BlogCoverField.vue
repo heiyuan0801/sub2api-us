@@ -32,7 +32,7 @@
           data-testid="blog-editor-cover-load-failed"
           class="flex h-full w-full flex-col items-center justify-center gap-1.5 p-3 text-center text-xs text-muted"
         >
-          <UIcon name="i-lucide-image-off" class="size-5 text-dimmed" aria-hidden="true" />
+          <UIcon name="i-kubai-image-off" class="size-5 text-dimmed" aria-hidden="true" />
           <span>{{ t('blog.media.coverLoadFailed') }}</span>
           <UButton
             type="button"

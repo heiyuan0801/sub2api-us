@@ -35,7 +35,7 @@
           </div>
           <div class="flex items-center gap-2">
             <span v-if="dirty" class="text-xs text-muted-foreground">{{ t('docs.unsaved') }}</span>
-            <Button type="button" variant="outline" size="sm" :disabled="busy || !form.id" :title="form.id ? t('docs.imageHint') : t('docs.saveForUpload')" @click="fileInput?.click()"><UIcon name="i-lucide-image-plus" class="size-4" aria-hidden="true" /> {{ t('docs.uploadImage') }}</Button>
+            <Button type="button" variant="outline" size="sm" :disabled="busy || !form.id" :title="form.id ? t('docs.imageHint') : t('docs.saveForUpload')" @click="fileInput?.click()"><UIcon name="i-kubai-image-plus" class="size-4" aria-hidden="true" /> {{ t('docs.uploadImage') }}</Button>
             <input ref="fileInput" type="file" class="hidden" accept="image/png,image/jpeg,image/webp,image/gif" @change="upload" />
           </div>
         </div>

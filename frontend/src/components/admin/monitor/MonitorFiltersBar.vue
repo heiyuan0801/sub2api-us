@@ -6,7 +6,7 @@
         <Icon
           name="search"
           size="md"
-          class="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--app-text-muted)]"
+          class="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--ui-text-muted)]"
         />
         <input
           v-model="search"

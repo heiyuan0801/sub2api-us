@@ -285,7 +285,7 @@ export function latencyToneClass(
   kind: 'dialog' | 'ping' = 'dialog',
 ): string {
   if (ms == null || Number.isNaN(ms)) {
-    return 'text-[var(--app-text-muted)]'
+    return 'text-[var(--ui-text-muted)]'
   }
   const fastThreshold = kind === 'ping' ? 300 : 1500
   const slowThreshold = kind === 'ping' ? 800 : 4000

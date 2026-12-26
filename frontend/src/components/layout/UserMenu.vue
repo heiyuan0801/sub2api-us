@@ -13,7 +13,7 @@
       :square="collapsed"
       :avatar="avatar"
       :label="collapsed ? undefined : displayName"
-      :trailing-icon="collapsed ? undefined : 'i-lucide-chevrons-up-down'"
+      :trailing-icon="collapsed ? undefined : 'i-kubai-chevrons-up-down'"
       :title="collapsed ? displayName : undefined"
       :aria-label="t('common.userMenu')"
       class="user-menu-trigger data-[state=open]:bg-elevated"
@@ -216,7 +216,7 @@
               color="error"
               variant="soft"
               block
-              icon="i-lucide-log-out"
+              icon="i-kubai-log-out"
               :label="t('nav.logout')"
               class="min-h-11 justify-center"
               @click="handleMobileLogout"
@@ -315,7 +315,7 @@ const preferencesGroup = computed<DropdownMenuItem[]>(() => [
   },
   {
     label: t('nav.language'),
-    icon: 'i-lucide-languages',
+    icon: 'i-kubai-languages',
     children: availableLocales.map((option) => ({
       type: 'checkbox' as const,
       label: option.name,
@@ -350,7 +350,7 @@ const extrasGroup = computed<DropdownMenuItem[]>(() => {
 })
 
 const logoutGroup = computed<DropdownMenuItem[]>(() => [
-  { label: t('nav.logout'), icon: 'i-lucide-log-out', color: 'error', onSelect: handleLogout },
+  { label: t('nav.logout'), icon: 'i-kubai-log-out', color: 'error', onSelect: handleLogout },
 ])
 
 const items = computed<DropdownMenuItem[][]>(() => [

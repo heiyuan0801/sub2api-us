@@ -5,7 +5,7 @@ import type { AdminUsageQueryParams } from '@/api/admin/usage'
 import UsageCleanupDialog from '../UsageCleanupDialog.vue'
 
 const SelectStub = defineComponent({
-  name: 'Select',
+  name: 'SelectStub',
   props: {
     modelValue: { type: [String, Number, Boolean], default: null },
     options: { type: Array as () => Array<{ value: unknown; label: string }>, default: () => [] },

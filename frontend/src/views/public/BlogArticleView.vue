@@ -129,7 +129,7 @@
                   class="inline-flex items-center gap-1.5 text-[var(--blog-fg)] hover:underline hover:underline-offset-4 xl:hidden"
                   @click="outlineOpen = true"
                 >
-                  <UIcon name="i-lucide-list-tree" class="size-3.5" aria-hidden="true" />
+                  <UIcon name="i-kubai-list-tree" class="size-3.5" aria-hidden="true" />
                   <span>{{ t('blog.onThisPage') }}</span>
                 </button>
               </div>
@@ -231,7 +231,7 @@
 
                 <div class="mt-6 flex flex-wrap items-center gap-2.5 border-t border-[var(--blog-line)] pt-6">
                   <a href="/blog/rss.xml" class="blog-btn blog-btn-primary">
-                    <UIcon name="i-lucide-rss" class="size-3.5 shrink-0" aria-hidden="true" />
+                    <UIcon name="i-kubai-rss" class="size-3.5 shrink-0" aria-hidden="true" />
                     <span>{{ t('blog.editorial.subscribeRss') }}</span>
                   </a>
 
@@ -343,7 +343,7 @@
                 {{ t('blog.editorial.backPagesDocsLabel') }}
               </div>
               <div class="mt-8">
-                <UIcon name="i-lucide-book-open" class="size-6 text-[var(--blog-fg)]" aria-hidden="true" />
+                <UIcon name="i-kubai-book-open" class="size-6 text-[var(--blog-fg)]" aria-hidden="true" />
                 <p class="mt-4 text-[19px] font-semibold leading-[1.25] tracking-[-0.025em] text-[var(--blog-fg)]">
                   {{ t('blog.editorial.backPagesDocsTitle', { siteName }) }}
                 </p>

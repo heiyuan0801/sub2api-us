@@ -97,7 +97,7 @@
         <Card>
           <CardHeader class="pb-2">
             <CardTitle class="flex items-center gap-2 text-base">
-              <UIcon name="i-lucide-cookie" class="size-4 text-primary" aria-hidden="true" />
+              <UIcon name="i-kubai-cookie" class="size-4 text-primary" aria-hidden="true" />
               {{ t('publicPortal.privacy.sections.cookies.title') }}
             </CardTitle>
           </CardHeader>
@@ -111,7 +111,7 @@
         <Card>
           <CardHeader class="pb-2">
             <CardTitle class="flex items-center gap-2 text-base">
-              <UIcon name="i-lucide-user-check" class="size-4 text-primary" aria-hidden="true" />
+              <UIcon name="i-kubai-user-check" class="size-4 text-primary" aria-hidden="true" />
               {{ t('publicPortal.privacy.sections.dataRights.title') }}
             </CardTitle>
           </CardHeader>

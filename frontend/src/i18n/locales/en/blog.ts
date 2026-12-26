@@ -161,7 +161,7 @@ export default {
     dropHint: 'Drag and drop .md or .json files here, or choose from disk',
     chooseFiles: 'Choose files',
     pasteLabel: 'Or paste JSON / Markdown directly',
-    pastePlaceholder: 'Paste a JSON bundle ({ "posts": [...] }) or Markdown with --- frontmatter ---',
+    pastePlaceholder: 'Paste a JSON bundle ({\'{\'} "posts": [...] {\'}\'}) or Markdown with --- frontmatter ---',
     modeLabel: 'When slug already exists',
     modeUpsert: 'Update existing post (upsert)',
     modeSkip: 'Skip existing post',

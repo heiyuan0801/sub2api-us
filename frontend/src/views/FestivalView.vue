@@ -43,7 +43,7 @@
               :aria-label="snow ? t('festival.hero.snowOn') : t('festival.hero.snowOff')"
               @click="toggleSnow"
             >
-              <UIcon name="i-lucide-snowflake" class="size-[15px] shrink-0" aria-hidden="true" />
+              <UIcon name="i-kubai-snowflake" class="size-[15px] shrink-0" aria-hidden="true" />
             </button>
             <RouterLink class="console" :to="auth.isAuthenticated ? '/dashboard' : login">
               <span>{{ auth.isAuthenticated ? t('festival.nav.dashboard') : t('festival.nav.signIn') }}</span>
@@ -194,7 +194,7 @@
                 {{ auth.isAuthenticated ? t('festival.invite.copyLink') : t('festival.invite.loginToInvite') }}
               </button>
               <button v-if="auth.isAuthenticated" type="button" class="action message" :disabled="!canInvite" @click="copyInvite(true)">
-                <UIcon name="i-lucide-mail-open" class="size-4 shrink-0" aria-hidden="true" />
+                <UIcon name="i-kubai-mail-open" class="size-4 shrink-0" aria-hidden="true" />
                 {{ t('festival.invite.copyMessage') }}
               </button>
             </div>
@@ -222,7 +222,7 @@
         <section v-if="check?.enabled || wheel?.enabled" id="play" class="panels">
           <article v-if="check?.enabled" class="panel play play-box">
             <header class="card-head">
-              <span class="stamp red-stamp"><UIcon name="i-lucide-calendar-check" class="size-[19px] shrink-0" aria-hidden="true" /></span>
+              <span class="stamp red-stamp"><UIcon name="i-kubai-calendar-check" class="size-[19px] shrink-0" aria-hidden="true" /></span>
               <h2>{{ t('festival.daily.boxTitle') }}</h2>
               <span class="head-chip">{{ t('festival.daily.boxOnce') }}</span>
             </header>
@@ -304,7 +304,7 @@
 
         <!-- Winners Ticker -->
         <div v-if="wheel?.enabled && data.stats.winners?.length" class="winners">
-          <strong><UIcon name="i-lucide-megaphone" class="size-4 shrink-0" aria-hidden="true" /> {{ t('festival.daily.winnersTitle') }}</strong>
+          <strong><UIcon name="i-kubai-megaphone" class="size-4 shrink-0" aria-hidden="true" /> {{ t('festival.daily.winnersTitle') }}</strong>
           <div class="winner-list">
             <span v-for="(entry, i) in data.stats.winners.slice(0, 4)" :key="i">
               {{ t('festival.daily.winnerEntry', { time: formatFestivalTime(entry.time, locale, true), amount: money(entry.cents) }) }}

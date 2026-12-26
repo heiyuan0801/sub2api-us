@@ -42,7 +42,7 @@
 
       <!-- Rotating SVG Wheel -->
       <div
-        class="reward-wheel-rotator relative h-full w-full overflow-hidden rounded-full bg-slate-900 shadow-inner ring-2 ring-white/80 dark:ring-slate-950"
+        class="reward-wheel-rotator relative h-full w-full overflow-hidden rounded-full bg-inverted shadow-inner ring-2 ring-white/80 dark:bg-elevated dark:ring-default"
         :class="{ 'is-spinning': spinning }"
         :style="{ transform: `rotate(${rotation}deg)` }"
       >
