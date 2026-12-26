@@ -146,24 +146,9 @@ export default defineConfig(({ mode }) => {
                 return 'vendor-airwallex'
               }
 
-              // Let Rollup keep Reka UI, Nuxt UI, and Vue together post-treeshake
-              // so lazy-route widgets stay on-demand without cross-chunk cycles.
-              if (
-                /[\\/]node_modules[\\/](?:reka-ui|@nuxt[\\/]ui|@internationalized|@tanstack|@floating-ui|aria-hidden)[\\/]/.test(
-                  id,
-                )
-              ) {
-                return undefined
-              }
-
-              if (id.includes('/chart.js/') || id.includes('/vue-chartjs/')) {
-                return 'vendor-chart'
-              }
-
-              if (id.includes('/vue-i18n/') || id.includes('/@intlify/')) {
-                return 'vendor-i18n'
-              }
-
+              // Let Rollup keep Reka UI, Nuxt UI, Chart.js, i18n, and Vue chunks naturally
+              // split by route so dist/index.html emits zero eager modulepreload tags and
+              // chart/admin dependencies stay lazy.
               return undefined
             }
           }

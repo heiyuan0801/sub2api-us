@@ -721,6 +721,12 @@ html[data-theme-switching]::view-transition-new(root) {
     background: var(--app-page-bg);
   }
 
+  /* Keep Nuxt UI portals (appended to <body>) stacked cleanly above the Vue app root without altering
+     `<div id="app"></div>` in index.html (matched literally by backend/internal/web/seo_head.go). */
+  #app {
+    isolation: isolate;
+  }
+
   /* Scoped semantic scrollbars (avoiding `*` wildcards and hardcoded rgba so OS scrollbars
      remain intact outside dedicated scroll containers and touch devices keep thumbs visible). */
   :is(.table-scroll-container, .table-container, .table-wrapper) {

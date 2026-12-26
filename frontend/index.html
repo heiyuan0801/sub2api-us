@@ -11,8 +11,8 @@
     <title>Sub2API - AI API Gateway</title>
   </head>
   <body>
-    <!-- isolate: Nuxt UI portals (modals, toasts, popovers) are appended to <body> and must stack above the app. -->
-    <div id="app" class="isolate"></div>
+    <!-- Keep exact `<div id="app"></div>` for backend/internal/web/seo_head.go SSR body injection; `#app { isolation: isolate; }` is set in src/style.css. -->
+    <div id="app"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
