@@ -793,6 +793,7 @@ export default {
     "profile": "プロフィール",
     "modelPlaza": "モデル広場",
     "lightMode": "ライトモード",
+    "language": "言語",
     "darkMode": "ダークモード",
     "collapse": "折りたたむ",
     "expand": "展開",

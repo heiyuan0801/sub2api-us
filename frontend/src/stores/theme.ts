@@ -1,11 +1,22 @@
 /**
- * Theme System & Presets Store
- * Manages color mode (system/light/dark), theme presets, border radius,
- * font family, sidebar layout variant, and theme/command overlays.
+ * Theme System & Presets Store (Compatibility Bridge)
+ *
+ * Bridges legacy `useThemeStore` consumers to Gate 2A's `useSiteColorMode()` +
+ * `useSiteTheme()` engine while preserving all existing exported types, constants,
+ * store state/actions, and temporary `body[arco-theme="dark"]` synchronization
+ * until Phase 4 removes Arco Design.
  */
 
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
+import { applySiteTheme, useSiteColorMode, useSiteTheme } from '@/composables/useSiteTheme'
+import {
+  DEFAULT_SITE_THEME,
+  type SiteThemeSettings,
+  type ThemeFont as SiteThemeFont,
+  type ThemePrimary as SiteThemePrimary,
+  type ThemeRadius as SiteThemeRadius,
+} from '@/theme/settings'
 
 export type ThemeMode = 'system' | 'light' | 'dark'
 export type ThemePreset =
@@ -27,7 +38,7 @@ export const THEME_STORAGE_KEYS = {
   preset: 'theme_preset',
   radius: 'theme_radius',
   font: 'theme_font',
-  sidebarVariant: 'sidebar_variant'
+  sidebarVariant: 'sidebar_variant',
 } as const
 
 export const VALID_THEME_PRESETS: readonly ThemePreset[] = [
@@ -39,7 +50,7 @@ export const VALID_THEME_PRESETS: readonly ThemePreset[] = [
   'forest-whisper',
   'ocean-breeze',
   'lavender-dream',
-  'neutral'
+  'neutral',
 ] as const
 
 export const VALID_THEME_RADII: readonly ThemeRadius[] = ['none', 'sm', 'md', 'lg'] as const
@@ -47,10 +58,35 @@ export const VALID_THEME_FONTS: readonly ThemeFont[] = ['system', 'sans', 'serif
 export const VALID_SIDEBAR_VARIANTS: readonly SidebarVariant[] = [
   'sidebar',
   'inset',
-  'floating'
+  'floating',
 ] as const
 
 export const DEFAULT_SIDEBAR_VARIANT: SidebarVariant = 'sidebar'
+
+const PRESET_TO_PRIMARY: Readonly<Record<ThemePreset, SiteThemePrimary>> = {
+  default: 'blue',
+  anthropic: 'orange',
+  'rose-garden': 'rose',
+  'lake-view': 'emerald',
+  'sunset-glow': 'amber',
+  'forest-whisper': 'green',
+  'ocean-breeze': 'sky',
+  'lavender-dream': 'violet',
+  neutral: 'black',
+}
+
+const RADIUS_TO_REM: Readonly<Record<ThemeRadius, SiteThemeRadius>> = {
+  none: 0,
+  sm: 0.25,
+  md: 0.375,
+  lg: 0.5,
+}
+
+const FONT_TO_SITE_FONT: Readonly<Record<ThemeFont, SiteThemeFont>> = {
+  system: 'system',
+  sans: 'inter',
+  serif: 'system',
+}
 
 function safeGetStorageItem(key: string): string | null {
   try {
@@ -77,30 +113,6 @@ function safeRemoveStorageItem(key: string): void {
   } catch {
     // Ignore storage errors
   }
-}
-
-function getColorSchemeMediaQuery(): MediaQueryList | null {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-    return null
-  }
-  try {
-    return window.matchMedia('(prefers-color-scheme: dark)') || null
-  } catch {
-    return null
-  }
-}
-
-function readSystemPrefersDark(): boolean {
-  const mql = getColorSchemeMediaQuery()
-  return Boolean(mql && mql.matches)
-}
-
-function readStoredMode(): ThemeMode {
-  const saved = safeGetStorageItem(THEME_STORAGE_KEYS.mode)
-  if (saved === 'light' || saved === 'dark') {
-    return saved
-  }
-  return 'system'
 }
 
 function readStoredPreset(): ThemePreset {
@@ -136,6 +148,7 @@ function readStoredSidebarVariant(): SidebarVariant {
 }
 
 function syncArcoThemeAttribute(shouldUseDark: boolean): void {
+  // Temporary Phase 2–3 sync for remaining unmigrated Arco Design components.
   if (typeof document === 'undefined' || !document.body) return
   if (shouldUseDark) {
     document.body.setAttribute('arco-theme', 'dark')
@@ -144,25 +157,53 @@ function syncArcoThemeAttribute(shouldUseDark: boolean): void {
   }
 }
 
+function syncLegacyDataAttributes(
+  presetValue: ThemePreset,
+  radiusValue: ThemeRadius,
+  fontValue: ThemeFont,
+): void {
+  if (typeof document === 'undefined' || !document.documentElement) return
+  const root = document.documentElement
+  root.setAttribute('data-theme-preset', presetValue)
+  root.setAttribute('data-theme-radius', radiusValue)
+  root.setAttribute('data-theme-font', fontValue)
+}
+
+function buildStoredSiteThemeOverrides(base: Readonly<SiteThemeSettings>): SiteThemeSettings {
+  const next: SiteThemeSettings = { ...base }
+  const storedPreset = safeGetStorageItem(THEME_STORAGE_KEYS.preset)
+  if (storedPreset && (VALID_THEME_PRESETS as readonly string[]).includes(storedPreset)) {
+    next.theme_primary = PRESET_TO_PRIMARY[storedPreset as ThemePreset]
+  }
+  const storedRadius = safeGetStorageItem(THEME_STORAGE_KEYS.radius)
+  if (storedRadius && (VALID_THEME_RADII as readonly string[]).includes(storedRadius)) {
+    next.theme_radius = RADIUS_TO_REM[storedRadius as ThemeRadius]
+  }
+  const storedFont = safeGetStorageItem(THEME_STORAGE_KEYS.font)
+  if (storedFont && (VALID_THEME_FONTS as readonly string[]).includes(storedFont)) {
+    next.theme_font = FONT_TO_SITE_FONT[storedFont as ThemeFont]
+  }
+  return next
+}
+
 export function applyStoredThemeToDom(): void {
   if (typeof document === 'undefined' || !document.documentElement) return
 
-  const savedMode = readStoredMode()
-  const shouldUseDark =
-    savedMode === 'dark' || (savedMode === 'system' && readSystemPrefersDark())
+  const presetValue = readStoredPreset()
+  const radiusValue = readStoredRadius()
+  const fontValue = readStoredFont()
 
-  const root = document.documentElement
-  root.classList.toggle('dark', shouldUseDark)
-  root.setAttribute('data-theme-preset', readStoredPreset())
-  root.setAttribute('data-theme-radius', readStoredRadius())
-  root.setAttribute('data-theme-font', readStoredFont())
-  syncArcoThemeAttribute(shouldUseDark)
+  applySiteTheme(buildStoredSiteThemeOverrides(DEFAULT_SITE_THEME), { colorMode: true })
+  syncLegacyDataAttributes(presetValue, radiusValue, fontValue)
+  syncArcoThemeAttribute(document.documentElement.classList.contains('dark'))
 }
 
 export const useThemeStore = defineStore('theme', () => {
+  const colorMode = useSiteColorMode()
+  const siteTheme = useSiteTheme()
+
   // ==================== State ====================
 
-  const mode = ref<ThemeMode>(readStoredMode())
   const preset = ref<ThemePreset>(readStoredPreset())
   const radius = ref<ThemeRadius>(readStoredRadius())
   const font = ref<ThemeFont>(readStoredFont())
@@ -170,98 +211,67 @@ export const useThemeStore = defineStore('theme', () => {
   const commandMenuOpen = ref<boolean>(false)
   const configDrawerOpen = ref<boolean>(false)
 
-  const systemPrefersDark = ref<boolean>(readSystemPrefersDark())
-
-  let mediaQueryList: MediaQueryList | null = null
-  let mediaQueryListenerBound = false
-
   // ==================== Computed ====================
 
-  const isDark = computed<boolean>(
-    () => mode.value === 'dark' || (mode.value === 'system' && systemPrefersDark.value)
-  )
+  const mode = computed<ThemeMode>(() => colorMode.preference.value)
+  const isDark = computed<boolean>(() => colorMode.isDark.value)
 
   // ==================== Helpers ====================
 
   function syncDom(): void {
-    if (typeof document === 'undefined' || !document.documentElement) return
-    const root = document.documentElement
-    root.classList.toggle('dark', isDark.value)
-    root.setAttribute('data-theme-preset', preset.value)
-    root.setAttribute('data-theme-radius', radius.value)
-    root.setAttribute('data-theme-font', font.value)
+    syncLegacyDataAttributes(preset.value, radius.value, font.value)
     syncArcoThemeAttribute(isDark.value)
-  }
-
-  function handleSystemSchemeChange(event: MediaQueryListEvent): void {
-    systemPrefersDark.value = Boolean(event.matches)
-    if (mode.value === 'system') {
-      syncDom()
-    }
-  }
-
-  function bindMediaQueryListener(): void {
-    if (mediaQueryListenerBound) return
-    const mql = getColorSchemeMediaQuery()
-    if (!mql) return
-
-    mediaQueryList = mql
-    systemPrefersDark.value = Boolean(mql.matches)
-
-    if (typeof mql.addEventListener === 'function') {
-      mql.addEventListener('change', handleSystemSchemeChange)
-      mediaQueryListenerBound = true
-    } else if (typeof mql.addListener === 'function') {
-      mql.addListener(handleSystemSchemeChange)
-      mediaQueryListenerBound = true
-    }
   }
 
   // ==================== Actions ====================
 
   function init(): void {
-    mode.value = readStoredMode()
     preset.value = readStoredPreset()
     radius.value = readStoredRadius()
     font.value = readStoredFont()
     sidebarVariant.value = readStoredSidebarVariant()
-    systemPrefersDark.value = mediaQueryList
-      ? Boolean(mediaQueryList.matches)
-      : readSystemPrefersDark()
 
-    bindMediaQueryListener()
+    siteTheme.apply(buildStoredSiteThemeOverrides(siteTheme.theme.value), { colorMode: true })
     syncDom()
   }
 
   function setMode(m: ThemeMode): void {
-    mode.value = m
-    if (m === 'system') {
-      safeRemoveStorageItem(THEME_STORAGE_KEYS.mode)
-    } else {
-      safeSetStorageItem(THEME_STORAGE_KEYS.mode, m)
-    }
-    syncDom()
+    colorMode.setPreference(m)
+    syncArcoThemeAttribute(isDark.value)
   }
 
   function toggleDark(): void {
-    setMode(isDark.value ? 'light' : 'dark')
+    colorMode.toggle()
+    syncArcoThemeAttribute(isDark.value)
   }
 
   function setPreset(p: ThemePreset): void {
     preset.value = p
     safeSetStorageItem(THEME_STORAGE_KEYS.preset, p)
+    siteTheme.apply({
+      ...siteTheme.theme.value,
+      theme_primary: PRESET_TO_PRIMARY[p],
+    })
     syncDom()
   }
 
   function setRadius(r: ThemeRadius): void {
     radius.value = r
     safeSetStorageItem(THEME_STORAGE_KEYS.radius, r)
+    siteTheme.apply({
+      ...siteTheme.theme.value,
+      theme_radius: RADIUS_TO_REM[r],
+    })
     syncDom()
   }
 
   function setFont(f: ThemeFont): void {
     font.value = f
     safeSetStorageItem(THEME_STORAGE_KEYS.font, f)
+    siteTheme.apply({
+      ...siteTheme.theme.value,
+      theme_font: FONT_TO_SITE_FONT[f],
+    })
     syncDom()
   }
 
@@ -279,7 +289,6 @@ export const useThemeStore = defineStore('theme', () => {
   }
 
   function resetAll(): void {
-    mode.value = 'system'
     preset.value = 'default'
     radius.value = 'md'
     font.value = 'system'
@@ -291,6 +300,7 @@ export const useThemeStore = defineStore('theme', () => {
     safeRemoveStorageItem(THEME_STORAGE_KEYS.font)
     safeRemoveStorageItem(THEME_STORAGE_KEYS.sidebarVariant)
 
+    siteTheme.apply(DEFAULT_SITE_THEME, { colorMode: true })
     syncDom()
   }
 
@@ -317,6 +327,6 @@ export const useThemeStore = defineStore('theme', () => {
     setSidebarVariant,
     setCommandMenuOpen,
     setConfigDrawerOpen,
-    resetAll
+    resetAll,
   }
 })

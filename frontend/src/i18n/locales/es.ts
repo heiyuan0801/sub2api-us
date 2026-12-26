@@ -805,6 +805,7 @@ export default {
     profile: 'Perfil',
     modelPlaza: 'Plaza de modelos',
     lightMode: 'Modo claro',
+    language: 'Idioma',
     darkMode: 'Modo oscuro',
     collapse: 'Contraer',
     expand: 'Expandir',

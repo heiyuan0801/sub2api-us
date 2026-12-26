@@ -1,7 +1,7 @@
-import { computed, shallowReactive, watch } from 'vue'
+import { computed, shallowReactive, watch, type Ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import type { Locale, Messages } from '@nuxt/ui'
 import en from '@nuxt/ui/runtime/locale/en.js'
-import { i18n } from '@/i18n'
 
 type NuxtUiLocale = Locale<Messages>
 
@@ -41,9 +41,11 @@ function ensureNuxtUiLocale(code: string): void {
 }
 
 /** Called inside setup so the computed belongs to the active application instance. */
-export function useNuxtUiLocale() {
+export function useNuxtUiLocale(localeRef?: Ref<string>) {
+  const activeLocale = localeRef ?? useI18n().locale
+
   watch(
-    () => String(i18n.global.locale.value),
+    () => String(activeLocale.value),
     (locale) => {
       ensureNuxtUiLocale(locale)
     },
@@ -51,7 +53,7 @@ export function useNuxtUiLocale() {
   )
 
   return computed<NuxtUiLocale>(() => {
-    const current = String(i18n.global.locale.value)
+    const current = String(activeLocale.value)
     return loadedLocales[current] ?? (en as NuxtUiLocale)
   })
 }

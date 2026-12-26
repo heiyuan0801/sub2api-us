@@ -1,11 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { enableAutoUnmount, mount } from '@vue/test-utils'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import Select from '../Select.vue'
 import ProxySelector from '../ProxySelector.vue'
 import type { Proxy } from '@/types'
 
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 vi.mock('@/api/admin', () => ({ adminAPI: { proxies: { testProxy: vi.fn() } } }))
+afterEach(() => { document.body.innerHTML = '' })
 enableAutoUnmount(afterEach)
 
 describe('selectors disabled while open', () => {
@@ -15,15 +16,18 @@ describe('selectors disabled while open', () => {
       props: { modelValue: 1, options: [{ value: 1, label: 'One' }, { value: 2, label: 'Two' }] },
       global: { stubs: { Transition: true } },
     })
-    const trigger = wrapper.get('[role="combobox"]')
+    const trigger = wrapper.get('.select-trigger')
     await trigger.trigger('click')
-    expect(document.body.querySelector('.arco-select-dropdown')).not.toBeNull()
+    await flushPromises()
+    expect(document.body.querySelector('.select-dropdown-portal')).not.toBeNull()
     expect(trigger.attributes('aria-expanded')).toBe('true')
     await wrapper.setProps({ disabled: true })
+    await flushPromises()
     expect(trigger.attributes('aria-expanded')).toBe('false')
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
     await wrapper.setProps({ disabled: false })
     await trigger.trigger('click')
+    await flushPromises()
     expect(trigger.attributes('aria-expanded')).toBe('true')
   })
 

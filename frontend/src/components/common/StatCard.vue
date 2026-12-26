@@ -1,27 +1,27 @@
 <template>
-  <Card class="p-5">
+  <UCard :ui="{ root: 'ring-1 ring-default bg-default shadow-none', body: 'p-4 sm:p-5' }">
     <div class="flex items-center justify-between gap-3">
-      <p class="truncate text-xs font-medium text-muted-foreground">{{ title }}</p>
+      <p class="truncate text-[11px] font-medium uppercase tracking-[0.02em] text-muted">{{ title }}</p>
       <div
         v-if="icon"
-        :class="['flex size-7 shrink-0 items-center justify-center rounded-md', iconClass]"
+        :class="['flex size-8 shrink-0 items-center justify-center rounded-lg ring-1 ring-inset ring-default', iconClass]"
       >
         <component :is="icon" class="size-4" aria-hidden="true" />
       </div>
     </div>
     <div class="mt-2.5 flex items-baseline justify-between gap-2">
       <p
-        class="truncate text-2xl font-semibold tracking-tight text-foreground tabular-nums"
+        class="truncate text-xl font-semibold tracking-[-0.02em] text-highlighted tabular-nums sm:text-2xl"
         :title="String(formattedValue)"
       >
         {{ formattedValue }}
       </p>
-      <span
+      <UBadge
         v-if="change !== undefined"
-        :class="[
-          'inline-flex shrink-0 items-center gap-0.5 rounded-md px-1.5 py-0.5 text-xs font-medium tabular-nums',
-          trendClass
-        ]"
+        :color="trendColor"
+        variant="subtle"
+        size="xs"
+        class="shrink-0 gap-0.5 tabular-nums"
       >
         <Icon
           v-if="changeType !== 'neutral'"
@@ -30,13 +30,12 @@
           :class="changeType === 'down' && 'rotate-180'"
         />
         {{ formattedChange }}
-      </span>
+      </UBadge>
     </div>
-  </Card>
+  </UCard>
 </template>
 
 <script setup lang="ts">
-import { Card } from '@/components/ui/card'
 import { computed } from 'vue'
 import type { Component } from 'vue'
 import Icon from '@/components/icons/Icon.vue'
@@ -77,20 +76,20 @@ const formattedChange = computed(() => {
 
 const iconClass = computed(() => {
   const classes: Record<IconVariant, string> = {
-    primary: 'bg-muted/70 text-muted-foreground',
-    success: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-    warning: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-    danger: 'bg-red-500/10 text-red-600 dark:text-red-400'
+    primary: 'bg-elevated/80 text-muted',
+    success: 'bg-success/10 text-success',
+    warning: 'bg-warning/10 text-warning',
+    danger: 'bg-error/10 text-error'
   }
   return classes[props.iconVariant]
 })
 
-const trendClass = computed(() => {
-  const classes: Record<ChangeType, string> = {
-    up: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
-    down: 'bg-red-500/10 text-red-700 dark:text-red-400',
-    neutral: 'bg-muted text-muted-foreground'
+const trendColor = computed<'success' | 'error' | 'neutral'>(() => {
+  const colors: Record<ChangeType, 'success' | 'error' | 'neutral'> = {
+    up: 'success',
+    down: 'error',
+    neutral: 'neutral'
   }
-  return classes[props.changeType]
+  return colors[props.changeType]
 })
 </script>

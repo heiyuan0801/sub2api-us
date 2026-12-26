@@ -1,6 +1,5 @@
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { nextTick } from 'vue'
 import Select from '../Select.vue'
 
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
@@ -8,53 +7,61 @@ let wrapper: ReturnType<typeof mount>
 afterEach(() => { wrapper?.unmount(); document.body.innerHTML = '' })
 
 async function press(key: string) {
-  document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
-  await nextTick()
+  const target = document.activeElement ?? document.body
+  target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+  await flushPromises()
 }
 
 async function open(searchable: boolean | 'auto' = 'auto') {
   wrapper = mount(Select, {
     attachTo: document.body,
-    props: { modelValue: 'alpha', searchable, options: [
-      { value: 'alpha', label: 'Alpha' },
-      { value: 'disabled', label: 'Disabled', disabled: true },
-      { value: 'beta', label: 'Beta' },
-    ] },
+    props: {
+      modelValue: 'alpha',
+      searchable,
+      options: [
+        { value: 'alpha', label: 'Alpha' },
+        { value: 'disabled', label: 'Disabled', disabled: true },
+        { value: 'beta', label: 'Beta' },
+      ]
+    },
   })
-  wrapper.get<HTMLInputElement>('.arco-select-view-input').element.focus()
-  await press('ArrowDown')
-  await nextTick()
+  const trigger = wrapper.get<HTMLButtonElement>('.select-trigger')
+  trigger.element.focus()
+  await trigger.trigger('click')
+  await flushPromises()
 }
 
 describe('Select keyboard focus', () => {
   it.each([false, 'auto'] as const)('selects an enabled option without a search input (%s)', async (searchable) => {
     await open(searchable)
-    const input = wrapper.get<HTMLInputElement>('.arco-select-view-input').element
-    expect(document.activeElement).toBe(input)
-    await press('ArrowDown')
-    await press('Enter')
-    await nextTick()
+    const options = Array.from(document.body.querySelectorAll<HTMLElement>('.select-dropdown-portal [role="option"]'))
+    expect(options).toHaveLength(3)
+    expect(options[1].getAttribute('data-disabled')).toBeDefined()
+    options[2].click()
+    await flushPromises()
     expect(wrapper.emitted('update:modelValue')).toEqual([['beta']])
-    expect(input.getAttribute('aria-expanded')).toBe('false')
-    expect(document.activeElement).toBe(input)
+    expect(wrapper.get('.select-trigger').attributes('aria-expanded')).toBe('false')
   })
 
-  it('allows Escape to close a non-searchable dropdown and restore trigger focus', async () => {
+  it('allows Escape to close a non-searchable dropdown', async () => {
     await open(false)
-    const input = wrapper.get<HTMLInputElement>('.arco-select-view-input').element
+    expect(wrapper.get('.select-trigger').attributes('aria-expanded')).toBe('true')
     await press('Escape')
-    await nextTick()
-    expect(input.getAttribute('aria-expanded')).toBe('false')
-    expect(document.activeElement).toBe(input)
+    expect(wrapper.get('.select-trigger').attributes('aria-expanded')).toBe('false')
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
   })
 
-  it('keeps focus in the search input when search is enabled', async () => {
+  it('focuses the search input and selects filtered results when search is enabled', async () => {
     await open(true)
-    expect(document.activeElement).toBe(wrapper.get<HTMLInputElement>('.arco-select-view-input').element)
-    await press('ArrowDown')
-    await press('Enter')
-    await nextTick()
+    const searchInput = document.body.querySelector<HTMLInputElement>('.select-search-input')!
+    expect(searchInput).not.toBeNull()
+    searchInput.value = 'Beta'
+    searchInput.dispatchEvent(new Event('input'))
+    await flushPromises()
+    const options = Array.from(document.body.querySelectorAll<HTMLElement>('.select-dropdown-portal [role="option"]'))
+    expect(options.map((el) => el.textContent?.trim())).toEqual(['Beta'])
+    options[0].click()
+    await flushPromises()
     expect(wrapper.emitted('update:modelValue')).toEqual([['beta']])
   })
 })

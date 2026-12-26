@@ -1,54 +1,208 @@
 <template>
-  <div class="s2a-date-range-picker relative inline-block" ref="containerRef">
-    <ARangePicker
-      :model-value="pickerModelValue"
-      :popup-visible="isOpen"
-      value-format="YYYY-MM-DD"
-      format="YYYY-MM-DD"
-      :allow-clear="false"
-      :shortcuts="arcoShortcuts"
-      shortcuts-position="left"
-      :preview-shortcut="true"
-      :show-confirm-btn="true"
-      :clear-range-on-reselect="true"
-      :disabled-date="isDateDisabled"
-      :unmount-on-close="true"
-      :trigger-props="triggerProps"
-      @update:popup-visible="handlePopupVisibleChange"
-      @select-shortcut="handleSelectShortcut"
-      @ok="handleRangeApply"
+  <div class="relative">
+    <UPopover
+      v-if="!isMobileSheet"
+      v-model:open="isOpen"
+      :content="{ align: 'start', collisionPadding: 8 }"
+      :ui="{ content: 'z-50 max-w-[calc(100vw-1rem)] overflow-hidden' }"
     >
-      <button
-        type="button"
-        :aria-expanded="isOpen"
-        aria-haspopup="dialog"
-        :class="['date-picker-trigger', isOpen && 'date-picker-trigger-open']"
+      <UButton
+        color="neutral"
+        variant="outline"
+        icon="i-kubai-calendar"
+        :class="['date-picker-trigger group w-full max-w-full max-md:min-h-11 data-[state=open]:bg-elevated', triggerClass]"
+        data-test="date-range-trigger"
       >
-        <span class="date-picker-icon">
-          <Icon name="calendar" size="sm" />
-        </span>
-        <span class="date-picker-value">
-          {{ displayValue }}
-        </span>
-        <span class="date-picker-chevron">
-          <Icon
-            name="chevronDown"
-            size="sm"
-            :class="['transition-transform duration-200', isOpen && 'rotate-180']"
+        <span class="truncate font-medium tabular-nums" :title="displayValue">{{ displayValue }}</span>
+        <template #trailing>
+          <UIcon
+            name="i-kubai-chevron-down"
+            class="size-5 shrink-0 text-dimmed transition-transform duration-200 ease-out group-data-[state=open]:rotate-180"
           />
-        </span>
-      </button>
-    </ARangePicker>
+        </template>
+      </UButton>
+
+      <template #content>
+        <div
+          class="flex max-h-[min(76dvh,calc(100dvh-6.5rem))] max-w-[calc(100vw-1rem)] flex-col overflow-y-auto overscroll-contain max-sm:divide-y max-sm:divide-default sm:max-h-none sm:flex-row sm:items-stretch sm:overflow-visible sm:divide-x sm:divide-default"
+          data-test="date-range-panel"
+        >
+          <!-- Quick presets -->
+          <div class="grid grid-cols-2 gap-1 p-2 sm:flex sm:flex-col sm:justify-center sm:gap-0 sm:p-0">
+            <UButton
+              v-for="preset in presets"
+              :key="preset.value"
+              color="neutral"
+              variant="ghost"
+              data-test="date-range-preset"
+              :aria-pressed="isPresetActive(preset) ? 'true' : 'false'"
+              :class="['justify-center [@media(pointer:coarse)]:min-h-11 sm:justify-start sm:rounded-none sm:px-4', isPresetActive(preset) ? 'bg-elevated font-medium text-highlighted' : 'text-muted hover:bg-elevated/50']"
+              :label="t(preset.labelKey)"
+              truncate
+              @click="selectPreset(preset)"
+            />
+          </div>
+
+          <div class="flex min-w-0 flex-col">
+            <UCalendar
+              v-model="calendarRange"
+              v-model:placeholder="calendarPlaceholder"
+              range
+              class="p-2"
+              :number-of-months="monthsShown"
+              :max-value="calendarMax"
+            />
+
+            <!-- Exact range (with seconds when includeTime) -->
+            <div :class="['flex gap-2 px-3 pb-3 pt-1 max-sm:sticky max-sm:bottom-0 max-sm:border-t max-sm:border-default max-sm:bg-default max-sm:pt-2.5', includeTime ? 'flex-col' : 'items-end']">
+              <UFormField :label="t('dates.startDate')" class="min-w-0 flex-1">
+                <UInput
+                  :type="includeTime ? 'datetime-local' : 'date'"
+                  :step="includeTime ? 1 : undefined"
+                  :aria-label="t('dates.startDate')"
+                  :model-value="localStartDate"
+                  :max="localEndDate || maximumDate"
+                  class="w-full"
+                  @update:model-value="setStart"
+                />
+              </UFormField>
+              <UFormField :label="t('dates.endDate')" class="min-w-0 flex-1">
+                <UInput
+                  :type="includeTime ? 'datetime-local' : 'date'"
+                  :step="includeTime ? 1 : undefined"
+                  :aria-label="t('dates.endDate')"
+                  :model-value="localEndDate"
+                  :min="localStartDate"
+                  :max="maximumDate"
+                  class="w-full"
+                  @update:model-value="setEnd"
+                />
+              </UFormField>
+              <div :class="includeTime ? 'flex justify-end' : 'shrink-0'">
+                <UButton
+                  color="primary"
+                  :label="t('dates.apply')"
+                  :disabled="!validRange"
+                  data-test="date-range-apply"
+                  @click="apply"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      </template>
+    </UPopover>
+
+    <!-- Mobile (<=639px) bottom sheet -->
+    <template v-else>
+      <UButton
+        color="neutral"
+        variant="outline"
+        icon="i-kubai-calendar"
+        :class="['date-picker-trigger group w-full max-w-full min-h-11', isOpen && 'bg-elevated', triggerClass]"
+        data-test="date-range-trigger"
+        @click="isOpen = !isOpen"
+      >
+        <span class="truncate font-medium tabular-nums" :title="displayValue">{{ displayValue }}</span>
+        <template #trailing>
+          <UIcon
+            name="i-kubai-chevron-down"
+            :class="['size-5 shrink-0 text-dimmed transition-transform duration-200 ease-out', isOpen && 'rotate-180']"
+          />
+        </template>
+      </UButton>
+
+      <UDrawer
+        v-model:open="isOpen"
+        :title="t('dates.selectDateRange')"
+        :ui="{
+          overlay: 'z-[70]',
+          content: 'z-[70] max-h-[90dvh]',
+          body: 'flex min-h-0 flex-1 flex-col overflow-hidden p-0',
+          footer: 'border-t border-default bg-default px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]'
+        }"
+      >
+        <template #body>
+          <div class="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain divide-y divide-default" data-test="date-range-panel">
+            <div class="grid grid-cols-2 gap-1.5 p-3">
+              <UButton
+                v-for="preset in presets"
+                :key="preset.value"
+                color="neutral"
+                variant="ghost"
+                data-test="date-range-preset"
+                :aria-pressed="isPresetActive(preset) ? 'true' : 'false'"
+                :class="['min-h-11 justify-center', isPresetActive(preset) ? 'bg-elevated font-medium text-highlighted' : 'text-muted']"
+                :label="t(preset.labelKey)"
+                truncate
+                @click="selectPreset(preset)"
+              />
+            </div>
+
+            <div class="flex min-w-0 flex-col p-2">
+              <UCalendar
+                v-model="calendarRange"
+                v-model:placeholder="calendarPlaceholder"
+                range
+                class="mx-auto p-1"
+                :number-of-months="1"
+                :max-value="calendarMax"
+              />
+            </div>
+
+            <div class="flex flex-col gap-2.5 p-3">
+              <UFormField :label="t('dates.startDate')" class="min-w-0">
+                <UInput
+                  :type="includeTime ? 'datetime-local' : 'date'"
+                  :step="includeTime ? 1 : undefined"
+                  :aria-label="t('dates.startDate')"
+                  :model-value="localStartDate"
+                  :max="localEndDate || maximumDate"
+                  class="w-full"
+                  :ui="{ base: 'min-h-11 text-base' }"
+                  @update:model-value="setStart"
+                />
+              </UFormField>
+              <UFormField :label="t('dates.endDate')" class="min-w-0">
+                <UInput
+                  :type="includeTime ? 'datetime-local' : 'date'"
+                  :step="includeTime ? 1 : undefined"
+                  :aria-label="t('dates.endDate')"
+                  :model-value="localEndDate"
+                  :min="localStartDate"
+                  :max="maximumDate"
+                  class="w-full"
+                  :ui="{ base: 'min-h-11 text-base' }"
+                  @update:model-value="setEnd"
+                />
+              </UFormField>
+            </div>
+          </div>
+        </template>
+
+        <template #footer>
+          <div class="flex items-center gap-2">
+            <UButton
+              color="primary"
+              variant="solid"
+              class="min-h-11 flex-1 justify-center"
+              :label="t('dates.apply')"
+              :disabled="!validRange"
+              data-test="date-range-apply"
+              @click="apply"
+            />
+          </div>
+        </template>
+      </UDrawer>
+    </template>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { ref, shallowRef, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RangePicker as ARangePicker } from '@arco-design/web-vue/es/date-picker'
-import '@arco-design/web-vue/es/date-picker/style/css.js'
-import type { CalendarValue, ShortcutType } from '@arco-design/web-vue/es/date-picker/interface'
-import Icon from '@/components/icons/Icon.vue'
+import { useMediaQuery } from '@vueuse/core'
+import { CalendarDate, getLocalTimeZone, today as calendarToday } from '@internationalized/date'
 
 interface DatePreset {
   labelKey: string
@@ -56,13 +210,11 @@ interface DatePreset {
   getRange: () => { start: string; end: string }
 }
 
-interface PresetShortcut extends ShortcutType {
-  presetValue: string
-}
-
 interface Props {
   startDate: string
   endDate: string
+  includeTime?: boolean
+  triggerClass?: string
 }
 
 interface Emits {
@@ -71,20 +223,22 @@ interface Emits {
   (e: 'change', range: { startDate: string; endDate: string; preset: string | null }): void
 }
 
-const props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), { includeTime: false, triggerClass: '' })
 const emit = defineEmits<Emits>()
 
 const { t, locale } = useI18n()
 
 const isOpen = ref(false)
-const containerRef = ref<HTMLElement | null>(null)
-const activePreset = ref<string | null>(null)
-const clockTick = ref(0)
+// Bumped whenever the popover opens or a relative preset refreshes so midnight
+// boundaries never stay frozen in cached computeds on long-lived tabs.
+const nowTick = ref(Date.now())
 
-const draftPreset = ref<{ start: string; end: string; preset: string } | null>(null)
-let applyingShortcut = false
+const normalizeInput = (value: string, end = false): string => {
+  if (!props.includeTime || !value) return value
+  if (!value.includes('T')) return value + (end ? 'T23:59:59' : 'T00:00:00')
+  return value.length === 16 ? value + ':00' : value.slice(0, 19)
+}
 
-// Helper function to format date to YYYY-MM-DD using local timezone
 const formatDateToString = (date: Date): string => {
   const year = date.getFullYear()
   const month = String(date.getMonth() + 1).padStart(2, '0')
@@ -92,32 +246,36 @@ const formatDateToString = (date: Date): string => {
   return `${year}-${month}-${day}`
 }
 
-const today = () => formatDateToString(new Date())
+const formatTimestamp = (date: Date): string => {
+  const time = [date.getHours(), date.getMinutes(), date.getSeconds()]
+    .map(value => String(value).padStart(2, '0')).join(':')
+  return `${formatDateToString(date)}T${time}`
+}
 
-// Tomorrow's date - used for max selectable date to handle timezone differences
-// When user is in a timezone behind the server, "today" on server might be "tomorrow" locally
-const tomorrow = () => {
+const getTodayString = (): string => formatDateToString(new Date())
+
+const daysAgo = (days: number) => {
   const d = new Date()
-  d.setDate(d.getDate() + 1)
+  d.setDate(d.getDate() - days)
   return formatDateToString(d)
 }
 
+const tomorrow = computed(() => {
+  void nowTick.value
+  const d = new Date()
+  d.setDate(d.getDate() + 1)
+  return formatDateToString(d)
+})
+
+const maximumDate = computed(() => normalizeInput(tomorrow.value, true))
+
 const presets: DatePreset[] = [
-  {
-    labelKey: 'dates.today',
-    value: 'today',
-    getRange: () => {
-      const current = today()
-      return { start: current, end: current }
-    }
-  },
+  { labelKey: 'dates.today', value: 'today', getRange: () => { const todayStr = getTodayString(); return { start: todayStr, end: todayStr } } },
   {
     labelKey: 'dates.yesterday',
     value: 'yesterday',
     getRange: () => {
-      const d = new Date()
-      d.setDate(d.getDate() - 1)
-      const yesterday = formatDateToString(d)
+      const yesterday = daysAgo(1)
       return { start: yesterday, end: yesterday }
     }
   },
@@ -128,48 +286,20 @@ const presets: DatePreset[] = [
       const end = new Date()
       const start = new Date(end.getTime() - 24 * 60 * 60 * 1000)
       return {
-        start: formatDateToString(start),
-        end: formatDateToString(end)
+        start: props.includeTime ? formatTimestamp(start) : formatDateToString(start),
+        end: props.includeTime ? formatTimestamp(end) : formatDateToString(end)
       }
     }
   },
-  {
-    labelKey: 'dates.last7Days',
-    value: '7days',
-    getRange: () => {
-      const end = today()
-      const d = new Date()
-      d.setDate(d.getDate() - 6)
-      return { start: formatDateToString(d), end }
-    }
-  },
-  {
-    labelKey: 'dates.last14Days',
-    value: '14days',
-    getRange: () => {
-      const end = today()
-      const d = new Date()
-      d.setDate(d.getDate() - 13)
-      return { start: formatDateToString(d), end }
-    }
-  },
-  {
-    labelKey: 'dates.last30Days',
-    value: '30days',
-    getRange: () => {
-      const end = today()
-      const d = new Date()
-      d.setDate(d.getDate() - 29)
-      return { start: formatDateToString(d), end }
-    }
-  },
+  { labelKey: 'dates.last7Days', value: '7days', getRange: () => ({ start: daysAgo(6), end: getTodayString() }) },
+  { labelKey: 'dates.last14Days', value: '14days', getRange: () => ({ start: daysAgo(13), end: getTodayString() }) },
+  { labelKey: 'dates.last30Days', value: '30days', getRange: () => ({ start: daysAgo(29), end: getTodayString() }) },
   {
     labelKey: 'dates.thisMonth',
     value: 'thisMonth',
     getRange: () => {
       const now = new Date()
-      const start = formatDateToString(new Date(now.getFullYear(), now.getMonth(), 1))
-      return { start, end: today() }
+      return { start: formatDateToString(new Date(now.getFullYear(), now.getMonth(), 1)), end: getTodayString() }
     }
   },
   {
@@ -184,292 +314,248 @@ const presets: DatePreset[] = [
   }
 ]
 
+const ROLLING_24H_MS = 24 * 60 * 60 * 1000
+const ROLLING_24H_JITTER_MS = 2000
+
 const detectPreset = (start: string, end: string): string | null => {
-  if (!start || !end) return null
   for (const preset of presets) {
     const range = preset.getRange()
-    if (range.start === start && range.end === end) {
+    if (normalizeInput(range.start) === start && normalizeInput(range.end, true) === end) {
       return preset.value
+    }
+  }
+  if (props.includeTime && start && end) {
+    const startMs = new Date(start).getTime()
+    const endMs = new Date(end).getTime()
+    if (
+      Number.isFinite(startMs) &&
+      Number.isFinite(endMs) &&
+      endMs - startMs === ROLLING_24H_MS &&
+      Math.abs(Date.now() - endMs) <= ROLLING_24H_JITTER_MS
+    ) {
+      return 'last24Hours'
     }
   }
   return null
 }
 
-const syncActivePreset = () => {
-  // Keep explicit preset when dates still match it (e.g. thisMonth on the 1st of a month)
-  if (activePreset.value) {
-    const current = presets.find((p) => p.value === activePreset.value)
-    if (current) {
-      const range = current.getRange()
-      if (range.start === props.startDate && range.end === props.endDate) {
-        return
-      }
-    }
-  }
-  activePreset.value = detectPreset(props.startDate, props.endDate)
-}
+const committedStartDate = ref(normalizeInput(props.startDate))
+const committedEndDate = ref(normalizeInput(props.endDate, true))
+const committedPreset = ref<string | null>(detectPreset(committedStartDate.value, committedEndDate.value))
 
-const pickerModelValue = computed<string[] | undefined>(() => {
-  if (draftPreset.value) return [draftPreset.value.start, draftPreset.value.end]
-  if (props.startDate && props.endDate) {
-    return [props.startDate, props.endDate]
-  }
-  return undefined
+const localStartDate = ref(committedStartDate.value)
+const localEndDate = ref(committedEndDate.value)
+const activePreset = ref<string | null>(committedPreset.value)
+
+const validRange = computed(() => {
+  const start = new Date(localStartDate.value).getTime()
+  const end = new Date(localEndDate.value).getTime()
+  return Number.isFinite(start) && Number.isFinite(end) && start <= end
 })
-
-const arcoShortcuts = computed<PresetShortcut[]>(() => {
-  void clockTick.value
-  return presets.map((preset) => ({
-    label: t(preset.labelKey),
-    presetValue: preset.value,
-    value: () => {
-      const range = preset.getRange()
-      return [range.start, range.end]
-    }
-  }))
-})
-
-const isDateDisabled = (current: Date): boolean => {
-  void clockTick.value
-  return formatDateToString(current) > tomorrow()
-}
-
-const triggerProps = computed(() => ({
-  clickToClose: true,
-  autoFitPosition: true,
-  updateAtScroll: true,
-  contentClass: 's2a-date-range-popup'
-}))
-
-const formatDate = (dateStr: string): string => {
-  const date = new Date(dateStr + 'T00:00:00')
-  const dateLocale = locale.value === 'zh' ? 'zh-CN' : 'en-US'
-  return date.toLocaleDateString(dateLocale, { month: 'short', day: 'numeric' })
-}
 
 const displayValue = computed(() => {
-  void clockTick.value
-  if (activePreset.value) {
-    const preset = presets.find((p) => p.value === activePreset.value)
+  if (committedPreset.value) {
+    const preset = presets.find((p) => p.value === committedPreset.value)
     if (preset) return t(preset.labelKey)
   }
 
-  if (props.startDate && props.endDate) {
-    if (props.startDate === props.endDate) {
-      return formatDate(props.startDate)
+  if (committedStartDate.value && committedEndDate.value) {
+    if (committedStartDate.value === committedEndDate.value) {
+      return formatDate(committedStartDate.value)
     }
-    return `${formatDate(props.startDate)} - ${formatDate(props.endDate)}`
+    return `${formatDate(committedStartDate.value)} - ${formatDate(committedEndDate.value)}`
   }
 
   return t('dates.selectDateRange')
 })
 
-const emitRange = (startDate: string, endDate: string, preset: string | null) => {
-  activePreset.value = preset
-  emit('update:startDate', startDate)
-  emit('update:endDate', endDate)
-  emit('change', { startDate, endDate, preset })
+const formatDate = (dateStr: string): string => {
+  const date = new Date(dateStr.includes('T') ? dateStr : dateStr + 'T00:00:00')
+  const dateLocale = locale.value === 'zh' ? 'zh-CN' : (locale.value || 'en-US')
+  if (props.includeTime) {
+    return date.toLocaleString(dateLocale, {
+      year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false,
+    })
+  }
+  return date.toLocaleDateString(dateLocale, { month: 'short', day: 'numeric' })
 }
 
-const handlePopupVisibleChange = (visible: boolean) => {
-  if (!visible && applyingShortcut) return
-  if (visible) {
-    clockTick.value++
-    syncActivePreset()
+type DayValue = { year: number; month: number; day: number }
+
+const toCalendarDate = (value: string): CalendarDate | undefined => {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value || '')
+  if (!match) return undefined
+  return new CalendarDate(Number(match[1]), Number(match[2]), Number(match[3]))
+}
+
+const fromCalendarDate = (value: DayValue, end: boolean): string => {
+  const day = `${value.year}-${String(value.month).padStart(2, '0')}-${String(value.day).padStart(2, '0')}`
+  return normalizeInput(day, end)
+}
+
+const calendarRange = computed({
+  get: () => ({ start: toCalendarDate(localStartDate.value), end: toCalendarDate(localEndDate.value) }),
+  set: (range: { start?: DayValue | null; end?: DayValue | null } | null) => {
+    if (!range?.start) return
+    const nextStart = fromCalendarDate(range.start, false)
+    if (!sameDay(localStartDate.value, nextStart)) localStartDate.value = nextStart
+    if (!range.end) {
+      if (localEndDate.value && !sameDay(localEndDate.value, nextStart)) localEndDate.value = ''
+    } else {
+      const nextEnd = fromCalendarDate(range.end, true)
+      if (!sameDay(localEndDate.value, nextEnd)) localEndDate.value = nextEnd
+    }
+    onDateChange()
+  }
+})
+
+function sameDay(a: string, b: string) {
+  return !!a && !!b && a.slice(0, 10) === b.slice(0, 10)
+}
+
+const calendarMax = computed(() => toCalendarDate(tomorrow.value))
+const wideScreen = useMediaQuery('(min-width: 640px)')
+const narrowScreen = useMediaQuery('(max-width: 639px)')
+const isMobileSheet = computed(() => narrowScreen.value && !wideScreen.value)
+const monthsShown = computed(() => (wideScreen.value ? 2 : 1))
+const calendarPlaceholder = shallowRef<CalendarDate>(calendarToday(getLocalTimeZone()))
+
+const syncPlaceholder = () => {
+  const end = toCalendarDate(localEndDate.value) ?? toCalendarDate(localStartDate.value) ?? calendarToday(getLocalTimeZone())
+  const start = toCalendarDate(localStartDate.value) ?? end
+  const first = end.subtract({ months: monthsShown.value - 1 }).set({ day: 1 })
+  calendarPlaceholder.value = start.compare(first) < 0 ? start.set({ day: 1 }) : first
+}
+
+const resetDraftToCommitted = () => {
+  localStartDate.value = committedStartDate.value
+  localEndDate.value = committedEndDate.value
+  activePreset.value = committedPreset.value
+}
+
+watch(isOpen, (open) => {
+  if (open) {
+    nowTick.value = Date.now()
+    resetDraftToCommitted()
+    syncPlaceholder()
   } else {
-    draftPreset.value = null
+    resetDraftToCommitted()
   }
-  isOpen.value = visible
+})
+
+const setStart = (value: string | null | undefined) => {
+  localStartDate.value = value ?? ''
+  onDateChange()
 }
 
-const handleSelectShortcut = (shortcut: ShortcutType) => {
-  const presetValue = (shortcut as Partial<PresetShortcut>).presetValue ?? null
-  const preset = presetValue ? presets.find((p) => p.value === presetValue) : undefined
-  if (!preset) return
+const setEnd = (value: string | null | undefined) => {
+  localEndDate.value = value ?? ''
+  onDateChange()
+}
 
+const isPresetActive = (preset: DatePreset): boolean => {
+  return activePreset.value === preset.value
+}
+
+const commitRange = (start: string, end: string, preset: string | null) => {
+  committedStartDate.value = start
+  committedEndDate.value = end
+  committedPreset.value = preset
+  localStartDate.value = start
+  localEndDate.value = end
+  activePreset.value = preset
+  emit('update:startDate', start)
+  emit('update:endDate', end)
+  emit('change', {
+    startDate: start,
+    endDate: end,
+    preset
+  })
+  isOpen.value = false
+}
+
+const selectPreset = (preset: DatePreset) => {
+  nowTick.value = Date.now()
   const range = preset.getRange()
-  // Arco confirms its shortcuts immediately. Keep its requested range as a
-  // draft and submit only when the panel's confirmation button emits ok.
-  applyingShortcut = true
-  draftPreset.value = { ...range, preset: preset.value }
-  void nextTick(() => { applyingShortcut = false })
+  const nextStart = normalizeInput(range.start)
+  const nextEnd = normalizeInput(range.end, true)
+  commitRange(nextStart, nextEnd, preset.value)
 }
 
-const normalizeCalendarStr = (val: CalendarValue | undefined): string => {
-  if (!val) return ''
-  if (val instanceof Date) return formatDateToString(val)
-  if (typeof val === 'number') return formatDateToString(new Date(val))
-  return String(val)
+const onDateChange = () => {
+  activePreset.value = detectPreset(localStartDate.value, localEndDate.value)
 }
 
-const handleRangeApply = (
-  value: (CalendarValue | undefined)[] | undefined,
-  _date: (Date | undefined)[] | undefined,
-  dateString: (string | undefined)[] | undefined
-) => {
-  const start = dateString?.[0] || normalizeCalendarStr(value?.[0])
-  const end = dateString?.[1] || normalizeCalendarStr(value?.[1])
-  if (!start || !end) return
-
-  const draft = draftPreset.value
-  const preset = draft && draft.start === start && draft.end === end ? draft.preset : detectPreset(start, end)
-  emitRange(start, end, preset)
+const apply = () => {
+  if (!validRange.value) return
+  const nextStart = normalizeInput(localStartDate.value)
+  const nextEnd = normalizeInput(localEndDate.value, true)
+  const matchedPreset = activePreset.value ?? detectPreset(nextStart, nextEnd)
+  commitRange(nextStart, nextEnd, matchedPreset)
 }
 
-const handleEscape = (event: KeyboardEvent) => {
-  if (event.key === 'Escape' && isOpen.value) {
-    event.preventDefault()
-    event.stopPropagation()
-    handlePopupVisibleChange(false)
-    containerRef.value?.querySelector('button')?.focus()
+const refreshActivePreset = (): { startDate: string; endDate: string } | null => {
+  if (!committedPreset.value) return null
+  nowTick.value = Date.now()
+  const preset = presets.find((p) => p.value === committedPreset.value)
+  if (!preset) return null
+  const range = preset.getRange()
+  const nextStart = normalizeInput(range.start)
+  const nextEnd = normalizeInput(range.end, true)
+  committedStartDate.value = nextStart
+  committedEndDate.value = nextEnd
+  localStartDate.value = nextStart
+  localEndDate.value = nextEnd
+  activePreset.value = committedPreset.value
+  return { startDate: nextStart, endDate: nextEnd }
+}
+
+const resetToPreset = (presetValue: string): { startDate: string; endDate: string } | null => {
+  nowTick.value = Date.now()
+  const preset = presets.find((p) => p.value === presetValue)
+  if (!preset) return null
+  const range = preset.getRange()
+  const nextStart = normalizeInput(range.start)
+  const nextEnd = normalizeInput(range.end, true)
+  committedStartDate.value = nextStart
+  committedEndDate.value = nextEnd
+  committedPreset.value = preset.value
+  localStartDate.value = nextStart
+  localEndDate.value = nextEnd
+  activePreset.value = preset.value
+  return { startDate: nextStart, endDate: nextEnd }
+}
+
+const getActivePreset = (): string | null => committedPreset.value
+
+const syncCommittedRange = (start: string, end: string, preset: string | null) => {
+  const nextStart = normalizeInput(start)
+  const nextEnd = normalizeInput(end, true)
+  committedStartDate.value = nextStart
+  committedEndDate.value = nextEnd
+  committedPreset.value = preset
+  if (!isOpen.value) {
+    resetDraftToCommitted()
   }
 }
+
+defineExpose({ refreshActivePreset, resetToPreset, getActivePreset, syncCommittedRange })
 
 watch(
-  () => [props.startDate, props.endDate],
-  () => {
-    syncActivePreset()
-  },
-  { immediate: true }
+  [() => props.startDate, () => props.endDate],
+  ([nextStartRaw, nextEndRaw]) => {
+    const nextStart = normalizeInput(nextStartRaw)
+    const nextEnd = normalizeInput(nextEndRaw, true)
+    if (nextStart === committedStartDate.value && nextEnd === committedEndDate.value) {
+      return
+    }
+    committedStartDate.value = nextStart
+    committedEndDate.value = nextEnd
+    committedPreset.value = detectPreset(nextStart, nextEnd)
+    if (!isOpen.value) {
+      resetDraftToCommitted()
+    }
+  }
 )
-
-onMounted(() => {
-  document.addEventListener('keydown', handleEscape, true)
-})
-
-onUnmounted(() => {
-  document.removeEventListener('keydown', handleEscape, true)
-})
 </script>
-
-<style scoped>
-@reference "../../style.css";
-.date-picker-trigger {
-  @apply flex h-[34px] items-center gap-2;
-  @apply rounded-[var(--app-radius-md,6px)] border px-3 text-[13px];
-  border-color: var(--app-border-subtle);
-  background-color: var(--app-surface-card);
-  color: var(--app-text-primary);
-  @apply transition-colors duration-150;
-  @apply cursor-pointer;
-}
-
-.date-picker-trigger:hover {
-  border-color: var(--app-border-strong);
-  background-color: var(--app-surface-subtle);
-}
-
-.date-picker-trigger:focus,
-.date-picker-trigger-open {
-  border-color: rgb(var(--primary-6));
-  background-color: var(--app-surface-card);
-  outline: none;
-  box-shadow: 0 0 0 2px rgb(var(--primary-6) / 14%);
-}
-
-.date-picker-icon {
-  color: var(--app-text-muted);
-}
-
-.date-picker-value {
-  @apply font-medium tabular-nums;
-}
-
-.date-picker-chevron {
-  color: var(--app-text-muted);
-}
-</style>
-
-<style>
-.s2a-date-range-popup .arco-picker-range-container {
-  border-radius: var(--app-radius-lg, 8px);
-  border: 1px solid var(--app-border-subtle);
-  background-color: var(--app-surface-elevated);
-  color: var(--app-text-primary);
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
-  overflow: hidden;
-}
-
-.dark .s2a-date-range-popup .arco-picker-range-container {
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
-}
-
-.s2a-date-range-popup .arco-picker-shortcuts {
-  border-color: var(--app-border-subtle);
-  background-color: var(--app-surface-subtle);
-  padding: 10px 8px;
-  gap: 4px;
-}
-
-.s2a-date-range-popup .arco-picker-shortcuts .arco-btn {
-  justify-content: flex-start;
-  border-radius: var(--app-radius-md, 6px);
-  color: var(--app-text-secondary);
-  background-color: transparent;
-  font-size: 12px;
-  height: 28px;
-  padding: 0 10px;
-}
-
-.s2a-date-range-popup .arco-picker-shortcuts .arco-btn:hover {
-  background-color: var(--app-surface-card);
-  color: rgb(var(--primary-6));
-}
-
-.s2a-date-range-popup .arco-picker-header,
-.s2a-date-range-popup .arco-picker-footer,
-.s2a-date-range-popup .arco-panel-date {
-  border-color: var(--app-border-subtle);
-}
-
-.s2a-date-range-popup .arco-picker-cell-in-view .arco-picker-date-value {
-  color: var(--app-text-primary);
-}
-
-.s2a-date-range-popup .arco-picker-cell-selected .arco-picker-date-value,
-.s2a-date-range-popup .arco-picker-cell-range-start .arco-picker-date-value,
-.s2a-date-range-popup .arco-picker-cell-range-end .arco-picker-date-value {
-  background-color: rgb(var(--primary-6));
-  color: #ffffff;
-}
-
-.s2a-date-range-popup .arco-picker-cell-in-range .arco-picker-date {
-  background-color: rgba(var(--primary-6), 0.12);
-}
-
-.dark .s2a-date-range-popup .arco-picker-cell-in-range .arco-picker-date {
-  background-color: rgba(var(--primary-6), 0.22);
-}
-
-/* Mobile responsiveness: prevent dual calendar + sidebar from overflowing 390px viewports */
-@media (max-width: 767px) {
-  .s2a-date-range-popup {
-    max-width: calc(100vw - 16px);
-  }
-
-  .s2a-date-range-popup .arco-picker-range-container {
-    flex-direction: column;
-    max-width: calc(100vw - 16px);
-  }
-
-  .s2a-date-range-popup .arco-picker-shortcuts {
-    display: flex;
-    flex-direction: row;
-    flex-wrap: wrap;
-    width: 100%;
-    border-right: 0;
-    border-bottom: 1px solid var(--app-border-subtle);
-    padding: 8px;
-  }
-
-  .s2a-date-range-popup .arco-picker-range-panel-wrapper {
-    width: 100%;
-    max-width: 100%;
-    overflow-x: auto;
-  }
-
-  .s2a-date-range-popup .arco-picker-range-wrapper {
-    flex-direction: column;
-  }
-}
-</style>

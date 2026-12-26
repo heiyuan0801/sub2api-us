@@ -1,7 +1,12 @@
-import { describe, expect, it, vi } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 
 import UsageStatsCards from '../UsageStatsCards.vue'
+
+afterEach(() => {
+  document.body.innerHTML = ''
+})
+enableAutoUnmount(afterEach)
 
 const messages: Record<string, string> = {
   'usage.totalRequests': 'Total Requests',
@@ -44,43 +49,58 @@ const stats = {
 }
 
 describe('UsageStatsCards', () => {
-  it('shows cache token breakdown values', () => {
+  it('shows cache token breakdown values', async () => {
     const wrapper = mount(UsageStatsCards, {
+      attachTo: document.body,
       props: {
         stats,
       },
       global: {
         stubs: {
           Icon: true,
-          Teleport: true,
         },
       },
     })
 
-    const text = wrapper.text()
-    expect(text).toContain('Cache: 34')
-    expect(text).toContain('Cache Token Breakdown')
-    expect(text).toContain('Cache Creation')
-    expect(text).toContain('12')
-    expect(text).toContain('Cache Read')
-    expect(text).toContain('22')
+    expect(wrapper.text()).toContain('Cache: 34')
+
+    await wrapper.get('.group').trigger('mouseenter')
+    await flushPromises()
+
+    const tooltip = document.body.querySelector<HTMLElement>('[role="tooltip"]')
+    expect(tooltip).not.toBeNull()
+    const tooltipText = tooltip?.textContent ?? ''
+    expect(tooltipText).toContain('Cache Token Breakdown')
+    expect(tooltipText).toContain('Cache Creation')
+    expect(tooltipText).toContain('12')
+    expect(tooltipText).toContain('Cache Read')
+    expect(tooltipText).toContain('22')
   })
 
-  it('keeps the cache tooltip out of the layout while it is hidden', () => {
+  it('keeps the cache tooltip out of the layout while it is hidden', async () => {
     const wrapper = mount(UsageStatsCards, {
+      attachTo: document.body,
       props: {
         stats,
       },
       global: {
         stubs: {
           Icon: true,
-          Teleport: true,
         },
       },
     })
 
-    // 浮层挂到 body 且默认 display: none，固定宽度不会撑宽窄屏页面
-    const tooltip = wrapper.get('[role="tooltip"]')
-    expect(tooltip.isVisible()).toBe(false)
+    // 浮层延迟挂载并挂到 body，隐藏时不在 DOM 布局中，不会撑宽窄屏页面
+    expect(wrapper.find('[role="tooltip"]').exists()).toBe(false)
+    expect(document.body.querySelector('[role="tooltip"]')).toBeNull()
+
+    await wrapper.get('.group').trigger('mouseenter')
+    await flushPromises()
+    expect(wrapper.find('[role="tooltip"]').exists()).toBe(false)
+    expect(document.body.querySelector('[role="tooltip"]')).not.toBeNull()
+
+    await wrapper.get('.group').trigger('mouseleave')
+    await flushPromises()
+    expect(document.body.querySelector('[role="tooltip"]')).toBeNull()
   })
 })

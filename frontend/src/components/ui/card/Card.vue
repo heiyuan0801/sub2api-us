@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from 'vue'
-import ACard from '@arco-design/web-vue/es/card'
-import '@arco-design/web-vue/es/card/style/css.js'
+import UCard from '@nuxt/ui/components/Card.vue'
 import { cn } from '@/lib/utils'
 
 const props = defineProps<{
@@ -10,12 +9,15 @@ const props = defineProps<{
 </script>
 
 <template>
-  <ACard
+  <UCard
     data-slot="card"
-    :bordered="true"
-    :body-style="{ padding: '0' }"
-    :class="cn('arco-ui-card bg-card text-card-foreground rounded-xl border border-border shadow-card', props.class)"
+    variant="outline"
+    :ui="{
+      root: 'divide-y-0 rounded-xl border border-default bg-default text-highlighted ring-0 shadow-none',
+      body: 'contents',
+    }"
+    :class="cn(props.class)"
   >
     <slot />
-  </ACard>
+  </UCard>
 </template>

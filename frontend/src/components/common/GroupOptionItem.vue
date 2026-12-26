@@ -5,7 +5,6 @@
       class="flex min-w-0 flex-1 flex-col items-start"
       :title="description || undefined"
     >
-      <!-- Row 1: platform badge (name bold) -->
       <GroupBadge
         :name="name"
         :display-tags="displayTags"
@@ -15,20 +14,21 @@
         :show-rate="false"
         class="groupOptionItemBadge"
       />
-      <!-- Row 2: description with top spacing -->
       <span
         v-if="description"
-        class="mt-1.5 w-full whitespace-pre-line [overflow-wrap:anywhere] text-left text-xs leading-relaxed text-gray-500 dark:text-gray-400 line-clamp-3"
+        class="mt-1.5 w-full whitespace-pre-line [overflow-wrap:anywhere] text-left text-xs leading-relaxed text-muted line-clamp-3"
       >
         {{ description }}
       </span>
     </div>
 
-    <!-- Right: rate pill + checkmark (vertically centered to first row) -->
+    <!-- Right: rate pill + checkmark -->
     <div class="flex shrink-0 items-center gap-2 pt-0.5">
       <div class="flex shrink-0 flex-col items-end gap-1">
-        <!-- Rate pill (platform color) -->
-        <span v-if="rateMultiplier !== undefined" :class="['inline-flex items-center whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold', ratePillClass]">
+        <span
+          v-if="rateMultiplier !== undefined"
+          :class="['inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums', ratePillClass]"
+        >
           <template v-if="hasCustomRate">
             <span class="mr-1 line-through opacity-50">{{ rateMultiplier }}x</span>
             <span class="font-bold">{{ userRateMultiplier }}x</span>
@@ -40,29 +40,24 @@
         <span
           v-if="trialCreditEligible"
           data-testid="group-option-trial-credit-badge"
-          class="inline-flex items-center whitespace-nowrap rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-200 dark:bg-emerald-900/25 dark:text-emerald-300 dark:ring-emerald-700/60"
+          class="inline-flex items-center whitespace-nowrap rounded-full bg-success/12 px-2.5 py-0.5 text-[11px] font-semibold text-success ring-1 ring-inset ring-success/25"
         >
           {{ t('keys.trialCreditEligibleBadge') }}
         </span>
         <span
           v-if="hasPeakRate"
-          class="inline-flex items-center whitespace-nowrap rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700 dark:bg-amber-900/20 dark:text-amber-300"
+          class="inline-flex items-center whitespace-nowrap rounded-full bg-warning/15 px-2.5 py-0.5 text-xs font-semibold text-warning tabular-nums"
           :title="peakRateTitle"
         >
           {{ peakRateText }}
         </span>
       </div>
-      <!-- Checkmark -->
-      <svg
+      <UIcon
         v-if="showCheckmark && selected"
-        class="h-4 w-4 shrink-0 text-primary-600 dark:text-primary-400"
-        fill="none"
-        stroke="currentColor"
-        viewBox="0 0 24 24"
-        stroke-width="2"
-      >
-        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-      </svg>
+        name="i-kubai-check"
+        class="size-4 shrink-0 text-primary"
+        aria-hidden="true"
+      />
     </div>
   </div>
 </template>
@@ -104,7 +99,6 @@ const props = withDefaults(defineProps<Props>(), {
   peakRateEnabled: false
 })
 
-// Whether user has a custom rate different from default
 const hasCustomRate = computed(() => {
   return (
     props.userRateMultiplier !== null &&
@@ -136,23 +130,21 @@ const peakRateTitle = computed(() => {
   return t('common.peakRateTooltip', { window: peakRateText.value })
 })
 
-// Rate pill color matches platform badge color
 const ratePillClass = computed(() => {
   switch (props.platform) {
     case 'anthropic':
-      return 'bg-amber-50 text-amber-700 dark:bg-amber-900/20 dark:text-amber-400'
+      return 'bg-amber-500/12 text-amber-700 dark:bg-amber-400/15 dark:text-amber-300'
     case 'openai':
-      return 'bg-green-50 text-green-700 dark:bg-green-900/20 dark:text-green-400'
+      return 'bg-emerald-500/12 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300'
     case 'gemini':
-      return 'bg-sky-50 text-sky-700 dark:bg-sky-900/20 dark:text-sky-400'
-    default: // antigravity and others
-      return 'bg-violet-50 text-violet-700 dark:bg-violet-900/20 dark:text-violet-400'
+      return 'bg-sky-500/12 text-sky-700 dark:bg-sky-400/15 dark:text-sky-300'
+    default:
+      return 'bg-elevated text-default ring-1 ring-inset ring-default'
   }
 })
 </script>
 
 <style scoped>
-/* Bold the group name inside GroupBadge when used in dropdown option */
 .groupOptionItemBadge :deep(span.truncate) {
   font-weight: 600;
 }

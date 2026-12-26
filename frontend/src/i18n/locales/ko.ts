@@ -793,6 +793,7 @@ export default {
     "profile": "프로필",
     "modelPlaza": "모델 광장",
     "lightMode": "라이트 모드",
+    "language": "언어",
     "darkMode": "다크 모드",
     "collapse": "접기",
     "expand": "펼치기",

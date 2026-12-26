@@ -1,8 +1,22 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { mount } from '@vue/test-utils'
-import { nextTick, ref } from 'vue'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
+import { ref } from 'vue'
 
 import DateRangePicker from '../DateRangePicker.vue'
+import { bodyFindAll, bodyGet } from './overlay-helpers'
+
+afterEach(() => {
+  document.body.innerHTML = ''
+})
+enableAutoUnmount(afterEach)
+
+const presetButton = (label: string) => bodyFindAll('[data-test="date-range-preset"]').find((node) => node.text() === label)
+const applyButton = () => bodyGet('[data-test="date-range-apply"]')
+
+async function openPicker(wrapper: { find: (selector: string) => { trigger: (event: string) => Promise<void> } }) {
+  await wrapper.find('[data-test="date-range-trigger"]').trigger('click')
+  await flushPromises()
+}
 
 const messages: Record<string, string> = {
   'dates.today': 'Today',
@@ -33,68 +47,43 @@ const formatLocalDate = (date: Date): string => {
   return `${year}-${month}-${day}`
 }
 
-let unmountWrapper: (() => void) | undefined
-
-afterEach(() => {
-  unmountWrapper?.()
-  unmountWrapper = undefined
-  document.body.innerHTML = ''
-})
-
 describe('DateRangePicker', () => {
   it('uses last 24 hours as the default recognized preset', () => {
     const now = new Date()
     const yesterday = new Date(now.getTime() - 24 * 60 * 60 * 1000)
 
     const wrapper = mount(DateRangePicker, {
-      attachTo: document.body,
       props: {
         startDate: formatLocalDate(yesterday),
         endDate: formatLocalDate(now)
       },
-      global: {
-        stubs: {
-          Icon: true
-        }
-      }
+      global: { stubs: { Icon: true } }
     })
-    unmountWrapper = () => wrapper.unmount()
 
     expect(wrapper.text()).toContain('Last 24 Hours')
   })
 
-  it('applies a shortcut only when the Arco confirmation is clicked', async () => {
+  it('immediately applies and closes when a quick preset is clicked', async () => {
     const now = new Date()
     const today = formatLocalDate(now)
 
     const wrapper = mount(DateRangePicker, {
       attachTo: document.body,
-      props: {
-        startDate: today,
-        endDate: today
-      },
-      global: {
-        stubs: {
-          Icon: true
-        }
-      }
+      props: { startDate: today, endDate: today },
+      global: { stubs: { Icon: true } }
     })
-    unmountWrapper = () => wrapper.unmount()
 
-    await wrapper.find('.date-picker-trigger').trigger('click')
-    await nextTick()
+    await openPicker(wrapper)
+    const last24 = bodyFindAll('[data-test="date-range-preset"]').find((node) =>
+      node.text().includes('Last 24 Hours')
+    )
+    expect(last24).toBeDefined()
+    expect(document.body.querySelector('[data-test="date-range-panel"] [data-slot="grid"]')).not.toBeNull()
 
-    const shortcuts = [...document.body.querySelectorAll<HTMLButtonElement>('.arco-picker-shortcuts button')]
-    expect(document.body.querySelector('.arco-picker-range-container')).not.toBeNull()
-    const presetButton = shortcuts.find((node) => node.textContent?.includes('Last 24 Hours'))
-    expect(presetButton).toBeDefined()
+    await last24!.trigger('click')
+    await flushPromises()
 
-    presetButton!.click()
-    await nextTick()
-    expect(wrapper.emitted('change')).toBeUndefined()
-    expect(wrapper.get('.date-picker-trigger').attributes('aria-expanded')).toBe('true')
-    document.body.querySelector<HTMLButtonElement>('.arco-picker-btn-confirm')!.click()
-    await nextTick()
+    expect(document.body.querySelector('[data-test="date-range-panel"]')).toBeNull()
 
     const nowAfterClick = new Date()
     const yesterdayAfterClick = new Date(nowAfterClick.getTime() - 24 * 60 * 60 * 1000)
@@ -103,12 +92,56 @@ describe('DateRangePicker', () => {
 
     expect(wrapper.emitted('update:startDate')?.[0]).toEqual([expectedStart])
     expect(wrapper.emitted('update:endDate')?.[0]).toEqual([expectedEnd])
-    expect(wrapper.emitted('change')).toEqual([[
-      {
-        startDate: expectedStart,
-        endDate: expectedEnd,
-        preset: 'last24Hours'
-      }
-    ]])
+    expect(wrapper.emitted('change')?.[0]).toEqual([{
+      startDate: expectedStart,
+      endDate: expectedEnd,
+      preset: 'last24Hours'
+    }])
+
+    await openPicker(wrapper)
+    expect(presetButton('Last 24 Hours')?.attributes('aria-pressed')).toBe('true')
+  })
+
+  it('supports second precision with includeTime and rejects invalid ranges', async () => {
+    const wrapper = mount(DateRangePicker, {
+      attachTo: document.body,
+      props: { startDate: '2026-10-03T04:43:28', endDate: '2026-10-03T05:02:08', includeTime: true },
+      global: { stubs: { Icon: true } },
+    })
+    await wrapper.vm.$nextTick()
+    expect(wrapper.text()).toContain('04:43:28')
+    expect(wrapper.text()).toContain('05:02:08')
+    await openPicker(wrapper)
+    const inputs = bodyFindAll<HTMLInputElement>('input[type="datetime-local"]')
+    expect(inputs).toHaveLength(2)
+    await inputs[1].setValue('2026-10-03T04:43:27')
+    expect(applyButton().attributes('disabled')).toBeDefined()
+    await inputs[1].setValue('2026-10-03T05:02:09')
+    expect(applyButton().attributes('disabled')).toBeUndefined()
+    await applyButton().trigger('click')
+    expect(wrapper.emitted('change')?.[0]).toEqual([{
+      startDate: '2026-10-03T04:43:28', endDate: '2026-10-03T05:02:09', preset: null,
+    }])
+  })
+
+  it('exposes refreshActivePreset, resetToPreset, getActivePreset, and syncCommittedRange', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date(2026, 9, 17, 10, 38, 14))
+    const wrapper = mount(DateRangePicker, {
+      props: { startDate: '2026-10-16T10:38:14', endDate: '2026-10-17T10:38:14', includeTime: true },
+      global: { stubs: { Icon: true } },
+    })
+    await wrapper.vm.$nextTick()
+    expect((wrapper.vm as any).getActivePreset()).toBe('last24Hours')
+
+    vi.setSystemTime(new Date(2026, 9, 17, 10, 44, 0))
+    expect((wrapper.vm as any).refreshActivePreset()).toEqual({
+      startDate: '2026-10-16T10:44:00',
+      endDate: '2026-10-17T10:44:00',
+    })
+    ;(wrapper.vm as any).syncCommittedRange('2026-10-01T00:00:00', '2026-10-17T23:59:59', 'thisMonth')
+    await wrapper.vm.$nextTick()
+    expect((wrapper.vm as any).getActivePreset()).toBe('thisMonth')
+    vi.useRealTimers()
   })
 })

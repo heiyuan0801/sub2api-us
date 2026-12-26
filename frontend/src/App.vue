@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { RouterView, useRouter, useRoute } from 'vue-router'
-import { computed, defineAsyncComponent, onMounted, onBeforeUnmount, ref, watch } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
+import { computed, defineAsyncComponent, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import AConfigProvider from '@arco-design/web-vue/es/config-provider'
-import type { ArcoLang } from '@arco-design/web-vue/es/locale/interface'
-import { defaultArcoLocale, loadArcoLocale } from '@/plugins/arco'
 import Toast from '@/components/common/Toast.vue'
 import NavigationProgress from '@/components/common/NavigationProgress.vue'
+import RoutePageTransition from '@/components/layout/RoutePageTransition.vue'
+import { isConsoleLayoutRoute } from '@/utils/consoleShell'
+import { useNuxtUiLocale } from '@/utils/nuxtUiLocale'
+import { applySiteTheme, normalizeSiteTheme, useSiteTheme } from '@/composables/useSiteTheme'
 import { resolveRouteDocumentTitle } from '@/router/title'
 import { useAppStore } from '@/stores/app'
 import { useAuthStore } from '@/stores/auth'
@@ -24,6 +25,9 @@ import { isLocaleCode } from '@/i18n/localeConfig'
 import { indexablePublicQuery, localizedSeoCopy, publicRouteSeo, writePageHead } from '@/utils/publicSeo'
 import { DEFAULT_BLOG_COVER } from '@/utils/blogMedia'
 
+// Lazy-load the persistent console shell and modal overlays so public landing/auth pages
+// never download sidebar/dialog bundles on initial load.
+const AppLayout = defineAsyncComponent(() => import('@/components/layout/AppLayout.vue'))
 const FestivalPromo = defineAsyncComponent(() => import('@/components/festival/FestivalPromo.vue'))
 const AdminComplianceDialog = defineAsyncComponent(
   () => import('@/components/admin/AdminComplianceDialog.vue')
@@ -35,18 +39,7 @@ const AnnouncementPopup = defineAsyncComponent(
 const router = useRouter()
 const route = useRoute()
 const { locale } = useI18n()
-const arcoLocale = ref<ArcoLang>(defaultArcoLocale)
-
-watch(
-  locale,
-  async (nextLocale) => {
-    const resolved = await loadArcoLocale(nextLocale)
-    if (locale.value === nextLocale) {
-      arcoLocale.value = resolved
-    }
-  },
-  { immediate: true }
-)
+const nuxtUiLocale = useNuxtUiLocale()
 
 const appStore = useAppStore()
 const authStore = useAuthStore()
@@ -56,6 +49,49 @@ const adminComplianceStore = useAdminComplianceStore()
 const adminSettingsStore = useAdminSettingsStore()
 const themeStore = useThemeStore()
 themeStore.init()
+
+const consoleShell = computed(() =>
+  isConsoleLayoutRoute(route.meta, route, authStore.isAuthenticated)
+)
+
+const PREFERS_REDUCED_MOTION =
+  typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+    ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    : false
+const SHELL_TRANSITION_MS = PREFERS_REDUCED_MOTION
+  ? { enter: 120, leave: 120 }
+  : { enter: 150, leave: 80 }
+
+const tooltipConfig = {
+  delayDuration: 400,
+  skipDelayDuration: 400,
+}
+
+const toasterConfig = {
+  ui: {
+    viewport: 'max-sm:bottom-[calc(1rem+var(--app-bottom-bar-offset,0px)+env(safe-area-inset-bottom,0px))]',
+  },
+}
+
+// Re-apply runtime site theme when public settings arrive or change after initial mount.
+const { theme: appliedSiteTheme } = useSiteTheme()
+watch(
+  () => appStore.cachedPublicSettings,
+  (settings) => {
+    const next = normalizeSiteTheme(settings as Record<string, unknown> | null | undefined)
+    const applied = appliedSiteTheme.value
+    if (
+      next.theme_primary === applied.theme_primary &&
+      next.theme_neutral === applied.theme_neutral &&
+      next.theme_radius === applied.theme_radius &&
+      next.theme_font === applied.theme_font &&
+      next.theme_default_mode === applied.theme_default_mode
+    ) {
+      return
+    }
+    applySiteTheme(next, { colorMode: next.theme_default_mode !== applied.theme_default_mode })
+  }
+)
 
 let previousHeadPath = ''
 
@@ -266,12 +302,17 @@ onMounted(async () => {
 </script>
 
 <template>
-  <AConfigProvider :locale="arcoLocale">
+  <UApp :locale="nuxtUiLocale" :tooltip="tooltipConfig" :toaster="toasterConfig">
     <NavigationProgress />
     <FestivalPromo v-if="showFestivalPromo && !showAnnouncementPopup && !showAdminComplianceDialog" />
-    <RouterView />
+    <Transition name="shell-fade" mode="out-in" :duration="SHELL_TRANSITION_MS">
+      <AppLayout v-if="consoleShell">
+        <RoutePageTransition />
+      </AppLayout>
+      <RoutePageTransition v-else />
+    </Transition>
     <Toast />
     <AnnouncementPopup v-if="showAnnouncementPopup" />
     <AdminComplianceDialog v-if="showAdminComplianceDialog" />
-  </AConfigProvider>
+  </UApp>
 </template>

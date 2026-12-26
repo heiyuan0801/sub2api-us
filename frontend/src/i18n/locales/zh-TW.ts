@@ -793,6 +793,7 @@ export default {
     "profile": "個人資料",
     "modelPlaza": "模型廣場",
     "lightMode": "淺色模式",
+    "language": "語言",
     "darkMode": "深色模式",
     "collapse": "收起",
     "expand": "展開",

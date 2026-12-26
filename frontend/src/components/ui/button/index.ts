@@ -13,25 +13,28 @@ export function buttonVariants(options?: ButtonVariants): string {
   const size = options?.size ?? 'default'
 
   const base =
-    'arco-btn arco-btn-shape-square inline-flex items-center justify-center gap-2 whitespace-nowrap font-medium transition-all disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 outline-none'
+    'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg font-medium shadow-none transition-colors cursor-pointer outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0'
 
   const variantClasses: Record<ButtonVariant, string> = {
-    default: 'arco-btn-primary arco-btn-status-normal',
-    destructive: 'arco-btn-primary arco-btn-status-danger',
-    outline: 'arco-btn-outline arco-btn-status-normal',
-    secondary: 'arco-btn-secondary arco-btn-status-normal',
-    ghost: 'arco-btn-text arco-btn-status-normal',
-    link: 'arco-btn-text arco-btn-status-normal underline-offset-4 hover:underline',
+    default: 'bg-primary text-inverted hover:bg-primary/75 active:bg-primary/75',
+    destructive:
+      'bg-error text-inverted hover:bg-error/75 active:bg-error/75 focus-visible:outline-error',
+    outline:
+      'bg-default text-default ring ring-inset ring-accented hover:bg-elevated active:bg-elevated',
+    secondary:
+      'bg-elevated text-default ring ring-inset ring-accented hover:bg-accented/75 active:bg-accented/75',
+    ghost: 'bg-transparent text-default hover:bg-elevated active:bg-elevated',
+    link: 'bg-transparent text-primary underline-offset-4 hover:text-primary/75 hover:underline',
   }
 
   const sizeClasses: Record<ButtonSize, string> = {
-    default: 'arco-btn-size-medium h-9 px-4 text-sm',
-    sm: 'arco-btn-size-small h-8 px-3 text-xs',
-    lg: 'arco-btn-size-large h-10 px-6 text-sm',
-    icon: 'arco-btn-size-medium arco-btn-only-icon size-9 p-0',
-    'icon-xs': 'arco-btn-size-mini arco-btn-only-icon size-6 p-0 [&_svg:not([class*="size-"])]:size-3',
-    'icon-sm': 'arco-btn-size-small arco-btn-only-icon size-8 p-0',
-    'icon-lg': 'arco-btn-size-large arco-btn-only-icon size-10 p-0',
+    default: 'h-9 px-4 text-sm',
+    sm: 'h-8 px-3 text-xs',
+    lg: 'h-10 px-6 text-sm',
+    icon: 'size-9 p-0',
+    'icon-xs': 'size-6 p-0 [&_svg:not([class*="size-"])]:size-3',
+    'icon-sm': 'size-8 p-0',
+    'icon-lg': 'size-10 p-0',
   }
 
   return `${base} ${variantClasses[variant]} ${sizeClasses[size]}`

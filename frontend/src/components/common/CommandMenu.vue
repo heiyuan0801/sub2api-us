@@ -1,182 +1,136 @@
 <template>
-  <AModal
-    :visible="themeStore.commandMenuOpen"
-    :width="540"
-    :top="'15vh'"
-    :align-center="false"
-    :footer="false"
-    :hide-title="true"
-    :closable="false"
-    :mask-closable="true"
-    :esc-to-close="true"
-    :unmount-on-close="true"
-    modal-class="arco-command-modal max-w-[calc(100vw-2rem)] overflow-hidden"
-    body-class="!p-0"
-    @cancel="handleOpenChange(false)"
+  <UModal
+    :open="themeStore.commandMenuOpen"
+    :title="t('commandMenu.title')"
+    :description="t('commandMenu.placeholder')"
+    :close="false"
+    :ui="{
+      overlay: 'bg-elevated/75 dark:bg-black/68 backdrop-blur-none',
+      content: 'sm:max-w-[540px] max-w-[calc(100vw-2rem)] p-0 overflow-hidden rounded-2xl ring-1 ring-default bg-default shadow-(--app-shadow-dialog)',
+      header: 'sr-only',
+      body: 'p-0 sm:p-0'
+    }"
+    @update:open="handleOpenChange"
   >
-    <div
-      role="dialog"
-      aria-modal="true"
-      :aria-label="t('commandMenu.title')"
-      class="overflow-hidden rounded-xl bg-popover text-popover-foreground outline-none"
-      @keydown="handleDialogKeydown"
-    >
-      <!-- Search Bar -->
-      <div class="flex items-center gap-2.5 border-b border-border px-3.5 py-2.5">
-        <Search class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-        <input
-          ref="inputRef"
-          v-model="query"
-          type="text"
-          autocomplete="off"
-          spellcheck="false"
-          class="h-6 w-full bg-transparent text-sm text-popover-foreground placeholder:text-muted-foreground focus:outline-none"
-          :placeholder="t('commandMenu.placeholder')"
-          :aria-label="t('commandMenu.placeholder')"
-        />
-        <kbd
-          class="hidden shrink-0 rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px] font-medium text-muted-foreground sm:inline-block"
-        >
-          ESC
-        </kbd>
-      </div>
-
-      <!-- Results List -->
+    <template #body>
       <div
-        ref="listRef"
-        role="listbox"
-        class="max-h-[min(60vh,380px)] overflow-y-auto overscroll-contain p-1.5"
+        class="overflow-hidden bg-default text-default outline-none"
+        @keydown="handleDialogKeydown"
       >
-        <div
-          v-if="groupedItems.length === 0"
-          class="px-4 py-10 text-center text-sm text-muted-foreground"
-        >
-          {{ t('commandMenu.empty') }}
+        <!-- Search Bar -->
+        <div class="flex items-center gap-2.5 border-b border-default px-3.5 py-2.5">
+          <UIcon name="i-kubai-search" class="size-4 shrink-0 text-dimmed" aria-hidden="true" />
+          <input
+            ref="inputRef"
+            v-model="query"
+            type="text"
+            autocomplete="off"
+            spellcheck="false"
+            class="h-7 w-full bg-transparent text-sm text-highlighted placeholder:text-dimmed focus:outline-none"
+            :placeholder="t('commandMenu.placeholder')"
+            :aria-label="t('commandMenu.placeholder')"
+          />
+          <UKbd value="ESC" size="sm" class="hidden shrink-0 sm:inline-flex" />
         </div>
 
-        <template v-else>
+        <!-- Results List -->
+        <div
+          ref="listRef"
+          role="listbox"
+          class="max-h-[min(60vh,380px)] overflow-y-auto overscroll-contain p-1.5"
+        >
           <div
-            v-for="group in groupedItems"
-            :key="group.key"
-            class="mb-1.5 last:mb-0"
+            v-if="groupedItems.length === 0"
+            class="px-4 py-10 text-center text-sm text-muted"
           >
-            <div class="px-2.5 py-1.5 text-[11px] font-medium text-muted-foreground">
-              {{ group.title }}
-            </div>
-            <div class="space-y-0.5">
-              <button
-                v-for="item in group.items"
-                :key="item.id"
-                type="button"
-                role="option"
-                :data-command-index="item.flatIndex"
-                :aria-selected="activeIndex === item.flatIndex"
-                class="flex w-full items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-left text-sm transition-colors"
-                :class="
-                  activeIndex === item.flatIndex
-                    ? 'bg-accent text-accent-foreground'
-                    : 'text-popover-foreground hover:bg-accent/60'
-                "
-                @mouseenter="activeIndex = item.flatIndex"
-                @click="executeItem(item)"
-              >
-                <span class="flex min-w-0 items-center gap-2.5">
-                  <component
-                    :is="item.icon"
-                    class="size-4 shrink-0"
-                    :class="
-                      activeIndex === item.flatIndex
-                        ? 'text-accent-foreground'
-                        : 'text-muted-foreground'
-                    "
+            {{ t('commandMenu.empty') }}
+          </div>
+
+          <template v-else>
+            <div
+              v-for="group in groupedItems"
+              :key="group.key"
+              class="mb-1.5 last:mb-0"
+            >
+              <div class="px-2.5 py-1.5 text-[11px] font-semibold tracking-[0.03em] text-muted">
+                {{ group.title }}
+              </div>
+              <div class="space-y-0.5">
+                <button
+                  v-for="item in group.items"
+                  :key="item.id"
+                  type="button"
+                  role="option"
+                  :data-command-index="item.flatIndex"
+                  :aria-selected="activeIndex === item.flatIndex"
+                  class="flex w-full items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-left text-sm transition-colors"
+                  :class="
+                    activeIndex === item.flatIndex
+                      ? 'bg-elevated text-highlighted'
+                      : 'text-default hover:bg-elevated/60'
+                  "
+                  @mouseenter="activeIndex = item.flatIndex"
+                  @click="executeItem(item)"
+                >
+                  <span class="flex min-w-0 items-center gap-2.5">
+                    <UIcon
+                      :name="item.icon"
+                      class="size-4 shrink-0"
+                      :class="
+                        activeIndex === item.flatIndex
+                          ? 'text-primary'
+                          : 'text-muted'
+                      "
+                      aria-hidden="true"
+                    />
+                    <span class="truncate font-medium">{{ item.label }}</span>
+                  </span>
+                  <span
+                    v-if="item.path"
+                    class="hidden shrink-0 font-mono text-[11px] text-dimmed sm:inline"
+                  >
+                    {{ item.path }}
+                  </span>
+                  <UIcon
+                    v-else-if="activeIndex === item.flatIndex"
+                    name="i-kubai-corner-down-left"
+                    class="size-3.5 shrink-0 text-dimmed"
                     aria-hidden="true"
                   />
-                  <span class="truncate font-medium">{{ item.label }}</span>
-                </span>
-                <span
-                  v-if="item.path"
-                  class="hidden shrink-0 font-mono text-[11px] text-muted-foreground sm:inline"
-                >
-                  {{ item.path }}
-                </span>
-                <CornerDownLeft
-                  v-else-if="activeIndex === item.flatIndex"
-                  class="size-3.5 shrink-0 text-muted-foreground"
-                  aria-hidden="true"
-                />
-              </button>
+                </button>
+              </div>
             </div>
-          </div>
-        </template>
-      </div>
+          </template>
+        </div>
 
-      <!-- Keyboard Hints Footer -->
-      <div
-        class="hidden items-center justify-between border-t border-border bg-muted/30 px-3.5 py-2 text-[11px] text-muted-foreground sm:flex"
-      >
-        <div class="flex items-center gap-3">
+        <!-- Keyboard Hints Footer -->
+        <div
+          class="hidden items-center justify-between border-t border-default bg-muted px-3.5 py-2 text-[11px] text-muted sm:flex"
+        >
+          <div class="flex items-center gap-3">
+            <span class="inline-flex items-center gap-1">
+              <UKbd value="↑↓" size="sm" />
+              <span>{{ t('commandMenu.hints.navigate') }}</span>
+            </span>
+            <span class="inline-flex items-center gap-1">
+              <UKbd value="↵" size="sm" />
+              <span>{{ t('commandMenu.hints.select') }}</span>
+            </span>
+          </div>
           <span class="inline-flex items-center gap-1">
-            <kbd class="rounded border border-border bg-background px-1 py-0.5 font-mono text-[10px]">
-              ↑↓
-            </kbd>
-            <span>{{ t('commandMenu.hints.navigate') }}</span>
-          </span>
-          <span class="inline-flex items-center gap-1">
-            <kbd class="rounded border border-border bg-background px-1 py-0.5 font-mono text-[10px]">
-              ↵
-            </kbd>
-            <span>{{ t('commandMenu.hints.select') }}</span>
+            <UKbd value="ESC" size="sm" />
+            <span>{{ t('commandMenu.hints.close') }}</span>
           </span>
         </div>
-        <span class="inline-flex items-center gap-1">
-          <kbd class="rounded border border-border bg-background px-1 py-0.5 font-mono text-[10px]">
-            ESC
-          </kbd>
-          <span>{{ t('commandMenu.hints.close') }}</span>
-        </span>
       </div>
-    </div>
-  </AModal>
+    </template>
+  </UModal>
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, type Component } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import AModal from '@arco-design/web-vue/es/modal'
-import '@arco-design/web-vue/es/modal/style/css.js'
-import {
-  Activity,
-  BarChart3,
-  Bell,
-  BookOpen,
-  CornerDownLeft,
-  Cpu,
-  CreditCard,
-  Folder,
-  Gift,
-  Globe,
-  Image,
-  Key,
-  Layers,
-  LayoutDashboard,
-  Monitor,
-  Moon,
-  Newspaper,
-  Palette,
-  Plug,
-  Receipt,
-  Search,
-  Server,
-  Settings,
-  Shield,
-  Sparkles,
-  Sun,
-  Ticket,
-  User,
-  Users,
-  Wallet
-} from '@lucide/vue'
 import { useAdminSettingsStore, useAppStore, useAuthStore } from '@/stores'
 import { useThemeStore } from '@/stores/theme'
 import { FeatureFlags, makeSidebarFlag } from '@/utils/featureFlags'
@@ -188,7 +142,7 @@ interface CommandEntry {
   label: string
   groupKey: string
   groupTitle: string
-  icon: Component
+  icon: string
   path?: string
   keywords?: string[]
   action: () => void
@@ -263,7 +217,7 @@ function buildSelfNavEntries(withDashboard: boolean, groupOverride?: { key: stri
   const entries: Array<{
     path: string
     label: string
-    icon: Component
+    icon: string
     groupKey: string
     groupTitle: string
     hideInSimpleMode?: boolean
@@ -274,7 +228,7 @@ function buildSelfNavEntries(withDashboard: boolean, groupOverride?: { key: stri
     entries.push({
       path: '/dashboard',
       label: t('nav.dashboard'),
-      icon: LayoutDashboard,
+      icon: 'i-kubai-grid',
       groupKey: 'workspace',
       groupTitle: t('nav.sections.workspace')
     })
@@ -284,14 +238,14 @@ function buildSelfNavEntries(withDashboard: boolean, groupOverride?: { key: stri
     {
       path: '/keys',
       label: t('nav.apiKeys'),
-      icon: Key,
+      icon: 'i-kubai-key',
       groupKey: 'workspace',
       groupTitle: t('nav.sections.workspace')
     },
     {
       path: '/usage',
       label: t('nav.usage'),
-      icon: BarChart3,
+      icon: 'i-kubai-chart-bar',
       groupKey: 'workspace',
       groupTitle: t('nav.sections.workspace'),
       hideInSimpleMode: true
@@ -299,7 +253,7 @@ function buildSelfNavEntries(withDashboard: boolean, groupOverride?: { key: stri
     {
       path: '/batch-image',
       label: t('nav.batchImage'),
-      icon: Image,
+      icon: 'i-kubai-sparkles',
       groupKey: 'workspace',
       groupTitle: t('nav.sections.workspace'),
       hideInSimpleMode: true,
@@ -308,7 +262,7 @@ function buildSelfNavEntries(withDashboard: boolean, groupOverride?: { key: stri
     {
       path: '/available-channels',
       label: t('nav.availableChannels'),
-      icon: Layers,
+      icon: 'i-kubai-folders',
       groupKey: 'services',
       groupTitle: t('nav.sections.services'),
       hideInSimpleMode: true,
@@ -317,7 +271,7 @@ function buildSelfNavEntries(withDashboard: boolean, groupOverride?: { key: stri
     {
       path: '/monitor',
       label: t('nav.channelStatus'),
-      icon: Activity,
+      icon: 'i-kubai-trending-up',
       groupKey: 'services',
       groupTitle: t('nav.sections.services'),
       featureFlag: flagChannelMonitor
@@ -325,14 +279,14 @@ function buildSelfNavEntries(withDashboard: boolean, groupOverride?: { key: stri
     {
       path: '/notifications',
       label: t('operations.notifications'),
-      icon: Bell,
+      icon: 'i-kubai-bell',
       groupKey: 'services',
       groupTitle: t('nav.sections.services')
     },
     {
       path: '/subscriptions',
       label: t('nav.mySubscriptions'),
-      icon: CreditCard,
+      icon: 'i-kubai-credit-card',
       groupKey: 'billing',
       groupTitle: t('nav.sections.billing'),
       hideInSimpleMode: true,
@@ -341,7 +295,7 @@ function buildSelfNavEntries(withDashboard: boolean, groupOverride?: { key: stri
     {
       path: '/purchase',
       label: purchaseNavLabel.value,
-      icon: Wallet,
+      icon: 'i-kubai-wallet',
       groupKey: 'billing',
       groupTitle: t('nav.sections.billing'),
       hideInSimpleMode: true,
@@ -350,7 +304,7 @@ function buildSelfNavEntries(withDashboard: boolean, groupOverride?: { key: stri
     {
       path: '/orders',
       label: t('nav.myOrders'),
-      icon: Receipt,
+      icon: 'i-kubai-receipt',
       groupKey: 'billing',
       groupTitle: t('nav.sections.billing'),
       hideInSimpleMode: true,
@@ -359,7 +313,7 @@ function buildSelfNavEntries(withDashboard: boolean, groupOverride?: { key: stri
     {
       path: '/reward-activities',
       label: t('rewards.title'),
-      icon: Gift,
+      icon: 'i-kubai-gift',
       groupKey: 'billing',
       groupTitle: t('nav.sections.billing'),
       hideInSimpleMode: true
@@ -367,7 +321,7 @@ function buildSelfNavEntries(withDashboard: boolean, groupOverride?: { key: stri
     {
       path: '/redeem',
       label: t('nav.redeem'),
-      icon: Ticket,
+      icon: 'i-kubai-ticket',
       groupKey: 'billing',
       groupTitle: t('nav.sections.billing'),
       hideInSimpleMode: true
@@ -375,7 +329,7 @@ function buildSelfNavEntries(withDashboard: boolean, groupOverride?: { key: stri
     {
       path: '/affiliate',
       label: t('nav.affiliate'),
-      icon: Users,
+      icon: 'i-kubai-users',
       groupKey: 'billing',
       groupTitle: t('nav.sections.billing'),
       hideInSimpleMode: true,
@@ -384,14 +338,14 @@ function buildSelfNavEntries(withDashboard: boolean, groupOverride?: { key: stri
     {
       path: '/profile',
       label: t('nav.profile'),
-      icon: User,
+      icon: 'i-kubai-user',
       groupKey: 'account',
       groupTitle: t('nav.sections.account')
     },
     {
       path: '/settings/mcp',
       label: t('mcp.title'),
-      icon: Plug,
+      icon: 'i-kubai-link',
       groupKey: 'account',
       groupTitle: t('nav.sections.account'),
       featureFlag: flagMCP
@@ -399,7 +353,7 @@ function buildSelfNavEntries(withDashboard: boolean, groupOverride?: { key: stri
     ...customMenuItemsForUser.value.map((item) => ({
       path: `/custom/${item.id}`,
       label: item.label,
-      icon: Sparkles,
+      icon: 'i-kubai-sparkles',
       groupKey: 'account',
       groupTitle: t('nav.sections.account')
     }))
@@ -425,40 +379,38 @@ const navigationEntries = computed<CommandEntry[]>(() => {
     const rawAdmin: Array<{
       path: string
       label: string
-      icon: Component
+      icon: string
       groupKey: string
       groupTitle: string
       hideInSimpleMode?: boolean
       featureFlag?: () => boolean | undefined
     }> = [
-      // Overview
       {
         path: '/admin/dashboard',
         label: t('nav.dashboard'),
-        icon: LayoutDashboard,
+        icon: 'i-kubai-grid',
         groupKey: 'overview',
         groupTitle: t('nav.sections.overview')
       },
       {
         path: '/admin/cluster',
         label: t('cluster.title'),
-        icon: Cpu,
+        icon: 'i-kubai-cpu',
         groupKey: 'overview',
         groupTitle: t('nav.sections.overview')
       },
       {
         path: '/admin/ops',
         label: t('nav.ops'),
-        icon: BarChart3,
+        icon: 'i-kubai-chart-bar',
         groupKey: 'overview',
         groupTitle: t('nav.sections.overview'),
         featureFlag: () => adminSettingsStore.opsMonitoringEnabled
       },
-      // Resources
       {
         path: '/admin/users',
         label: t('nav.users'),
-        icon: Users,
+        icon: 'i-kubai-users',
         groupKey: 'resources',
         groupTitle: t('nav.sections.resources'),
         hideInSimpleMode: true
@@ -466,7 +418,7 @@ const navigationEntries = computed<CommandEntry[]>(() => {
       {
         path: '/admin/registration-sources',
         label: t('operations.registrationSources'),
-        icon: BarChart3,
+        icon: 'i-kubai-chart-bar',
         groupKey: 'resources',
         groupTitle: t('nav.sections.resources'),
         hideInSimpleMode: true
@@ -474,14 +426,14 @@ const navigationEntries = computed<CommandEntry[]>(() => {
       {
         path: '/admin/groups',
         label: t('nav.groups'),
-        icon: Folder,
+        icon: 'i-kubai-folder',
         groupKey: 'resources',
         groupTitle: t('nav.sections.resources')
       },
       {
         path: '/admin/channels/pricing',
         label: t('nav.channelPricing'),
-        icon: Layers,
+        icon: 'i-kubai-folders',
         groupKey: 'resources',
         groupTitle: t('nav.sections.resources'),
         hideInSimpleMode: true
@@ -489,7 +441,7 @@ const navigationEntries = computed<CommandEntry[]>(() => {
       {
         path: '/admin/channels/monitor',
         label: t('nav.channelMonitor'),
-        icon: Activity,
+        icon: 'i-kubai-trending-up',
         groupKey: 'resources',
         groupTitle: t('nav.sections.resources'),
         hideInSimpleMode: true,
@@ -498,7 +450,7 @@ const navigationEntries = computed<CommandEntry[]>(() => {
       {
         path: '/admin/subscriptions',
         label: t('nav.subscriptions'),
-        icon: CreditCard,
+        icon: 'i-kubai-credit-card',
         groupKey: 'resources',
         groupTitle: t('nav.sections.resources'),
         hideInSimpleMode: true,
@@ -507,22 +459,21 @@ const navigationEntries = computed<CommandEntry[]>(() => {
       {
         path: '/admin/accounts',
         label: t('nav.accounts'),
-        icon: Globe,
+        icon: 'i-kubai-globe',
         groupKey: 'resources',
         groupTitle: t('nav.sections.resources')
       },
       {
         path: '/admin/proxies',
         label: t('nav.proxies'),
-        icon: Server,
+        icon: 'i-kubai-server',
         groupKey: 'resources',
         groupTitle: t('nav.sections.resources')
       },
-      // Operations
       {
         path: '/admin/orders/dashboard',
         label: t('nav.paymentDashboard'),
-        icon: BarChart3,
+        icon: 'i-kubai-chart-bar',
         groupKey: 'operations',
         groupTitle: t('nav.sections.operations'),
         hideInSimpleMode: true,
@@ -531,7 +482,7 @@ const navigationEntries = computed<CommandEntry[]>(() => {
       {
         path: '/admin/orders',
         label: t('nav.orderManagement'),
-        icon: Receipt,
+        icon: 'i-kubai-receipt',
         groupKey: 'operations',
         groupTitle: t('nav.sections.operations'),
         hideInSimpleMode: true,
@@ -540,7 +491,7 @@ const navigationEntries = computed<CommandEntry[]>(() => {
       {
         path: '/admin/orders/disputes',
         label: t('nav.stripeDisputes'),
-        icon: Shield,
+        icon: 'i-kubai-shield',
         groupKey: 'operations',
         groupTitle: t('nav.sections.operations'),
         hideInSimpleMode: true,
@@ -549,7 +500,7 @@ const navigationEntries = computed<CommandEntry[]>(() => {
       {
         path: '/admin/orders/plans',
         label: t('nav.paymentPlans'),
-        icon: CreditCard,
+        icon: 'i-kubai-credit-card',
         groupKey: 'operations',
         groupTitle: t('nav.sections.operations'),
         hideInSimpleMode: true,
@@ -558,7 +509,7 @@ const navigationEntries = computed<CommandEntry[]>(() => {
       {
         path: '/admin/redeem',
         label: t('nav.redeemCodes'),
-        icon: Ticket,
+        icon: 'i-kubai-ticket',
         groupKey: 'operations',
         groupTitle: t('nav.sections.operations'),
         hideInSimpleMode: true
@@ -566,7 +517,7 @@ const navigationEntries = computed<CommandEntry[]>(() => {
       {
         path: '/admin/promo-codes',
         label: t('nav.promoCodes'),
-        icon: Gift,
+        icon: 'i-kubai-gift',
         groupKey: 'operations',
         groupTitle: t('nav.sections.operations'),
         hideInSimpleMode: true
@@ -574,7 +525,7 @@ const navigationEntries = computed<CommandEntry[]>(() => {
       {
         path: '/admin/reward-activities',
         label: t('rewards.adminTitle'),
-        icon: Gift,
+        icon: 'i-kubai-gift',
         groupKey: 'operations',
         groupTitle: t('nav.sections.operations'),
         hideInSimpleMode: true
@@ -582,7 +533,7 @@ const navigationEntries = computed<CommandEntry[]>(() => {
       {
         path: '/admin/affiliates/invites',
         label: t('nav.affiliateInviteRecords'),
-        icon: Users,
+        icon: 'i-kubai-users',
         groupKey: 'operations',
         groupTitle: t('nav.sections.operations'),
         hideInSimpleMode: true,
@@ -591,7 +542,7 @@ const navigationEntries = computed<CommandEntry[]>(() => {
       {
         path: '/admin/affiliates/rebates',
         label: t('nav.affiliateRebateRecords'),
-        icon: Receipt,
+        icon: 'i-kubai-receipt',
         groupKey: 'operations',
         groupTitle: t('nav.sections.operations'),
         hideInSimpleMode: true,
@@ -600,7 +551,7 @@ const navigationEntries = computed<CommandEntry[]>(() => {
       {
         path: '/admin/affiliates/transfers',
         label: t('nav.affiliateTransferRecords'),
-        icon: CreditCard,
+        icon: 'i-kubai-credit-card',
         groupKey: 'operations',
         groupTitle: t('nav.sections.operations'),
         hideInSimpleMode: true,
@@ -609,14 +560,14 @@ const navigationEntries = computed<CommandEntry[]>(() => {
       {
         path: '/admin/announcements',
         label: t('operations.notifications'),
-        icon: Bell,
+        icon: 'i-kubai-bell',
         groupKey: 'operations',
         groupTitle: t('nav.sections.operations')
       },
       {
         path: '/admin/docs',
         label: t('docs.adminTitle'),
-        icon: BookOpen,
+        icon: 'i-kubai-book',
         groupKey: 'operations',
         groupTitle: t('nav.sections.operations'),
         hideInSimpleMode: true
@@ -624,23 +575,22 @@ const navigationEntries = computed<CommandEntry[]>(() => {
       {
         path: '/admin/blog',
         label: t('blog.adminTitle'),
-        icon: Newspaper,
+        icon: 'i-kubai-file-text',
         groupKey: 'operations',
         groupTitle: t('nav.sections.operations'),
         hideInSimpleMode: true
       },
-      // System
       {
         path: '/admin/usage',
         label: t('nav.usage'),
-        icon: BarChart3,
+        icon: 'i-kubai-chart-bar',
         groupKey: 'system',
         groupTitle: t('nav.sections.system')
       },
       {
         path: '/admin/risk-control',
         label: t('nav.contentModeration'),
-        icon: Shield,
+        icon: 'i-kubai-shield',
         groupKey: 'system',
         groupTitle: t('nav.sections.system'),
         featureFlag: flagRiskControl
@@ -648,7 +598,7 @@ const navigationEntries = computed<CommandEntry[]>(() => {
       {
         path: '/admin/prompt-audit',
         label: t('nav.promptAudit'),
-        icon: Shield,
+        icon: 'i-kubai-shield',
         groupKey: 'system',
         groupTitle: t('nav.sections.system'),
         featureFlag: flagRiskControl
@@ -656,7 +606,7 @@ const navigationEntries = computed<CommandEntry[]>(() => {
       {
         path: '/admin/audit-logs',
         label: t('nav.auditLogs'),
-        icon: Shield,
+        icon: 'i-kubai-shield',
         groupKey: 'system',
         groupTitle: t('nav.sections.system'),
         hideInSimpleMode: true
@@ -664,7 +614,7 @@ const navigationEntries = computed<CommandEntry[]>(() => {
       {
         path: '/admin/plugins',
         label: t('nav.plugins'),
-        icon: Plug,
+        icon: 'i-kubai-link',
         groupKey: 'system',
         groupTitle: t('nav.sections.system'),
         featureFlag: flagPluginManagement
@@ -675,7 +625,7 @@ const navigationEntries = computed<CommandEntry[]>(() => {
       rawAdmin.push({
         path: '/keys',
         label: t('nav.apiKeys'),
-        icon: Key,
+        icon: 'i-kubai-key',
         groupKey: 'system',
         groupTitle: t('nav.sections.system')
       })
@@ -683,7 +633,7 @@ const navigationEntries = computed<CommandEntry[]>(() => {
         rawAdmin.push({
           path: '/settings/mcp',
           label: t('mcp.title'),
-          icon: Plug,
+          icon: 'i-kubai-link',
           groupKey: 'system',
           groupTitle: t('nav.sections.system')
         })
@@ -693,7 +643,7 @@ const navigationEntries = computed<CommandEntry[]>(() => {
     rawAdmin.push({
       path: '/admin/settings',
       label: t('nav.settings'),
-      icon: Settings,
+      icon: 'i-kubai-settings',
       groupKey: 'system',
       groupTitle: t('nav.sections.system')
     })
@@ -702,7 +652,7 @@ const navigationEntries = computed<CommandEntry[]>(() => {
       rawAdmin.push({
         path: `/custom/${cm.id}`,
         label: cm.label,
-        icon: Sparkles,
+        icon: 'i-kubai-sparkles',
         groupKey: 'system',
         groupTitle: t('nav.sections.system')
       })
@@ -742,7 +692,7 @@ const themeActionEntries = computed<CommandEntry[]>(() => [
     label: t('commandMenu.actions.switchToLight'),
     groupKey: 'theme',
     groupTitle: t('commandMenu.groups.theme'),
-    icon: Sun,
+    icon: 'i-kubai-sun',
     keywords: ['light', 'theme', 'appearance', 'day', 'bright'],
     action: () => themeStore.setMode('light')
   },
@@ -751,7 +701,7 @@ const themeActionEntries = computed<CommandEntry[]>(() => [
     label: t('commandMenu.actions.switchToDark'),
     groupKey: 'theme',
     groupTitle: t('commandMenu.groups.theme'),
-    icon: Moon,
+    icon: 'i-kubai-moon',
     keywords: ['dark', 'theme', 'appearance', 'night'],
     action: () => themeStore.setMode('dark')
   },
@@ -760,7 +710,7 @@ const themeActionEntries = computed<CommandEntry[]>(() => [
     label: t('commandMenu.actions.switchToSystem'),
     groupKey: 'theme',
     groupTitle: t('commandMenu.groups.theme'),
-    icon: Monitor,
+    icon: 'i-kubai-monitor',
     keywords: ['system', 'auto', 'theme', 'appearance'],
     action: () => themeStore.setMode('system')
   },
@@ -769,7 +719,7 @@ const themeActionEntries = computed<CommandEntry[]>(() => [
     label: t('commandMenu.actions.openThemeSettings'),
     groupKey: 'theme',
     groupTitle: t('commandMenu.groups.theme'),
-    icon: Palette,
+    icon: 'i-kubai-sliders',
     keywords: ['theme', 'preset', 'color', 'radius', 'font', 'sidebar', 'appearance', 'config'],
     action: () => themeStore.setConfigDrawerOpen(true)
   }
@@ -859,7 +809,6 @@ function handleGlobalKeydown(event: KeyboardEvent): void {
   if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 'k') return
   if (event.defaultPrevented) return
 
-  // Do not hijack Cmd/Ctrl+K if PublicSiteHeader's landing search is focused.
   const activeEl = document.activeElement
   if (activeEl instanceof HTMLElement && activeEl.closest('.landing-search')) {
     return

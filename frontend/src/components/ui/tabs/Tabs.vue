@@ -28,7 +28,7 @@ const activeValue = computed(() =>
   props.modelValue !== undefined ? props.modelValue : internalValue.value,
 )
 const activationMode = computed(() => props.activationMode)
-const baseId = `arco-tabs-${++tabsIdCounter}`
+const baseId = `ui-tabs-${++tabsIdCounter}`
 
 function selectTab(value: string | number) {
   internalValue.value = value

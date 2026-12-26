@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { createI18n } from 'vue-i18n'
 import Pagination from '../Pagination.vue'
-import en from '@/i18n/locales/en/dashboard'
-import zh from '@/i18n/locales/zh/dashboard'
+import en from '@/i18n/locales/en/publicShared'
+import zh from '@/i18n/locales/zh/publicShared'
 
 describe('Pagination with a lower bound from the server', () => {
   it.each([

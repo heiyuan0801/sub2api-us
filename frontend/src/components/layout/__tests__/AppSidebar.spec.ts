@@ -83,10 +83,10 @@ describe('AppSidebar subscription feature flag', () => {
 
 describe('AppSidebar MCP entry', () => {
   it('uses the MCP logo and shows the entry only when the deployment enables MCP', () => {
-    expect(componentSource).toContain("render: () => h(Icon, { name: 'mcp' })")
+    expect(componentSource).toContain('name="mcp"')
     expect(componentSource).toContain('const flagMCP = makeSidebarFlag(FeatureFlags.mcp)')
-    expect(componentSource).toMatch(/path: '\/settings\/mcp'[^\n]*icon: MCPIcon, featureFlag: flagMCP/)
-    expect(componentSource).toMatch(/if \(flagMCP\(\)\) filtered\.push\(\{ path: '\/settings\/mcp'[^\n]*icon: MCPIcon/)
+    expect(componentSource).toMatch(/path: '\/settings\/mcp'[^\n]*localIcon: 'mcp'[^\n]*featureFlag: flagMCP/)
+    expect(componentSource).toMatch(/if \(flagMCP\(\) !== false\) filtered\.push\(\{ path: '\/settings\/mcp'[^\n]*localIcon: 'mcp'/)
     expect(componentSource).not.toMatch(/path: '\/settings\/mcp'[^\n]*PluginIcon/)
   })
 })

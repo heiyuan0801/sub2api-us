@@ -1,8 +1,8 @@
 <template>
-  <span :class="['badge gap-1 whitespace-nowrap', appearance.tone]">
+  <UBadge :color="appearance.color" variant="subtle" size="sm" class="gap-1 whitespace-nowrap">
     <Icon :name="appearance.icon" size="xs" aria-hidden="true" />
-    {{ t(`operations.kind.${kind || 'system'}`) }}
-  </span>
+    <span>{{ t(`operations.kind.${kind || 'system'}`) }}</span>
+  </UBadge>
 </template>
 
 <script setup lang="ts">
@@ -14,14 +14,14 @@ import type { NotificationKind } from '@/types/operations'
 const props = defineProps<{ kind?: NotificationKind }>()
 const { t } = useI18n()
 const appearances = {
-  price_increase: { icon: 'arrowUp', tone: 'badge-danger' },
-  price_decrease: { icon: 'arrowDown', tone: 'badge-success' },
-  new_plan: { icon: 'sparkles', tone: 'badge-primary' },
-  new_group: { icon: 'sparkles', tone: 'badge-primary' },
-  plan_unlisted: { icon: 'inbox', tone: 'badge-warning' },
-  group_unlisted: { icon: 'inbox', tone: 'badge-warning' },
-  activity: { icon: 'gift', tone: 'badge-warning' },
-  system: { icon: 'bell', tone: 'badge-gray' },
-} as const satisfies Record<NotificationKind, { icon: string; tone: string }>
+  price_increase: { icon: 'arrowUp', color: 'error' },
+  price_decrease: { icon: 'arrowDown', color: 'success' },
+  new_plan: { icon: 'sparkles', color: 'primary' },
+  new_group: { icon: 'sparkles', color: 'primary' },
+  plan_unlisted: { icon: 'inbox', color: 'warning' },
+  group_unlisted: { icon: 'inbox', color: 'warning' },
+  activity: { icon: 'gift', color: 'warning' },
+  system: { icon: 'bell', color: 'neutral' },
+} as const satisfies Record<NotificationKind, { icon: string; color: 'error' | 'success' | 'primary' | 'warning' | 'neutral' }>
 const appearance = computed(() => appearances[props.kind ?? 'system'] ?? appearances.system)
 </script>

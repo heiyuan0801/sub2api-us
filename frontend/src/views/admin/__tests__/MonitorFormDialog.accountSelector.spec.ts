@@ -128,31 +128,34 @@ function mountDialog(monitor: ChannelMonitor | null = null) {
 }
 
 const accountTrigger = (wrapper: VueWrapper) =>
-  wrapper.get<HTMLInputElement>('[data-testid="monitor-linked-account"] input[role="combobox"]')
+  wrapper.get<HTMLButtonElement>('[data-testid="monitor-linked-account"] .select-trigger')
 
-const accountLabel = (wrapper: VueWrapper) => {
-  const input = accountTrigger(wrapper)
-  return input.element.closest('.arco-select')?.querySelector('.arco-select-view-value')?.textContent ||
-    input.element.placeholder
-}
+const accountLabel = (wrapper: VueWrapper) =>
+  wrapper.get('[data-testid="monitor-linked-account"] .select-value').text()
 
 const openAccountDropdown = async (wrapper: VueWrapper) => {
   await accountTrigger(wrapper).trigger('click')
   await nextTick()
-  const dropdown = document.body.querySelector<HTMLElement>('.arco-select-dropdown')
+  const dropdown = document.body.querySelector<HTMLElement>('.select-dropdown-portal')
   expect(dropdown).not.toBeNull()
   return dropdown as HTMLElement
 }
 
 const clickOption = (dropdown: HTMLElement, text: string) => {
-  const option = [...dropdown.querySelectorAll<HTMLElement>('.arco-select-option')].find((el) =>
+  const option = [...dropdown.querySelectorAll<HTMLElement>('[role="option"]')].find((el) =>
     el.textContent?.includes(text),
   )
   expect(option, `option containing "${text}" not found`).toBeDefined()
   option!.click()
 }
 
-const typeAccountSearch = (wrapper: VueWrapper, query: string) => accountTrigger(wrapper).setValue(query)
+const typeAccountSearch = async (_wrapper: VueWrapper, query: string) => {
+  const input = document.body.querySelector<HTMLInputElement>('.select-dropdown-portal .select-search-input')
+  expect(input).not.toBeNull()
+  input!.value = query
+  input!.dispatchEvent(new Event('input', { bubbles: true }))
+  await nextTick()
+}
 
 afterEach(() => {
   unmountWrapper?.()
@@ -283,7 +286,8 @@ describe('MonitorFormDialog linked account selector', () => {
     await openAccountDropdown(wrapper)
     await typeAccountSearch(wrapper, 'beta')
     await vi.advanceTimersByTimeAsync(300)
-    await accountTrigger(wrapper).trigger('keydown', { key: 'Escape' })
+    await accountTrigger(wrapper).trigger('click')
+    await nextTick()
 
     expect(accountLabel(wrapper)).toContain('alpha (#1)')
 

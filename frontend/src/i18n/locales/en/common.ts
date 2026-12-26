@@ -206,6 +206,7 @@ export default {
     myAccount: 'My Account',
     lightMode: 'Light Mode',
     darkMode: 'Dark Mode',
+    language: 'Language',
     collapse: 'Collapse',
     expand: 'Expand',
     logout: 'Logout',

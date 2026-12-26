@@ -46,7 +46,7 @@ function handleKeydown(event: KeyboardEvent) {
     data-slot="tabs-list"
     :class="
       cn(
-        'arco-tabs-nav-tab inline-flex h-9 w-fit items-center justify-center rounded-lg border border-border/80 bg-muted/70 p-1 text-muted-foreground',
+        'inline-flex h-9 w-fit items-center justify-center rounded-xl bg-elevated/95 p-1 text-muted ring-1 ring-default',
         props.class,
       )
     "
