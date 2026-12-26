@@ -11,7 +11,6 @@ import planOps from './planOps'
 import tickets from './tickets'
 import teams from './teams'
 import cluster from './cluster'
-import cryptoDeposit from './cryptoDeposit'
 
 export default {
   ...planOps,
@@ -27,5 +26,4 @@ export default {
   operations,
   tickets,
   teams,
-  cryptoDeposit,
 }

@@ -23,7 +23,6 @@ var (
 	ErrTotpTooManyAttempts = infraerrors.TooManyRequests("TOTP_TOO_MANY_ATTEMPTS", "too many verification attempts, please try again later")
 	ErrVerifyCodeRequired  = infraerrors.BadRequest("VERIFY_CODE_REQUIRED", "email verification code is required")
 	ErrPasswordRequired    = infraerrors.BadRequest("PASSWORD_REQUIRED", "password is required")
-	ErrTotpUnavailable     = infraerrors.ServiceUnavailable("TOTP_UNAVAILABLE", "totp verification unavailable")
 )
 
 // TotpCache defines cache operations for TOTP service
@@ -56,10 +55,9 @@ type SecretEncryptor interface {
 
 // TotpSetupSession represents a TOTP setup session
 type TotpSetupSession struct {
-	Secret        string // Plain text TOTP secret (not encrypted yet)
-	SetupToken    string // Random token to verify setup request
-	CryptoSession string // Optional bound JWT session digest for payment TOTP enrollment
-	CreatedAt     time.Time
+	Secret     string // Plain text TOTP secret (not encrypted yet)
+	SetupToken string // Random token to verify setup request
+	CreatedAt  time.Time
 }
 
 // TotpLoginSession represents a pending 2FA login session
@@ -106,7 +104,6 @@ type TotpService struct {
 	settingService    *SettingService
 	emailService      *EmailService
 	emailQueueService *EmailQueueService
-	cryptoSecurity    *CryptoSecurityService
 }
 
 // NewTotpService creates a new TOTP service
@@ -333,155 +330,73 @@ func (s *TotpService) Disable(ctx context.Context, userID int64, emailCode, pass
 
 // VerifyCode verifies a TOTP code for a user
 func (s *TotpService) VerifyCode(ctx context.Context, userID int64, code string) error {
-	_, _, err := s.verifyCode(ctx, userID, code, nil, false)
-	return err
-}
+	slog.Debug("totp_verify_code_called",
+		"user_id", userID,
+		"code_len", len(code))
 
-func validateTotpCodeWithCounter(code, secret string, now time.Time) (int64, bool) {
-	if len(code) != 6 || secret == "" {
-		return 0, false
-	}
-	baseStep := now.UTC().Unix() / 30
-	for offset := int64(-1); offset <= 1; offset++ {
-		step := baseStep + offset
-		expected, err := totp.GenerateCode(secret, time.Unix(step*30, 0).UTC())
-		if err != nil {
-			continue
-		}
-		if subtle.ConstantTimeCompare([]byte(code), []byte(expected)) == 1 {
-			return step, true
-		}
-	}
-	return 0, false
-}
-
-func (s *TotpService) verifyCode(
-	ctx context.Context,
-	userID int64,
-	code string,
-	consume func(counter int64) error,
-	_ bool,
-) (*User, int64, error) {
+	// Check rate limiting
 	attempts, err := s.cache.GetVerifyAttempts(ctx, userID)
 	if err == nil && attempts >= maxTotpAttempts {
-		return nil, 0, ErrTotpTooManyAttempts
+		return ErrTotpTooManyAttempts
 	}
 
+	// Get user
 	user, err := s.userRepo.GetByID(ctx, userID)
 	if err != nil {
-		return nil, 0, infraerrors.InternalServer("TOTP_VERIFY_ERROR", "failed to verify totp code")
+		slog.Debug("totp_verify_get_user_failed",
+			"user_id", userID,
+			"error", err)
+		return infraerrors.InternalServer("TOTP_VERIFY_ERROR", "failed to verify totp code")
 	}
 
-	if !user.TotpEnabled || user.TotpSecretEncrypted == nil || *user.TotpSecretEncrypted == "" {
-		return nil, 0, ErrTotpNotSetup
+	if !user.TotpEnabled || user.TotpSecretEncrypted == nil {
+		slog.Debug("totp_verify_not_setup",
+			"user_id", userID,
+			"enabled", user.TotpEnabled,
+			"has_secret", user.TotpSecretEncrypted != nil)
+		return ErrTotpNotSetup
 	}
 
+	slog.Debug("totp_verify_encrypted_secret",
+		"user_id", userID,
+		"encrypted_len", len(*user.TotpSecretEncrypted))
+
+	// Decrypt the secret
 	secret, err := s.encryptor.Decrypt(*user.TotpSecretEncrypted)
 	if err != nil {
-		return nil, 0, infraerrors.InternalServer("TOTP_VERIFY_ERROR", "failed to verify totp code")
+		slog.Debug("totp_verify_decrypt_failed",
+			"user_id", userID,
+			"error", err)
+		return infraerrors.InternalServer("TOTP_VERIFY_ERROR", "failed to verify totp code")
 	}
 
-	counter, valid := validateTotpCodeWithCounter(code, secret, time.Now())
+	secretPrefix := "N/A"
+	if len(secret) >= 4 {
+		secretPrefix = secret[:4]
+	}
+	slog.Debug("totp_verify_decrypted",
+		"user_id", userID,
+		"secret_len", len(secret),
+		"secret_prefix", secretPrefix)
+
+	// Verify the code
+	valid := totp.Validate(code, secret)
+	slog.Debug("totp_verify_result",
+		"user_id", userID,
+		"valid", valid,
+		"secret_len", len(secret),
+		"secret_prefix", secretPrefix,
+		"server_time", time.Now().UTC().Format(time.RFC3339))
+
 	if !valid {
+		// Increment failed attempts
 		_, _ = s.cache.IncrementVerifyAttempts(ctx, userID)
-		return nil, 0, ErrTotpInvalidCode
-	}
-
-	if consume != nil {
-		if err := consume(counter); err != nil {
-			return nil, counter, err
-		}
-	}
-
-	_ = s.cache.ClearVerifyAttempts(ctx, userID)
-	return user, counter, nil
-}
-
-func (s *TotpService) initiateSetup(
-	ctx context.Context,
-	userID int64,
-	emailCode, password, cryptoSession string,
-	skipIdentity bool,
-) (*TotpSetupResponse, error) {
-	if !skipIdentity && !s.settingService.IsTotpEnabled(ctx) {
-		return nil, ErrTotpNotEnabled
-	}
-	user, err := s.userRepo.GetByID(ctx, userID)
-	if err != nil {
-		return nil, fmt.Errorf("get user: %w", err)
-	}
-	if user.TotpEnabled {
-		return nil, ErrTotpAlreadyEnabled
-	}
-	if !skipIdentity {
-		if err := s.verifyIdentity(ctx, user, emailCode, password); err != nil {
-			return nil, err
-		}
-	}
-	key, err := totp.Generate(totp.GenerateOpts{
-		Issuer:      totpIssuer,
-		AccountName: user.Email,
-	})
-	if err != nil {
-		return nil, fmt.Errorf("generate totp key: %w", err)
-	}
-	setupToken, err := generateRandomToken(32)
-	if err != nil {
-		return nil, fmt.Errorf("generate setup token: %w", err)
-	}
-	session := &TotpSetupSession{
-		Secret:        key.Secret(),
-		SetupToken:    setupToken,
-		CryptoSession: cryptoSession,
-		CreatedAt:     time.Now(),
-	}
-	if err := s.cache.SetSetupSession(ctx, userID, session, totpSetupTTL); err != nil {
-		return nil, fmt.Errorf("store setup session: %w", err)
-	}
-	return &TotpSetupResponse{
-		Secret:     key.Secret(),
-		QRCodeURL:  key.URL(),
-		SetupToken: setupToken,
-		Countdown:  int(totpSetupTTL.Seconds()),
-	}, nil
-}
-
-func (s *TotpService) completeSetup(
-	ctx context.Context,
-	userID int64,
-	totpCode, setupToken, cryptoSession string,
-	consume func(counter int64) error,
-) error {
-	session, err := s.cache.GetSetupSession(ctx, userID)
-	if err != nil || session == nil {
-		return ErrTotpSetupExpired
-	}
-	if subtle.ConstantTimeCompare([]byte(session.SetupToken), []byte(setupToken)) != 1 {
-		return ErrTotpSetupExpired
-	}
-	if cryptoSession != "" && subtle.ConstantTimeCompare([]byte(session.CryptoSession), []byte(cryptoSession)) != 1 {
-		return ErrTotpSetupExpired
-	}
-	counter, valid := validateTotpCodeWithCounter(totpCode, session.Secret, time.Now())
-	if !valid {
 		return ErrTotpInvalidCode
 	}
-	if consume != nil {
-		if err := consume(counter); err != nil {
-			return err
-		}
-	}
-	encryptedSecret, err := s.encryptor.Encrypt(session.Secret)
-	if err != nil {
-		return fmt.Errorf("encrypt totp secret: %w", err)
-	}
-	if err := s.userRepo.UpdateTotpSecret(ctx, userID, &encryptedSecret); err != nil {
-		return fmt.Errorf("update totp secret: %w", err)
-	}
-	if err := s.userRepo.EnableTotp(ctx, userID); err != nil {
-		return fmt.Errorf("enable totp: %w", err)
-	}
-	_ = s.cache.DeleteSetupSession(ctx, userID)
+
+	// Clear attempt counter on success
+	_ = s.cache.ClearVerifyAttempts(ctx, userID)
+
 	return nil
 }
 

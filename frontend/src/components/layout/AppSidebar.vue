@@ -571,7 +571,6 @@ const flagPluginManagement = makeSidebarFlag(FeatureFlags.pluginManagement)
 const flagMCP = makeSidebarFlag(FeatureFlags.mcp)
 const flagOpsMonitoring = () => adminSettingsStore.opsMonitoringEnabled
 const flagAdminPayment = () => adminSettingsStore.paymentEnabled
-const flagCryptoDeposit = () => !!appStore.cachedPublicSettings?.crypto_enabled
 const flagBatchImageAccess = () => canUseBatchImage.value
 
 // 简易模式不显示管理员的个人区，两种布局仍使用相同的渠道入口和开关。
@@ -603,7 +602,6 @@ function buildSelfNavItems(withDashboard: boolean): NavItem[] {
     { path: '/tickets', label: t('nav.supportTickets'), icon: LifeBuoy, group: 'services' },
     { path: '/subscriptions', label: t('nav.mySubscriptions'), icon: CreditCard, hideInSimpleMode: true, featureFlag: flagSubscription, group: 'billing' },
     { path: '/purchase', label: purchaseNavLabel.value, icon: Wallet, hideInSimpleMode: true, featureFlag: flagPayment, group: 'billing' },
-    { path: '/deposit', label: t('nav.cryptoDeposit'), icon: Coins, hideInSimpleMode: true, featureFlag: flagCryptoDeposit, group: 'billing' },
     { path: '/orders', label: t('nav.myOrders'), icon: Receipt, hideInSimpleMode: true, featureFlag: flagPayment, group: 'billing' },
     { path: '/festival', label: festivalTitle.value, icon: Gift, featureFlag: () => !!festivalTitle.value, hideInSimpleMode: true, group: 'billing' },
     { path: '/reward-activities', label: t('rewards.title'), icon: Sparkles, hideInSimpleMode: true, group: 'billing' },
@@ -734,7 +732,6 @@ const adminNavGroups = computed((): NavSection[] => {
         { path: '/admin/orders/plans', label: t('nav.paymentPlans'), icon: Package },
       ],
     },
-    { path: '/admin/crypto', label: t('nav.cryptoAdmin'), icon: Coins, hideInSimpleMode: true },
     { path: '/admin/redeem', label: t('nav.redeemCodes'), icon: Ticket, hideInSimpleMode: true },
     { path: '/admin/promo-codes', label: t('nav.promoCodes'), icon: BadgePercent, hideInSimpleMode: true },
     { path: '/admin/festival', label: t('festival.nav.admin'), icon: Gift, hideInSimpleMode: true },

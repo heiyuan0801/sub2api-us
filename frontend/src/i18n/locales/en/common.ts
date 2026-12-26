@@ -222,8 +222,6 @@ export default {
     auditLogs: 'Audit Logs',
     supportTickets: 'Support Tickets',
     ticketManagement: 'Tickets',
-    cryptoDeposit: 'On-Chain USDT',
-    cryptoAdmin: 'On-Chain Crypto',
     sections: {
       overview: 'Overview',
       resources: 'Resources',

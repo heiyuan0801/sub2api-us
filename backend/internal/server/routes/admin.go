@@ -152,9 +152,6 @@ func RegisterAdminRoutes(
 
 		// 操作审计日志
 		registerAuditLogRoutes(admin, h, stepUpAuth)
-
-		// 自托管链上 USDT 充值管理（Mode 1/2/3）
-		RegisterCryptoAdminRoutes(admin, h.Crypto)
 	}
 }
 

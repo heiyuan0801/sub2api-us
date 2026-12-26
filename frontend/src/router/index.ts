@@ -580,18 +580,6 @@ const routes: RouteRecordRaw[] = [
     }
   },
   {
-    path: '/deposit',
-    name: 'CryptoDeposit',
-    component: () => import('@/views/user/CryptoDepositView.vue'),
-    meta: {
-      requiresAuth: true,
-      requiresAdmin: false,
-      title: 'On-Chain USDT Deposit',
-      titleKey: 'nav.cryptoDeposit',
-      descriptionKey: 'cryptoDeposit.subtitle'
-    }
-  },
-  {
     path: '/orders',
     name: 'OrderList',
     component: () => import('@/views/user/UserOrdersView.vue'),
@@ -860,18 +848,6 @@ const routes: RouteRecordRaw[] = [
       title: 'Ticket Management',
       titleKey: 'tickets.adminTitle',
       descriptionKey: 'tickets.adminDescription'
-    }
-  },
-  {
-    path: '/admin/crypto',
-    name: 'AdminCrypto',
-    component: () => import('@/views/admin/AdminCryptoView.vue'),
-    meta: {
-      requiresAuth: true,
-      requiresAdmin: true,
-      title: 'On-Chain Crypto',
-      titleKey: 'admin.crypto.title',
-      descriptionKey: 'admin.crypto.description'
     }
   },
   {

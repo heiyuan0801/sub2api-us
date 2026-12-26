@@ -13,7 +13,6 @@ import (
 	"github.com/Wei-Shaw/sub2api/ent"
 	"github.com/Wei-Shaw/sub2api/internal/clusterops"
 	"github.com/Wei-Shaw/sub2api/internal/config"
-	"github.com/Wei-Shaw/sub2api/internal/cryptopay"
 	"github.com/Wei-Shaw/sub2api/internal/handler"
 	"github.com/Wei-Shaw/sub2api/internal/payment"
 	"github.com/Wei-Shaw/sub2api/internal/repository"
@@ -53,8 +52,6 @@ func initializeApplication(buildInfo handler.BuildInfo) (*Application, error) {
 		// Business layer ProviderSets
 		repository.ProviderSet,
 		service.ProviderSet,
-		provideLocalCryptoRuntime,
-		wire.FieldsOf(new(localCryptoRuntime), "CryptoService", "CryptoHandler", "CryptoDepositHandler"),
 		securityaudit.ProviderSet,
 		payment.ProviderSet,
 		middleware.ProviderSet,
@@ -164,7 +161,6 @@ func provideCleanup(
 	openAIAutoReset *service.OpenAIQuotaAutoResetService,
 	promptAudit *securityaudit.PromptService,
 	pluginManager *service.PluginManager,
-	cryptoService *cryptopay.Service,
 ) func() {
 	return provideAppLifecycle(
 		clusterManager,
@@ -225,7 +221,6 @@ func provideCleanup(
 		openAIAutoReset,
 		promptAudit,
 		pluginManager,
-		cryptoService,
 	).Cleanup
 }
 
@@ -288,7 +283,6 @@ func provideAppLifecycle(
 	openAIAutoReset *service.OpenAIQuotaAutoResetService,
 	promptAudit *securityaudit.PromptService,
 	pluginManager *service.PluginManager,
-	cryptoService *cryptopay.Service,
 ) *AppLifecycle {
 	type cleanupStep struct {
 		name string
@@ -480,12 +474,6 @@ func provideAppLifecycle(
 		{"OpenCodeGoUsageService", func() error {
 			if opencodeGoUsage != nil {
 				opencodeGoUsage.Stop()
-			}
-			return nil
-		}},
-		{"CryptoService", func() error {
-			if cryptoService != nil {
-				cryptoService.Close()
 			}
 			return nil
 		}},

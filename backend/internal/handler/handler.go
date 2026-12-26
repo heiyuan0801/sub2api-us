@@ -72,8 +72,6 @@ type Handlers struct {
 	Passkey          *PasskeyHandler
 	Payment          *PaymentHandler
 	PaymentWebhook   *PaymentWebhookHandler
-	Crypto           *CryptoHandler
-	CryptoDeposit    *CryptoDepositHandler
 	AutoTopUp        *AutoTopUpHandler
 	Team             *TeamHandler
 	GDPR             *GDPRHandler
