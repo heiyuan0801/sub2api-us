@@ -395,4 +395,79 @@ describe('PlazaCatalog provider navigation', () => {
     expect(rendered).toContain('<strong>Discounted</strong>')
     expect(rendered).not.toContain('<script')
   })
+
+  it('lists each provider group as a separate section and exposes a group quick-filter bar in both table and card views', async () => {
+    const gCheap = { ...group(7, 'deepseek', 'deepseek-v4.1-flash'), name: '特惠Deepseek', rate_multiplier: 0.2 }
+    const gOfficial = { ...group(2, 'deepseek', 'deepseek-v4.1-flash'), name: 'DeepSeek Official API', rate_multiplier: 0.35 }
+    gOfficial.models = [
+      { name: 'deepseek-v4.1-flash', platform: 'deepseek', pricing: null, official_pricing: null },
+      { name: 'deepseek-v4-pro', platform: 'deepseek', pricing: null, official_pricing: null },
+    ]
+    const gBackup = { ...group(10, 'deepseek', 'deepseek-v4.1-flash'), name: 'Deepseek管key渠道二', rate_multiplier: 0.45 }
+    gBackup.models = [
+      { name: 'deepseek-v4.1-flash', platform: 'deepseek', pricing: null, official_pricing: null },
+      { name: 'deepseek-v4-pro', platform: 'deepseek', pricing: null, official_pricing: null },
+    ]
+
+    const wrapper = catalog()
+    await wrapper.setProps({ response: { description: '', groups: [gBackup, gCheap, gOfficial] } })
+
+    // Group quick-filter bar lists all 3 groups sorted by effective rate
+    const groupNav = wrapper.get('[data-testid="group-navigation"]')
+    const chips = groupNav.findAll('button')
+    expect(chips).toHaveLength(4)
+    expect(chips[1].text()).toContain('特惠Deepseek')
+    expect(chips[1].text()).toContain('0.2x')
+    expect(chips[2].text()).toContain('DeepSeek Official API')
+    expect(chips[2].text()).toContain('0.35x')
+    expect(chips[3].text()).toContain('Deepseek管key渠道二')
+    expect(chips[3].text()).toContain('0.45x')
+
+    // Table view renders 3 separate group sections in rate order
+    const tableSections = wrapper.findAll('[data-testid="catalog-group-section"]')
+    expect(tableSections).toHaveLength(3)
+    expect(tableSections.map(s => s.get('.catalog-group-name').text())).toEqual([
+      '特惠Deepseek',
+      'DeepSeek Official API',
+      'Deepseek管key渠道二',
+    ])
+    expect(tableSections[0].findAll('.offer-detail').map(n => n.text())).toEqual(['deepseek-v4.1-flash'])
+    expect(tableSections[1].findAll('.offer-detail').map(n => n.text())).toEqual(['deepseek-v4.1-flash', 'deepseek-v4-pro'])
+    expect(tableSections[2].findAll('.offer-detail').map(n => n.text())).toEqual(['deepseek-v4.1-flash', 'deepseek-v4-pro'])
+
+    // Card view also keeps each group separate without swallowing duplicate model names across groups
+    await wrapper.get('[aria-label="publicSite.models.cardView"]').trigger('click')
+    const cardSections = wrapper.findAll('[data-testid="catalog-group-section"]')
+    expect(cardSections).toHaveLength(3)
+    expect(wrapper.findAll('.catalog-card h3')).toHaveLength(5)
+
+    // Clicking a group quick-filter chip isolates that group and clicking again restores all
+    await chips[2].trigger('click')
+    expect(chips[2].attributes('aria-pressed')).toBe('true')
+    expect(wrapper.findAll('[data-testid="catalog-group-section"]')).toHaveLength(1)
+    expect(wrapper.get('[data-testid="catalog-group-section"] .catalog-group-name').text()).toBe('DeepSeek Official API')
+    await chips[2].trigger('click')
+    expect(wrapper.findAll('[data-testid="catalog-group-section"]')).toHaveLength(3)
+  })
+
+  it('keeps whole small groups intact on pagination boundaries without splitting them across pages', async () => {
+    const g1 = { ...group(1, 'openai', 'gpt-1'), name: 'Alpha', rate_multiplier: 0.2 }
+    g1.models = Array.from({ length: 22 }, (_, i) => ({ name: `gpt-${i + 1}`, platform: 'openai', pricing: null, official_pricing: null }))
+    const g2 = { ...group(2, 'deepseek', 'ds-1'), name: 'Beta', rate_multiplier: 0.35 }
+    g2.models = Array.from({ length: 4 }, (_, i) => ({ name: `ds-${i + 1}`, platform: 'deepseek', pricing: null, official_pricing: null }))
+
+    const wrapper = catalog()
+    await wrapper.setProps({ response: { description: '', groups: [g1, g2] } })
+
+    // Page 1 shows all 22 models of Alpha without splitting Beta (22 + 4 > 24)
+    expect(wrapper.findAll('[data-testid="catalog-group-section"]')).toHaveLength(1)
+    expect(wrapper.get('.catalog-group-name').text()).toBe('Alpha')
+    expect(wrapper.findAll('.offer-detail')).toHaveLength(22)
+
+    // Page 2 shows all 4 models of Beta together
+    await wrapper.get('[aria-label="pagination.next"]').trigger('click')
+    expect(wrapper.findAll('[data-testid="catalog-group-section"]')).toHaveLength(1)
+    expect(wrapper.get('.catalog-group-name').text()).toBe('Beta')
+    expect(wrapper.findAll('.offer-detail')).toHaveLength(4)
+  })
 })

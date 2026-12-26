@@ -314,6 +314,22 @@ export default {
       "label": "修改告警规则、状态与静默",
       "category": "监控"
     },
+    "tickets_dread": {
+      "label": "读取全站工单、回复与附件",
+      "category": "工单"
+    },
+    "tickets_dwrite": {
+      "label": "回复、撤回消息、关闭工单及触发 AI 回复",
+      "category": "工单"
+    },
+    "tickets_dai_dread": {
+      "label": "读取工单 AI 排查机器人配置（不含密钥）",
+      "category": "工单"
+    },
+    "tickets_dai_dwrite": {
+      "label": "修改并测试工单 AI 排查机器人配置",
+      "category": "工单"
+    },
     "system_dread": {
       "label": "读取系统版本与可更新版本",
       "category": "系统"

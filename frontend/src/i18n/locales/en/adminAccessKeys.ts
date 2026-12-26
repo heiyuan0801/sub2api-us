@@ -314,6 +314,22 @@ export default {
       "label": "Change alert rules, status, and silences",
       "category": "Monitoring"
     },
+    "tickets_dread": {
+      "label": "Read all support tickets, replies, and attachments",
+      "category": "Tickets"
+    },
+    "tickets_dwrite": {
+      "label": "Reply to, recall messages in, close, and trigger AI replies for support tickets",
+      "category": "Tickets"
+    },
+    "tickets_dai_dread": {
+      "label": "Read support ticket AI assistant settings (without API keys)",
+      "category": "Tickets"
+    },
+    "tickets_dai_dwrite": {
+      "label": "Update and test support ticket AI assistant settings",
+      "category": "Tickets"
+    },
     "system_dread": {
       "label": "Read current and available system versions",
       "category": "System"

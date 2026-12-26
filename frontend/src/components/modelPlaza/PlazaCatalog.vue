@@ -57,6 +57,37 @@
           </button>
         </nav>
         <div
+          v-if="!loading && !error && sortedFacetGroups.length > 1"
+          class="group-navigation"
+          role="group"
+          data-testid="group-navigation"
+          :aria-label="t('publicSite.models.group')"
+        >
+          <span class="group-navigation-label">{{ t('publicSite.models.group') }}</span>
+          <button
+            type="button"
+            class="group-nav-chip"
+            :aria-pressed="selectedGroupId === 'all'"
+            @click="selectedGroupId = 'all'"
+          >
+            <span>{{ t('publicSite.models.allGroups') }}</span>
+            <span class="group-nav-count">{{ n(sortedFacetGroups.length) }}</span>
+          </button>
+          <button
+            v-for="group in sortedFacetGroups"
+            :key="group.id"
+            type="button"
+            class="group-nav-chip"
+            :aria-pressed="selectedGroupId === group.id"
+            @click="toggleGroupFilter(group.id)"
+          >
+            <PlatformIcon :platform="group.platform as GroupPlatform" size="xs" />
+            <span class="group-nav-name">{{ group.name.trim() }}</span>
+            <span class="group-nav-rate">{{ effectiveRate(group) }}x</span>
+            <span class="group-nav-count">{{ n(facetGroupModelCounts.get(group.id) ?? group.models.length) }}</span>
+          </button>
+        </div>
+        <div
           v-if="!embedded && !loading && !error && platforms.length"
           class="provider-hub-strip"
           data-testid="provider-hub-links"
@@ -140,7 +171,7 @@
         </div>
         <div v-else-if="!loading && !error" class="catalog-toolbar">
           <h2 id="catalog-results-title" ref="resultsTitle" tabindex="-1" class="model-count" aria-live="polite">
-            {{ viewMode === 'cards' ? t('publicSite.models.modelCount', { count: n(uniqueModelCount) }) : t('publicSite.market.offerCount', { count: n(entries.length) }) }}
+            {{ viewMode === 'cards' && !isGroupedLayout ? t('publicSite.models.modelCount', { count: n(uniqueModelCount) }) : t('publicSite.market.offerCount', { count: n(entries.length) }) }}
           </h2>
           <div class="summary-actions">
             <Select
@@ -205,6 +236,95 @@
             <p>{{ filtersActive ? t('modelPlaza.noSearchResult') : t('modelPlaza.empty') }}</p>
             <Button v-if="filtersActive" variant="outline" size="sm" @click="resetFilters">{{ t('publicSite.models.clearFilters') }}</Button>
           </div>
+          <div v-else-if="viewMode === 'cards' && isGroupedLayout" class="catalog-group-stack" data-testid="catalog-grouped-cards">
+            <section
+              v-for="section in visibleGroupSections"
+              :key="section.group.id"
+              class="catalog-group-block catalog-group-block-cards"
+              data-testid="catalog-group-section"
+              :data-group-id="section.group.id"
+            >
+              <header class="catalog-group-header">
+                <div class="catalog-group-heading-row">
+                  <div class="catalog-group-title-wrap">
+                    <span class="catalog-group-icon"><PlatformIcon :platform="section.group.platform as GroupPlatform" size="sm" /></span>
+                    <h3 class="catalog-group-name">{{ section.group.name.trim() }}</h3>
+                    <span class="catalog-group-rate">{{ effectiveRate(section.group) }}x</span>
+                    <span class="catalog-group-count">
+                      {{ section.entries.length === section.totalInGroup ? t('publicSite.models.modelCount', { count: n(section.totalInGroup) }) : `${n(section.entries.length)} / ${n(section.totalInGroup)}` }}
+                    </span>
+                    <span v-if="section.group.subscription_type === 'subscription'" class="catalog-group-pill catalog-group-pill-sub">{{ t('publicSite.models.subscription') }}</span>
+                    <span v-if="section.group.is_exclusive" class="catalog-group-pill catalog-group-pill-exclusive">{{ t('publicSite.models.exclusive') }}</span>
+                    <span v-if="section.group.peak_rate_enabled" class="catalog-group-pill">{{ t('publicSite.modelDetail.dynamicBilling') }}</span>
+                    <GroupDisplayTags :tags="section.group.display_tags" :custom-tags="section.group.custom_display_tags" />
+                  </div>
+                  <button
+                    v-if="sortedFacetGroups.length > 1"
+                    type="button"
+                    class="catalog-group-focus-btn"
+                    @click="toggleGroupFilter(section.group.id)"
+                  >
+                    {{ selectedGroupId === section.group.id ? t('publicSite.models.allGroups') : t('publicSite.models.showModels', { count: n(section.totalInGroup) }) }}
+                  </button>
+                </div>
+                <p v-if="section.group.description?.trim()" class="catalog-group-desc">{{ section.group.description.trim() }}</p>
+              </header>
+              <div class="catalog-grid catalog-group-grid">
+                <article v-for="entry in section.entries" :key="entry.key" class="catalog-card">
+                  <div class="market-card-heading">
+                    <button type="button" class="card-main" @click="selectedEntry = entry">
+                      <span class="card-brand"><PlatformIcon :platform="entry.model.platform as GroupPlatform" size="md" /></span>
+                      <h3>{{ entry.model.name }}</h3>
+                    </button>
+                    <button type="button" class="market-copy" :aria-label="t('publicSite.models.copyNameLabel', { model: entry.model.name })" :title="t('publicSite.models.copyName')" @click="copyToClipboard(entry.model.name)"><Icon name="copy" size="sm" /></button>
+                  </div>
+                  <div class="card-badges">
+                    <span>{{ platformLabel(entry.model.platform) }}</span><span>{{ modeLabel(entry.prices.mode) }}</span>
+                    <span v-if="entry.model.time_pricing?.periods.length || entry.group.peak_rate_enabled">{{ t('publicSite.modelDetail.dynamicBilling') }}</span>
+                    <span v-if="entry.group.is_exclusive">{{ t('publicSite.models.exclusive') }}</span>
+                  </div>
+                  <p class="card-description">{{ entry.group.description || entry.group.name }}</p>
+                  <dl class="market-metrics">
+                    <template v-if="entry.prices.mode === BILLING_MODE_TOKEN">
+                      <div v-for="column in tokenColumns" :key="column.key">
+                        <dt>{{ t(column.label) }}</dt>
+                        <dd>
+                          <PlazaPriceQuote :base-price="entry.prices.base[column.key]" :price="entry.prices[column.key]" :scale="1_000_000" />
+                          <small v-if="entry.prices[column.key] != null">/M</small>
+                        </dd>
+                      </div>
+                    </template>
+                    <div v-else>
+                      <dt>{{ billingLabel(entry.model) }}<template v-if="entry.prices.requestTierLabel"> · {{ entry.prices.requestTierLabel }}</template></dt>
+                      <dd>
+                        <PlazaPriceQuote :base-price="entry.prices.base.request" :price="entry.prices.request" />
+                        <small v-if="entry.prices.request != null">{{ t(unitPriceSuffixKey(entry.prices.mode)) }}</small>
+                      </dd>
+                    </div>
+                    <div class="metric-meta"><dt>{{ t(showRate ? 'publicSite.models.rate' : 'publicSite.market.billing') }}</dt><dd>{{ showRate ? entryRate(entry) + 'x' : billingLabel(entry.model) }}</dd></div>
+                  </dl>
+                  <footer class="card-footer">
+                    <span class="card-group" :title="entry.group.name">{{ entry.group.name.trim() }} · {{ entryRate(entry) }}x</span>
+                    <div class="card-footer-actions">
+                      <RouterLink
+                        :to="modelPagePath(entry.model.name)"
+                        class="card-page-link"
+                        data-testid="card-model-link"
+                        :aria-label="t('publicSite.modelPage.openDedicatedPage', { model: entry.model.name })"
+                        @pointerenter="prefetchPath(modelPagePath(entry.model.name))"
+                        @focus="prefetchPath(modelPagePath(entry.model.name))"
+                      >
+                        {{ t('publicSite.modelPage.pageLink') }}
+                        <Icon name="externalLink" size="xs" aria-hidden="true" />
+                      </RouterLink>
+                      <button type="button" :aria-label="t('publicSite.models.priceDetailsLabel', { model: entry.model.name })" @click="selectedEntry = entry">{{ t('publicSite.market.details') }} <Icon name="arrowRight" size="xs" /></button>
+                    </div>
+                  </footer>
+                  <GroupDisplayTags :tags="entry.group.display_tags" :custom-tags="entry.group.custom_display_tags" class="mt-2" />
+                </article>
+              </div>
+            </section>
+          </div>
           <div v-else-if="viewMode === 'cards'" class="catalog-grid">
             <article v-for="{ entry, groupCount } in visibleCards" :key="entry.key" class="catalog-card">
               <div class="market-card-heading">
@@ -258,6 +378,107 @@
               </footer>
               <GroupDisplayTags :tags="entry.group.display_tags" :custom-tags="entry.group.custom_display_tags" class="mt-2" />
             </article>
+          </div>
+          <div v-else-if="isGroupedLayout" class="catalog-group-stack" data-testid="catalog-grouped-tables">
+            <section
+              v-for="section in visibleGroupSections"
+              :key="section.group.id"
+              class="catalog-group-block"
+              data-testid="catalog-group-section"
+              :data-group-id="section.group.id"
+            >
+              <header class="catalog-group-header">
+                <div class="catalog-group-heading-row">
+                  <div class="catalog-group-title-wrap">
+                    <span class="catalog-group-icon"><PlatformIcon :platform="section.group.platform as GroupPlatform" size="sm" /></span>
+                    <h3 class="catalog-group-name">{{ section.group.name.trim() }}</h3>
+                    <span class="catalog-group-rate">{{ effectiveRate(section.group) }}x</span>
+                    <span class="catalog-group-count">
+                      {{ section.entries.length === section.totalInGroup ? t('publicSite.models.modelCount', { count: n(section.totalInGroup) }) : `${n(section.entries.length)} / ${n(section.totalInGroup)}` }}
+                    </span>
+                    <span v-if="section.group.subscription_type === 'subscription'" class="catalog-group-pill catalog-group-pill-sub">{{ t('publicSite.models.subscription') }}</span>
+                    <span v-if="section.group.is_exclusive" class="catalog-group-pill catalog-group-pill-exclusive">{{ t('publicSite.models.exclusive') }}</span>
+                    <span v-if="section.group.peak_rate_enabled" class="catalog-group-pill">{{ t('publicSite.modelDetail.dynamicBilling') }}</span>
+                    <GroupDisplayTags :tags="section.group.display_tags" :custom-tags="section.group.custom_display_tags" />
+                  </div>
+                  <button
+                    v-if="sortedFacetGroups.length > 1"
+                    type="button"
+                    class="catalog-group-focus-btn"
+                    @click="toggleGroupFilter(section.group.id)"
+                  >
+                    {{ selectedGroupId === section.group.id ? t('publicSite.models.allGroups') : t('publicSite.models.showModels', { count: n(section.totalInGroup) }) }}
+                  </button>
+                </div>
+                <p v-if="section.group.description?.trim()" class="catalog-group-desc">{{ section.group.description.trim() }}</p>
+              </header>
+              <div class="catalog-table-scroll catalog-table-scroll-grouped" tabindex="0" role="region" :aria-label="section.group.name.trim()">
+                <table class="catalog-table" :class="{ 'catalog-table-units': !hasTokenOffers, 'catalog-table-mixed': hasTokenOffers && hasUnitOffers }">
+                  <thead>
+                    <tr>
+                      <th scope="col">{{ t('publicSite.modelDetail.modelId') }}</th>
+                      <th scope="col">{{ t('publicSite.models.provider') }}</th>
+                      <th scope="col">{{ t('publicSite.models.group') }}</th>
+                      <template v-if="hasTokenOffers">
+                        <th v-for="column in tokenColumns" :key="column.key" scope="col" class="catalog-number">
+                          {{ t(column.label) }}
+                          <small>{{ t('publicSite.modelDetail.perMillionTokens') }}</small>
+                        </th>
+                      </template>
+                      <th v-if="hasUnitOffers" scope="col" class="catalog-number">{{ t('publicSite.market.unitPrice') }}</th>
+                      <th scope="col">{{ t(showRate ? 'publicSite.models.rate' : 'publicSite.market.billing') }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="entry in section.entries" :key="entry.key">
+                      <th scope="row">
+                        <div class="offer-model">
+                          <button type="button" class="offer-detail" @click="selectedEntry = entry">{{ entry.model.name }}</button>
+                          <RouterLink
+                            :to="modelPagePath(entry.model.name)"
+                            class="offer-page-link"
+                            data-testid="offer-model-link"
+                            :title="t('publicSite.modelPage.openDedicatedPage', { model: entry.model.name })"
+                            :aria-label="t('publicSite.modelPage.openDedicatedPage', { model: entry.model.name })"
+                            @pointerenter="prefetchPath(modelPagePath(entry.model.name))"
+                            @focus="prefetchPath(modelPagePath(entry.model.name))"
+                          >
+                            <Icon name="externalLink" size="xs" aria-hidden="true" />
+                          </RouterLink>
+                          <button type="button" class="market-copy" :aria-label="t('publicSite.models.copyNameLabel', { model: entry.model.name })" :title="t('publicSite.models.copyName')" @click="copyToClipboard(entry.model.name)">
+                            <Icon name="copy" size="sm" />
+                          </button>
+                        </div>
+                      </th>
+                      <td><span class="offer-provider"><PlatformIcon :platform="entry.model.platform as GroupPlatform" size="sm" />{{ platformLabel(entry.model.platform) }}</span></td>
+                      <td>
+                        <div>{{ entry.group.name.trim() }}</div>
+                        <GroupDisplayTags :tags="entry.group.display_tags" :custom-tags="entry.group.custom_display_tags" class="mt-1" />
+                      </td>
+                      <template v-if="hasTokenOffers">
+                        <td v-for="column in tokenColumns" :key="column.key" class="catalog-number offer-price">
+                          <PlazaPriceQuote v-if="entry.prices.mode === BILLING_MODE_TOKEN" :base-price="entry.prices.base[column.key]" :price="entry.prices[column.key]" :scale="1_000_000" />
+                          <template v-else>—</template>
+                        </td>
+                      </template>
+                      <td v-if="hasUnitOffers" class="catalog-number offer-unit">
+                        <PlazaPriceQuote v-if="entry.prices.mode !== BILLING_MODE_TOKEN" :base-price="entry.prices.base.request" :price="entry.prices.request" />
+                        <template v-else>—</template>
+                        <small v-if="entry.prices.mode !== BILLING_MODE_TOKEN && entry.prices.request != null">
+                          {{ t(unitPriceSuffixKey(entry.prices.mode)) }}<template v-if="entry.prices.requestTierLabel"> · {{ entry.prices.requestTierLabel }}</template>
+                        </small>
+                      </td>
+                      <td>
+                        <div class="offer-terms">
+                          <span class="offer-mode">{{ showRate ? entryRate(entry) + 'x' : billingLabel(entry.model) }}</span>
+                          <span v-if="entry.model.time_pricing?.periods.length || entry.group.peak_rate_enabled" class="offer-dynamic">{{ t('publicSite.modelDetail.dynamicBilling') }}</span>
+                        </div>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
           </div>
           <div v-else class="catalog-table-scroll" tabindex="0" role="region" aria-labelledby="catalog-results-title">
             <table class="catalog-table" :class="{ 'catalog-table-units': !hasTokenOffers, 'catalog-table-mixed': hasTokenOffers && hasUnitOffers }">
@@ -424,9 +645,19 @@ const latestOrder = computed(() => new Map((props.response?.latest_models ?? [])
 const platforms = computed(() => [...new Set(groups.value.flatMap(group => group.models.map(model => model.platform)).filter(Boolean))].sort())
 const modeOptions = computed(() => modes.value.map(value => ({ value, label: modeLabel(value) })))
 const facetGroups = computed(() => groups.value.filter(group => group.models.some(matchesPlatformAndMode)))
+const sortedFacetGroups = computed(() =>
+  [...facetGroups.value].sort((a, b) => effectiveRate(a) - effectiveRate(b) || a.name.trim().localeCompare(b.name.trim(), locale.value, { numeric: true }))
+)
+const facetGroupModelCounts = computed(() => {
+  const counts = new Map<number, number>()
+  for (const group of facetGroups.value) {
+    counts.set(group.id, group.models.filter(matchesPlatformAndMode).length)
+  }
+  return counts
+})
 const groupOptions = computed(() => [
   { value: 'all', label: t('publicSite.models.allGroups') },
-  ...facetGroups.value.map(group => ({ value: group.id, label: group.name }))
+  ...facetGroups.value.map(group => ({ value: group.id, label: group.name.trim() }))
     .sort((a, b) => a.label.localeCompare(b.label, locale.value, { numeric: true })),
 ])
 const groupMatches = (group: ModelPlazaGroup) => selectedGroupId.value === 'all' || group.id === selectedGroupId.value
@@ -554,7 +785,59 @@ const catalogStats = computed(() => [
   { label: 'publicSite.market.providers', value: new Set(entries.value.map(entry => entry.model.platform)).size },
   { label: 'publicSite.market.groups', value: filteredGroups.value.length },
 ])
-const pageCount = computed(() => Math.max(1, Math.ceil((viewMode.value === 'table' ? entries.value.length : cards.value.length) / pageSize)))
+interface VisibleGroupSection {
+  group: ModelPlazaGroup
+  entries: CatalogEntry[]
+  totalInGroup: number
+}
+const isGroupedLayout = computed(() => sortOrder.value === 'default')
+const groupedPages = computed<VisibleGroupSection[][]>(() => {
+  const pages: VisibleGroupSection[][] = []
+  let currentPage: VisibleGroupSection[] = []
+  let currentCount = 0
+
+  for (const group of filteredGroups.value) {
+    const groupEntries: CatalogEntry[] = group.models.map(model => ({
+      key: `${group.id}:${model.platform}:${model.name}`,
+      group,
+      model,
+      prices: catalogPrices(model, group),
+    }))
+    const totalInGroup = groupEntries.length
+    if (!totalInGroup) continue
+
+    if (totalInGroup <= pageSize) {
+      if (currentCount > 0 && currentCount + totalInGroup > pageSize) {
+        pages.push(currentPage)
+        currentPage = []
+        currentCount = 0
+      }
+      currentPage.push({ group, entries: groupEntries, totalInGroup })
+      currentCount += totalInGroup
+      continue
+    }
+
+    if (currentCount > 0) {
+      pages.push(currentPage)
+      currentPage = []
+      currentCount = 0
+    }
+    for (let offset = 0; offset < totalInGroup; offset += pageSize) {
+      pages.push([{ group, entries: groupEntries.slice(offset, offset + pageSize), totalInGroup }])
+    }
+  }
+  if (currentPage.length > 0) {
+    pages.push(currentPage)
+  }
+  return pages
+})
+const visibleGroupSections = computed<VisibleGroupSection[]>(() => groupedPages.value[page.value - 1] ?? [])
+const pageCount = computed(() => {
+  if (isGroupedLayout.value) {
+    return Math.max(1, groupedPages.value.length)
+  }
+  return Math.max(1, Math.ceil((viewMode.value === 'table' ? entries.value.length : cards.value.length) / pageSize))
+})
 const pageStart = computed(() => (page.value - 1) * pageSize)
 const visibleEntries = computed(() => entries.value.slice(pageStart.value, pageStart.value + pageSize))
 const visibleCards = computed(() => cards.value.slice(pageStart.value, pageStart.value + pageSize))
@@ -565,6 +848,10 @@ watch([searchQuery, selectedMode, selectedPlatform, selectedGroupId, selectedRat
 watch(pageCount, total => {
   page.value = Math.min(page.value, total)
 })
+
+function toggleGroupFilter(groupId: number) {
+  selectedGroupId.value = selectedGroupId.value === groupId ? 'all' : groupId
+}
 
 function changePage(nextPage: number) {
   page.value = nextPage
@@ -705,6 +992,37 @@ onUnmounted(() => window.removeEventListener('keydown', onShortcut))
 .provider-navigation button:hover:not(:disabled) { background:var(--soft); }
 .provider-navigation button[aria-pressed="true"] { border-color:var(--accent); background:var(--accent-soft); color:var(--accent); }
 .provider-navigation button:disabled { opacity:.35; cursor:not-allowed; }
+.group-navigation { display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin-top:8px; padding:8px 10px; border:1px solid var(--line); border-radius:12px; background:var(--surface); }
+.group-navigation-label { flex:none; margin-right:2px; font-size:12px; font-weight:600; color:var(--muted); }
+.group-nav-chip { display:inline-flex; flex:none; align-items:center; gap:6px; min-height:32px; padding:5px 11px; border:1px solid var(--line); border-radius:999px; background:var(--canvas); color:var(--ink); font-size:12.5px; font-weight:500; transition:color 160ms,background-color 160ms,border-color 160ms; }
+.group-nav-chip:hover { border-color:color-mix(in srgb,var(--accent) 45%,var(--line)); background:var(--soft); }
+.group-nav-chip[aria-pressed="true"] { border-color:var(--accent); background:var(--accent-soft); color:var(--accent); }
+.group-nav-name { max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.group-nav-rate { padding:1px 6px; border-radius:999px; background:var(--soft); color:var(--accent); font-family:ui-monospace,SFMono-Regular,Consolas,monospace; font-size:11px; font-weight:600; font-variant-numeric:tabular-nums; }
+.group-nav-chip[aria-pressed="true"] .group-nav-rate { background:var(--accent); color:var(--on-accent); }
+.group-nav-count { font-size:11px; color:var(--muted); font-variant-numeric:tabular-nums; }
+.group-nav-chip[aria-pressed="true"] .group-nav-count { color:var(--accent); }
+.catalog-group-stack { display:flex; flex-direction:column; gap:18px; }
+.catalog-group-block { overflow:hidden; border:1px solid var(--line); border-radius:18px; background:var(--surface); }
+.catalog-group-block-cards { padding-bottom:18px; }
+.catalog-group-header { padding:14px 18px; border-bottom:1px solid var(--line); background:var(--soft); }
+.catalog-group-heading-row { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; }
+.catalog-group-title-wrap { display:flex; flex-wrap:wrap; align-items:center; gap:8px; min-width:0; }
+.catalog-group-icon { display:inline-flex; flex:none; align-items:center; justify-content:center; width:28px; height:28px; border:1px solid var(--line); border-radius:9px; background:var(--surface); }
+.catalog-group-name { margin:0; font-size:15px; font-weight:650; line-height:1.35; letter-spacing:-.015em; color:var(--ink); overflow-wrap:anywhere; }
+.catalog-group-rate { display:inline-flex; align-items:center; padding:2px 8px; border-radius:999px; background:var(--accent-soft); color:var(--accent); font-family:ui-monospace,SFMono-Regular,Consolas,monospace; font-size:12px; font-weight:650; font-variant-numeric:tabular-nums; }
+.catalog-group-count { font-size:12px; color:var(--muted); font-variant-numeric:tabular-nums; }
+.catalog-group-pill { display:inline-flex; align-items:center; padding:2px 8px; border-radius:999px; background:var(--surface); border:1px solid var(--line); color:var(--muted); font-size:11px; font-weight:500; }
+.catalog-group-pill-sub { border-color:color-mix(in srgb,#7c3aed 35%,var(--line)); color:#7c3aed; }
+.dark .catalog-group-pill-sub { color:#a78bfa; }
+.catalog-group-pill-exclusive { border-color:color-mix(in srgb,#9333ea 35%,var(--line)); color:#9333ea; }
+.dark .catalog-group-pill-exclusive { color:#c084fc; }
+.catalog-group-focus-btn { flex:none; min-height:30px; padding:4px 11px; border:1px solid var(--line); border-radius:999px; background:var(--surface); color:var(--accent); font-size:12px; font-weight:500; white-space:nowrap; transition:border-color 150ms,background-color 150ms; }
+.catalog-group-focus-btn:hover { border-color:var(--accent); background:var(--accent-soft); }
+.catalog-group-desc { margin:6px 0 0; font-size:12.5px; line-height:1.5; color:var(--muted); }
+.catalog-table-scroll-grouped { border:0; border-radius:0; }
+.catalog-table-scroll-grouped .catalog-table thead { background:color-mix(in srgb,var(--soft) 55%,var(--surface)); }
+.catalog-group-grid { padding:18px 18px 0; }
 .provider-hub-strip { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; margin-top:10px; font-size:12.5px; color:var(--muted); }
 .provider-hub-strip-label { font-weight:500; }
 .provider-hub-link { display:inline-flex; align-items:center; padding:2px 9px; border-radius:999px; border:1px solid var(--line); background:var(--surface); color:var(--accent); font-weight:500; text-decoration:none; transition:border-color 150ms,background-color 150ms; }
@@ -826,6 +1144,10 @@ onUnmounted(() => window.removeEventListener('keydown', onShortcut))
   .catalog-search kbd { display:none; }
   .market-guide { min-height:44px; }
   .provider-navigation { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:thin; scrollbar-color:var(--line) transparent; }
+  .group-navigation { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:thin; scrollbar-color:var(--line) transparent; }
+  .group-nav-chip { min-height:38px; }
+  .catalog-group-header { padding:12px 14px; }
+  .catalog-group-grid { padding:14px 14px 0; }
   .provider-chip-skeleton { min-height:44px; }
   .catalog-totals { gap:7px; margin-bottom:18px; }
   .catalog-stat { min-height:78px; padding:13px 10px; border-radius:14px; }

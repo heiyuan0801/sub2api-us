@@ -79,6 +79,10 @@ var definitions = []permissionDefinition{
 	{Permission{"ops.errors.resolve", "标记请求错误处理状态", "监控", "global"}, []string{"PUT /ops/errors/:id/resolve", "PUT /ops/request-errors/:id/resolve", "PUT /ops/upstream-errors/:id/resolve"}},
 	{Permission{"ops.alerts.read", "读取全站告警规则与事件", "监控", "global"}, []string{"GET /ops/alert-rules", "GET /ops/alert-events", "GET /ops/alert-events/:id"}},
 	{Permission{"ops.alerts.write", "修改告警规则、状态与静默", "监控", "global"}, []string{"POST /ops/alert-rules", "PUT /ops/alert-rules/:id", "DELETE /ops/alert-rules/:id", "PUT /ops/alert-events/:id/status", "POST /ops/alert-silences"}},
+	{Permission{"tickets.read", "读取全站工单、回复与附件", "工单", "global"}, []string{"GET /support/tickets", "GET /support/tickets/:id", "GET /support/tickets/:id/attachments/:attachmentId"}},
+	{Permission{"tickets.write", "回复、撤回消息、关闭工单及触发 AI 回复", "工单", "global"}, []string{"POST /support/tickets/:id/messages", "POST /support/tickets/:id/close", "POST /support/tickets/:id/messages/:messageId/recall", "POST /support/tickets/:id/ai-reply"}},
+	{Permission{"tickets.ai.read", "读取工单 AI 排查机器人配置（不含密钥）", "工单", "global"}, []string{"GET /support/tickets/ai-settings"}},
+	{Permission{"tickets.ai.write", "修改并测试工单 AI 排查机器人配置", "工单", "global"}, []string{"PUT /support/tickets/ai-settings", "POST /support/tickets/ai-settings/test"}},
 	{Permission{"system.read", "读取系统版本与可更新版本", "系统", "global"}, []string{"GET /system/version", "GET /system/check-updates", "GET /system/rollback-versions"}},
 }
 

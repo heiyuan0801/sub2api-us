@@ -251,9 +251,16 @@ func supportTicketActor(c *gin.Context, staff bool) (service.SupportTicketActor,
 		response.Unauthorized(c, "Sign in to access support tickets")
 		return service.SupportTicketActor{}, false
 	}
-	if staff && c.GetString("auth_method") != service.AuditAuthMethodJWT {
-		response.Forbidden(c, "Sign in as an administrator to access support tickets")
-		return service.SupportTicketActor{}, false
+	if staff {
+		authMethod := c.GetString("auth_method")
+		if authMethod != service.AuditAuthMethodJWT && authMethod != service.AuditAuthMethodAdminAPIKey {
+			response.Forbidden(c, "Sign in as an administrator to access support tickets")
+			return service.SupportTicketActor{}, false
+		}
+		if c.GetString(string(middleware.ContextKeyUserRole)) != service.RoleAdmin {
+			response.Forbidden(c, "Sign in as an administrator to access support tickets")
+			return service.SupportTicketActor{}, false
+		}
 	}
 	return service.SupportTicketActor{UserID: subject.UserID, Staff: staff}, true
 }

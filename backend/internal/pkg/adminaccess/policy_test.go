@@ -142,3 +142,36 @@ func TestScopedAdminGroupModelsAreExplicitAndScoped(t *testing.T) {
 	require.False(t, RouteAllowed(p, "DELETE", "/api/v1/admin/groups/:id"))
 	require.Error(t, ValidatePolicy(Policy{GlobalPermissions: []string{"groups.models.write"}}))
 }
+
+func TestScopedAdminTicketPermissionsAreExplicitAndIsolated(t *testing.T) {
+	read := Policy{GlobalPermissions: []string{"tickets.read"}}
+	write := Policy{GlobalPermissions: []string{"tickets.write"}}
+	aiRead := Policy{GlobalPermissions: []string{"tickets.ai.read"}}
+	aiWrite := Policy{GlobalPermissions: []string{"tickets.ai.write"}}
+	for _, p := range []Policy{read, write, aiRead, aiWrite} {
+		require.NoError(t, ValidatePolicy(p))
+	}
+
+	require.True(t, RouteAllowed(read, "GET", "/api/v1/admin/support/tickets"))
+	require.True(t, RouteAllowed(read, "GET", "/api/v1/admin/support/tickets/:id"))
+	require.True(t, RouteAllowed(read, "GET", "/api/v1/admin/support/tickets/:id/attachments/:attachmentId"))
+	require.False(t, RouteAllowed(read, "POST", "/api/v1/admin/support/tickets/:id/messages"))
+	require.False(t, RouteAllowed(read, "GET", "/api/v1/admin/support/tickets/ai-settings"))
+
+	require.True(t, RouteAllowed(write, "POST", "/api/v1/admin/support/tickets/:id/messages"))
+	require.True(t, RouteAllowed(write, "POST", "/api/v1/admin/support/tickets/:id/close"))
+	require.True(t, RouteAllowed(write, "POST", "/api/v1/admin/support/tickets/:id/messages/:messageId/recall"))
+	require.True(t, RouteAllowed(write, "POST", "/api/v1/admin/support/tickets/:id/ai-reply"))
+	require.False(t, RouteAllowed(write, "GET", "/api/v1/admin/support/tickets"))
+	require.False(t, RouteAllowed(write, "PUT", "/api/v1/admin/support/tickets/ai-settings"))
+
+	require.True(t, RouteAllowed(aiRead, "GET", "/api/v1/admin/support/tickets/ai-settings"))
+	require.False(t, RouteAllowed(aiRead, "PUT", "/api/v1/admin/support/tickets/ai-settings"))
+
+	require.True(t, RouteAllowed(aiWrite, "PUT", "/api/v1/admin/support/tickets/ai-settings"))
+	require.True(t, RouteAllowed(aiWrite, "POST", "/api/v1/admin/support/tickets/ai-settings/test"))
+	require.False(t, RouteAllowed(aiWrite, "GET", "/api/v1/admin/support/tickets/ai-settings"))
+
+	require.False(t, RouteAllowed(Policy{}, "GET", "/api/v1/admin/support/tickets"))
+	require.False(t, RouteAllowed(Policy{}, "POST", "/api/v1/admin/support/tickets/:id/messages"))
+}
