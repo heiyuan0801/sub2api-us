@@ -891,6 +891,10 @@ export default {
       title: 'Suporte e Central de Ajuda',
       description: 'Obtenha suporte técnico e de cobrança com diagnóstico por Request ID, links de documentação e canais de atendimento.'
     },
+    partners: {
+      title: "Programa de Parceiros e Revendedores — Gateway de API de IA Unificado",
+      description: "Torne-se revendedor de API de IA, distribuidor ou parceiro comunitário com roteamento multimodelo, monitoramento ao vivo, Zero Retenção de Dados e onboarding dedicado."
+    },
     terms: {
       title: 'Termos e Acordos do Cliente',
       description: 'Consulte os termos de serviço, políticas de uso aceitável e acordos legais aplicáveis ao uso do gateway de API.'
@@ -1005,6 +1009,7 @@ export default {
     nav: {
       quickstart: 'Início rápido',
       serviceStatus: 'Status do serviço',
+      partners: "Parceiros",
       support: 'Suporte',
       terms: 'Termos do cliente',
       privacy: 'Política de privacidade',
@@ -1415,6 +1420,144 @@ export default {
         returnsValue: 'Créditos pré-pagos não utilizados podem ser reembolsados conforme nossa Política de reembolso.',
         disclosedUponRequest: 'Informado prontamente mediante solicitação via e-mail de suporte.',
         contactViaSupport: 'Entre em contato conosco pela página de Suporte.'
+      }
+    },
+    partners: {
+      documentTitle: "Programa de Parceiros e Revendedores",
+      eyebrow: "Programa de Parceiros e Revendedores",
+      title: "Expanda seu negócio de API de IA com a {siteName}",
+      subtitle: "Fazemos parceria com revendedores de API, operadores de relay, comunidades técnicas, estúdios de SaaS de IA e integradores. Entregue acesso multimodelo nativo com preços transparentes, monitoramento em tempo real, Zero Retenção de Dados (ZDR) e suporte direto de engenharia.",
+      applyTicketCta: "Solicitar via ticket de suporte",
+      applyEmailCta: "Enviar e-mail para {email}",
+      ticketSubject: "Solicitação de parceria / revenda",
+      quickOverviewTitle: "Destaques do programa",
+      highlights: {
+        protocols: "Endpoints nativos compatíveis com OpenAI, Anthropic e Gemini",
+        stability: "Monitoramento de canais ao vivo e failover multi-provedor",
+        privacy: "Zero Retenção de Dados (ZDR) estrito para prompts e respostas",
+        support: "Alinhamento comercial 1 a 1 e suporte técnico direto por ticket"
+      },
+      tracksTitle: "Perfis de parceiros",
+      tracksSubtitle: "Adaptamos o onboarding ao seu modelo de atuação, seja distribuição de API, comunidade de desenvolvedores ou entrega para clientes.",
+      tracks: {
+        resellers: {
+          title: "Revendedores e canais relay de API",
+          description: "Conecte um fornecimento multimodelo confiável à sua operação com roteamento estável e medição transparente."
+        },
+        creators: {
+          title: "Comunidades, criadores e educadores",
+          description: "Indique um gateway rápido e confiável para comunidades de código, blogs técnicos e cursos."
+        },
+        studios: {
+          title: "Estúdios de apps de IA e SaaS",
+          description: "Atenda projetos de clientes e produtos SaaS multi-tenant com um único gateway e chaves API isoladas."
+        },
+        integrators: {
+          title: "Integradores e agências",
+          description: "Combine LLMs de fronteira, código, imagem e ferramentas em fluxos verticais com apoio técnico ágil."
+        }
+      },
+      advantagesTitle: "Por que ser parceiro da {siteName}",
+      advantagesSubtitle: "Construído para tráfego em produção, operação clara e retenção duradoura.",
+      advantages: {
+        unifiedApi: {
+          title: "Compatibilidade multimodelo unificada",
+          description: "Acesse Claude, GPT, DeepSeek, Gemini, GLM, Kimi e MiniMax via protocolos nativos OpenAI e Anthropic — funciona perfeitamente com Claude Code, Cursor, Cline, OpenCode e Codex CLI."
+        },
+        pricing: {
+          title: "Preços competitivos e transparentes",
+          description: "Tarifas públicas por grupo de modelos e cobrança em tempo real sem taxas ocultas de plataforma."
+        },
+        monitoring: {
+          title: "Saúde dos canais em tempo real",
+          description: "Status ao vivo e troca automática entre provedores mantêm a latência previsível e simplificam o suporte."
+        },
+        privacy: {
+          title: "Zero Retenção de Dados por padrão",
+          description: "Arquitetura pass-through que nunca armazena nem treina com prompts ou respostas dos usuários."
+        },
+        management: {
+          title: "Chaves isoladas e telemetria clara",
+          description: "Crie chaves por projeto ou cliente, acompanhe tokens em tempo real e concilie o faturamento com facilidade."
+        },
+        engineeringSupport: {
+          title: "Suporte técnico com Request ID",
+          description: "Tickets online com diagnóstico por Request ID agilizam testes de integração e resolução de incidentes."
+        }
+      },
+      benefitsTitle: "Benefícios para parceiros",
+      benefitsSubtitle: "Alinhamos os termos comerciais 1 a 1 de acordo com seu canal e perfil de tráfego.",
+      benefits: {
+        tailoredPlan: {
+          title: "Condições de parceria sob medida",
+          description: "Modelos flexíveis de revenda, fornecimento ou indicação que evoluem conforme o crescimento do volume."
+        },
+        priorityRouting: {
+          title: "Orientação dedicada de integração e roteamento",
+          description: "Apoio na escolha de grupos de modelos, compatibilidade de protocolo, cache de prompts e planejamento de concorrência."
+        },
+        transparentBilling: {
+          title: "Transparência total em autoatendimento",
+          description: "Logs detalhados de requisições, histórico de saldo e cobrança clara sempre disponíveis no console."
+        },
+        enablement: {
+          title: "Documentação pronta para desenvolvedores",
+          description: "Reaproveite guias rápidos, exemplos de SDK e tabela pública de modelos para acelerar o onboarding dos seus clientes."
+        }
+      },
+      processTitle: "Fluxo de integração",
+      processSubtitle: "Quatro etapas simples da inscrição até o tráfego em produção.",
+      process: {
+        step1: {
+          title: "Envie sua solicitação",
+          description: "Abra um ticket pré-preenchido ou envie um e-mail comercial descrevendo seu perfil e cenário."
+        },
+        step2: {
+          title: "Alinhamento 1 a 1",
+          description: "Revisamos modelos, protocolos e fluxo de distribuição para definir o melhor plano de parceria."
+        },
+        step3: {
+          title: "Integração e validação",
+          description: "Configuramos chaves e acessos de teste para validar streaming, cache e chamadas de ferramentas."
+        },
+        step4: {
+          title: "Entrada em produção e suporte contínuo",
+          description: "Opere com monitoramento contínuo, tickets técnicos ágeis e espaço para escalar."
+        }
+      },
+      contactTitle: "Pronto para se tornar parceiro?",
+      contactSubtitle: "Fale com a equipe {siteName} por ticket online (mais rápido) ou e-mail comercial.",
+      ticketCardTitle: "Ticket de suporte online",
+      ticketCardDescription: "Preenche automaticamente o assunto de solicitação de parceria para acompanhar o retorno no console.",
+      emailCardTitle: "E-mail comercial",
+      emailCardDescription: "Prefere e-mail? Envie o resumo da sua proposta diretamente para nossa equipe.",
+      checklistTitle: "O que incluir na sua mensagem",
+      checklistHint: "Informar estes quatro pontos ajuda nossa equipe a responder com uma proposta alinhada já no primeiro retorno:",
+      copyTemplateCta: "Copiar modelo",
+      checklist: {
+        role: "Tipo de parceiro (revendedor, operador relay, comunidade/criador, estúdio SaaS ou integrador)",
+        models: "Principais modelos e protocolos desejados (Claude, GPT, DeepSeek, Gemini, SDK OpenAI/Anthropic)",
+        scenario: "Cenário de uso e público-alvo (ferramentas de código, distribuição API, SaaS, comunidade etc.)",
+        contact: "Canal de contato preferido e fuso horário (e-mail, conta no console etc.)"
+      },
+      faqTitle: "Perguntas frequentes",
+      faq: {
+        who: {
+          question: "Quem pode se candidatar ao programa de parceiros?",
+          answer: "Revendedores de API, plataformas relay, comunidades de desenvolvedores, criadores técnicos, estúdios de SaaS de IA e integradores com operações legítimas."
+        },
+        protocols: {
+          question: "Quais protocolos e ferramentas são suportados?",
+          answer: "APIs compatíveis com OpenAI, Anthropic Messages nativo e Gemini, funcionando perfeitamente com Claude Code, Cursor, Cline, Roo Code, OpenCode, Codex CLI e SDKs próprios."
+        },
+        terms: {
+          question: "Como são confirmadas as condições e o faturamento?",
+          answer: "Como cada canal tem uma dinâmica própria, alinhamos termos comerciais, acessos e forma de liquidação 1 a 1 após analisar sua solicitação."
+        },
+        privacy: {
+          question: "Como a privacidade e a estabilidade dos clientes finais são garantidas?",
+          answer: "Seguimos Zero Retenção de Dados (ZDR), sem armazenar prompts ou respostas para treinamento, aliados ao monitoramento ao vivo e diagnóstico por Request ID."
+        }
       }
     }
   },

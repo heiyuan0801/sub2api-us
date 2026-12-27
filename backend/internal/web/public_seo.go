@@ -25,6 +25,7 @@ const (
 	seoQuickstartPath    = "/quickstart"
 	seoStatusPath        = "/status"
 	seoSupportPath       = "/support"
+	seoPartnersPath      = "/partners"
 	seoTermsPath         = "/terms"
 	seoPrivacyPath       = "/privacy"
 	seoRefundPolicyPath  = "/refund-policy"
@@ -54,6 +55,9 @@ var knownSPARoutes = map[string]struct{}{
 	seoQuickstartPath:                 {},
 	seoStatusPath:                     {},
 	seoSupportPath:                    {},
+	seoPartnersPath:                   {},
+	"/resellers":                      {},
+	"/agents":                         {},
 	seoTermsPath:                      {},
 	seoPrivacyPath:                    {},
 	seoRefundPolicyPath:               {},
@@ -437,6 +441,10 @@ func (s *PublicSEO) PageMetadata(request *http.Request) (PageMetadata, bool) {
 	case seoSupportPath:
 		translated = true
 		meta.Title, meta.Description = language.support.title, language.support.description
+	case seoPartnersPath, "/resellers", "/agents":
+		path = seoPartnersPath
+		translated = true
+		meta.Title, meta.Description = language.partners.title, language.partners.description
 	case seoTermsPath:
 		translated = true
 		meta.Title, meta.Description = language.terms.title, language.terms.description
@@ -1001,6 +1009,7 @@ func seoJSONLD(settings PublicSEOSettings, language seoLanguage, path string, me
 		path == seoQuickstartPath,
 		path == seoStatusPath,
 		path == seoSupportPath,
+		path == seoPartnersPath,
 		path == seoTermsPath,
 		path == seoPrivacyPath,
 		path == seoRefundPolicyPath,
@@ -1170,6 +1179,7 @@ func (s *PublicSEO) Sitemap(w http.ResponseWriter, request *http.Request) {
 			seoQuickstartPath,
 			seoStatusPath,
 			seoSupportPath,
+			seoPartnersPath,
 			seoTermsPath,
 			seoPrivacyPath,
 			seoRefundPolicyPath,

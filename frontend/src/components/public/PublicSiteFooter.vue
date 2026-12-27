@@ -132,6 +132,9 @@
         <!-- Column 4: Support & Contact -->
         <div class="footer-col">
           <h2>{{ t('publicPortal.nav.support') }}</h2>
+          <RouterLink :to="localizedPublicPath('/partners', locale)">
+            {{ t('publicPortal.nav.partners') }}
+          </RouterLink>
           <RouterLink :to="localizedPublicPath('/support', locale)">
             {{ t('publicPortal.nav.support') }}
           </RouterLink>

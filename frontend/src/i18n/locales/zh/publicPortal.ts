@@ -2,6 +2,7 @@ export default {
   nav: {
     quickstart: '快速开始',
     serviceStatus: '服务状态',
+    partners: '代理合作',
     support: '技术支持',
     terms: '客户条款',
     privacy: '隐私政策',
@@ -421,6 +422,144 @@ export default {
       returnsValue: '未使用的预付余额可依据本站退款政策申请退款。',
       disclosedUponRequest: '如客户通过支持邮箱提出请求，我们将及时予以披露。',
       contactViaSupport: '请通过技术支持页面联系我们。',
+    },
+  },
+  partners: {
+    documentTitle: '代理商与渠道合作计划',
+    eyebrow: '合作伙伴与代理招募',
+    title: '携手 {siteName}，共建稳定高效的 AI API 渠道生态',
+    subtitle: '面向 API 分销与中转渠道、开发者社区与技术博主、AI 应用/SaaS 工作室及行业集成商开放代理合作。一套兼容接口覆盖主流前沿大模型，配合实时渠道状态监控、零数据留存（ZDR）保障与 1 对 1 技术商务护航，助力业务稳健增长。',
+    applyTicketCta: '提交代理商合作工单',
+    applyEmailCta: '发送商务邮件 {email}',
+    ticketSubject: '代理商合作申请',
+    quickOverviewTitle: '合作核心亮点',
+    highlights: {
+      protocols: '原生兼容 OpenAI、Anthropic 与 Gemini 主流协议',
+      stability: '公开实时渠道状态监控与多上游高可用容灾路由',
+      privacy: '严格零数据留存（ZDR），不留存、不训练客户提示词与输出',
+      support: '1 对 1 商务方案对接与工程师级工单快速响应',
+    },
+    tracksTitle: '招募合作类型',
+    tracksSubtitle: '无论您运营下游 API 分发渠道、深耕开发者社群，还是为企业与客户提供 AI 集成服务，我们均可为您匹配合适的合作方式。',
+    tracks: {
+      resellers: {
+        title: 'API 分销与中转渠道',
+        description: '为中转站、聚合分发平台与渠道代理提供稳定的多模型上游供给，支持透明计量与高并发平滑接入。',
+      },
+      creators: {
+        title: '开发者社区与技术博主',
+        description: '面向编程社群、技术自媒体、教程作者与培训机构，以高留存的真实产品口碑建立长期推广合作。',
+      },
+      studios: {
+        title: 'AI 应用与 SaaS 工作室',
+        description: '为外包开发团队、独立开发者工作室与多租户 SaaS 产品提供统一网关与独立密钥隔离，降低多厂商维护成本。',
+      },
+      integrators: {
+        title: '企业集成与行业解决方案商',
+        description: '将对话、编程、绘图及工具类大模型能力整合至行业系统与工作流，享有专属对接与技术排查支持。',
+      },
+    },
+    advantagesTitle: '为什么选择与 {siteName} 合作',
+    advantagesSubtitle: '从协议保真、渠道透明度到隐私合规与运维支持，为合作伙伴打造可长期交付的底层能力。',
+    advantages: {
+      unifiedApi: {
+        title: '统一多模型协议，开箱即用',
+        description: '一站覆盖 Claude、GPT、DeepSeek、Gemini、GLM、Kimi、MiniMax 等主流模型，原生支持 Claude Code、Cursor、Cline、OpenCode 与 Codex CLI 等开发工具。',
+      },
+      pricing: {
+        title: '透明且具竞争力的渠道定价',
+        description: '公开模型广场费率与透明按次/按 Token 实时计费，无隐藏平台手续费，帮助合作伙伴稳固下游价格优势。',
+      },
+      monitoring: {
+        title: '实时渠道健康监控与容灾切换',
+        description: '公开状态页持续监测可用性与响应延迟，上游异常自动调度切换，减少售后排查成本。',
+      },
+      privacy: {
+        title: '默认零数据留存（ZDR）保障',
+        description: '纯透传网关架构，不落盘、不用于训练任何提示词与回复内容，满足注重隐私安全的开发者与企业客户要求。',
+      },
+      management: {
+        title: '独立密钥管理与清晰账单流水',
+        description: '支持按项目、客户或业务线分发独立 API Key，实时查看 Token 用量、费用明细与余额流水，对账省心。',
+      },
+      engineeringSupport: {
+        title: '工单直连技术支持与 Request ID 排障',
+        description: '站内工单支持结合 Request ID 精准定位请求链路问题，缩短接入联调与线上排障周期。',
+      },
+    },
+    benefitsTitle: '合作伙伴专属权益',
+    benefitsSubtitle: '不设僵化模板，结合您的合作形态与业务节奏进行 1 对 1 方案匹配。',
+    benefits: {
+      tailoredPlan: {
+        title: '灵活定制合作方案',
+        description: '根据渠道分销、上游供货或社区推广等不同定位，沟通匹配专属合作机制，并随业务增长持续升级权益。',
+      },
+      priorityRouting: {
+        title: '专属接入指导与渠道规划',
+        description: '提供模型分组选型、协议适配、缓存命中优化与并发规划建议，协助快速跑通生产流量。',
+      },
+      transparentBilling: {
+        title: '全链路数据透明可核对',
+        description: '控制台实时提供用量统计、调用日志与收支流水，让每一笔消耗与合作结算都清晰可查。',
+      },
+      enablement: {
+        title: '完善的双语文档与接入资料',
+        description: '可直接复用站内快速开始指南、模型广场、SDK 示例代码与状态页，大幅降低下游客户教育成本。',
+      },
+    },
+    processTitle: '合作对接流程',
+    processSubtitle: '四步快速启动，从提交意向到正式上线高效衔接。',
+    process: {
+      step1: {
+        title: '提交合作意向',
+        description: '点击下方按钮发起预填主题的站内工单，或发送邮件至商务邮箱，简述您的合作类型与业务场景。',
+      },
+      step2: {
+        title: '1 对 1 方案沟通',
+        description: '商务团队第一时间与您对接，确认所需模型范围、接口协议要求及具体合作方式。',
+      },
+      step3: {
+        title: '测试联调与权益配置',
+        description: '协助完成测试密钥与分组权限配置，验证流式输出、提示词缓存与工具调用稳定性。',
+      },
+      step4: {
+        title: '正式上线与长期护航',
+        description: '接入生产流量后持续提供渠道监控、技术工单支持及随规模演进的合作支持。',
+      },
+    },
+    contactTitle: '立即申请成为合作伙伴',
+    contactSubtitle: '推荐通过站内工单提交申请（响应最快，自动带入「代理商合作申请」主题），或直接发送邮件联系 {siteName} 商务团队。',
+    ticketCardTitle: '站内工单直达（推荐）',
+    ticketCardDescription: '自动预填「代理商合作申请」工单主题，登录后即可一键提交并在控制台跟进回复进度。',
+    emailCardTitle: '商务合作邮箱',
+    emailCardDescription: '习惯邮件沟通的合作伙伴，可直接发送合作说明至官方商务邮箱，我们将尽快回复。',
+    checklistTitle: '申请建议附带信息',
+    checklistHint: '提交工单或邮件时附带以下 4 项信息，便于我们在首次回复中直接给出匹配方案：',
+    copyTemplateCta: '复制申请模板',
+    checklist: {
+      role: '合作类型（如 API 中转/分销渠道、社区/博主推广、AI 应用/SaaS 工作室或企业集成商）',
+      models: '主要关注的模型与协议（如 Claude、GPT、DeepSeek、Gemini，OpenAI / Anthropic 原生接口）',
+      scenario: '业务场景与面向客群（编程工具、API 聚合分发、自有产品后端、社群推荐等）',
+      contact: '常用联系方式与方便沟通时段（邮箱、站内账号或其他常用联系渠道）',
+    },
+    faqTitle: '常见问题',
+    faq: {
+      who: {
+        question: '哪些团队或个人适合申请代理合作？',
+        answer: '拥有合规商业或开发者业务场景的 API 中转/分销平台、开发者社群与技术博主、AI 应用/SaaS 工作室及行业解决方案集成商均可申请。',
+      },
+      protocols: {
+        question: '支持哪些接口协议和开发工具对接？',
+        answer: '全面兼容标准 OpenAI 协议、原生 Anthropic Messages 接口与 Gemini 协议，无缝支持 Claude Code、Cursor、Cline、Roo Code、OpenCode、Codex CLI 及各类自研 SDK。',
+      },
+      terms: {
+        question: '具体合作政策与结算方式如何确认？',
+        answer: '由于中转渠道、SaaS 团队与社群推广的业务模式各有差异，我们会在收到申请后与您 1 对 1 沟通，结合实际需求确定合作细节、渠道配置与结算方式。',
+      },
+      privacy: {
+        question: '下游客户的数据隐私与接口稳定性如何保障？',
+        answer: '平台坚持零数据留存（ZDR）原则，不保存也不训练任何提示词与模型输出；同时提供实时渠道状态监控、多上游容灾切换与 Request ID 级技术排障。',
+      },
     },
   },
 }

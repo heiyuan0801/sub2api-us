@@ -879,6 +879,10 @@ export default {
       "title": "サポート・ヘルプセンター",
       "description": "Request IDを使ったトラブルシューティング、ドキュメント案内、技術・請求に関するお問い合わせ窓口をご案内します。"
     },
+    "partners": {
+      "title": "パートナー・代理店プログラム — 統合AI APIゲートウェイ",
+      "description": "統合マルチモデルAPIゲートウェイの代理店・リセラー・コミュニティパートナーを募集。リアルタイム監視、ゼロデータ保持（ZDR）、専任オンボーディング支援を提供します。"
+    },
     "terms": {
       "title": "利用規約・同意文書",
       "description": "AI APIゲートウェイのご利用に適用される利用規約、適正利用ポリシー、および法的同意文書をご確認いただけます。"
@@ -993,6 +997,7 @@ export default {
     "nav": {
       "quickstart": "クイックスタート",
       "serviceStatus": "サービスステータス",
+      "partners": "パートナー募集",
       "support": "サポート",
       "terms": "利用規約",
       "privacy": "プライバシーポリシー",
@@ -1403,6 +1408,144 @@ export default {
         "returnsValue": "未使用のプリペイド残高は当サイトの返金ポリシーに基づき返金申請が可能です。",
         "disclosedUponRequest": "サポート窓口までご請求いただいた場合、遅滞なく開示いたします。",
         "contactViaSupport": "サポートページよりお問い合わせください。"
+      }
+    },
+    "partners": {
+      "documentTitle": "パートナー・代理店プログラム",
+      "eyebrow": "パートナー・代理店募集",
+      "title": "{siteName} と共に AI API ビジネスを拡大",
+      "subtitle": "API リセラー・中継チャネル、開発者コミュニティ・技術発信者、AI SaaS 開発スタジオ、システムインテグレーター向けにパートナープログラムを提供しています。マルチモデル統合API、稼働監視、ゼロデータ保持（ZDR）、1対1の技術支援で事業成長を支えます。",
+      "applyTicketCta": "サポートチケットで申請",
+      "applyEmailCta": "メールで相談 {email}",
+      "ticketSubject": "パートナー・代理店提携のお申し込み",
+      "quickOverviewTitle": "プログラムの特徴",
+      "highlights": {
+        "protocols": "OpenAI・Anthropic・Gemini ネイティブ互換エンドポイント",
+        "stability": "リアルタイム稼働監視とマルチアップストリーム冗長ルーティング",
+        "privacy": "厳格なゼロデータ保持（ZDR）：プロンプトと応答を保存・学習利用しない設計",
+        "support": "1対1のビジネス相談とエンジニア直結のチケットサポート"
+      },
+      "tracksTitle": "募集パートナー区分",
+      "tracksSubtitle": "下流API配信、開発者コミュニティ運営、顧客向けAIシステム構築など、事業形態に合わせて最適な提携をご案内します。",
+      "tracks": {
+        "resellers": {
+          "title": "API リセラー・中継チャネル",
+          "description": "中継サイトやAPIディストリビューター向けに、安定したマルチモデル供給と透明な従量計測を提供します。"
+        },
+        "creators": {
+          "title": "コミュニティ・技術メディア・講師",
+          "description": "開発者コミュニティや技術ブログ・講座で、実用性と定着率の高い統合APIゲートウェイを紹介いただけます。"
+        },
+        "studios": {
+          "title": "AI アプリ・SaaS 開発スタジオ",
+          "description": "受託開発やマルチテナント SaaS 向けに、単一ゲートウェイと案件別 API キー管理で運用を簡素化します。"
+        },
+        "integrators": {
+          "title": "システムインテグレーター・代理店",
+          "description": "先端 LLM やコーディング・画像・ツール機能を業務システムへ組み込む際、専任の技術相談をご利用いただけます。"
+        }
+      },
+      "advantagesTitle": "{siteName} が選ばれる理由",
+      "advantagesSubtitle": "本番トラフィックの安定性、透明な運用、強固なプライバシー保護を土台に長期的な信頼構築を支援します。",
+      "advantages": {
+        "unifiedApi": {
+          "title": "主要モデル・プロトコルに完全対応",
+          "description": "Claude、GPT、DeepSeek、Gemini、GLM、Kimi、MiniMax をネイティブ OpenAI / Anthropic 互換で提供。Claude Code、Cursor、Cline、OpenCode、Codex CLI に対応します。"
+        },
+        "pricing": {
+          "title": "透明で競争力のある料金体系",
+          "description": "公開モデル料金とリアルタイム従量課金により、隠れた手数料なしで健全なビジネス設計が可能です。"
+        },
+        "monitoring": {
+          "title": "チャネル稼働状況の可視化",
+          "description": "リアルタイムステータス監視と自動フェイルオーバーにより、遅延や障害対応の負担を大幅に軽減します。"
+        },
+        "privacy": {
+          "title": "標準でゼロデータ保持（ZDR）",
+          "description": "パススルー設計により入出力を保存・学習利用せず、セキュリティ要件の厳しい法人・開発者にも安心です。"
+        },
+        "management": {
+          "title": "用途別キー発行と明確な利用履歴",
+          "description": "顧客・プロジェクト単位の API キー管理とリアルタイムなトークン・課金ログで精算がスムーズです。"
+        },
+        "engineeringSupport": {
+          "title": "Request ID による迅速な技術サポート",
+          "description": "サポートチケットで Request ID を共有するだけで、接続テストから本番障害まで素早く原因を特定します。"
+        }
+      },
+      "benefitsTitle": "パートナー特典",
+      "benefitsSubtitle": "提携形態と利用規模に応じて、個別に最適な支援内容をご提案します。",
+      "benefits": {
+        "tailoredPlan": {
+          "title": "事業形態に応じた柔軟な提携設計",
+          "description": "リセラー供給、コミュニティ紹介、法人導入など目的に合わせて1対1で提携プランを調整します。"
+        },
+        "priorityRouting": {
+          "title": "導入設計・ルーティング支援",
+          "description": "モデルグループ選定、プロトコル互換性、キャッシュ活用や並列設計まで技術面をサポートします。"
+        },
+        "transparentBilling": {
+          "title": "セルフサービスでの透明な照合",
+          "description": "コンソール上で利用履歴・残高推移・請求情報をリアルタイムに確認できます。"
+        },
+        "enablement": {
+          "title": "すぐに使える多言語ドキュメント",
+          "description": "クイックスタート、SDK サンプル、モデル料金一覧を顧客オンボーディング資料として活用できます。"
+        }
+      },
+      "processTitle": "提携開始までの流れ",
+      "processSubtitle": "お問い合わせから本番運用開始まで、4ステップでスムーズに進行します。",
+      "process": {
+        "step1": {
+          "title": "提携申請の送信",
+          "description": "件名が自動入力されるサポートチケット、またはビジネスメールから事業概要をお送りください。"
+        },
+        "step2": {
+          "title": "1対1ヒアリング・プランすり合わせ",
+          "description": "対象モデルやプロトコル要件、配信・紹介フローを確認し最適な提携方法をご提案します。"
+        },
+        "step3": {
+          "title": "接続検証・環境設定",
+          "description": "検証キーとモデルアクセス権限を設定し、ストリーミングやキャッシュ・ツール呼び出しの動作を確認します。"
+        },
+        "step4": {
+          "title": "本番開始・継続サポート",
+          "description": "本番トラフィック開始後も継続的な稼働監視と技術チケット対応で安定運用を支援します。"
+        }
+      },
+      "contactTitle": "パートナー申請・お問い合わせ",
+      "contactSubtitle": "最速対応のオンラインチケット（件名自動入力）またはビジネスメールより {siteName} チームへご連絡ください。",
+      "ticketCardTitle": "オンラインサポートチケット（推奨）",
+      "ticketCardDescription": "「パートナー・代理店提携のお申し込み」の件名が自動入力され、コンソール上で返信を確認できます。",
+      "emailCardTitle": "ビジネスお問い合わせメール",
+      "emailCardDescription": "メールでのご連絡をご希望の場合は、下記アドレス宛てに提携概要をお送りください。",
+      "checklistTitle": "お問い合わせ時にあるとスムーズな情報",
+      "checklistHint": "以下の4点をご記載いただくと、初回返信から具体的なご提案が可能です：",
+      "copyTemplateCta": "テンプレートをコピー",
+      "checklist": {
+        "role": "パートナー区分（リセラー／中継運営、コミュニティ・メディア、AI SaaS スタジオ、SIer 等）",
+        "models": "主な利用予定モデル・プロトコル（Claude、GPT、DeepSeek、Gemini、OpenAI/Anthropic SDK 等）",
+        "scenario": "想定用途と対象ユーザー（開発ツール、API 配信、自社サービス、コミュニティ紹介 等）",
+        "contact": "ご希望の連絡手段とタイムゾーン（メール、コンソールアカウント等）"
+      },
+      "faqTitle": "よくある質問",
+      "faq": {
+        "who": {
+          "question": "どのような法人・個人が応募できますか？",
+          "answer": "適法な商用または開発者向けユースケースを持つ API リセラー、中継事業者、開発者コミュニティ、技術発信者、AI スタジオ、SIer の皆様にご応募いただけます。"
+        },
+        "protocols": {
+          "question": "対応しているプロトコルや開発ツールは何ですか？",
+          "answer": "標準 OpenAI 互換 API、ネイティブ Anthropic Messages API、Gemini API に対応し、Claude Code、Cursor、Cline、Roo Code、OpenCode、Codex CLI でスムーズに動作します。"
+        },
+        "terms": {
+          "question": "具体的な提携条件や精算方法はどのように決まりますか？",
+          "answer": "リセラー運営、SaaS 連携、コミュニティ紹介で運用形態が異なるため、申請内容を確認のうえ1対1で条件や精算方法をすり合わせます。"
+        },
+        "privacy": {
+          "question": "エンドユーザーのデータ保護と安定性はどのように確保されますか？",
+          "answer": "ゼロデータ保持（ZDR）方針に基づきプロンプトや出力を保存・学習利用せず、リアルタイム監視と Request ID 診断で安定稼働を支えます。"
+        }
       }
     }
   },

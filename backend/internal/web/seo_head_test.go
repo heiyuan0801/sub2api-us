@@ -86,8 +86,8 @@ func TestEmbeddedPublicSEOHead(t *testing.T) {
 	require.Contains(t, en.Body.String(), `"@type":"FAQPage"`)
 	require.NotContains(t, en.Body.String(), `<title>AI 模型价格`)
 
-	// All 7 public portal & trust pages are indexable with canonical, hreflang, OG, Twitter, RSS & JSON-LD
-	for _, portalPath := range []string{"/quickstart", "/status", "/support", "/terms", "/privacy", "/refund-policy", "/legal/tokushoho"} {
+	// All 8 public portal & trust pages are indexable with canonical, hreflang, OG, Twitter, RSS & JSON-LD
+	for _, portalPath := range []string{"/quickstart", "/status", "/support", "/partners", "/terms", "/privacy", "/refund-policy", "/legal/tokushoho"} {
 		res := get(portalPath)
 		require.Empty(t, res.Header().Get("X-Robots-Tag"), portalPath)
 		require.NotContains(t, res.Body.String(), `name="robots" content="noindex"`, portalPath)
