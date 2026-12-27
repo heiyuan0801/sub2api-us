@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 	"maps"
+	"math"
 	"strings"
 )
 
@@ -228,6 +229,38 @@ func lookupNormalizedChannelPricing(model string, lookup func(string) *ChannelMo
 		return lookup(stripped)
 	}
 	return nil
+}
+
+// resolveChannelPerRequestPricingEntry returns the exact-matching channel per_request pricing
+// entry and its validated non-negative unit price (0 = explicit free), or (nil, nil) when none exists.
+func (r *ModelPricingResolver) resolveChannelPerRequestPricingEntry(ctx context.Context, group *Group, model string) (*ChannelModelPricing, *float64) {
+	if r == nil || group == nil || group.ID <= 0 {
+		return nil, nil
+	}
+	chPricing := r.lookupChannelPricingNormalized(ctx, group.ID, model)
+	return exactChannelPerRequestPricingEntry(chPricing, model)
+}
+
+func exactChannelPerRequestPricingEntry(chPricing *ChannelModelPricing, model string) (*ChannelModelPricing, *float64) {
+	if chPricing == nil || chPricing.BillingMode != BillingModePerRequest || chPricing.PerRequestPrice == nil {
+		return nil, nil
+	}
+	target := normalizeChannelPricingModelName(model)
+	exactMatch := false
+	for _, pattern := range chPricing.Models {
+		if normalizeChannelPricingModelName(pattern) == target {
+			exactMatch = true
+			break
+		}
+	}
+	if !exactMatch {
+		return nil, nil
+	}
+	p := *chPricing.PerRequestPrice
+	if math.IsNaN(p) || math.IsInf(p, 0) || p < 0 {
+		return nil, nil
+	}
+	return chPricing, &p
 }
 
 // applyChannelOverrides 应用渠道定价覆盖

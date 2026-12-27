@@ -106,8 +106,20 @@ type Group struct {
 	VideoModelPrices map[string]map[string]float64 `json:"video_model_prices,omitempty"`
 	// Codex alpha/search 网页搜索单次价格（USD/次）；nil 表示使用默认价 0.01（官方 $10/1000 次）
 	WebSearchPricePerCall *float64 `json:"web_search_price_per_call,omitempty"`
-	// 搜索工具价格 per 1000 calls（web_search 等）
+	// 工具端点是否使用独立倍率；false 表示共享分组/用户有效倍率（不含高峰倍率）
+	ToolRateIndependent bool `json:"tool_rate_independent,omitempty"`
+	// 工具端点独立倍率，仅 tool_rate_independent=true 时生效
+	ToolRateMultiplier float64 `json:"tool_rate_multiplier,omitempty"`
+	// 搜索工具价格 per 1000 calls（web_search / DeepSeek search 等）
 	SearchPricePer1k *float64 `json:"search_price_per_1k,omitempty"`
+	// 网页抓取工具价格 per 1000 calls（DeepSeek /v1/tools/fetch）
+	FetchPricePer1k *float64 `json:"fetch_price_per_1k,omitempty"`
+	// 文档 OCR 工具价格 per 1000 pages（DeepSeek /v1/tools/ocr）
+	OcrPricePer1kPages *float64 `json:"ocr_price_per_1k_pages,omitempty"`
+	// 独立搜索服务 Base URL（DeepSeek /v1/tools/search 与 /v1/tools/fetch）
+	SearchProviderBaseURL *string `json:"search_provider_base_url,omitempty"`
+	// 独立搜索服务 API Key（只写不读）
+	SearchProviderAPIKey *string `json:"-"`
 	// Voice realtime 每分钟价格（USD）
 	AudioRealtimePricePerMin *float64 `json:"audio_realtime_price_per_min,omitempty"`
 	// TTS 每百万字符价格（USD）
@@ -278,13 +290,13 @@ func (*Group) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case group.FieldI18n, group.FieldDisplayTags, group.FieldCustomDisplayTags, group.FieldVideoModelPrices, group.FieldModelPricing, group.FieldModelRouting, group.FieldSupportedModelScopes, group.FieldMessagesDispatchModelConfig, group.FieldModelAllowlist, group.FieldCodexModelsManifestConfig, group.FieldReasoningEffortMappings:
 			values[i] = new([]byte)
-		case group.FieldPeakRateEnabled, group.FieldIsExclusive, group.FieldAllowBalanceOverflow, group.FieldAllowImageGeneration, group.FieldAllowBatchImageGeneration, group.FieldImageCountBilling, group.FieldImageRateIndependent, group.FieldVideoRateIndependent, group.FieldLongContextPricingEnabled, group.FieldClaudeCodeOnly, group.FieldModelRoutingEnabled, group.FieldMcpXMLInject, group.FieldAllowMessagesDispatch, group.FieldAllowLive, group.FieldForceOpenaiFast, group.FieldForceOpenaiUltrafast, group.FieldFreeOpenaiFast, group.FieldRequireOauthOnly, group.FieldRequirePrivacySet, group.FieldProfitControlEnabled:
+		case group.FieldPeakRateEnabled, group.FieldIsExclusive, group.FieldAllowBalanceOverflow, group.FieldAllowImageGeneration, group.FieldAllowBatchImageGeneration, group.FieldImageCountBilling, group.FieldImageRateIndependent, group.FieldVideoRateIndependent, group.FieldToolRateIndependent, group.FieldLongContextPricingEnabled, group.FieldClaudeCodeOnly, group.FieldModelRoutingEnabled, group.FieldMcpXMLInject, group.FieldAllowMessagesDispatch, group.FieldAllowLive, group.FieldForceOpenaiFast, group.FieldForceOpenaiUltrafast, group.FieldFreeOpenaiFast, group.FieldRequireOauthOnly, group.FieldRequirePrivacySet, group.FieldProfitControlEnabled:
 			values[i] = new(sql.NullBool)
-		case group.FieldRateMultiplier, group.FieldPeakRateMultiplier, group.FieldDailyLimitUsd, group.FieldWeeklyLimitUsd, group.FieldMonthlyLimitUsd, group.FieldWindowLimitUsd, group.FieldImageRateMultiplier, group.FieldImagePrice1k, group.FieldImagePrice2k, group.FieldImagePrice4k, group.FieldImagePrice8k, group.FieldBatchImageDiscountMultiplier, group.FieldBatchImageHoldMultiplier, group.FieldVideoRateMultiplier, group.FieldVideoPrice480p, group.FieldVideoPrice720p, group.FieldVideoPrice1080p, group.FieldWebSearchPricePerCall, group.FieldSearchPricePer1k, group.FieldAudioRealtimePricePerMin, group.FieldAudioTtsPricePerMillionChars, group.FieldAudioSttPricePerHour, group.FieldProfitMinMargin, group.FieldProfitSafetyBuffer:
+		case group.FieldRateMultiplier, group.FieldPeakRateMultiplier, group.FieldDailyLimitUsd, group.FieldWeeklyLimitUsd, group.FieldMonthlyLimitUsd, group.FieldWindowLimitUsd, group.FieldImageRateMultiplier, group.FieldImagePrice1k, group.FieldImagePrice2k, group.FieldImagePrice4k, group.FieldImagePrice8k, group.FieldBatchImageDiscountMultiplier, group.FieldBatchImageHoldMultiplier, group.FieldVideoRateMultiplier, group.FieldVideoPrice480p, group.FieldVideoPrice720p, group.FieldVideoPrice1080p, group.FieldWebSearchPricePerCall, group.FieldToolRateMultiplier, group.FieldSearchPricePer1k, group.FieldFetchPricePer1k, group.FieldOcrPricePer1kPages, group.FieldAudioRealtimePricePerMin, group.FieldAudioTtsPricePerMillionChars, group.FieldAudioSttPricePerHour, group.FieldProfitMinMargin, group.FieldProfitSafetyBuffer:
 			values[i] = new(sql.NullFloat64)
 		case group.FieldID, group.FieldWindowHours, group.FieldDefaultValidityDays, group.FieldFallbackGroupID, group.FieldFallbackGroupIDOnInvalidRequest, group.FieldSortOrder, group.FieldRpmLimit:
 			values[i] = new(sql.NullInt64)
-		case group.FieldName, group.FieldDescription, group.FieldPeakStart, group.FieldPeakEnd, group.FieldStatus, group.FieldDuplicateOperationID, group.FieldPlatform, group.FieldSubscriptionType, group.FieldDefaultMappedModel, group.FieldMaxReasoningEffort, group.FieldMaxReasoningEffortOverLimit:
+		case group.FieldName, group.FieldDescription, group.FieldPeakStart, group.FieldPeakEnd, group.FieldStatus, group.FieldDuplicateOperationID, group.FieldPlatform, group.FieldSubscriptionType, group.FieldSearchProviderBaseURL, group.FieldSearchProviderAPIKey, group.FieldDefaultMappedModel, group.FieldMaxReasoningEffort, group.FieldMaxReasoningEffortOverLimit:
 			values[i] = new(sql.NullString)
 		case group.FieldCreatedAt, group.FieldUpdatedAt, group.FieldDeletedAt:
 			values[i] = new(sql.NullTime)
@@ -590,12 +602,52 @@ func (_m *Group) assignValues(columns []string, values []any) error {
 				_m.WebSearchPricePerCall = new(float64)
 				*_m.WebSearchPricePerCall = value.Float64
 			}
+		case group.FieldToolRateIndependent:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field tool_rate_independent", values[i])
+			} else if value.Valid {
+				_m.ToolRateIndependent = value.Bool
+			}
+		case group.FieldToolRateMultiplier:
+			if value, ok := values[i].(*sql.NullFloat64); !ok {
+				return fmt.Errorf("unexpected type %T for field tool_rate_multiplier", values[i])
+			} else if value.Valid {
+				_m.ToolRateMultiplier = value.Float64
+			}
 		case group.FieldSearchPricePer1k:
 			if value, ok := values[i].(*sql.NullFloat64); !ok {
 				return fmt.Errorf("unexpected type %T for field search_price_per_1k", values[i])
 			} else if value.Valid {
 				_m.SearchPricePer1k = new(float64)
 				*_m.SearchPricePer1k = value.Float64
+			}
+		case group.FieldFetchPricePer1k:
+			if value, ok := values[i].(*sql.NullFloat64); !ok {
+				return fmt.Errorf("unexpected type %T for field fetch_price_per_1k", values[i])
+			} else if value.Valid {
+				_m.FetchPricePer1k = new(float64)
+				*_m.FetchPricePer1k = value.Float64
+			}
+		case group.FieldOcrPricePer1kPages:
+			if value, ok := values[i].(*sql.NullFloat64); !ok {
+				return fmt.Errorf("unexpected type %T for field ocr_price_per_1k_pages", values[i])
+			} else if value.Valid {
+				_m.OcrPricePer1kPages = new(float64)
+				*_m.OcrPricePer1kPages = value.Float64
+			}
+		case group.FieldSearchProviderBaseURL:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field search_provider_base_url", values[i])
+			} else if value.Valid {
+				_m.SearchProviderBaseURL = new(string)
+				*_m.SearchProviderBaseURL = value.String
+			}
+		case group.FieldSearchProviderAPIKey:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field search_provider_api_key", values[i])
+			} else if value.Valid {
+				_m.SearchProviderAPIKey = new(string)
+				*_m.SearchProviderAPIKey = value.String
 			}
 		case group.FieldAudioRealtimePricePerMin:
 			if value, ok := values[i].(*sql.NullFloat64); !ok {
@@ -1037,10 +1089,33 @@ func (_m *Group) String() string {
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteString(", ")
+	builder.WriteString("tool_rate_independent=")
+	builder.WriteString(fmt.Sprintf("%v", _m.ToolRateIndependent))
+	builder.WriteString(", ")
+	builder.WriteString("tool_rate_multiplier=")
+	builder.WriteString(fmt.Sprintf("%v", _m.ToolRateMultiplier))
+	builder.WriteString(", ")
 	if v := _m.SearchPricePer1k; v != nil {
 		builder.WriteString("search_price_per_1k=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
+	builder.WriteString(", ")
+	if v := _m.FetchPricePer1k; v != nil {
+		builder.WriteString("fetch_price_per_1k=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.OcrPricePer1kPages; v != nil {
+		builder.WriteString("ocr_price_per_1k_pages=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.SearchProviderBaseURL; v != nil {
+		builder.WriteString("search_provider_base_url=")
+		builder.WriteString(*v)
+	}
+	builder.WriteString(", ")
+	builder.WriteString("search_provider_api_key=<sensitive>")
 	builder.WriteString(", ")
 	if v := _m.AudioRealtimePricePerMin; v != nil {
 		builder.WriteString("audio_realtime_price_per_min=")

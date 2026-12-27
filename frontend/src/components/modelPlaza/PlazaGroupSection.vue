@@ -73,6 +73,8 @@
         :image-rate-multiplier="group.image_rate_multiplier"
         :video-rate-independent="group.video_rate_independent"
         :video-rate-multiplier="group.video_rate_multiplier"
+        :tool-rate-independent="group.tool_rate_independent"
+        :tool-rate-multiplier="group.tool_rate_multiplier"
         :peak-window="peakWindow"
         :peak-rate-multiplier="group.peak_rate_multiplier"
         @select-model="emit('selectModel', $event)"
@@ -142,6 +144,13 @@ const independentMediaRateNote = computed(() => {
     items.push(
       t('modelPlaza.detail.independentRateItemVideo', {
         multiplier: Math.max(0, props.group.video_rate_multiplier ?? 1)
+      })
+    )
+  }
+  if (props.group.platform === 'deepseek' && props.group.tool_rate_independent === true) {
+    items.push(
+      t('modelPlaza.detail.independentRateItemTool', {
+        multiplier: Math.max(0, props.group.tool_rate_multiplier ?? 1)
       })
     )
   }

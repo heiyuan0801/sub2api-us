@@ -85,6 +85,15 @@
             </div>
             <span v-else class="font-medium text-gray-900 dark:text-white">{{ row.model }}</span>
             <div
+              v-if="getDeepSeekToolSpec(row.model)"
+              data-testid="usage-deepseek-tool-meta"
+              class="flex flex-wrap items-center gap-1 text-[11px] text-gray-500 dark:text-gray-400"
+            >
+              <span class="font-mono">{{ getDeepSeekToolSpec(row.model)!.endpoint }}</span>
+              <span aria-hidden="true">·</span>
+              <span>{{ t(getDeepSeekToolSpec(row.model)!.titleKey) }}</span>
+            </div>
+            <div
               v-if="row.upstream_model_mismatch === true && row.upstream_response_model"
               class="break-all pl-3 text-[11px]"
               :class="isLikelyModelVariant(row) ? 'text-amber-600 dark:text-amber-400' : 'text-orange-600 dark:text-orange-400'"
@@ -153,7 +162,14 @@
         </template>
 
         <template #cell-billing_mode="{ row }">
-          <span class="inline-flex items-center rounded px-2 py-0.5 text-xs font-medium" :class="getBillingModeBadgeClass(getDisplayBillingMode(row))">
+          <span
+            v-if="isDeepSeekToolModel(row.model)"
+            data-testid="usage-deepseek-tool-billing-badge"
+            class="inline-flex items-center rounded bg-sky-500/12 px-2 py-0.5 text-xs font-medium text-sky-700 dark:bg-sky-400/15 dark:text-sky-300"
+          >
+            {{ t('modelPlaza.table.perTool') }}
+          </span>
+          <span v-else class="inline-flex items-center rounded px-2 py-0.5 text-xs font-medium" :class="getBillingModeBadgeClass(getDisplayBillingMode(row))">
             {{ getBillingModeLabel(getDisplayBillingMode(row), t) }}
           </span>
         </template>
@@ -515,7 +531,9 @@
             </template>
             <div v-else class="flex items-center justify-between gap-4">
               <span class="text-gray-400">{{ t('usage.unitPrice') }}</span>
-              <span class="font-medium text-sky-300">${{ tooltipData?.total_cost?.toFixed(8) || '0.00000000' }}</span>
+              <span class="font-medium text-sky-300">
+                ${{ tooltipData?.total_cost?.toFixed(8) || '0.00000000' }}<template v-if="tooltipData && getDeepSeekToolSpec(tooltipData.model)"> {{ t(`modelPlaza.table.${getDeepSeekToolSpec(tooltipData.model)!.unitKey}`) }}</template>
+              </span>
             </div>
             <div v-if="tooltipData && tooltipData.cache_creation_cost > 0" class="flex items-center justify-between gap-4">
               <span class="text-gray-400">{{ t('admin.usage.cacheCreationCost') }}</span>
@@ -575,6 +593,7 @@ import { formatDateTime, formatReasoningEffort, reasoningEffortValuesEqual } fro
 import { getTooltipPosition } from '@/utils/floatingPanel'
 import { formatCacheTokens, formatMultiplier } from '@/utils/formatters'
 import { formatTokenPricePerMillion } from '@/utils/usagePricing'
+import { getDeepSeekToolSpec, isDeepSeekToolModel } from '@/utils/deepseekTools'
 import { getUsageServiceTierLabel } from '@/utils/usageServiceTier'
 import { resolveUsageRequestType } from '@/utils/usageRequestType'
 import {

@@ -22,4 +22,11 @@ describe('formatScaled', () => {
   ])('retains ordinary pricing and padding for %s', (value, scale, digits, expected) => {
     expect(formatScaled(value, scale, digits)).toBe(expected)
   })
+
+  it('uses ¥ when currency is CNY and defaults to $ otherwise', () => {
+    expect(formatScaled(0.005, 1, 2, 'CNY')).toBe('¥0.005')
+    expect(formatScaled(300, 1, 2, 'CNY')).toBe('¥300.00')
+    expect(formatScaled(0.78, 1, 2, 'USD')).toBe('$0.78')
+    expect(formatScaled(0.78, 1, 2, null)).toBe('$0.78')
+  })
 })

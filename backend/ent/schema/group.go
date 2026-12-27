@@ -192,13 +192,41 @@ func (Group) Fields() []ent.Field {
 			SchemaType(map[string]string{dialect.Postgres: "decimal(20,8)"}).
 			Comment("Codex alpha/search 网页搜索单次价格（USD/次）；nil 表示使用默认价 0.01（官方 $10/1000 次）"),
 
-		// 搜索/工具调用显式定价（per 1k calls），用于 Grok web_search 等。
+		// 搜索/工具调用显式定价（per 1k calls / pages）与工具独立倍率。
+		field.Bool("tool_rate_independent").
+			Default(false).
+			Comment("工具端点是否使用独立倍率；false 表示共享分组/用户有效倍率（不含高峰倍率）"),
+		field.Float("tool_rate_multiplier").
+			SchemaType(map[string]string{dialect.Postgres: "decimal(10,4)"}).
+			Default(1.0).
+			Comment("工具端点独立倍率，仅 tool_rate_independent=true 时生效"),
 		field.Float("search_price_per_1k").
 			Optional().
 			Nillable().
 			Min(0).
 			SchemaType(map[string]string{dialect.Postgres: "decimal(20,8)"}).
-			Comment("搜索工具价格 per 1000 calls（web_search 等）"),
+			Comment("搜索工具价格 per 1000 calls（web_search / DeepSeek search 等）"),
+		field.Float("fetch_price_per_1k").
+			Optional().
+			Nillable().
+			Min(0).
+			SchemaType(map[string]string{dialect.Postgres: "decimal(20,8)"}).
+			Comment("网页抓取工具价格 per 1000 calls（DeepSeek /v1/tools/fetch）"),
+		field.Float("ocr_price_per_1k_pages").
+			Optional().
+			Nillable().
+			Min(0).
+			SchemaType(map[string]string{dialect.Postgres: "decimal(20,8)"}).
+			Comment("文档 OCR 工具价格 per 1000 pages（DeepSeek /v1/tools/ocr）"),
+		field.Text("search_provider_base_url").
+			Optional().
+			Nillable().
+			Comment("独立搜索服务 Base URL（DeepSeek /v1/tools/search 与 /v1/tools/fetch）"),
+		field.Text("search_provider_api_key").
+			Optional().
+			Nillable().
+			Sensitive().
+			Comment("独立搜索服务 API Key（只写不读）"),
 
 		// Grok Voice 显式定价（realtime / TTS / STT），不按文本 RateMultiplier。
 		field.Float("audio_realtime_price_per_min").

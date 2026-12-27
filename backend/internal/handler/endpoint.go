@@ -20,6 +20,11 @@ const (
 	EndpointChatCompletions      = "/v1/chat/completions"
 	EndpointEmbeddings           = "/v1/embeddings"
 	EndpointAlphaSearch          = "/v1/alpha/search"
+	EndpointDeepSeekToolsSearch  = "/v1/tools/search"
+	EndpointDeepSeekToolsFetch   = "/v1/tools/fetch"
+	EndpointDeepSeekToolsASR     = "/v1/tools/asr"
+	EndpointDeepSeekToolsTTS     = "/v1/tools/tts"
+	EndpointDeepSeekToolsOCR     = "/v1/tools/ocr"
 	EndpointResponses            = "/v1/responses"
 	EndpointResponsesCompact     = "/v1/responses/compact"
 	EndpointResponsesInputTokens = "/v1/responses/input_tokens"
@@ -100,6 +105,16 @@ func NormalizeInboundEndpoint(path string) string {
 		return EndpointEmbeddings
 	case strings.Contains(path, EndpointAlphaSearch) || isBareOrSubpathOf(strings.TrimRight(path, "/"), "/alpha/search") || isBareOrSubpathOf(strings.TrimRight(path, "/"), "/backend-api/codex/alpha/search"):
 		return EndpointAlphaSearch
+	case strings.Contains(path, EndpointDeepSeekToolsSearch) || isBareOrSubpathOf(strings.TrimRight(path, "/"), "/tools/search"):
+		return EndpointDeepSeekToolsSearch
+	case strings.Contains(path, EndpointDeepSeekToolsFetch) || isBareOrSubpathOf(strings.TrimRight(path, "/"), "/tools/fetch"):
+		return EndpointDeepSeekToolsFetch
+	case strings.Contains(path, EndpointDeepSeekToolsASR) || isBareOrSubpathOf(strings.TrimRight(path, "/"), "/tools/asr"):
+		return EndpointDeepSeekToolsASR
+	case strings.Contains(path, EndpointDeepSeekToolsTTS) || isBareOrSubpathOf(strings.TrimRight(path, "/"), "/tools/tts"):
+		return EndpointDeepSeekToolsTTS
+	case strings.Contains(path, EndpointDeepSeekToolsOCR) || isBareOrSubpathOf(strings.TrimRight(path, "/"), "/tools/ocr"):
+		return EndpointDeepSeekToolsOCR
 	case strings.Contains(path, EndpointChatCompletions):
 		return EndpointChatCompletions
 	case strings.Contains(path, EndpointMessages):

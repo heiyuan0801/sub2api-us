@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"math"
 	"strconv"
 	"strings"
 	"time"
@@ -58,6 +59,9 @@ func (f *optionalLimitField) UnmarshalJSON(data []byte) error {
 
 	var number float64
 	if err := json.Unmarshal(trimmed, &number); err == nil {
+		if math.IsNaN(number) || math.IsInf(number, 0) {
+			return fmt.Errorf("limit must be finite")
+		}
 		f.value = &number
 		return nil
 	}
@@ -72,6 +76,9 @@ func (f *optionalLimitField) UnmarshalJSON(data []byte) error {
 		number, err = strconv.ParseFloat(text, 64)
 		if err != nil {
 			return fmt.Errorf("invalid numeric limit value %q: %w", text, err)
+		}
+		if math.IsNaN(number) || math.IsInf(number, 0) {
+			return fmt.Errorf("limit must be finite")
 		}
 		f.value = &number
 		return nil
@@ -239,11 +246,19 @@ type CreateGroupRequest struct {
 	VideoPrice1080P                 *float64                      `json:"video_price_1080p"`
 	VideoModelPrices                map[string]map[string]float64 `json:"video_model_prices,omitempty"`
 	WebSearchPricePerCall           *float64                      `json:"web_search_price_per_call"`
+	ToolRateIndependent             bool                          `json:"tool_rate_independent"`
+	ToolRateMultiplier              *float64                      `json:"tool_rate_multiplier"`
 	SearchPricePer1k                *float64                      `json:"search_price_per_1k"`
-	AudioRealtimePricePerMin        *float64                      `json:"audio_realtime_price_per_min"`
-	AudioTtsPricePerMillionChars    *float64                      `json:"audio_tts_price_per_million_chars"`
-	AudioSttPricePerHour            *float64                      `json:"audio_stt_price_per_hour"`
-	ClaudeCodeOnly                  bool                          `json:"claude_code_only"`
+	FetchPricePer1k                 *float64                      `json:"fetch_price_per_1k"`
+	OCRPricePer1kPages              *float64                      `json:"ocr_price_per_1k_pages"`
+	// 搜索专用凭据：为空表示回落到账号自带值。
+	SearchProviderBaseURL *string `json:"search_provider_base_url"`
+	// 只写不读：API key 永远不回显。
+	SearchProviderAPIKey         *string  `json:"search_provider_api_key"`
+	AudioRealtimePricePerMin     *float64 `json:"audio_realtime_price_per_min"`
+	AudioTtsPricePerMillionChars *float64 `json:"audio_tts_price_per_million_chars"`
+	AudioSttPricePerHour         *float64 `json:"audio_stt_price_per_hour"`
+	ClaudeCodeOnly               bool     `json:"claude_code_only"`
 	FallbackGroupID                 *int64                        `json:"fallback_group_id"`
 	FallbackGroupIDOnInvalidRequest *int64                        `json:"fallback_group_id_on_invalid_request"`
 	// 模型路由配置（仅 anthropic 平台使用）
@@ -323,10 +338,16 @@ type UpdateGroupRequest struct {
 	VideoPrice1080P                 *float64                      `json:"video_price_1080p"`
 	VideoModelPrices                map[string]map[string]float64 `json:"video_model_prices,omitempty"`
 	WebSearchPricePerCall           *float64                      `json:"web_search_price_per_call"`
-	SearchPricePer1k                *float64                      `json:"search_price_per_1k"`
+	ToolRateIndependent             *bool                         `json:"tool_rate_independent"`
+	ToolRateMultiplier              *float64                      `json:"tool_rate_multiplier"`
+	SearchPricePer1k                optionalLimitField            `json:"search_price_per_1k"`
+	FetchPricePer1k                 optionalLimitField            `json:"fetch_price_per_1k"`
+	OCRPricePer1kPages              optionalLimitField            `json:"ocr_price_per_1k_pages"`
+	SearchProviderBaseURL           *string                       `json:"search_provider_base_url"`
+	SearchProviderAPIKey            *string                       `json:"search_provider_api_key"`
 	AudioRealtimePricePerMin        *float64                      `json:"audio_realtime_price_per_min"`
-	AudioTtsPricePerMillionChars    *float64                      `json:"audio_tts_price_per_million_chars"`
-	AudioSttPricePerHour            *float64                      `json:"audio_stt_price_per_hour"`
+	AudioTtsPricePerMillionChars    optionalLimitField            `json:"audio_tts_price_per_million_chars"`
+	AudioSttPricePerHour            optionalLimitField            `json:"audio_stt_price_per_hour"`
 	ClaudeCodeOnly                  *bool                         `json:"claude_code_only"`
 	FallbackGroupID                 *int64                        `json:"fallback_group_id"`
 	FallbackGroupIDOnInvalidRequest *int64                        `json:"fallback_group_id_on_invalid_request"`
@@ -736,7 +757,13 @@ func (h *GroupHandler) Create(c *gin.Context) {
 		VideoPrice1080P:                 req.VideoPrice1080P,
 		VideoModelPrices:                req.VideoModelPrices,
 		WebSearchPricePerCall:           req.WebSearchPricePerCall,
+		ToolRateIndependent:             req.ToolRateIndependent,
+		ToolRateMultiplier:              req.ToolRateMultiplier,
 		SearchPricePer1k:                req.SearchPricePer1k,
+		FetchPricePer1k:                 req.FetchPricePer1k,
+		OCRPricePer1kPages:              req.OCRPricePer1kPages,
+		SearchProviderBaseURL:           req.SearchProviderBaseURL,
+		SearchProviderAPIKey:            req.SearchProviderAPIKey,
 		AudioRealtimePricePerMin:        req.AudioRealtimePricePerMin,
 		AudioTTSPricePerMillionChars:    req.AudioTtsPricePerMillionChars,
 		AudioSTTPricePerHour:            req.AudioSttPricePerHour,
@@ -891,10 +918,21 @@ func (h *GroupHandler) Update(c *gin.Context) {
 		VideoPrice1080P:                 req.VideoPrice1080P,
 		VideoModelPrices:                req.VideoModelPrices,
 		WebSearchPricePerCall:           req.WebSearchPricePerCall,
-		SearchPricePer1k:                req.SearchPricePer1k,
+		ToolRateIndependent:             req.ToolRateIndependent,
+		ToolRateMultiplier:              req.ToolRateMultiplier,
+		SearchPricePer1k:                req.SearchPricePer1k.value,
+		SearchPricePer1kSet:             req.SearchPricePer1k.set,
+		FetchPricePer1k:                 req.FetchPricePer1k.value,
+		FetchPricePer1kSet:              req.FetchPricePer1k.set,
+		OCRPricePer1kPages:              req.OCRPricePer1kPages.value,
+		OCRPricePer1kPagesSet:           req.OCRPricePer1kPages.set,
+		SearchProviderBaseURL:           req.SearchProviderBaseURL,
+		SearchProviderAPIKey:            req.SearchProviderAPIKey,
 		AudioRealtimePricePerMin:        req.AudioRealtimePricePerMin,
-		AudioTTSPricePerMillionChars:    req.AudioTtsPricePerMillionChars,
-		AudioSTTPricePerHour:            req.AudioSttPricePerHour,
+		AudioTTSPricePerMillionChars:    req.AudioTtsPricePerMillionChars.value,
+		AudioTTSPricePerMillionCharsSet: req.AudioTtsPricePerMillionChars.set,
+		AudioSTTPricePerHour:            req.AudioSttPricePerHour.value,
+		AudioSTTPricePerHourSet:         req.AudioSttPricePerHour.set,
 		ClaudeCodeOnly:                  req.ClaudeCodeOnly,
 		FallbackGroupID:                 req.FallbackGroupID,
 		FallbackGroupIDOnInvalidRequest: req.FallbackGroupIDOnInvalidRequest,

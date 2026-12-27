@@ -636,3 +636,61 @@ func TestPublicGroups_AuthenticatedGetsAllowedGroupsAndUserRates(t *testing.T) {
 	ids := []int64{int64(respRestricted.Data.Groups[0]["id"].(float64)), int64(respRestricted.Data.Groups[1]["id"].(float64))}
 	require.ElementsMatch(t, []int64{1, 3}, ids)
 }
+
+func TestToModelPlazaGroupDTO_DeepSeekToolFieldsAndOfficialPerRequestPrice(t *testing.T) {
+	g := service.PlazaGroup{
+		ID: 9, Name: "deepseek-pro", Platform: service.PlatformDeepseek,
+		SubscriptionType:    service.SubscriptionTypeStandard,
+		RateMultiplier:      1.5,
+		ToolRateIndependent: true,
+		ToolRateMultiplier:  0.75,
+		Models: []service.PlazaModel{
+			{
+				Name:     service.DeepSeekToolsLabelSearch,
+				Platform: service.PlatformDeepseek,
+				Pricing: &service.ChannelModelPricing{
+					BillingMode:     service.BillingModePerRequest,
+					PerRequestPrice: testPtr(0.008),
+				},
+				OfficialPricing: &service.PlazaOfficialPricing{
+					PerRequestPrice: testPtr(0.005),
+				},
+			},
+			{
+				Name:     "deepseek-chat",
+				Platform: service.PlatformDeepseek,
+				Pricing: &service.ChannelModelPricing{
+					BillingMode: service.BillingModeToken,
+					InputPrice:  testPtr(0.28e-6),
+				},
+				OfficialPricing: &service.PlazaOfficialPricing{
+					InputPrice: testPtr(0.28e-6),
+				},
+			},
+		},
+	}
+
+	raw, err := json.Marshal(toModelPlazaGroupDTO(&g, nil))
+	require.NoError(t, err)
+	var decoded map[string]any
+	require.NoError(t, json.Unmarshal(raw, &decoded))
+
+	require.Equal(t, true, decoded["tool_rate_independent"])
+	require.InDelta(t, 0.75, decoded["tool_rate_multiplier"].(float64), 1e-9)
+
+	models := decoded["models"].([]any)
+	require.Len(t, models, 2)
+
+	tool := models[0].(map[string]any)
+	require.Equal(t, service.DeepSeekToolsLabelSearch, tool["name"])
+	toolPricing := tool["pricing"].(map[string]any)
+	require.Equal(t, string(service.BillingModePerRequest), toolPricing["billing_mode"])
+	require.InDelta(t, 0.008, toolPricing["per_request_price"].(float64), 1e-12)
+	toolOfficial := tool["official_pricing"].(map[string]any)
+	require.InDelta(t, 0.005, toolOfficial["per_request_price"].(float64), 1e-12)
+
+	chat := models[1].(map[string]any)
+	chatOfficial := chat["official_pricing"].(map[string]any)
+	_, hasPerReq := chatOfficial["per_request_price"]
+	require.False(t, hasPerReq, "token model official_pricing must omit per_request_price")
+}

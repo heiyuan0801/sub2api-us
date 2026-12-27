@@ -1719,6 +1719,12 @@ func (s *GatewayService) GetAvailableModels(ctx context.Context, groupID *int64,
 		mapping := acc.GetModelMapping()
 		if len(mapping) > 0 {
 			for model := range mapping {
+				// DeepSeek standalone tools are POST /v1/tools/* endpoints with no
+				// model parameter; exclude non-official short aliases and billing
+				// labels injected by third-party relays from /v1/models catalogs.
+				if acc.Platform == PlatformDeepseek && IsDeepSeekToolModelOrAlias(model) {
+					continue
+				}
 				// Accounts pulled in through mixed scheduling only contribute the
 				// models that belong to the listing platform (e.g. an antigravity
 				// account's claude-* mappings must not surface on a gemini group).

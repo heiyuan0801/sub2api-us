@@ -28,11 +28,12 @@ const props = withDefaults(defineProps<{
   basePrice: number | null
   price: number | null
   scale?: number
-}>(), { scale: 1 })
+  currency?: string | null
+}>(), { scale: 1, currency: undefined })
 const i18n = useI18n()
 const { t } = i18n
-const original = computed(() => formatCatalogPrice(props.basePrice, props.scale))
-const current = computed(() => formatCatalogPrice(props.price, props.scale))
+const original = computed(() => formatCatalogPrice(props.basePrice, props.scale, props.currency))
+const current = computed(() => formatCatalogPrice(props.price, props.scale, props.currency))
 const showComparison = computed(() => props.basePrice != null && props.price != null && original.value !== current.value)
 const discounted = computed(() => props.basePrice != null && props.price != null && props.price < props.basePrice)
 const savingsPercent = computed(() =>

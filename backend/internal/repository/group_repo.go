@@ -122,12 +122,18 @@ func createGroupRecord(ctx context.Context, client *dbent.Client, groupIn *servi
 		SetBatchImageHoldMultiplier(groupIn.BatchImageHoldMultiplier).
 		SetVideoRateIndependent(groupIn.VideoRateIndependent).
 		SetVideoRateMultiplier(groupIn.VideoRateMultiplier).
+		SetToolRateIndependent(groupIn.ToolRateIndependent).
+		SetToolRateMultiplier(groupIn.ToolRateMultiplier).
 		SetNillableVideoPrice480p(groupIn.VideoPrice480P).
 		SetNillableVideoPrice720p(groupIn.VideoPrice720P).
 		SetNillableVideoPrice1080p(groupIn.VideoPrice1080P).
 		SetVideoModelPrices(service.NormalizeVideoModelPrices(groupIn.VideoModelPrices)).
 		SetNillableWebSearchPricePerCall(groupIn.WebSearchPricePerCall).
 		SetNillableSearchPricePer1k(groupIn.SearchPricePer1k).
+		SetNillableFetchPricePer1k(groupIn.FetchPricePer1k).
+		SetNillableOcrPricePer1kPages(groupIn.OCRPricePer1kPages).
+		SetNillableSearchProviderBaseURL(groupIn.SearchProviderBaseURL).
+		SetNillableSearchProviderAPIKey(groupIn.SearchProviderAPIKey).
 		SetNillableAudioRealtimePricePerMin(groupIn.AudioRealtimePricePerMin).
 		SetNillableAudioTtsPricePerMillionChars(groupIn.AudioTTSPricePerMillionChars).
 		SetNillableAudioSttPricePerHour(groupIn.AudioSTTPricePerHour).
@@ -325,6 +331,8 @@ func (r *groupRepository) Update(ctx context.Context, groupIn *service.Group) er
 		SetBatchImageHoldMultiplier(groupIn.BatchImageHoldMultiplier).
 		SetVideoRateIndependent(groupIn.VideoRateIndependent).
 		SetVideoRateMultiplier(groupIn.VideoRateMultiplier).
+		SetToolRateIndependent(groupIn.ToolRateIndependent).
+		SetToolRateMultiplier(groupIn.ToolRateMultiplier).
 		SetNillableVideoPrice480p(groupIn.VideoPrice480P).
 		SetNillableVideoPrice720p(groupIn.VideoPrice720P).
 		SetNillableVideoPrice1080p(groupIn.VideoPrice1080P).
@@ -424,6 +432,31 @@ func (r *groupRepository) Update(ctx context.Context, groupIn *service.Group) er
 	} else {
 		builder = builder.ClearSearchPricePer1k()
 	}
+	if groupIn.FetchPricePer1k != nil {
+		builder = builder.SetFetchPricePer1k(*groupIn.FetchPricePer1k)
+	} else {
+		builder = builder.ClearFetchPricePer1k()
+	}
+	if groupIn.OCRPricePer1kPages != nil {
+		builder = builder.SetOcrPricePer1kPages(*groupIn.OCRPricePer1kPages)
+	} else {
+		builder = builder.ClearOcrPricePer1kPages()
+	}
+	// nil 表示本次不修改；空字符串表示显式清除，防止编辑其他字段时意外抹掉搜索凭据。
+	if groupIn.SearchProviderBaseURL != nil {
+		if *groupIn.SearchProviderBaseURL == "" {
+			builder = builder.ClearSearchProviderBaseURL()
+		} else {
+			builder = builder.SetSearchProviderBaseURL(*groupIn.SearchProviderBaseURL)
+		}
+	}
+	if groupIn.SearchProviderAPIKey != nil {
+		if *groupIn.SearchProviderAPIKey == "" {
+			builder = builder.ClearSearchProviderAPIKey()
+		} else {
+			builder = builder.SetSearchProviderAPIKey(*groupIn.SearchProviderAPIKey)
+		}
+	}
 	if groupIn.AudioRealtimePricePerMin != nil {
 		builder = builder.SetAudioRealtimePricePerMin(*groupIn.AudioRealtimePricePerMin)
 	} else {
@@ -481,6 +514,8 @@ func (r *groupRepository) Update(ctx context.Context, groupIn *service.Group) er
 	}
 	groupIn.UpdatedAt = updated.UpdatedAt
 	groupIn.CustomDisplayTags = updated.CustomDisplayTags
+	groupIn.SearchProviderBaseURL = updated.SearchProviderBaseURL
+	groupIn.SearchProviderAPIKey = updated.SearchProviderAPIKey
 	if err := enqueueSchedulerOutbox(ctx, r.sql, service.SchedulerOutboxEventGroupChanged, nil, &groupIn.ID, nil); err != nil {
 		logger.LegacyPrintf("repository.group", "[SchedulerOutbox] enqueue group update failed: group=%d err=%v", groupIn.ID, err)
 	}

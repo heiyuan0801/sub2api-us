@@ -73,9 +73,17 @@ type Group struct {
 	// nil 表示使用默认价 defaultWebSearchPricePerCall（官方 $10/1000 次）。
 	WebSearchPricePerCall *float64
 
-	// 搜索工具显式定价（per 1k calls）。
-	SearchPricePer1k *float64
-	// Grok Voice 显式定价（分组级，不按文本 RateMultiplier）。
+	// 搜索/工具调用显式定价与工具独立倍率。
+	ToolRateIndependent bool
+	ToolRateMultiplier  float64
+	SearchPricePer1k    *float64
+	FetchPricePer1k     *float64
+	OCRPricePer1kPages  *float64
+	// 独立搜索服务凭据（DeepSeek /v1/tools/search 与 /v1/tools/fetch）；
+	// 为空表示回落到账号自带 base_url / api_key。
+	SearchProviderBaseURL *string
+	SearchProviderAPIKey  *string
+	// Grok Voice / DeepSeek Speech 显式定价（分组级）。
 	AudioRealtimePricePerMin     *float64
 	AudioTTSPricePerMillionChars *float64
 	AudioSTTPricePerHour         *float64

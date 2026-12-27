@@ -143,7 +143,11 @@ type Group struct {
 	VideoModelPrices map[string]map[string]float64 `json:"video_model_prices,omitempty"`
 	// Codex alpha/search 网页搜索单次价格（USD/次）；null 表示使用默认价 0.01
 	WebSearchPricePerCall        *float64 `json:"web_search_price_per_call"`
+	ToolRateIndependent          bool     `json:"tool_rate_independent"`
+	ToolRateMultiplier           float64  `json:"tool_rate_multiplier"`
 	SearchPricePer1k             *float64 `json:"search_price_per_1k"`
+	FetchPricePer1k              *float64 `json:"fetch_price_per_1k"`
+	OCRPricePer1kPages           *float64 `json:"ocr_price_per_1k_pages"`
 	AudioRealtimePricePerMin     *float64 `json:"audio_realtime_price_per_min"`
 	AudioTtsPricePerMillionChars *float64 `json:"audio_tts_price_per_million_chars"`
 	AudioSttPricePerHour         *float64 `json:"audio_stt_price_per_hour"`
@@ -180,6 +184,10 @@ type Group struct {
 // 注意：普通用户接口不得返回 model_routing/account_count/account_groups 等内部信息。
 type AdminGroup struct {
 	Group
+	// 搜索上游配置仅供管理员读取，普通分组及其嵌套 DTO 不携带。
+	// 密钥本身永不返回，只暴露是否已配置。
+	SearchProviderBaseURL   *string `json:"search_provider_base_url"`
+	SearchProviderAPIKeySet bool    `json:"search_provider_api_key_set"`
 	// ForceOpenAIFast 是管理端请求策略，用户侧分组 DTO 无需暴露。
 	ForceOpenAIFast      bool `json:"force_openai_fast"`
 	ForceOpenAIUltrafast bool `json:"force_openai_ultrafast"`

@@ -34,15 +34,35 @@ func RegisterGatewayRoutes(
 	bodyMemoryBudget := pkghttputil.NewBodyMemoryBudget(cfg.Gateway.RequestBodyMemoryBudgetBytes)
 	bodyLimit := middleware.RequestBodyLimit(cfg.Gateway.MaxBodySize, bodyMemoryBudget)
 	textBodyLimit := middleware.RequestBodyLimit(cfg.Gateway.TextMaxBodySize, bodyMemoryBudget)
+	cappedToolLimit := func(maxBytes int64) gin.HandlerFunc {
+		if cfg.Gateway.MaxBodySize > 0 && cfg.Gateway.MaxBodySize < maxBytes {
+			maxBytes = cfg.Gateway.MaxBodySize
+		}
+		return middleware.RequestBodyLimit(maxBytes, bodyMemoryBudget)
+	}
+	deepSeekSearchBodyLimit := cappedToolLimit(48 << 20)
+	deepSeekASRBodyLimit := cappedToolLimit(9 << 20)
+	deepSeekOCRBodyLimit := cappedToolLimit(101 << 20)
+	deepSeekTTSBodyLimit := cappedToolLimit(64 << 10)
 	// 分组链上的中间件（白名单、字段歧义检查、合成路由）会在 handler 之前读完
-	// 请求体，路由级的上限来不及生效；纯文本入口的上限必须在分组层按路由选择。
+	// 请求体，路由级的上限来不及生效；纯文本与工具入口的上限必须在分组层按路由选择。
 	textBodyRoutes := map[string]bool{
 		"/v1/systemone":                   true,
 		"/v1/alpha/search":                true,
 		"/v1/embeddings":                  true,
 		"/backend-api/codex/alpha/search": true,
 	}
+	toolBodyLimits := map[string]gin.HandlerFunc{
+		"/v1/tools/search": deepSeekSearchBodyLimit,
+		"/v1/tools/asr":    deepSeekASRBodyLimit,
+		"/v1/tools/ocr":    deepSeekOCRBodyLimit,
+		"/v1/tools/tts":    deepSeekTTSBodyLimit,
+	}
 	groupBodyLimit := func(c *gin.Context) {
+		if limitFn, ok := toolBodyLimits[c.FullPath()]; ok {
+			limitFn(c)
+			return
+		}
 		if textBodyRoutes[c.FullPath()] {
 			textBodyLimit(c)
 			return
@@ -248,6 +268,12 @@ func RegisterGatewayRoutes(
 			dispatchOpenAICompatibleGateway(c, h.OpenAIGateway.Responses, h.Gateway.Responses)
 		}))
 		gateway.POST("/alpha/search", h.OpenAIGateway.AlphaSearch)
+		// DeepSeek standalone tools (Search / Fetch / ASR / TTS / OCR)
+		gateway.POST("/tools/search", h.OpenAIGateway.DeepSeekToolsSearch)
+		gateway.POST("/tools/fetch", h.OpenAIGateway.DeepSeekToolsFetch)
+		gateway.POST("/tools/asr", h.OpenAIGateway.DeepSeekToolsASR)
+		gateway.POST("/tools/tts", h.OpenAIGateway.DeepSeekToolsTTS)
+		gateway.POST("/tools/ocr", h.OpenAIGateway.DeepSeekToolsOCR)
 		gateway.GET("/responses", func(c *gin.Context) {
 			h.OpenAIGateway.ResponsesWebSocket(c)
 		})
@@ -402,6 +428,8 @@ func RegisterGatewayRoutes(
 	rootRoute(http.MethodPost, "/files", bodyLimit, h.OpenAIGateway.UploadVideoFile)
 	rootRoute(http.MethodDelete, "/files/:file_id", bodyLimit, h.OpenAIGateway.DeleteVideoFile)
 	rootRoute(http.MethodPost, "/alpha/search", textBodyLimit, h.OpenAIGateway.AlphaSearch)
+	rootRoute(http.MethodPost, "/tools/search", deepSeekSearchBodyLimit, h.OpenAIGateway.DeepSeekToolsSearch)
+	rootRoute(http.MethodPost, "/tools/fetch", bodyLimit, h.OpenAIGateway.DeepSeekToolsFetch)
 	rootRoute(http.MethodGet, "/responses", bodyLimit, func(c *gin.Context) {
 		h.OpenAIGateway.ResponsesWebSocket(c)
 	})

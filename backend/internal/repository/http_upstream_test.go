@@ -1045,3 +1045,15 @@ func TestHTTPUpstreamPublicHostsOnlyValidatesEveryRedirectHop(t *testing.T) {
 	require.NoError(t, client.CheckRedirect(publicHop, via))
 	require.Error(t, client.CheckRedirect(publicHop, make([]*http.Request, 10)), "redirect chain stays capped")
 }
+
+func TestHTTPUpstreamDeepSeekToolsProfileDisablesResponseHeaderTimeout(t *testing.T) {
+	upstream, ok := NewHTTPUpstream(nil).(*httpUpstreamService)
+	require.True(t, ok)
+
+	base := upstream.resolvePoolSettings(upstream.getIsolationMode(), 1)
+	require.Greater(t, base.responseHeaderTimeout, time.Duration(0), "default profile keeps a non-zero response header timeout")
+
+	dsSettings := upstream.applyProfilePoolSettings(base, service.HTTPUpstreamProfileDeepSeekTools)
+	require.Zero(t, dsSettings.responseHeaderTimeout, "deepseek_tools profile must disable response header timeout so long OCR/ASR/TTS calls rely on request context deadline")
+	require.Equal(t, upstreamProtocolModeDeepSeekTools, upstream.resolveProtocolMode(service.HTTPUpstreamProfileDeepSeekTools, directProxyKey, nil))
+}

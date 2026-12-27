@@ -319,6 +319,7 @@ func (s *OpenAIGatewayService) RecordUsage(ctx context.Context, input *OpenAIRec
 	pricingAt := openAIUsagePricingAt(input)
 	multiplier, imageMultiplier := computePeakAwareMultipliers(apiKey, baseMultiplier, pricingAt)
 	videoMultiplier := resolveVideoRateMultiplier(apiKey, baseMultiplier)
+	toolMultiplier := resolveToolRateMultiplier(apiKey, baseMultiplier)
 
 	var cost *CostBreakdown
 	concreteBillingModel := forwardResultBillingModel(result.Model, result.UpstreamModel)
@@ -405,7 +406,7 @@ func (s *OpenAIGatewayService) RecordUsage(ctx context.Context, input *OpenAIRec
 		result.UpstreamResponseModel,
 		result.UpstreamResponseModelConflict,
 		result.ImageCount > 0 || result.VideoCount > 0 || result.WebSearchCalls > 0 ||
-			result.AudioUsage != nil || result.SearchCount > 0,
+			result.AudioUsage != nil || result.SearchCount > 0 || result.OCRPages > 0,
 	); responseModel != "" && !strings.EqualFold(responseModel, baselineBillingModel) {
 		if identified, responseChannelPriced := s.hasIdentifiedOpenAIResponsePricing(ctx, responseModel, apiKey); identified {
 			responseModels := s.filterCNProviderBillingModelCandidates(ctx, account, apiKey, usageBillingModelCandidates(responseModel))
@@ -564,7 +565,12 @@ func (s *OpenAIGatewayService) RecordUsage(ctx context.Context, input *OpenAIRec
 		usageLog.ActualCost = cost.ActualCost
 		usageLog.LongContextBillingApplied = cost.LongContextBillingApplied
 	}
-	if isVideoUsage && (cost == nil || cost.BillingMode != string(BillingModeToken)) {
+	isDeepSeekToolOnlyCharge := result.FixedToolBilling && (result.WebSearchCalls > 0 ||
+		result.AudioUsage != nil ||
+		result.OCRPages > 0)
+	if isDeepSeekToolOnlyCharge {
+		usageLog.RateMultiplier = toolMultiplier
+	} else if isVideoUsage && (cost == nil || cost.BillingMode != string(BillingModeToken)) {
 		usageLog.RateMultiplier = videoMultiplier
 	} else if result.ImageCount > 0 {
 		usageLog.RateMultiplier = imageUsageRateMultiplier(apiKey, cost, multiplier, imageMultiplier)
@@ -718,7 +724,19 @@ func (s *OpenAIGatewayService) calculateOpenAIRecordUsageCost(
 	pricingAt time.Time,
 ) (*CostBreakdown, error) {
 	billingModel := firstUsageBillingModel(billingModels)
+	toolMultiplier := resolveToolRateMultiplier(apiKey, webSearchMultiplier)
+	var group *Group
+	if apiKey != nil {
+		group = apiKey.Group
+	}
 	if result != nil && result.WebSearchCalls > 0 {
+		if isDeepSeekStandaloneSearchOrFetch(result, apiKey) {
+			toolModel := DeepSeekToolsLabelSearch
+			if result.Model == DeepSeekToolsLabelFetch {
+				toolModel = DeepSeekToolsLabelFetch
+			}
+			return CalculateDeepSeekToolCost(ctx, s.resolver, group, toolModel, float64(result.WebSearchCalls), toolMultiplier), nil
+		}
 		// Codex alpha/search 网页搜索按次计费：上游不返回 usage/token 字段，单价只取
 		// 分组覆盖价（nil 时默认 0.01 = 官方 $10/1000 次），不参与渠道级模型定价。
 		// 倍率与 image/video 按次口径一致：使用不含高峰因子的基础倍率
@@ -730,7 +748,13 @@ func (s *OpenAIGatewayService) calculateOpenAIRecordUsageCost(
 			return s.calculateOpenAIVideoCost(ctx, billingModel, apiKey, result, videoMultiplier), nil
 		}
 	}
+	if result != nil && result.OCRPages > 0 {
+		return CalculateDeepSeekToolCost(ctx, s.resolver, group, DeepSeekToolsLabelOCR, float64(result.OCRPages), toolMultiplier), nil
+	}
 	if result != nil && result.AudioUsage != nil {
+		if result.FixedToolBilling && isDeepSeekSpeechLabel(result.Model) {
+			return CalculateDeepSeekToolCost(ctx, s.resolver, group, result.Model, result.AudioUsage.DurationOrUnits, toolMultiplier), nil
+		}
 		if resolved := s.resolveOpenAIChannelPricing(ctx, billingModel, apiKey); resolved != nil &&
 			(resolved.Mode == BillingModePerRequest) {
 			gid := apiKey.Group.ID
@@ -1225,10 +1249,10 @@ func groupMediaPricingLooksIncomplete(group *Group) bool {
 	if group == nil {
 		return true
 	}
-	if group.ImageRateIndependent || group.VideoRateIndependent {
+	if group.ImageRateIndependent || group.VideoRateIndependent || group.ToolRateIndependent {
 		return false
 	}
-	if group.ImageRateMultiplier != 0 || group.VideoRateMultiplier != 0 {
+	if group.ImageRateMultiplier != 0 || group.VideoRateMultiplier != 0 || group.ToolRateMultiplier != 0 {
 		return false
 	}
 	// Any first-class pricing field present means the projection is not a blank shell.
@@ -1239,6 +1263,8 @@ func groupMediaPricingLooksIncomplete(group *Group) bool {
 		return false
 	}
 	if group.SearchPricePer1k != nil ||
+		group.FetchPricePer1k != nil ||
+		group.OCRPricePer1kPages != nil ||
 		group.AudioRealtimePricePerMin != nil ||
 		group.AudioTTSPricePerMillionChars != nil ||
 		group.AudioSTTPricePerHour != nil ||

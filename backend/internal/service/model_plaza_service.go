@@ -17,6 +17,8 @@ type PlazaOfficialPricing struct {
 	CacheWrite1hPrice  *float64 // 1h 缓存写入，仅计费会区分 5m/1h 时给出
 	CacheWrite12hPrice *float64 // OpenAI 12h cache-write price
 	CacheReadPrice     *float64
+	// PerRequestPrice 非 token 模型的同单位官方参考价（如 DeepSeek 工具端点官方单价）。
+	PerRequestPrice *float64
 	// Intervals 官方长上下文阶梯（多档时给出），不受分组开关影响。
 	Intervals []PricingInterval
 }
@@ -62,6 +64,10 @@ type PlazaGroup struct {
 	// 视频独立倍率与图片独立倍率分别配置，开启时覆盖分组/用户专属倍率。
 	VideoRateIndependent bool
 	VideoRateMultiplier  float64
+	// 工具独立倍率：开启时 DeepSeek 工具端点实付倍率取 ToolRateMultiplier，
+	// 否则共享分组/用户有效倍率（不含高峰倍率）。
+	ToolRateIndependent bool
+	ToolRateMultiplier  float64
 	// LongContextPricingEnabled 分组是否按上下文长度应用阶梯价；关闭时模型展示的是最低档。
 	LongContextPricingEnabled bool
 	Models                    []PlazaModel
@@ -277,6 +283,9 @@ func (s *ModelPlazaService) ListModelsForSubscriptionGroups(
 				} else if m.Platform != g.Platform {
 					continue
 				}
+				if m.Platform == PlatformDeepseek && IsDeepSeekToolAlias(m.Name) {
+					continue
+				}
 				firstListedAt := ch.ModelFirstListedAt[NormalizeModelListingKey(m.Platform, m.Name)]
 				upsertModel(gid, PlazaModel{
 					Name:          m.Name,
@@ -399,6 +408,11 @@ func (s *ModelPlazaService) ListModelsForSubscriptionGroups(
 		})
 		aliases := exactUpstreamAlias[gid]
 		for j := range models {
+			if g != nil && g.Platform == PlatformDeepseek && IsDeepSeekToolLabel(models[j].Name) {
+				models[j].Pricing = s.plazaDeepSeekToolDisplayPricing(pricingSnapshot, models[j].Name, g)
+				models[j].OfficialPricing = deepSeekToolOfficialPricing(models[j].Name)
+				continue
+			}
 			s.fillDisplayPricing(ctx, pricingSnapshot, &models[j], g)
 			models[j].OfficialPricing = s.lookupOfficialPricing(ctx, models[j].Name, officialMemo)
 			if upstream := aliases[strings.ToLower(models[j].Name)]; upstream != "" {
@@ -516,6 +530,8 @@ func (s *ModelPlazaService) listGroups(ctx context.Context, includeEmpty bool) (
 			ImageRateMultiplier:       g.ImageRateMultiplier,
 			VideoRateIndependent:      g.VideoRateIndependent,
 			VideoRateMultiplier:       g.VideoRateMultiplier,
+			ToolRateIndependent:       g.ToolRateIndependent,
+			ToolRateMultiplier:        g.ToolRateMultiplier,
 			LongContextPricingEnabled: g.LongContextPricingEnabled,
 			Models:                    []PlazaModel{},
 		}
@@ -530,6 +546,7 @@ func (s *ModelPlazaService) listGroups(ctx context.Context, includeEmpty bool) (
 	}
 	// modelIdx[groupID][platform+modelName] = index into byGroup[groupID].Models
 	modelIdx := make(map[int64]map[modelKey]int, len(groups))
+	boundActiveChannel := make(map[int64]bool, len(groups))
 	for i := range channels {
 		ch := &channels[i]
 		if ch.Status != StatusActive {
@@ -544,6 +561,7 @@ func (s *ModelPlazaService) listGroups(ctx context.Context, includeEmpty bool) (
 			if !ok {
 				continue
 			}
+			boundActiveChannel[gid] = true
 			idx := modelIdx[gid]
 			if idx == nil {
 				idx = make(map[modelKey]int, len(supported))
@@ -556,6 +574,9 @@ func (s *ModelPlazaService) listGroups(ctx context.Context, includeEmpty bool) (
 						continue
 					}
 				} else if m.Platform != pg.Platform {
+					continue
+				}
+				if m.Platform == PlatformDeepseek && IsDeepSeekToolAlias(m.Name) {
 					continue
 				}
 				key := modelKey{platform: m.Platform, name: m.Name}
@@ -588,6 +609,10 @@ func (s *ModelPlazaService) listGroups(ctx context.Context, includeEmpty bool) (
 	out := make([]PlazaGroup, 0, len(order))
 	for _, gid := range order {
 		pg := byGroup[gid]
+		g := groupEnt[gid]
+		if len(pg.Models) > 0 || boundActiveChannel[gid] {
+			appendDeepSeekToolPlazaModels(pg, g)
+		}
 		if !includeEmpty && len(pg.Models) == 0 {
 			continue
 		}
@@ -598,8 +623,12 @@ func (s *ModelPlazaService) listGroups(ctx context.Context, includeEmpty bool) (
 				}
 				return pg.Models[i].Platform < pg.Models[j].Platform
 			})
-			g := groupEnt[gid]
 			for j := range pg.Models {
+				if g != nil && g.Platform == PlatformDeepseek && IsDeepSeekToolLabel(pg.Models[j].Name) {
+					pg.Models[j].Pricing = s.plazaDeepSeekToolDisplayPricing(pricingSnapshot, pg.Models[j].Name, g)
+					pg.Models[j].OfficialPricing = deepSeekToolOfficialPricing(pg.Models[j].Name)
+					continue
+				}
 				s.fillDisplayPricing(ctx, pricingSnapshot, &pg.Models[j], g)
 				pg.Models[j].OfficialPricing = s.lookupOfficialPricing(ctx, pg.Models[j].Name, officialMemo)
 			}
@@ -884,4 +913,55 @@ func (s *ModelPlazaService) lookupOfficialPricing(ctx context.Context, modelName
 	}
 	memo[modelName] = result
 	return result
+}
+
+func appendDeepSeekToolPlazaModels(pg *PlazaGroup, g *Group) {
+	if pg == nil || g == nil || g.Platform != PlatformDeepseek {
+		return
+	}
+	existing := make(map[string]struct{}, len(pg.Models))
+	for i := range pg.Models {
+		existing[strings.ToLower(strings.TrimSpace(pg.Models[i].Name))] = struct{}{}
+	}
+	for _, toolModel := range DeepSeekToolCatalogOrder {
+		if _, ok := existing[toolModel]; ok {
+			continue
+		}
+		pg.Models = append(pg.Models, PlazaModel{
+			Name:     toolModel,
+			Platform: PlatformDeepseek,
+		})
+	}
+}
+
+func (s *ModelPlazaService) plazaDeepSeekToolDisplayPricing(snapshot *channelCache, modelName string, g *Group) *ChannelModelPricing {
+	var lookupChannel func(target string) (*ChannelModelPricing, *float64)
+	if snapshot != nil && g != nil && g.ID > 0 {
+		lookupChannel = func(target string) (*ChannelModelPricing, *float64) {
+			chPricing := lookupNormalizedChannelPricing(target, func(name string) *ChannelModelPricing {
+				return lookupPricingAcrossPlatforms(snapshot, g.ID, PlatformDeepseek, name)
+			})
+			return exactChannelPerRequestPricingEntry(chPricing, target)
+		}
+	}
+	unitPrice, _, ok := resolveDeepSeekToolUnitPriceWithChannelLookup(g, modelName, false, lookupChannel)
+	if !ok {
+		return nil
+	}
+	p := unitPrice
+	return &ChannelModelPricing{
+		BillingMode:     BillingModePerRequest,
+		PerRequestPrice: &p,
+	}
+}
+
+func deepSeekToolOfficialPricing(modelName string) *PlazaOfficialPricing {
+	unitPrice, ok := DeepSeekToolOfficialUnitPrice(modelName)
+	if !ok {
+		return nil
+	}
+	p := unitPrice
+	return &PlazaOfficialPricing{
+		PerRequestPrice: &p,
+	}
 }

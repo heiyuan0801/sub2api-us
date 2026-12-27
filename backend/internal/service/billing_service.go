@@ -2645,7 +2645,16 @@ const (
 	defaultWebSearchPricePerCall = 0.01
 
 	// xAI server-side web/X search and code execution are $5/1000 calls.
+	// DeepSeek standalone /v1/tools/{search,fetch} also default to 5.0 / 1,000 calls.
 	defaultSearchPricePer1k = 5.0
+
+	// DeepSeek standalone tool official base prices:
+	//   - OCR: 1.5 / 1,000 pages (0.0015 / page)
+	//   - TTS: 300.0 / 1,000,000 billable chars
+	//   - ASR: 0.78 / hour
+	defaultOCRPricePer1kPages              = 1.5
+	defaultDeepSeekTTSPricePerMillionChars = 300.0
+	defaultDeepSeekASRPricePerHour         = 0.78
 
 	// Generic realtime defaults to think-fast-1.0; think-fast-2.0 can be
 	// configured independently through per-model group/channel pricing.

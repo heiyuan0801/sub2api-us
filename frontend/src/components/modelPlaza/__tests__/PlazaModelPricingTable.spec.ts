@@ -68,6 +68,8 @@ function mountTable(
     imageRateMultiplier?: number | null
     videoRateIndependent?: boolean
     videoRateMultiplier?: number | null
+    toolRateIndependent?: boolean
+    toolRateMultiplier?: number | null
     peakWindow?: string
     peakRateMultiplier?: number | null
   }
@@ -550,5 +552,211 @@ describe('PlazaModelPricingTable 分时计价芯片', () => {
   it('无分时倍率时不渲染分时芯片容器', () => {
     const wrapper = mountTable([tokenModel()], 1)
     expect(wrapper.find('[data-testid="plaza-time-pricing"]').exists()).toBe(false)
+  })
+})
+
+describe('PlazaModelPricingTable DeepSeek 工具端点', () => {
+  function deepSeekTool(
+    name: string,
+    unitPrice: number,
+    officialUnitPrice: number | null = unitPrice,
+    currency?: 'USD' | 'CNY',
+  ): PlazaModel {
+    return tokenModel({
+      name,
+      platform: 'deepseek',
+      ...(currency ? { pricing_currency: currency } : {}),
+      pricing: {
+        billing_mode: 'per_request',
+        ...(currency ? { pricing_currency: currency } : {}),
+        input_price: null,
+        output_price: null,
+        cache_write_price: null,
+        cache_read_price: null,
+        image_input_price: null,
+        image_output_price: null,
+        per_request_price: unitPrice,
+        intervals: [],
+      },
+      official_pricing:
+        officialUnitPrice == null
+          ? null
+          : {
+              input_price: null,
+              output_price: null,
+              cache_write_price: null,
+              cache_read_price: null,
+              per_request_price: officialUnitPrice,
+              ...(currency ? { pricing_currency: currency } : {}),
+            },
+    })
+  }
+
+  function mockMobileViewport() {
+    const original = window.matchMedia
+    window.matchMedia = vi.fn((query: string) => ({
+      matches: query === '(min-width: 768px)' ? false : true,
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    })) as unknown as typeof window.matchMedia
+    return () => {
+      window.matchMedia = original
+    }
+  }
+
+  it('按标准顺序展示 5 个工具端点及对应计费单位，采用端点优先标题与合并官方参考价列', () => {
+    const models = [
+      deepSeekTool('deepseek-tools-asr', 0.78),
+      deepSeekTool('deepseek-tools-ocr', 0.0015),
+      tokenModel({ name: 'deepseek-chat', platform: 'deepseek' }),
+      deepSeekTool('deepseek-tools-tts', 300),
+      deepSeekTool('deepseek-tools-fetch', 0.005),
+      deepSeekTool('deepseek-tools-search', 0.005),
+    ]
+    const wrapper = mountTable(models, 0.3)
+    const rows = wrapper.findAll('tbody tr')
+    expect(rows).toHaveLength(6)
+    expect(rows[0].find('td').text()).toContain('deepseek-chat')
+    expect(rows.slice(1).map((r) => r.find('td').text())).toEqual([
+      expect.stringContaining('/v1/tools/search'),
+      expect.stringContaining('/v1/tools/fetch'),
+      expect.stringContaining('/v1/tools/ocr'),
+      expect.stringContaining('/v1/tools/tts'),
+      expect.stringContaining('/v1/tools/asr'),
+    ])
+    expect(rows.slice(1).map((r) => r.find('[data-testid="plaza-tool-billing-label"]').text())).toEqual([
+      expect.stringContaining('deepseek-tools-search'),
+      expect.stringContaining('deepseek-tools-fetch'),
+      expect.stringContaining('deepseek-tools-ocr'),
+      expect.stringContaining('deepseek-tools-tts'),
+      expect.stringContaining('deepseek-tools-asr'),
+    ])
+
+    const officialCells = rows.slice(1).map((r) => r.find('[data-testid="plaza-official-non-token"]'))
+    for (const cell of officialCells) {
+      expect(cell.attributes('colspan')).toBe('3')
+    }
+    expect(officialCells[0].text()).toContain('$0.005')
+    expect(officialCells[0].text()).toContain('modelPlaza.table.perUnitRequest')
+    expect(officialCells[2].text()).toContain('$0.0015')
+    expect(officialCells[2].text()).toContain('modelPlaza.table.perUnitPage')
+    expect(officialCells[3].text()).toContain('$300.00')
+    expect(officialCells[3].text()).toContain('modelPlaza.table.perUnitMillionChars')
+    expect(officialCells[4].text()).toContain('$0.78')
+    expect(officialCells[4].text()).toContain('modelPlaza.table.perUnitHour')
+
+    const text = wrapper.text()
+    expect(text).toContain('modelPlaza.table.perTool')
+    expect(text).toContain('POST')
+    expect(text).toContain('$0.0015')
+    expect(text).toContain('$0.00045')
+    expect(text).toContain('$90.00')
+    expect(text).toContain('$0.234')
+  })
+
+  it('非 token 行无同单位官方价时右侧合并为单个 -，绝不渲染 token 官方价', () => {
+    const leakyPerRequest = tokenModel({
+      name: 'custom-per-request',
+      platform: 'deepseek',
+      pricing: {
+        billing_mode: 'per_request',
+        input_price: null,
+        output_price: null,
+        cache_write_price: null,
+        cache_read_price: null,
+        image_input_price: null,
+        image_output_price: null,
+        per_request_price: 0.005,
+        intervals: [],
+      },
+      official_pricing: {
+        input_price: 0.22e-6,
+        output_price: 0.66e-6,
+        cache_write_price: null,
+        cache_read_price: 0.007e-6,
+      },
+    })
+    const wrapper = mountTable([leakyPerRequest], 0.3)
+    const cells = wrapper.findAll('tbody tr td')
+    expect(cells).toHaveLength(4)
+    const officialCell = wrapper.find('[data-testid="plaza-official-non-token"]')
+    expect(officialCell.attributes('colspan')).toBe('3')
+    expect(officialCell.text().trim()).toBe('-')
+    expect(wrapper.text()).not.toContain('$0.22')
+    expect(wrapper.text()).not.toContain('$0.66')
+  })
+
+  it('工具独立倍率开启时仅影响 DeepSeek 工具端点，倍率列展示工具独立倍率且显式 0 正常显示 $0.00', () => {
+    const models = [
+      tokenModel({ name: 'deepseek-chat', platform: 'deepseek' }),
+      deepSeekTool('deepseek-tools-search', 0.005),
+      deepSeekTool('deepseek-tools-fetch', 0),
+    ]
+    const wrapper = mountTable(models, 0.3, 0.2, {
+      toolRateIndependent: true,
+      toolRateMultiplier: 1,
+    })
+    const rows = wrapper.findAll('tbody tr')
+    expect(rows[0].findAll('td').at(-1)!.text()).toContain('0.2x')
+    expect(rows[1].text()).toContain('$0.005')
+    expect(rows[1].findAll('td').at(-1)!.text()).toBe('1x')
+    expect(rows[2].text()).toContain('$0.00')
+    expect(rows[2].findAll('td').at(-1)!.text()).toContain('1x')
+  })
+
+  it('CNY 1:1 DeepSeek 工具与模型在桌面端与移动端展示 ¥ 符号与同单位官方价', () => {
+    const cnyToken = tokenModel({
+      name: 'deepseek-v4.1-flash',
+      platform: 'deepseek',
+      pricing_currency: 'CNY',
+      pricing: {
+        billing_mode: 'token',
+        pricing_currency: 'CNY',
+        input_price: 2e-6,
+        output_price: 8e-6,
+        cache_write_price: 2.5e-6,
+        cache_read_price: 0.04e-6,
+        image_input_price: null,
+        image_output_price: null,
+        per_request_price: null,
+        intervals: [],
+      },
+      official_pricing: {
+        input_price: 2e-6,
+        output_price: 8e-6,
+        cache_write_price: 2.5e-6,
+        cache_read_price: 0.04e-6,
+        pricing_currency: 'CNY',
+      },
+    })
+    const cnyTts = deepSeekTool('deepseek-tools-tts', 300, 300, 'CNY')
+    const desktop = mountTable([cnyToken, cnyTts], 0.26)
+    const desktopText = desktop.text()
+    expect(desktopText).toContain('¥0.52')
+    expect(desktopText).toContain('¥78.00')
+    expect(desktopText).toContain('¥300.00')
+    expect(desktopText).toContain('modelPlaza.table.unitPerMillionCny')
+    expect(desktopText).not.toContain('$')
+
+    const restore = mockMobileViewport()
+    try {
+      const mobile = mountTable([cnyTts], 0.26)
+      const card = mobile.get('[data-testid="plaza-mobile-card"]')
+      expect(card.text()).toContain('POST')
+      expect(card.text()).toContain('/v1/tools/tts')
+      expect(card.text()).toContain('deepseek-tools-tts')
+      expect(card.text()).toContain('¥78.00')
+      const officialCard = card.get('[data-testid="plaza-mobile-official"]')
+      expect(officialCard.text()).toContain('¥300.00')
+      expect(officialCard.text()).toContain('modelPlaza.table.perUnitMillionChars')
+      expect(officialCard.text()).not.toContain('modelPlaza.table.unitPerMillion')
+    } finally {
+      restore()
+    }
   })
 })
