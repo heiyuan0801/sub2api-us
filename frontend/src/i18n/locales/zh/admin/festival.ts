@@ -86,6 +86,7 @@ export default {
       hint: '开启后暂停比例返利，使用下方固定奖励。保留返利账户冻结期、有效期和每位好友上限。填 0 可关闭单方奖励。',
       signupInviter: '注册 · 邀请人（USD）',
       signupInvitee: '注册 · 新好友（USD）',
+      signupInviterLimit: '单邀请人注册奖上限（人，0=不限）',
       rechargeInviter: '充值 · 邀请人（USD）',
       rechargeInvitee: '充值 · 好友（USD）',
       minRecharge: '单笔最低实充（USD）',

@@ -105,6 +105,8 @@ export default {
           perInviteeCapDesc: 'Total earned by the inviter per friend. Fixed bonuses take priority over percentage rebates. The friend’s own awards are separate. Set 0 for unlimited.',
           fixedTitle: 'Fixed bonuses for both parties',
           fixedHint: 'Set 0 to disable an individual award. Signup bonuses apply once when a new user binds an invite code. Rewards go to each affiliate account and can be transferred to balance after the freeze period.',
+          signupInviterLimit: 'Max signup bonuses per inviter',
+          signupInviterLimitHint: 'Maximum number of invited friends for which an inviter can earn signup bonuses (0 = unlimited). Once reached, invitees still receive their welcome bonus and top-up rebates remain active.',
           minRecharge: 'Minimum paid per top-up',
           frequency: 'Top-up frequency',
           rechargeHint: 'Only online balance top-ups within the eligibility period count, excluding bonuses, subscriptions, codes and admin deposits. First-only counts the first qualifying order awarded to either party. No retroactive awards. Percentage rebates can stack. Refunds do not automatically reverse rewards.',

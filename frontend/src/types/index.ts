@@ -196,6 +196,7 @@ export interface AffiliateRewardPair {
 
 export interface AffiliateFixedRewards {
   signup: AffiliateRewardPair
+  signup_inviter_limit?: number
   recharge: AffiliateRewardPair
   min_recharge: number
   every_recharge: boolean

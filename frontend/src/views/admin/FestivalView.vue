@@ -171,6 +171,10 @@
           <div class="fields">
             <AmountField v-model="cfg.rewards.signup.inviter" :label="t('admin.festival.invite.signupInviter')" :scale="1" />
             <AmountField v-model="cfg.rewards.signup.invitee" :label="t('admin.festival.invite.signupInvitee')" :scale="1" />
+            <label>
+              {{ t('admin.festival.invite.signupInviterLimit') }}
+              <input v-model.number="cfg.rewards.signup_inviter_limit" type="number" min="0" max="1000000" step="1" placeholder="0" />
+            </label>
             <AmountField v-model="cfg.rewards.recharge.inviter" :label="t('admin.festival.invite.rechargeInviter')" :scale="1" />
             <AmountField v-model="cfg.rewards.recharge.invitee" :label="t('admin.festival.invite.rechargeInvitee')" :scale="1" />
             <AmountField v-model="cfg.rewards.min_recharge" :label="t('admin.festival.invite.minRecharge')" :scale="1" />
@@ -337,7 +341,11 @@ function copyURL() {
   void copyToClipboard(location.origin + '/festival?key=' + cfg.value?.key, t('admin.festival.copiedUrl'))
 }
 function reset() {
-  cfg.value = JSON.parse(JSON.stringify(data.value!.config))
+  const next: FestivalConfig = JSON.parse(JSON.stringify(data.value!.config))
+  if (next.rewards && next.rewards.signup_inviter_limit == null) {
+    next.rewards.signup_inviter_limit = 0
+  }
+  cfg.value = next
   error.value = ''
 }
 const report = ref<FestivalReport>()
@@ -391,7 +399,7 @@ function create(mode: 'new' | 'copy' | 'christmas') {
     c.daily_cents = 50000
     c.total_cents = 300000
     c.invite = true
-    c.rewards = { signup: { inviter: 1, invitee: 1 }, recharge: { inviter: 1, invitee: 1 }, min_recharge: 10, every_recharge: false }
+    c.rewards = { signup: { inviter: 1, invitee: 1 }, signup_inviter_limit: 20, recharge: { inviter: 1, invitee: 1 }, min_recharge: 10, every_recharge: false }
     c.recharge = true
     c.tiers = [
       { min_amount: 10, bonus_percent: 5 },
@@ -513,6 +521,12 @@ async function load(key = data.value?.config.revision ? data.value.config.key : 
 }
 async function save() {
   if (!cfg.value || saving.value || !changed.value) return
+  if (cfg.value.rewards) {
+    cfg.value.rewards.signup_inviter_limit = Math.max(
+      0,
+      Math.min(1000000, Math.floor(Number(cfg.value.rewards.signup_inviter_limit) || 0)),
+    )
+  }
   saving.value = true
   try {
     data.value = await manageFestival(cfg.value)
