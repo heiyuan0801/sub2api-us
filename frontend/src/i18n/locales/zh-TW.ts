@@ -475,10 +475,15 @@ export default {
     "filters": {
       "platformLabel": "平台",
       "groupLabel": "群組",
+      "allGroups": "全部群組",
       "rateLabel": "倍率",
+      "allRates": "全部倍率",
       "modelLabel": "模型",
       "searchPlaceholder": "搜尋模型名稱",
-      "all": "全部"
+      "all": "全部",
+      "resetFilters": "重設篩選",
+      "clearFilters": "清除篩選",
+      "autoRelaxedHint": "已自動放寬衝突篩選項"
     },
     "badges": {
       "exclusive": "專屬群組",
@@ -488,6 +493,9 @@ export default {
       "noModels": "該群組暫未設定模型",
       "noPricing": "未設定定價",
       "peakNote": "高峰時段 {window} 計費倍率 ×{multiplier}",
+      "independentRateItemImage": "生圖 ×{multiplier}",
+      "independentRateItemVideo": "影片 ×{multiplier}",
+      "independentRateNote": "獨立計費倍率：{items}（按固定倍率計費，不隨群組或個人倍率變動）",
       "longContextDisabledNote": "此群組未啟用長上下文級距計費，超過門檻的請求仍按基本級距計費，官方級距價格僅供參考"
     },
     "table": {
@@ -504,6 +512,9 @@ export default {
       "reasoningMultiplierBadge": "{effort} ×{multiplier}",
       "reasoningMultiplierHint": "最終轉發的思考等級為 {effort} 時，整次請求的計費與額度消耗乘以 {multiplier}；未設定的等級按 1 倍計費",
       "marginalBadge": "超出部分計價",
+      "timePricingHint": "按 {timezone} 時間，該時段內發起的請求按 {rate}x 計費（折扣倍率 {base} × 時段倍率 {multiplier}）",
+      "timePricingHintWeekdays": "按 {timezone} 時間，僅工作日（週一至週五）該時段內發起的請求按 {rate}x 計費（折扣倍率 {base} × 時段倍率 {multiplier}），週末全天按標準價",
+      "timePricingHintPeak": "；該倍率未含高峰倍率，與高峰時段 {window} 重疊的部分實付再乘 ×{multiplier}",
       "timePricingRowHint": "按 {timezone} 時間，在該時段內發起的請求按本行價格計費",
       "timePricingRowHintWeekdays": "按 {timezone} 時間，僅工作日（週一至週五）在該時段內發起的請求按本行價格計費，週末全天按標準價",
       "timePricingRowHintPeak": "；本行價格未含高峰倍率，與高峰時段 {window} 重疊的部分實付再乘 ×{multiplier}",

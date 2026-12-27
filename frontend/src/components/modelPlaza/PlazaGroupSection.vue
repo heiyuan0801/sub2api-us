@@ -1,15 +1,19 @@
 <template>
   <section
-    class="plaza-group overflow-hidden rounded-xl border border-default bg-default text-highlighted shadow-none"
+    class="plaza-group rounded-xl"
     :class="market ? 'market-group' : ''"
+    data-testid="plaza-group-section"
+    :data-group-id="group.id"
   >
-    <!-- 分组头部:名称/平台/倍率徽章/专属/订阅徽章 + 描述 -->
-    <header class="plaza-group-header border-b border-default px-4 py-4 sm:px-5">
+    <!-- 分组头部:名称/平台/倍率徽章/标签/专属/订阅徽章 + 描述 -->
+    <header class="plaza-group-header px-4 py-3.5 sm:px-5">
       <div class="flex flex-wrap items-center gap-2">
-        <h3 v-if="pricesOnly" class="min-w-0 break-words text-sm font-semibold text-highlighted">{{ group.name }}</h3>
+        <h3 v-if="pricesOnly" class="min-w-0 break-words text-sm font-semibold text-highlighted">
+          {{ group.name.trim() }}
+        </h3>
         <GroupBadge
           v-else
-          :name="group.name"
+          :name="group.name.trim()"
           :platform="group.platform as GroupPlatform"
           :subscription-type="(group.subscription_type || 'standard') as SubscriptionType"
           :rate-multiplier="group.rate_multiplier"
@@ -21,41 +25,37 @@
           always-show-rate
         />
         <GroupDisplayTags :tags="group.display_tags" :custom-tags="group.custom_display_tags" />
-        <UBadge
-          v-if="group.is_exclusive"
-          color="neutral"
-          variant="subtle"
-          size="sm"
-          class="inline-flex items-center gap-1"
-        >
+        <span v-if="group.is_exclusive" class="plaza-chip rounded-md">
           <Icon name="shield" size="xs" class="h-3 w-3" />
           {{ t('modelPlaza.badges.exclusive') }}
-        </UBadge>
-        <UBadge
-          v-if="group.subscription_type === 'subscription'"
-          color="neutral"
-          variant="subtle"
-          size="sm"
-        >
+        </span>
+        <span v-if="group.subscription_type === 'subscription'" class="plaza-chip rounded-md">
           {{ t('modelPlaza.badges.subscription') }}
-        </UBadge>
+        </span>
       </div>
-      <p v-if="group.description" class="mt-2 text-sm text-muted">
-        {{ group.description }}
+      <p v-if="group.description?.trim()" class="plaza-group-copy">
+        {{ group.description.trim() }}
       </p>
       <p
         v-if="peakNote"
         class="mt-1.5 inline-flex items-center gap-1 text-xs text-amber-700 dark:text-amber-400"
       >
-        <Icon name="clock" size="xs" class="h-3 w-3" />
-        {{ peakNote }}
+        <Icon name="clock" size="xs" class="h-3 w-3 shrink-0" />
+        <span>{{ peakNote }}</span>
+      </p>
+      <p
+        v-if="independentMediaRateNote"
+        class="mt-1.5 flex items-center gap-1 text-xs text-amber-700 dark:text-amber-400"
+      >
+        <Icon name="infoCircle" size="xs" class="h-3 w-3 shrink-0" />
+        <span>{{ independentMediaRateNote }}</span>
       </p>
       <p
         v-if="longContextNote"
         class="mt-1.5 flex items-center gap-1 text-xs text-muted"
       >
-        <Icon name="infoCircle" size="xs" class="h-3 w-3" />
-        {{ longContextNote }}
+        <Icon name="infoCircle" size="xs" class="h-3 w-3 shrink-0" />
+        <span>{{ longContextNote }}</span>
       </p>
     </header>
 
@@ -102,6 +102,7 @@ const props = defineProps<{
   pricesOnly?: boolean
   modelDetails?: boolean
 }>()
+
 const emit = defineEmits<{ selectModel: [model: PlazaModel] }>()
 
 const { t } = useI18n()
@@ -125,6 +126,30 @@ const peakNote = computed(() => {
 })
 
 /**
+ * 分组启用了生图/视频独立倍率时，在组头明确说明这些计费按独立固定倍率计算，
+ * 不随分组或个人专属倍率变动，避免与顶部倍率徽章产生误解。
+ */
+const independentMediaRateNote = computed(() => {
+  const items: string[] = []
+  if (props.group.image_rate_independent === true) {
+    items.push(
+      t('modelPlaza.detail.independentRateItemImage', {
+        multiplier: props.group.image_rate_multiplier ?? 1
+      })
+    )
+  }
+  if (props.group.video_rate_independent === true) {
+    items.push(
+      t('modelPlaza.detail.independentRateItemVideo', {
+        multiplier: Math.max(0, props.group.video_rate_multiplier ?? 1)
+      })
+    )
+  }
+  if (items.length === 0) return ''
+  return t('modelPlaza.detail.independentRateNote', { items: items.join(' · ') })
+})
+
+/**
  * 分组关闭了长上下文阶梯、但组内有模型官方带阶梯时提示:实付列只展示基础档,
  * 官方阶梯仅供参考。字段缺失(旧后端)不提示。
  */
@@ -133,15 +158,59 @@ const longContextNote = computed(() => {
   const hasOfficialLadder = props.group.models.some(
     (m) => (m.official_pricing?.intervals?.length ?? 0) > 1
   )
-  return hasOfficialLadder ? t(props.pricesOnly ? 'publicSite.models.baseContextPrice' : 'modelPlaza.detail.longContextDisabledNote') : ''
+  return hasOfficialLadder
+    ? t(props.pricesOnly ? 'publicSite.models.baseContextPrice' : 'modelPlaza.detail.longContextDisabledNote')
+    : ''
 })
 </script>
 
 <style scoped>
 .plaza-group {
   min-width: 0;
-  box-shadow: var(--app-shadow-card);
+  overflow: hidden;
+  border: 1px solid var(--signal-line, var(--ui-border));
+  background: var(--signal-surface, var(--ui-bg));
+  color: var(--signal-text, var(--ui-text-highlighted));
+  box-shadow: var(--signal-shadow, none);
 }
+
+.plaza-group-header {
+  border-bottom: 1px solid var(--signal-line, var(--ui-border));
+  background: var(--signal-surface, var(--ui-bg));
+}
+
+/* One hairline card: no heavy top rule on the header; subtle shadow in light mode only. */
+.console-signal .plaza-group .plaza-group-header {
+  border-top: 0;
+}
+
+.plaza-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 22px;
+  padding: 0 8px;
+  background: var(--signal-raised, var(--ui-bg-muted));
+  color: var(--signal-muted, var(--ui-text-muted));
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.plaza-group-copy {
+  margin-top: 8px;
+  color: var(--signal-muted, var(--ui-text-muted));
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.plaza-group :deep(thead) {
+  background: var(--signal-raised, var(--ui-bg-muted));
+}
+
+.plaza-group :deep(th) {
+  letter-spacing: 0;
+}
+
 .market-group {
   min-width: 0;
   border-color: var(--market-line, var(--ui-border));
@@ -150,16 +219,33 @@ const longContextNote = computed(() => {
   color: var(--market-ink, var(--ui-text-highlighted));
   box-shadow: none;
 }
+
 .market-group .plaza-group-header {
   border-bottom: 1px solid var(--market-line, var(--ui-border));
   background: var(--market-soft, var(--ui-bg-muted));
 }
+
 .market-group :deep(.plaza-pricing-table) {
   --pz-title: currentColor;
   --pz-bg: transparent;
   --pz-bg-hover: var(--market-soft, var(--ui-bg-muted));
 }
-.market-group :deep(.pz-title) { border-color: var(--market-line, var(--ui-border)); }
-.market-group :deep(.pz-unit) { color: var(--market-muted, var(--ui-text-muted)); }
-.market-group :deep(tbody button) { color: inherit; }
+
+.market-group :deep(.pz-title) {
+  border-color: var(--market-line, var(--ui-border));
+}
+
+.market-group :deep(.pz-unit) {
+  color: var(--market-muted, var(--ui-text-muted));
+}
+
+.market-group :deep(tbody button) {
+  color: inherit;
+}
+</style>
+
+<style>
+html:not(.dark) .console-signal .plaza-group {
+  box-shadow: 0 1px 2px rgba(10, 10, 10, 0.05);
+}
 </style>

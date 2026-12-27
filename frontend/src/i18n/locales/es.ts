@@ -475,10 +475,15 @@ export default {
     filters: {
       platformLabel: 'Plataforma',
       groupLabel: 'Grupo',
+      allGroups: 'Todos los grupos',
       rateLabel: 'Tarifa',
+      allRates: 'Todas las tarifas',
       modelLabel: 'Modelo',
       searchPlaceholder: 'Buscar modelos',
-      all: 'Todos'
+      all: 'Todos',
+      resetFilters: 'Restablecer filtros',
+      clearFilters: 'Limpiar filtros',
+      autoRelaxedHint: 'El filtro en conflicto se restableció automáticamente a Todos'
     },
     badges: {
       exclusive: 'Exclusivo',
@@ -488,6 +493,9 @@ export default {
       noModels: 'No hay modelos configurados en este grupo',
       noPricing: 'Tarifas no configuradas',
       peakNote: 'Hora pico {window}: multiplicador ×{multiplier}',
+      independentRateItemImage: 'Imagen ×{multiplier}',
+      independentRateItemVideo: 'Vídeo ×{multiplier}',
+      independentRateNote: 'Tarifa de facturación independiente: {items} (multiplicador fijo; no hereda la tarifa del grupo ni la personal)',
       longContextDisabledNote: 'El precio escalonado por contexto largo está desactivado en este grupo: las solicitudes por encima del umbral se cobran a tarifa base; los niveles oficiales son solo referencia'
     },
     table: {
@@ -504,6 +512,9 @@ export default {
       reasoningMultiplierBadge: '{effort} ×{multiplier}',
       reasoningMultiplierHint: 'Cuando el nivel de razonamiento reenviado es {effort}, el costo y la cuota se multiplican por {multiplier}. Los niveles sin configurar usan 1×',
       marginalBadge: 'niveles solo excedente',
+      timePricingHint: 'Las solicitudes en esta franja ({timezone}) se facturan a {rate}x (tarifa {base} × multiplicador de franja {multiplier})',
+      timePricingHintWeekdays: 'Solo en días laborables (lun–vie), las solicitudes en esta franja ({timezone}) se facturan a {rate}x (tarifa {base} × multiplicador de franja {multiplier}); los fines de semana aplican tarifa estándar',
+      timePricingHintPeak: '; esta tarifa excluye la hora pico — cuando coincide con {window}, el tramo solapado se multiplica además por ×{multiplier}',
       timePricingRowHint: 'Las solicitudes en esta franja ({timezone}) se facturan según esta fila',
       timePricingRowHintWeekdays: 'Solo en días laborables (lun–vie), las solicitudes en esta franja ({timezone}) usan esta fila; los fines de semana aplican tarifas estándar',
       timePricingRowHintPeak: '; los precios de esta fila excluyen la hora pico — cuando coincide con {window}, el tramo solapado se multiplica además por ×{multiplier}',

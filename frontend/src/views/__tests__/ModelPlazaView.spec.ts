@@ -23,6 +23,7 @@ const appState = reactive({
   publicSettingsLoaded: true,
   cachedPublicSettings: null as Record<string, unknown> | null,
   fetchPublicSettings: mocks.fetchPublicSettings,
+  showInfo: vi.fn(),
 })
 
 vi.mock('@/api/modelPlaza', () => ({
@@ -62,7 +63,7 @@ describe('ModelPlazaView', () => {
     authState.user = null
   })
 
-  it('renders stable section.market-results skeleton while loading and shows honest guest catalog note when unauthenticated', async () => {
+  it('renders standalone header, min-h-[560px] skeleton while loading, guest catalog note, and group pricing cards on resolve', async () => {
     let resolvePlaza!: (value: ModelPlazaResponse) => void
     mocks.getModelPlaza.mockImplementationOnce(() => new Promise<ModelPlazaResponse>((resolve) => {
       resolvePlaza = resolve
@@ -71,8 +72,8 @@ describe('ModelPlazaView', () => {
     const wrapper = mount(ModelPlazaView, {
       global: {
         stubs: {
-          PublicSiteHeader: true,
-          PublicSiteFooter: true,
+          PublicSiteHeader: { template: '<header data-testid="public-header" />' },
+          PublicSiteFooter: { template: '<footer data-testid="public-footer" />' },
           PlatformIcon: true,
           Icon: true,
           PlazaModelDetail: true,
@@ -80,24 +81,25 @@ describe('ModelPlazaView', () => {
       },
     })
 
-    // Hero heading and subtitle are rendered immediately matching the SSR shell for zero CLS
-    expect(wrapper.get('h1').text()).toBe('publicSite.market.heading')
-    expect(wrapper.get('.catalog-intro p').text()).toBe('seo.market.description')
+    expect(wrapper.find('[data-testid="public-header"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="public-footer"]').exists()).toBe(true)
+    expect(wrapper.get('main').classes()).toContain('console-signal')
+    expect(wrapper.get('main').classes()).toContain('model-plaza-public')
+    expect(wrapper.get('main').classes()).toContain('max-w-[1440px]')
 
-    // While pending: skeleton filters, totals, toolbar, and min-h-[560px] section.market-results are rendered
-    expect(wrapper.find('[data-testid="market-filters-skeleton"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="provider-nav-skeleton"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="catalog-totals-skeleton"]').exists()).toBe(true)
-    const section = wrapper.get('section.market-results')
-    expect(section.classes()).toContain('min-h-[560px]')
-    expect(section.find('[data-testid="market-results-skeleton"]').exists()).toBe(true)
+    // Page title & description render immediately
+    expect(wrapper.get('h1').text()).toBe('modelPlaza.title')
+
+    // Anti-CLS loading skeleton reserves min-h-[560px]
+    const skeleton = wrapper.get('[data-testid="plaza-loading-skeleton"]')
+    expect(skeleton.classes()).toContain('min-h-[560px]')
 
     // Unauthenticated guest catalog note is visible with login CTA
     const guestNote = wrapper.get('[data-testid="plaza-guest-catalog-note"]')
     expect(guestNote.text()).toContain('modelPlaza.anonymousHint')
     expect(guestNote.get('a').attributes('href')).toBe('/login')
 
-    // After catalog resolves, real filter bar & results replace skeletons cleanly
+    // After catalog resolves, real filter bar & group pricing section replace skeletons cleanly
     resolvePlaza({
       description: '',
       groups: [
@@ -124,14 +126,15 @@ describe('ModelPlazaView', () => {
     })
     await flushPromises()
 
-    expect(wrapper.find('[data-testid="market-filters-skeleton"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="market-filters"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="market-results-skeleton"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="plaza-loading-skeleton"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="plaza-filters"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="plaza-group-section"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="provider-hub-links"]').exists()).toBe(true)
     expect(wrapper.text()).toContain('gpt-4o')
     wrapper.unmount()
   })
 
-  it('hides guest catalog note when authenticated', async () => {
+  it('hides guest catalog note when authenticated in standalone mode', async () => {
     authState.isAuthenticated = true
     authState.user = { id: 42 }
     mocks.getModelPlaza.mockResolvedValueOnce({ description: '', groups: [] })
@@ -150,6 +153,85 @@ describe('ModelPlazaView', () => {
     await flushPromises()
 
     expect(wrapper.find('[data-testid="plaza-guest-catalog-note"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('renders embedded inside AppLayout when ?embedded=1 and authenticated, hiding public chrome and SEO hub strip', async () => {
+    routeState.query = { embedded: '1' }
+    routeState.fullPath = '/model-plaza?embedded=1'
+    authState.isAuthenticated = true
+    authState.user = { id: 7 }
+    mocks.getModelPlaza.mockResolvedValueOnce({
+      description: '',
+      groups: [
+        {
+          id: 1,
+          name: 'DeepSeek Official API',
+          description: '',
+          platform: 'deepseek',
+          subscription_type: 'standard',
+          rate_multiplier: 0.35,
+          peak_rate_enabled: false,
+          peak_start: '',
+          peak_end: '',
+          peak_rate_multiplier: 1,
+          is_exclusive: false,
+          image_rate_independent: false,
+          image_rate_multiplier: 1,
+          video_rate_independent: false,
+          video_rate_multiplier: 1,
+          long_context_pricing_enabled: true,
+          models: [{ name: 'deepseek-chat', platform: 'deepseek', pricing: null, official_pricing: null }],
+        },
+      ],
+    })
+
+    const wrapper = mount(ModelPlazaView, {
+      global: {
+        stubs: {
+          AppLayout: { template: '<div data-testid="app-layout"><slot /></div>' },
+          PublicSiteHeader: { template: '<header data-testid="public-header" />' },
+          PublicSiteFooter: { template: '<footer data-testid="public-footer" />' },
+          PlatformIcon: true,
+          Icon: true,
+          PlazaModelDetail: true,
+        },
+      },
+    })
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="app-layout"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="public-header"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="public-footer"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="plaza-guest-catalog-note"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="provider-hub-links"]').exists()).toBe(false)
+    expect(wrapper.find('h1').exists()).toBe(false)
+    expect(wrapper.text()).toContain('deepseek-chat')
+    wrapper.unmount()
+  })
+
+  it('falls back to standalone layout when ?embedded=1 but unauthenticated', async () => {
+    routeState.query = { embedded: '1' }
+    authState.isAuthenticated = false
+    mocks.getModelPlaza.mockResolvedValueOnce({ description: '', groups: [] })
+
+    const wrapper = mount(ModelPlazaView, {
+      global: {
+        stubs: {
+          AppLayout: { template: '<div data-testid="app-layout"><slot /></div>' },
+          PublicSiteHeader: { template: '<header data-testid="public-header" />' },
+          PublicSiteFooter: { template: '<footer data-testid="public-footer" />' },
+          PlatformIcon: true,
+          Icon: true,
+          PlazaModelDetail: true,
+        },
+      },
+    })
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="app-layout"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="public-header"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="plaza-guest-catalog-note"]').exists()).toBe(true)
     wrapper.unmount()
   })
 })

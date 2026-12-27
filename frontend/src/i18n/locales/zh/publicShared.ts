@@ -16,10 +16,15 @@ export default {
     filters: {
       platformLabel: '平台',
       groupLabel: '分组',
+      allGroups: '全部分组',
       rateLabel: '倍率',
+      allRates: '全部倍率',
       modelLabel: '模型',
       searchPlaceholder: '搜索模型名称',
-      all: '全部'
+      all: '全部',
+      resetFilters: '重置筛选',
+      clearFilters: '清空筛选',
+      autoRelaxedHint: '已自动放宽冲突筛选项'
     },
     badges: {
       exclusive: '专属分组',
@@ -29,6 +34,9 @@ export default {
       noModels: '该分组暂未配置模型',
       noPricing: '未配置定价',
       peakNote: '高峰时段 {window} 计费倍率 ×{multiplier}',
+      independentRateItemImage: '生图 ×{multiplier}',
+      independentRateItemVideo: '视频 ×{multiplier}',
+      independentRateNote: '独立计费倍率：{items}（按固定倍率计费，不随分组或个人倍率变动）',
       longContextDisabledNote: '该分组未启用长上下文阶梯计费，超阈值请求仍按基础档计费，官方阶梯仅供参考'
     },
     table: {
@@ -46,6 +54,10 @@ export default {
       reasoningMultiplierBadge: '{effort} ×{multiplier}',
       reasoningMultiplierHint: '最终转发的思考等级为 {effort} 时，整次请求的计费与额度消耗乘以 {multiplier}；未配置的等级按 1 倍计费',
       marginalBadge: '超出部分计价',
+      timePricingHint: '按 {timezone} 时间，该时段内发起的请求按 {rate}x 计费（折扣倍率 {base} × 时段倍率 {multiplier}）',
+      timePricingHintWeekdays:
+        '按 {timezone} 时间，仅工作日（周一至周五）该时段内发起的请求按 {rate}x 计费（折扣倍率 {base} × 时段倍率 {multiplier}），周末全天按标准价',
+      timePricingHintPeak: '；该倍率未含高峰倍率，与高峰时段 {window} 重叠的部分实付再乘 ×{multiplier}',
       timePricingRowHint: '按 {timezone} 时间，在该时段内发起的请求按本行价格计费',
       timePricingRowHintWeekdays:
         '按 {timezone} 时间，仅工作日（周一至周五）在该时段内发起的请求按本行价格计费，周末全天按标准价',
