@@ -1324,3 +1324,15 @@ func TestBuildSchedulerMetadataAccount_KeepsRPMFieldsForRPMGate(t *testing.T) {
 			"投影裁掉 rpm_strategy 会让粘性豁免账号退回三区判定")
 	})
 }
+
+func TestBuildSchedulerMetadataAccount_KeepsDeepSeekTemperatureCompat(t *testing.T) {
+	account := service.Account{
+		ID: 8760, Platform: service.PlatformDeepseek, Type: service.AccountTypeAPIKey,
+		Extra: map[string]any{service.DeepSeekTemperatureCompatExtraKey: true},
+	}
+	payload, err := json.Marshal(buildSchedulerMetadataAccount(account))
+	require.NoError(t, err)
+	var restored service.Account
+	require.NoError(t, json.Unmarshal(payload, &restored))
+	require.Equal(t, true, restored.Extra[service.DeepSeekTemperatureCompatExtraKey])
+}

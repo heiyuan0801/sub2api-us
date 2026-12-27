@@ -1144,6 +1144,29 @@ describe('EditAccountModal', () => {
     })
   })
 
+  it.each(['disable', 'switch to official'])('clears the DeepSeek proxy option on %s', async action => {
+    const account = buildAccount()
+    account.credentials.base_url = 'https://relay.example/v1'
+    account.extra = { deepseek_temperature_compat: true, upstream_request_id_header: 'X-Request-Id' }
+    updateAccountMock.mockReset().mockResolvedValue(account)
+    checkMixedChannelRiskMock.mockReset().mockResolvedValue({ has_risk: false })
+    const wrapper = mountModal(account)
+    const toggle = '[data-testid="deepseek-temperature-compat"]'
+    expect(wrapper.get(toggle).attributes('aria-checked')).toBe('true')
+    if (action === 'disable') {
+      await wrapper.get(toggle).trigger('click')
+      expect(wrapper.get(toggle).attributes('aria-checked')).toBe('false')
+    } else {
+      await wrapper.get('input[placeholder="https://api.openai.com"]').setValue('https://api.deepseek.com/v1')
+      expect(wrapper.find(toggle).exists()).toBe(false)
+    }
+    await wrapper.get('form#edit-account-form').trigger('submit.prevent')
+    const extra = updateAccountMock.mock.calls[0]?.[1]?.extra
+    expect(extra).not.toHaveProperty('deepseek_temperature_compat')
+    expect(extra).toHaveProperty('upstream_request_id_header', 'X-Request-Id')
+    wrapper.unmount()
+  })
+
   it('removes the upstream request id header from extra when cleared', async () => {
     const account = buildAccount()
     account.extra = { upstream_request_id_header: 'X-Request-ID' }

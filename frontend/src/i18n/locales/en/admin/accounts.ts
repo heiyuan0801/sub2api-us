@@ -689,6 +689,8 @@ export default {
       apiKeyRequired: 'API Key *',
       apiKeyPlaceholder: 'sk-ant-api03-...',
       apiKeyHint: 'Your Claude Console API Key',
+      deepSeekTemperatureCompat: 'DeepSeek temperature compatibility (Bailian proxy)',
+      deepSeekTemperatureCompatHint: 'Enable only for proxies that forward to Bailian. For DeepSeek requests, values below 0 become 0 and values of 2 or higher become 1.99. Leave off to forward temperature unchanged.',
       upstreamRequestIdHeader: 'Upstream ID',
       upstreamRequestIdHeaderPlaceholder: 'Leave empty to record nothing',
       upstreamRequestIdHeaderHelp: {

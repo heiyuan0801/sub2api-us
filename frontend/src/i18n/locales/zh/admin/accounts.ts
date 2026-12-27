@@ -819,6 +819,8 @@ export default {
       apiKeyRequired: 'API Key *',
       apiKeyPlaceholder: 'sk-ant-api03-...',
       apiKeyHint: '您的 Claude Console API Key',
+      deepSeekTemperatureCompat: 'DeepSeek 温度兼容（百炼代理）',
+      deepSeekTemperatureCompatHint: '仅当此代理转接百炼时开启。DeepSeek 请求的 temperature 小于 0 时改为 0，达到或超过 2 时改为 1.99。关闭时原样转发。',
       upstreamRequestIdHeader: '上游ID',
       upstreamRequestIdHeaderPlaceholder: '留空不记录',
       upstreamRequestIdHeaderHelp: {

@@ -1656,6 +1656,10 @@ export default {
     }
   },
   "admin": {
+    "accounts": {
+      "deepSeekTemperatureCompat": "DeepSeek 溫度相容（百煉代理）",
+      "deepSeekTemperatureCompatHint": "僅當此代理轉接百煉時開啟。DeepSeek 請求的 temperature 小於 0 時改為 0，達到或超過 2 時改為 1.99。關閉時原樣轉發。"
+    },
     "groups": {
       "translationSettings": {
         "title": "翻譯引擎設定",

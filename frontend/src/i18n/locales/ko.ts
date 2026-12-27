@@ -1656,6 +1656,10 @@ export default {
     }
   },
   "admin": {
+    "accounts": {
+      "deepSeekTemperatureCompat": "DeepSeek temperature 호환성(Bailian 프록시)",
+      "deepSeekTemperatureCompatHint": "Bailian으로 전달하는 프록시에서만 활성화하세요. DeepSeek 요청에서 0 미만은 0으로, 2 이상은 1.99로 조정됩니다. 꺼두면 temperature를 변경 없이 그대로 전달합니다."
+    },
     "groups": {
       "translationSettings": {
         "title": "번역 엔진 설정",

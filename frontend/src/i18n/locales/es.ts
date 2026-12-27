@@ -1668,6 +1668,10 @@ export default {
     }
   },
   admin: {
+    accounts: {
+      deepSeekTemperatureCompat: 'Compatibilidad de temperature para DeepSeek (proxy Bailian)',
+      deepSeekTemperatureCompatHint: 'Actívalo solo para proxies que reenvían a Bailian. En solicitudes de DeepSeek, los valores menores que 0 pasan a 0 y los valores de 2 o más pasan a 1.99. Déjalo desactivado para reenviar temperature sin cambios.'
+    },
     groups: {
       translationSettings: {
         title: 'Configuración del motor de traducción',

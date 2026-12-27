@@ -473,33 +473,47 @@ func (s *OpenAIGatewayService) setReasoningContent(itemID, content string) {
 // 单个空格。
 const deepSeekChatReasoningPlaceholderText = " "
 
-// deepSeekChatTemperatureMax 是 DeepSeek 系上游 temperature 的出站钳制上限。
-// DeepSeek 官方 API 接受 [0, 2]，但百炼（dashscope）对 ≥ 2 的值回 400
-// "'temperature' must be Float"（文案误导，实为越界而非类型），负值同样被拒。
-// 钳到 1.99：与 2 的采样行为差异可忽略，换来百炼承载账号不再吃 400。
-const deepSeekChatTemperatureMax = 1.99
+// DeepSeekTemperatureCompatExtraKey 让使用自定义域名的百炼代理显式开启温度兼容。
+// 官方 DeepSeek 始终透传，百炼直连自动兼容，不受此开关影响。
+const DeepSeekTemperatureCompatExtraKey = "deepseek_temperature_compat"
 
-// clampDeepSeekChatTemperature 把 temperature 钳进 DeepSeek 系上游接受的范围
-// [0, deepSeekChatTemperatureMax]。判定与 requiresDeepSeekChatReasoning 同源
-// （官方 DeepSeek API / platform=deepseek / OpenCode Zen 的 deepseek-* 模型），
-// 不命中的上游原样返回（字节不变）；temperature 缺省或非数字时同样不动。
-func clampDeepSeekChatTemperature(account *Account, body []byte) []byte {
-	if !requiresDeepSeekChatReasoning(account, body) {
-		return body
+// 使用本次实际出站地址。platform=deepseek 也可能配置其他供应商，不能复用
+// requiresDeepSeekChatReasoning 的平台判定来决定是否改写采样参数。
+func needsDeepSeekTemperatureCompat(account *Account, targetURL string, body []byte) bool {
+	if account == nil || (account.Platform != PlatformDeepseek && !isDeepSeekCatalogModel(gjson.GetBytes(body, "model").String())) {
+		return false
 	}
+	u, err := url.Parse(targetURL)
+	if err != nil || (u.Scheme != "https" && u.Scheme != "http") {
+		return false
+	}
+	host := strings.ToLower(strings.TrimSuffix(u.Hostname(), "."))
+	if host == "" || host == "api.deepseek.com" {
+		return false
+	}
+	return isPureDashScopeLLMBaseURL(targetURL) ||
+		strings.HasSuffix(host, ".dashscope.aliyuncs.com") ||
+		strings.HasSuffix(host, ".maas.aliyuncs.com") ||
+		account.getExtraBool(DeepSeekTemperatureCompatExtraKey)
+}
+
+// 百炼拒绝负值和 >= 2 的 temperature。只修正这两类数字，不动合法值、
+// 缺省值、非数字或其他参数；其余上游自行校验并返回原生参数错误。
+func clampDeepSeekChatTemperature(account *Account, targetURL string, body []byte) []byte {
 	temperature := gjson.GetBytes(body, "temperature")
 	if temperature.Type != gjson.Number {
 		return body
 	}
 	value := temperature.Float()
-	clamped := value
-	if value < 0 {
-		clamped = 0
-	} else if value >= 2 {
-		clamped = deepSeekChatTemperatureMax
-	}
-	if clamped == value {
+	if value >= 0 && value < 2 {
 		return body
+	}
+	if !needsDeepSeekTemperatureCompat(account, targetURL, body) {
+		return body
+	}
+	clamped := 0.0
+	if value >= 2 {
+		clamped = 1.99
 	}
 	if updated, err := sjson.SetBytes(body, "temperature", clamped); err == nil {
 		return updated
