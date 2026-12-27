@@ -18,8 +18,14 @@ export interface PlazaOfficialPricing {
   cache_write_1h_price?: number | null
   cache_write_12h_price?: number | null
   cache_read_price: number | null
+  /** 非 token 模型的同单位官方参考价（如 DeepSeek 工具端点官方单价）。 */
+  per_request_price?: number | null
   /** 官方长上下文阶梯（多档模型才有），不受分组开关影响。 */
   intervals?: UserPricingInterval[]
+  /** true 表示起步价来自该分组的自定义价卡，而不是官方目录价。 */
+  custom?: boolean
+  /** 参考价展示币种（'CNY' 表示人民币 1:1 直扣，其余为 'USD'）。 */
+  pricing_currency?: 'USD' | 'CNY'
 }
 
 /**
@@ -51,6 +57,8 @@ export interface PlazaModel {
   /** 实收口径的展示定价：档位可提供绝对单价或相对基础价倍率；均为标准时段价。 */
   pricing: UserSupportedModelPricing | null
   official_pricing: PlazaOfficialPricing | null
+  /** 展示币种：'CNY'（国产人民币 1:1 直扣）或 'USD'。 */
+  pricing_currency?: 'USD' | 'CNY'
   /** 仅多档模型返回。 */
   long_context_basis?: PlazaLongContextBasis
   /** 仅配置了分时倍率的模型返回。 */
@@ -80,8 +88,13 @@ export interface ModelPlazaGroup {
   /** 视频独立倍率开启时，覆盖视频模型的分组/用户专属倍率。 */
   video_rate_independent: boolean
   video_rate_multiplier: number
+  /** 工具端点独立倍率：true 时 DeepSeek 工具端点的实付倍率取 tool_rate_multiplier，不取分组/专属倍率。 */
+  tool_rate_independent?: boolean
+  tool_rate_multiplier?: number
   /** 分组是否启用长上下文阶梯计费；false 时实付列只展示最低档，官方阶梯仅供参考。 */
   long_context_pricing_enabled: boolean
+  /** 分组统一展示币种：全组模型均按人民币 1:1 直扣时为 'CNY'，否则为 'USD'。 */
+  pricing_currency?: 'USD' | 'CNY'
   models: PlazaModel[]
 }
 

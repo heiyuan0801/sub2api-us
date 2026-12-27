@@ -413,5 +413,59 @@ describe('ModelPlazaContent', () => {
         official_pricing: null,
       })
     ).toEqual(['streaming', 'toolCalling'])
+
+    expect(
+      inferModelCapabilities({
+        name: 'deepseek-tools-ocr',
+        platform: 'deepseek',
+        pricing: {
+          billing_mode: 'per_request',
+          input_price: null,
+          output_price: null,
+          cache_read_price: null,
+          cache_write_price: null,
+          image_input_price: null,
+          image_output_price: null,
+          per_request_price: 0.0015,
+          intervals: [],
+        },
+        official_pricing: null,
+      })
+    ).toEqual([])
+  })
+
+  it('matches DeepSeek tool entries when searching by endpoint path or friendly title', async () => {
+    const deepseekGroup = makeGroup({
+      id: 42,
+      name: 'DeepSeek Direct',
+      platform: 'deepseek',
+      rate_multiplier: 0.26,
+      models: [
+        { name: 'deepseek-chat', platform: 'deepseek', pricing: null, official_pricing: null },
+        { name: 'deepseek-tools-tts', platform: 'deepseek', pricing: { billing_mode: 'per_request', input_price: null, output_price: null, cache_write_price: null, cache_read_price: null, image_input_price: null, image_output_price: null, per_request_price: 300, intervals: [] }, official_pricing: null },
+      ],
+    })
+
+    vi.useFakeTimers()
+    try {
+      const wrapper = mount(ModelPlazaContent, {
+        props: { loading: false, response: { description: '', groups: [deepseekGroup] } },
+        global: { stubs: { PlatformIcon: true, Icon: true, PlazaModelDetail: true } },
+      })
+
+      const searchInput = wrapper.get('input[type="search"]')
+      await searchInput.setValue('/v1/tools/tts')
+      vi.advanceTimersByTime(120)
+      await nextTick()
+      expect(wrapper.text()).toContain('/v1/tools/tts')
+      expect(wrapper.text()).not.toContain('deepseek-chat')
+
+      await searchInput.setValue('语音合成')
+      vi.advanceTimersByTime(120)
+      await nextTick()
+      expect(wrapper.text()).toContain('deepseek-tools-tts')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

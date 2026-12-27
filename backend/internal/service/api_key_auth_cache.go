@@ -91,7 +91,13 @@ type APIKeyAuthGroupSnapshot struct {
 	VideoPrice1080P                 *float64                      `json:"video_price_1080p,omitempty"`
 	VideoModelPrices                map[string]map[string]float64 `json:"video_model_prices,omitempty"`
 	WebSearchPricePerCall           *float64                      `json:"web_search_price_per_call,omitempty"`
+	ToolRateIndependent             bool                          `json:"tool_rate_independent"`
+	ToolRateMultiplier              float64                       `json:"tool_rate_multiplier"`
 	SearchPricePer1k                *float64                      `json:"search_price_per_1k,omitempty"`
+	FetchPricePer1k                 *float64                      `json:"fetch_price_per_1k,omitempty"`
+	OCRPricePer1kPages              *float64                      `json:"ocr_price_per_1k_pages,omitempty"`
+	SearchProviderBaseURL           *string                       `json:"search_provider_base_url,omitempty"`
+	SearchProviderAPIKey            *string                       `json:"search_provider_api_key,omitempty"`
 	AudioRealtimePricePerMin        *float64                      `json:"audio_realtime_price_per_min,omitempty"`
 	AudioTTSPricePerMillionChars    *float64                      `json:"audio_tts_price_per_million_chars,omitempty"`
 	AudioSTTPricePerHour            *float64                      `json:"audio_stt_price_per_hour,omitempty"`

@@ -1098,3 +1098,46 @@ describe('admin UsageTable username column', () => {
     expect(wrapper.get('[data-request-id="req-no-user"]').text()).toBe('-')
   })
 })
+
+describe('admin UsageTable DeepSeek standalone tools display', () => {
+  it('renders endpoint metadata, tool billing badge, and per-unit suffix in cost tooltip for deepseek-tools-* rows', async () => {
+    const toolRow = {
+      ...baseImageRow,
+      request_id: 'req-ds-ocr-1',
+      model: 'deepseek-tools-ocr',
+      billing_mode: 'per_request',
+      image_count: 0,
+      input_tokens: 0,
+      output_tokens: 0,
+      total_cost: 0.0015,
+      actual_cost: 0.00039,
+      rate_multiplier: 0.26,
+    }
+
+    const wrapper = mount(UsageTable, {
+      props: {
+        data: [toolRow],
+        loading: false,
+        columns: [],
+      },
+      global: {
+        stubs: {
+          DataTable: DataTableStub,
+          EmptyState: true,
+          Icon: true,
+          Teleport: true,
+        },
+      },
+    })
+
+    expect(wrapper.text()).toContain('deepseek-tools-ocr')
+    expect(wrapper.get('[data-testid="usage-deepseek-tool-meta"]').text()).toContain('POST /v1/tools/ocr')
+    expect(wrapper.get('[data-testid="usage-deepseek-tool-meta"]').text()).toContain('modelPlaza.table.toolOcr')
+    expect(wrapper.get('[data-testid="usage-deepseek-tool-billing-badge"]').text()).toBe('modelPlaza.table.perTool')
+
+    const tooltips = wrapper.findAll('.group.relative')
+    await tooltips[tooltips.length - 1]!.trigger('mouseenter')
+    await nextTick()
+    expect(wrapper.text()).toContain('modelPlaza.table.perUnitPage')
+  })
+})

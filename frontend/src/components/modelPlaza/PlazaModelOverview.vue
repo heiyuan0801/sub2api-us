@@ -31,8 +31,8 @@
             <div v-for="item in tokenPrices" :key="item.key" class="price-item">
               <dt>{{ t(item.label) }}</dt>
               <dd>
-                <PlazaPriceQuote :base-price="prices.base[item.key]" :price="prices[item.key]" :scale="1_000_000" />
-                <span v-if="prices[item.key] != null" class="price-unit">{{ t('publicSite.modelDetail.perMillionTokens') }}</span>
+                <PlazaPriceQuote :base-price="prices.base[item.key]" :price="prices[item.key]" :scale="1_000_000" :currency="prices.currency" />
+                <span v-if="prices[item.key] != null" class="price-unit">{{ prices.currency === 'CNY' ? t('modelPlaza.table.unitPerMillionCny') : t('publicSite.modelDetail.perMillionTokens') }}</span>
               </dd>
             </div>
           </template>
@@ -41,8 +41,8 @@
               {{ t(prices.mode === BILLING_MODE_VIDEO ? 'availableChannels.pricing.videoPrice' : 'publicSite.modelDetail.requestUnitPrice') }}<template v-if="prices.requestTierLabel"> · {{ prices.requestTierLabel }}</template>
             </dt>
             <dd>
-              <PlazaPriceQuote :base-price="prices.base.request" :price="prices.request" />
-              <span v-if="prices.request != null" class="price-unit">{{ t(unitPriceSuffixKey(prices.mode)) }}</span>
+              <PlazaPriceQuote :base-price="prices.officialRequest ?? prices.base.request" :price="prices.request" :currency="prices.currency" />
+              <span v-if="prices.request != null" class="price-unit">{{ t(unitPriceSuffixKey(prices.mode, selectedModel.name)) }}</span>
             </dd>
           </div>
         </dl>
@@ -87,6 +87,7 @@ import Select, { type SelectRawValue } from '@/components/common/Select.vue'
 import Icon from '@/components/icons/Icon.vue'
 import type { ModelPlazaGroup, PlazaModel } from '@/api/modelPlaza'
 import { BILLING_MODE_IMAGE, BILLING_MODE_TOKEN, BILLING_MODE_VIDEO } from '@/constants/channel'
+import { isDeepSeekToolModel } from '@/utils/deepseekTools'
 import PlazaGroupSection from './PlazaGroupSection.vue'
 import { catalogPrices, groupsForPlazaModel, unitPriceSuffixKey } from './catalogPricing'
 import PlazaPriceQuote from './PlazaPriceQuote.vue'
@@ -115,6 +116,9 @@ const tokenPrices = [
   { key: 'cache', label: 'publicSite.market.cache' },
 ] as const
 const billingLabel = computed(() => {
+  if (selectedModel.value && isDeepSeekToolModel(selectedModel.value.name)) {
+    return t('modelPlaza.table.perTool')
+  }
   switch (prices.value?.mode) {
     case BILLING_MODE_IMAGE: return t('publicSite.models.imageBilling')
     case BILLING_MODE_VIDEO: return t('publicSite.models.videoBilling')

@@ -4,7 +4,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"net/http"
+	"net/url"
 	"slices"
 	"strings"
 	"time"
@@ -21,6 +23,7 @@ import (
 	"github.com/Wei-Shaw/sub2api/internal/pkg/pagination"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/typesafe"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/xai"
+	"github.com/Wei-Shaw/sub2api/internal/util/urlvalidator"
 )
 
 // Group management implementations
@@ -431,11 +434,22 @@ func normalizeGroupDisplayTags(input []string) ([]string, error) {
 }
 
 func (s *adminServiceImpl) CreateGroup(ctx context.Context, input *CreateGroupInput) (*Group, error) {
+	if err := validateOCRPrice(input.OCRPricePer1kPages); err != nil {
+		return nil, err
+	}
+	if err := validateToolPricingInputs(input.SearchPricePer1k, input.FetchPricePer1k, input.ToolRateMultiplier); err != nil {
+		return nil, err
+	}
 	if s.cfg != nil && s.cfg.RunMode == config.RunModeSimple && NormalizeGroupPlatform(input.Platform) == PlatformComposite {
 		return nil, infraerrors.BadRequest("SIMPLE_MODE_GROUP_NOT_BINDABLE", "composite groups are not supported in simple mode")
 	}
 	if s.cfg != nil && s.cfg.RunMode == config.RunModeSimple {
 		normalizeCreateGroupInputForSimpleMode(input)
+	}
+	if NormalizeGroupPlatform(input.Platform) == PlatformDeepseek {
+		if err := validateDeepSeekAudioPrices(input.AudioTTSPricePerMillionChars, input.AudioSTTPricePerHour); err != nil {
+			return nil, err
+		}
 	}
 	if input.RateMultiplier <= 0 {
 		return nil, errors.New("rate_multiplier must be > 0")
@@ -500,6 +514,17 @@ func (s *adminServiceImpl) CreateGroup(ctx context.Context, input *CreateGroupIn
 	videoPrice1080P := normalizePrice(input.VideoPrice1080P)
 	webSearchPricePerCall := normalizePrice(input.WebSearchPricePerCall)
 	searchPricePer1k := normalizePrice(input.SearchPricePer1k)
+	fetchPricePer1k := normalizePrice(input.FetchPricePer1k)
+	ocrPricePer1kPages := normalizePrice(input.OCRPricePer1kPages)
+	toolRateMultiplier := 1.0
+	if input.ToolRateMultiplier != nil {
+		toolRateMultiplier = *input.ToolRateMultiplier
+	}
+	validatedSearchBaseURL, err := validateGroupSearchProviderBaseURL(s.cfg, trimOptionalString(input.SearchProviderBaseURL))
+	if err != nil {
+		return nil, err
+	}
+	searchProviderAPIKey := trimOptionalString(input.SearchProviderAPIKey)
 	audioRealtimePricePerMin := normalizePrice(input.AudioRealtimePricePerMin)
 	audioTTSPricePerMillionChars := normalizePrice(input.AudioTTSPricePerMillionChars)
 	audioSTTPricePerHour := normalizePrice(input.AudioSTTPricePerHour)
@@ -671,7 +696,13 @@ func (s *adminServiceImpl) CreateGroup(ctx context.Context, input *CreateGroupIn
 		VideoPrice1080P:                 videoPrice1080P,
 		VideoModelPrices:                NormalizeVideoModelPrices(input.VideoModelPrices),
 		WebSearchPricePerCall:           webSearchPricePerCall,
+		ToolRateIndependent:             input.ToolRateIndependent,
+		ToolRateMultiplier:              toolRateMultiplier,
 		SearchPricePer1k:                searchPricePer1k,
+		FetchPricePer1k:                 fetchPricePer1k,
+		OCRPricePer1kPages:              ocrPricePer1kPages,
+		SearchProviderBaseURL:           validatedSearchBaseURL,
+		SearchProviderAPIKey:            searchProviderAPIKey,
 		AudioRealtimePricePerMin:        audioRealtimePricePerMin,
 		AudioTTSPricePerMillionChars:    audioTTSPricePerMillionChars,
 		AudioSTTPricePerHour:            audioSTTPricePerHour,
@@ -701,6 +732,11 @@ func (s *adminServiceImpl) CreateGroup(ctx context.Context, input *CreateGroupIn
 	}
 	sanitizeGroupMessagesDispatchFields(group)
 	sanitizeGroupOpenAIFast(group)
+	if group.Platform != PlatformDeepseek {
+		group.ToolRateIndependent = false
+		group.ToolRateMultiplier = 1.0
+		group.FetchPricePer1k = nil
+	}
 	if group.Platform != PlatformOpenAI && group.Platform != PlatformComposite {
 		group.AllowLive = false
 	}
@@ -755,6 +791,151 @@ func normalizePrice(price *float64) *float64 {
 		return nil
 	}
 	return price
+}
+
+// trimOptionalString 去掉首尾空白；结果为空时返回 nil（DB 侧存 NULL，
+// 语义上等于「未配置」）。
+func trimOptionalString(value *string) *string {
+	if value == nil {
+		return nil
+	}
+	trimmed := strings.TrimSpace(*value)
+	if trimmed == "" {
+		return nil
+	}
+	return &trimmed
+}
+
+// normalizeSearchProviderValue 与 trimOptionalString 的区别：这里把空字符串
+// 保留为 ""，表示「显式清除」；nil 仍表示「本次不修改」。
+func normalizeSearchProviderValue(value *string) *string {
+	if value == nil {
+		return nil
+	}
+	trimmed := strings.TrimSpace(*value)
+	return &trimmed
+}
+
+func sanitizeExternalHTTPURL(raw string) string {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return ""
+	}
+	for i := 0; i < len(trimmed); i++ {
+		ch := trimmed[i]
+		if ch < 0x20 || ch == 0x7f || ch == '\\' {
+			return ""
+		}
+	}
+	parsed, err := url.Parse(trimmed)
+	if err != nil {
+		return ""
+	}
+	if !strings.EqualFold(parsed.Scheme, "https") && !strings.EqualFold(parsed.Scheme, "http") {
+		return ""
+	}
+	if parsed.Host == "" || parsed.User != nil {
+		return ""
+	}
+	return trimmed
+}
+
+func validateGroupSearchProviderBaseURL(cfg *config.Config, value *string) (*string, error) {
+	if value == nil {
+		return nil, nil
+	}
+	trimmed := strings.TrimSpace(*value)
+	if trimmed == "" {
+		return &trimmed, nil
+	}
+	allowInsecureHTTP := false
+	opts := urlvalidator.ValidationOptions{
+		AllowPrivate: false,
+	}
+	if cfg != nil {
+		allowInsecureHTTP = cfg.Security.URLAllowlist.AllowInsecureHTTP
+		if cfg.Security.URLAllowlist.Enabled {
+			opts.AllowedHosts = cfg.Security.URLAllowlist.UpstreamHosts
+			opts.RequireAllowlist = true
+			opts.AllowPrivate = cfg.Security.URLAllowlist.AllowPrivateHosts
+		}
+	}
+	normalized, err := urlvalidator.ValidateHTTPURL(trimmed, allowInsecureHTTP, opts)
+	if err != nil || sanitizeExternalHTTPURL(normalized) == "" {
+		return nil, infraerrors.BadRequest("INVALID_SEARCH_PROVIDER_BASE_URL", "invalid search_provider_base_url")
+	}
+	return &normalized, nil
+}
+
+// sameURLOrigin reports whether two HTTP(S) URLs share the exact same
+// normalized origin (scheme, lowercased hostname, and effective port) and carry
+// no userinfo. Any parse failure or missing scheme/host returns false.
+func sameURLOrigin(rawA, rawB string) bool {
+	uA, errA := url.Parse(strings.TrimSpace(rawA))
+	uB, errB := url.Parse(strings.TrimSpace(rawB))
+	if errA != nil || errB != nil || uA == nil || uB == nil {
+		return false
+	}
+	if uA.User != nil || uB.User != nil {
+		return false
+	}
+	schemeA := strings.ToLower(strings.TrimSpace(uA.Scheme))
+	schemeB := strings.ToLower(strings.TrimSpace(uB.Scheme))
+	hostA := strings.TrimSuffix(strings.ToLower(strings.TrimSpace(uA.Hostname())), ".")
+	hostB := strings.TrimSuffix(strings.ToLower(strings.TrimSpace(uB.Hostname())), ".")
+	if schemeA == "" || schemeB == "" || hostA == "" || hostB == "" {
+		return false
+	}
+	if schemeA != schemeB || hostA != hostB {
+		return false
+	}
+	return effectiveURLPort(schemeA, uA.Port()) == effectiveURLPort(schemeB, uB.Port())
+}
+
+func effectiveURLPort(scheme, port string) string {
+	if port != "" {
+		return port
+	}
+	switch scheme {
+	case "http":
+		return "80"
+	case "https":
+		return "443"
+	default:
+		return ""
+	}
+}
+
+func validateOCRPrice(price *float64) error {
+	// A negative value is the existing "clear this price" signal of the admin
+	// form (normalizePrice turns it into NULL), so only non-finite input fails.
+	if price != nil && (math.IsNaN(*price) || math.IsInf(*price, 0)) {
+		return infraerrors.BadRequest("INVALID_OCR_PRICE", "ocr_price_per_1k_pages must be a finite number")
+	}
+	return nil
+}
+
+func validateDeepSeekAudioPrices(tts, asr *float64) error {
+	for _, price := range []*float64{tts, asr} {
+		// Negative keeps meaning "clear" (see normalizePrice), as for every other group price.
+		if price != nil && (math.IsNaN(*price) || math.IsInf(*price, 0)) {
+			return infraerrors.BadRequest("INVALID_DEEPSEEK_AUDIO_PRICE", "DeepSeek audio prices must be finite numbers")
+		}
+	}
+	return nil
+}
+
+func validateToolPricingInputs(searchPrice, fetchPrice, toolRateMultiplier *float64) error {
+	if searchPrice != nil && (math.IsNaN(*searchPrice) || math.IsInf(*searchPrice, 0)) {
+		return infraerrors.BadRequest("INVALID_SEARCH_PRICE", "search_price_per_1k must be a finite number")
+	}
+	if fetchPrice != nil && (math.IsNaN(*fetchPrice) || math.IsInf(*fetchPrice, 0)) {
+		return infraerrors.BadRequest("INVALID_FETCH_PRICE", "fetch_price_per_1k must be a finite number")
+	}
+	if toolRateMultiplier != nil && (math.IsNaN(*toolRateMultiplier) || math.IsInf(*toolRateMultiplier, 0) || *toolRateMultiplier < 0) {
+		return infraerrors.BadRequest("INVALID_TOOL_RATE_MULTIPLIER", "tool_rate_multiplier must be a finite number >= 0")
+	}
+	return nil
 }
 
 // validateFallbackGroup 校验降级分组的有效性
@@ -827,9 +1008,24 @@ func (s *adminServiceImpl) validateFallbackGroupOnInvalidRequest(ctx context.Con
 }
 
 func (s *adminServiceImpl) UpdateGroup(ctx context.Context, id int64, input *UpdateGroupInput) (*Group, error) {
+	if err := validateOCRPrice(input.OCRPricePer1kPages); err != nil {
+		return nil, err
+	}
+	if err := validateToolPricingInputs(input.SearchPricePer1k, input.FetchPricePer1k, input.ToolRateMultiplier); err != nil {
+		return nil, err
+	}
 	group, err := s.groupRepo.GetByID(ctx, id)
 	if err != nil {
 		return nil, err
+	}
+	targetPlatform := group.Platform
+	if input.Platform != "" {
+		targetPlatform = NormalizeGroupPlatform(input.Platform)
+	}
+	if targetPlatform == PlatformDeepseek {
+		if err := validateDeepSeekAudioPrices(input.AudioTTSPricePerMillionChars, input.AudioSTTPricePerHour); err != nil {
+			return nil, err
+		}
 	}
 	if err := s.validateSimpleModeGroupAccess(group); err != nil {
 		return nil, err
@@ -1037,16 +1233,70 @@ func (s *adminServiceImpl) UpdateGroup(ctx context.Context, id int64, input *Upd
 	if input.WebSearchPricePerCall != nil {
 		group.WebSearchPricePerCall = normalizePrice(input.WebSearchPricePerCall)
 	}
-	if input.SearchPricePer1k != nil {
+	if input.OCRPricePer1kPagesSet || input.OCRPricePer1kPages != nil {
+		// Explicit null and a negative value both restore the default price.
+		group.OCRPricePer1kPages = normalizePrice(input.OCRPricePer1kPages)
+	}
+	if group.Platform == PlatformDeepseek {
+		if input.ToolRateIndependent != nil {
+			group.ToolRateIndependent = *input.ToolRateIndependent
+		}
+		if input.ToolRateMultiplier != nil {
+			group.ToolRateMultiplier = *input.ToolRateMultiplier
+		}
+		if input.FetchPricePer1kSet || input.FetchPricePer1k != nil {
+			group.FetchPricePer1k = normalizePrice(input.FetchPricePer1k)
+		}
+	} else {
+		group.ToolRateIndependent = false
+		group.ToolRateMultiplier = 1.0
+		group.FetchPricePer1k = nil
+	}
+	if group.Platform == PlatformDeepseek && input.SearchPricePer1kSet {
 		group.SearchPricePer1k = normalizePrice(input.SearchPricePer1k)
+	} else if input.SearchPricePer1k != nil {
+		group.SearchPricePer1k = normalizePrice(input.SearchPricePer1k)
+	}
+	oldSearchBaseURL := strings.TrimSpace(derefStringPtr(group.SearchProviderBaseURL))
+	hadStoredSearchKey := strings.TrimSpace(derefStringPtr(group.SearchProviderAPIKey)) != ""
+	var nextSearchBaseURLPtr *string
+	if input.SearchProviderBaseURL != nil {
+		validatedSearchBaseURL, valErr := validateGroupSearchProviderBaseURL(s.cfg, input.SearchProviderBaseURL)
+		if valErr != nil {
+			return nil, valErr
+		}
+		nextSearchBaseURLPtr = validatedSearchBaseURL
+	}
+	newSearchBaseURL := oldSearchBaseURL
+	if input.SearchProviderBaseURL != nil {
+		newSearchBaseURL = strings.TrimSpace(derefStringPtr(nextSearchBaseURLPtr))
+	}
+	searchBaseOriginChanged := input.SearchProviderBaseURL != nil &&
+		oldSearchBaseURL != newSearchBaseURL &&
+		(oldSearchBaseURL == "" || newSearchBaseURL == "" || !sameURLOrigin(oldSearchBaseURL, newSearchBaseURL))
+	if searchBaseOriginChanged && hadStoredSearchKey && input.SearchProviderAPIKey == nil {
+		return nil, infraerrors.BadRequest(
+			"SEARCH_PROVIDER_API_KEY_REQUIRED_ON_BASE_URL_CHANGE",
+			"changing search_provider_base_url origin cannot reuse the stored search_provider_api_key; clear or provide a new search_provider_api_key",
+		)
+	}
+	if input.SearchProviderBaseURL != nil {
+		group.SearchProviderBaseURL = nextSearchBaseURLPtr
+	}
+	if input.SearchProviderAPIKey != nil {
+		group.SearchProviderAPIKey = normalizeSearchProviderValue(input.SearchProviderAPIKey)
 	}
 	if input.AudioRealtimePricePerMin != nil {
 		group.AudioRealtimePricePerMin = normalizePrice(input.AudioRealtimePricePerMin)
 	}
-	if input.AudioTTSPricePerMillionChars != nil {
+	if group.Platform == PlatformDeepseek && input.AudioTTSPricePerMillionCharsSet {
+		group.AudioTTSPricePerMillionChars = normalizePrice(input.AudioTTSPricePerMillionChars)
+	} else if input.AudioTTSPricePerMillionChars != nil {
 		group.AudioTTSPricePerMillionChars = normalizePrice(input.AudioTTSPricePerMillionChars)
 	}
-	if input.AudioSTTPricePerHour != nil {
+	if group.Platform == PlatformDeepseek && input.AudioSTTPricePerHourSet {
+		group.AudioSTTPricePerHour = normalizePrice(input.AudioSTTPricePerHour)
+	} else if input.AudioSTTPricePerHour != nil {
 		group.AudioSTTPricePerHour = normalizePrice(input.AudioSTTPricePerHour)
 	}
 
@@ -1161,6 +1411,11 @@ func (s *adminServiceImpl) UpdateGroup(ctx context.Context, id int64, input *Upd
 	}
 	sanitizeGroupMessagesDispatchFields(group)
 	sanitizeGroupOpenAIFast(group)
+	if group.Platform != PlatformDeepseek {
+		group.ToolRateIndependent = false
+		group.ToolRateMultiplier = 1.0
+		group.FetchPricePer1k = nil
+	}
 	if group.Platform != PlatformOpenAI && group.Platform != PlatformComposite {
 		group.AllowLive = false
 	}

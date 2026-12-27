@@ -466,3 +466,42 @@ func TestGatewayRoutesOpenAICountTokensPathIsRegistered(t *testing.T) {
 	router.ServeHTTP(w, req)
 	require.NotEqual(t, http.StatusNotFound, w.Code)
 }
+
+func TestGatewayRoutesDeepSeekToolsPathsAreRegistered(t *testing.T) {
+	router := newGatewayRoutesTestRouter(service.PlatformDeepseek)
+	registered := make(map[string]bool)
+	for _, route := range router.Routes() {
+		registered[route.Method+" "+route.Path] = true
+	}
+	for _, route := range []string{
+		"POST /v1/tools/search",
+		"POST /v1/tools/fetch",
+		"POST /v1/tools/asr",
+		"POST /v1/tools/tts",
+		"POST /v1/tools/ocr",
+		"POST /tools/search",
+		"POST /tools/fetch",
+	} {
+		require.True(t, registered[route], "%s should be registered", route)
+	}
+}
+
+func TestGatewayRoutesDeepSeekToolsRejectNonDeepSeekGroups(t *testing.T) {
+	router := newGatewayRoutesTestRouter(service.PlatformOpenAI)
+	for _, path := range []string{
+		"/v1/tools/search",
+		"/v1/tools/fetch",
+		"/v1/tools/asr",
+		"/v1/tools/tts",
+		"/v1/tools/ocr",
+		"/tools/search",
+		"/tools/fetch",
+	} {
+		req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(`{"query":"hi","url":"https://example.com","text":"hi"}`))
+		req.Header.Set("Content-Type", "application/json")
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, req)
+		require.Equal(t, http.StatusNotFound, w.Code, "path=%s must return 404 for non-DeepSeek group", path)
+		require.Contains(t, w.Body.String(), "DeepSeek tools are only available for DeepSeek groups", "path=%s", path)
+	}
+}

@@ -1655,6 +1655,21 @@
             </div>
           </div>
         </div>
+        <!-- DeepSeek 工具定价（Search / Fetch / OCR / TTS / ASR）与独立搜索上游 -->
+        <DeepSeekToolsPricingSection
+          v-if="createForm.platform === 'deepseek'"
+          mode="create"
+          :rate-multiplier="createForm.rate_multiplier"
+          v-model:tool-rate-independent="createForm.tool_rate_independent"
+          v-model:tool-rate-multiplier="createForm.tool_rate_multiplier"
+          v-model:search-price-per1k="createForm.search_price_per_1k"
+          v-model:fetch-price-per1k="createForm.fetch_price_per_1k"
+          v-model:ocr-price-per1k-pages="createForm.ocr_price_per_1k_pages"
+          v-model:audio-tts-price-per-million-chars="createForm.audio_tts_price_per_million_chars"
+          v-model:audio-stt-price-per-hour="createForm.audio_stt_price_per_hour"
+          v-model:search-provider-base-url="createForm.search_provider_base_url"
+          v-model:search-provider-api-key="createForm.search_provider_api_key"
+        />
         <!-- OpenAI Fast 开关（OpenAI 与 Composite 平台） -->
         <div
           v-if="supportsGroupOpenAIFast(createForm.platform)"
@@ -3357,6 +3372,23 @@
             </div>
           </div>
         </div>
+        <!-- DeepSeek 工具定价（Search / Fetch / OCR / TTS / ASR）与独立搜索上游 -->
+        <DeepSeekToolsPricingSection
+          v-if="editForm.platform === 'deepseek'"
+          mode="edit"
+          :rate-multiplier="editForm.rate_multiplier"
+          :search-provider-key-configured="editForm.searchProviderKeyConfigured"
+          v-model:tool-rate-independent="editForm.tool_rate_independent"
+          v-model:tool-rate-multiplier="editForm.tool_rate_multiplier"
+          v-model:search-price-per1k="editForm.search_price_per_1k"
+          v-model:fetch-price-per1k="editForm.fetch_price_per_1k"
+          v-model:ocr-price-per1k-pages="editForm.ocr_price_per_1k_pages"
+          v-model:audio-tts-price-per-million-chars="editForm.audio_tts_price_per_million_chars"
+          v-model:audio-stt-price-per-hour="editForm.audio_stt_price_per_hour"
+          v-model:search-provider-base-url="editForm.search_provider_base_url"
+          v-model:search-provider-api-key="editForm.search_provider_api_key"
+          v-model:clear-search-provider-key="editForm.clearSearchProviderKey"
+        />
         <!-- OpenAI Fast 开关（OpenAI 与 Composite 平台） -->
         <div
           v-if="supportsGroupOpenAIFast(editForm.platform)"
@@ -4501,6 +4533,7 @@ import GroupRPMOverridesModal from "@/components/admin/group/GroupRPMOverridesMo
 import GroupCapacityBadge from "@/components/common/GroupCapacityBadge.vue";
 import ReasoningEffortPolicyFields from "@/components/admin/group/ReasoningEffortPolicyFields.vue";
 import CodexManifestAccountsField from "@/components/admin/group/CodexManifestAccountsField.vue";
+import DeepSeekToolsPricingSection from "@/components/admin/group/DeepSeekToolsPricingSection.vue";
 import PricingEntryCard from "@/components/admin/channel/PricingEntryCard.vue";
 import type { PricingFormEntry } from "@/components/admin/channel/types";
 import {
@@ -5213,7 +5246,15 @@ const createForm = reactive({
   video_model_prices: createVideoModelPricesForm(),
   // Codex 网页搜索按次计费（仅 openai 平台使用）；null = 使用默认价 0.01
   web_search_price_per_call: null as number | null,
+  tool_rate_independent: false,
+  tool_rate_multiplier: 1,
   search_price_per_1k: null as number | null,
+  fetch_price_per_1k: null as number | null,
+  ocr_price_per_1k_pages: null as number | null,
+  search_provider_base_url: "",
+  search_provider_api_key: "",
+  clearSearchProviderKey: false,
+  searchProviderKeyConfigured: false,
   audio_realtime_price_per_min: null as number | null,
   audio_tts_price_per_million_chars: null as number | null,
   audio_stt_price_per_hour: null as number | null,
@@ -5587,7 +5628,15 @@ const editForm = reactive({
   video_model_prices: createVideoModelPricesForm(),
   // Codex 网页搜索按次计费（仅 openai 平台使用）；null = 使用默认价 0.01
   web_search_price_per_call: null as number | null,
+  tool_rate_independent: false,
+  tool_rate_multiplier: 1,
   search_price_per_1k: null as number | null,
+  fetch_price_per_1k: null as number | null,
+  ocr_price_per_1k_pages: null as number | null,
+  search_provider_base_url: "",
+  search_provider_api_key: "",
+  clearSearchProviderKey: false,
+  searchProviderKeyConfigured: false,
   audio_realtime_price_per_min: null as number | null,
   audio_tts_price_per_million_chars: null as number | null,
   audio_stt_price_per_hour: null as number | null,
@@ -6075,7 +6124,15 @@ const closeCreateModal = () => {
   createForm.free_openai_fast = false;
   createForm.model_pricing = [];
   createForm.web_search_price_per_call = null;
+  createForm.tool_rate_independent = false;
+  createForm.tool_rate_multiplier = 1;
   createForm.search_price_per_1k = null;
+  createForm.fetch_price_per_1k = null;
+  createForm.ocr_price_per_1k_pages = null;
+  createForm.search_provider_base_url = "";
+  createForm.search_provider_api_key = "";
+  createForm.clearSearchProviderKey = false;
+  createForm.searchProviderKeyConfigured = false;
   createForm.audio_realtime_price_per_min = null;
   createForm.audio_tts_price_per_million_chars = null;
   createForm.audio_stt_price_per_hour = null;
@@ -6196,6 +6253,50 @@ const validateCustomGroupTags = (tags: CustomGroupDisplayTag[]): boolean => {
   return true;
 };
 
+const validateDeepSeekToolPricing = (form: {
+  platform: GroupPlatform;
+  tool_rate_independent: boolean;
+  tool_rate_multiplier: number | string | null | undefined;
+  search_price_per_1k: number | string | null | undefined;
+  fetch_price_per_1k: number | string | null | undefined;
+  ocr_price_per_1k_pages: number | string | null | undefined;
+  audio_tts_price_per_million_chars: number | string | null | undefined;
+  audio_stt_price_per_hour: number | string | null | undefined;
+}): boolean => {
+  if (form.platform !== "deepseek") return true;
+  const prices = [
+    form.search_price_per_1k,
+    form.fetch_price_per_1k,
+    form.ocr_price_per_1k_pages,
+    form.audio_tts_price_per_million_chars,
+    form.audio_stt_price_per_hour,
+  ];
+  if (
+    prices.some(
+      (price) =>
+        price !== null &&
+        price !== undefined &&
+        price !== "" &&
+        (!Number.isFinite(Number(price)) || Number(price) < 0),
+    )
+  ) {
+    appStore.showError(t("admin.groups.explicitPricing.invalidDeepseekToolPrice"));
+    return false;
+  }
+  if (
+    form.tool_rate_independent &&
+    form.tool_rate_multiplier !== null &&
+    form.tool_rate_multiplier !== undefined &&
+    form.tool_rate_multiplier !== "" &&
+    (!Number.isFinite(Number(form.tool_rate_multiplier)) ||
+      Number(form.tool_rate_multiplier) < 0)
+  ) {
+    appStore.showError(t("admin.groups.explicitPricing.invalidDeepseekToolPrice"));
+    return false;
+  }
+  return true;
+};
+
 const handleCreateGroup = async () => {
   if (!createForm.name.trim()) {
     appStore.showError(t("admin.groups.nameRequired"));
@@ -6209,6 +6310,9 @@ const handleCreateGroup = async () => {
     return;
   }
   if (!validateProfitControlForm(createForm)) {
+    return;
+  }
+  if (!validateDeepSeekToolPricing(createForm)) {
     return;
   }
   if (!validateCustomGroupTags(createForm.custom_display_tags)) return;
@@ -6314,6 +6418,8 @@ const handleCreateGroup = async () => {
     };
     delete (requestData as Record<string, unknown>).profit_min_margin_percent;
     delete (requestData as Record<string, unknown>).profit_safety_buffer_percent;
+    delete (requestData as Record<string, unknown>).clearSearchProviderKey;
+    delete (requestData as Record<string, unknown>).searchProviderKeyConfigured;
     // v-model.number 清空输入框时产生 ""，转为 null 让后端设为无限制
     const emptyToNull = (v: any) => (v === "" ? null : v);
     requestData.window_limit_usd = emptyToNull(requestData.window_limit_usd);
@@ -6333,6 +6439,15 @@ const handleCreateGroup = async () => {
     requestData.video_rate_multiplier = normalizeRateMultiplier(
       requestData.video_rate_multiplier,
     );
+    if (createForm.platform === "deepseek") {
+      requestData.tool_rate_independent = Boolean(createForm.tool_rate_independent);
+      requestData.tool_rate_multiplier = normalizeRateMultiplier(
+        createForm.tool_rate_multiplier,
+      );
+    } else {
+      requestData.tool_rate_independent = false;
+      requestData.tool_rate_multiplier = 1;
+    }
     // 媒体价格输入清空时 v-model.number 产生 ""，直接提交会被后端 *float64 反序列化拒绝（400），
     // 创建时按"未配置"（null）处理。
     requestData.image_price_1k = emptyToNull(requestData.image_price_1k);
@@ -6344,6 +6459,12 @@ const handleCreateGroup = async () => {
     requestData.video_price_1080p = emptyToNull(requestData.video_price_1080p);
     requestData.search_price_per_1k = emptyToNull(
       requestData.search_price_per_1k,
+    );
+    requestData.fetch_price_per_1k = emptyToNull(
+      requestData.fetch_price_per_1k,
+    );
+    requestData.ocr_price_per_1k_pages = emptyToNull(
+      requestData.ocr_price_per_1k_pages,
     );
     requestData.audio_realtime_price_per_min = emptyToNull(
       requestData.audio_realtime_price_per_min,
@@ -6357,6 +6478,12 @@ const handleCreateGroup = async () => {
     requestData.web_search_price_per_call = emptyToNull(
       requestData.web_search_price_per_call,
     );
+    requestData.search_provider_base_url = (
+      createForm.search_provider_base_url ?? ""
+    ).trim();
+    requestData.search_provider_api_key = (
+      createForm.search_provider_api_key ?? ""
+    ).trim();
     requestData.peak_rate_enabled = createForm.peak_rate_enabled;
     requestData.peak_start = createForm.peak_start;
     requestData.peak_end = createForm.peak_end;
@@ -6447,11 +6574,22 @@ const handleEdit = async (group: AdminGroup) => {
   editForm.video_model_prices = createVideoModelPricesForm(
     group.video_model_prices,
   );
-  editForm.web_search_price_per_call = group.web_search_price_per_call ?? null;
-  editForm.search_price_per_1k = group.search_price_per_1k ?? null;
-  editForm.audio_realtime_price_per_min = group.audio_realtime_price_per_min ?? null;
-  editForm.audio_tts_price_per_million_chars = group.audio_tts_price_per_million_chars ?? null;
-  editForm.audio_stt_price_per_hour = group.audio_stt_price_per_hour ?? null;
+  const nonNegativePriceOrNull = (value: number | null | undefined): number | null =>
+    typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : null;
+  editForm.web_search_price_per_call = nonNegativePriceOrNull(group.web_search_price_per_call);
+  editForm.tool_rate_independent =
+    group.platform === "deepseek" && (group.tool_rate_independent ?? false);
+  editForm.tool_rate_multiplier = group.tool_rate_multiplier ?? 1;
+  editForm.search_price_per_1k = nonNegativePriceOrNull(group.search_price_per_1k);
+  editForm.fetch_price_per_1k = nonNegativePriceOrNull(group.fetch_price_per_1k);
+  editForm.ocr_price_per_1k_pages = nonNegativePriceOrNull(group.ocr_price_per_1k_pages);
+  editForm.search_provider_base_url = group.search_provider_base_url ?? "";
+  editForm.search_provider_api_key = "";
+  editForm.clearSearchProviderKey = false;
+  editForm.searchProviderKeyConfigured = group.search_provider_api_key_set === true;
+  editForm.audio_realtime_price_per_min = nonNegativePriceOrNull(group.audio_realtime_price_per_min);
+  editForm.audio_tts_price_per_million_chars = nonNegativePriceOrNull(group.audio_tts_price_per_million_chars);
+  editForm.audio_stt_price_per_hour = nonNegativePriceOrNull(group.audio_stt_price_per_hour);
   editForm.peak_rate_enabled = group.peak_rate_enabled ?? false;
   editForm.peak_start = group.peak_start ?? "";
   editForm.peak_end = group.peak_end ?? "";
@@ -6580,7 +6718,15 @@ const closeEditModal = () => {
   editForm.free_openai_fast = false;
   editForm.model_pricing = [];
   editForm.web_search_price_per_call = null;
+  editForm.tool_rate_independent = false;
+  editForm.tool_rate_multiplier = 1;
   editForm.search_price_per_1k = null;
+  editForm.fetch_price_per_1k = null;
+  editForm.ocr_price_per_1k_pages = null;
+  editForm.search_provider_base_url = "";
+  editForm.search_provider_api_key = "";
+  editForm.clearSearchProviderKey = false;
+  editForm.searchProviderKeyConfigured = false;
   editForm.audio_realtime_price_per_min = null;
   editForm.audio_tts_price_per_million_chars = null;
   editForm.audio_stt_price_per_hour = null;
@@ -6607,6 +6753,9 @@ const handleUpdateGroup = async () => {
     return;
   }
   if (!validateProfitControlForm(editForm)) {
+    return;
+  }
+  if (!validateDeepSeekToolPricing(editForm)) {
     return;
   }
   if (!validateCustomGroupTags(editForm.custom_display_tags)) return;
@@ -6738,6 +6887,8 @@ const handleUpdateGroup = async () => {
     };
     delete (payload as Record<string, unknown>).profit_min_margin_percent;
     delete (payload as Record<string, unknown>).profit_safety_buffer_percent;
+    delete (payload as Record<string, unknown>).clearSearchProviderKey;
+    delete (payload as Record<string, unknown>).searchProviderKeyConfigured;
     // v-model.number 清空输入框时产生 ""，转为 null 让后端设为无限制
     const emptyToNull = (v: any) => (v === "" ? null : v);
     payload.window_limit_usd = emptyToNull(payload.window_limit_usd);
@@ -6757,6 +6908,15 @@ const handleUpdateGroup = async () => {
     payload.video_rate_multiplier = normalizeRateMultiplier(
       payload.video_rate_multiplier,
     );
+    if (editForm.platform === "deepseek") {
+      payload.tool_rate_independent = Boolean(editForm.tool_rate_independent);
+      payload.tool_rate_multiplier = normalizeRateMultiplier(
+        editForm.tool_rate_multiplier,
+      );
+    } else {
+      payload.tool_rate_independent = false;
+      payload.tool_rate_multiplier = 1;
+    }
     // 媒体价格输入清空时 v-model.number 产生 ""，直接提交会被后端 *float64 反序列化拒绝（400）。
     // 更新语义中 null 表示"不修改"，因此清空后的字段发送 -1：后端 normalizePrice 将负价归一为
     // NULL，从而真正清除已配置的价格。
@@ -6771,6 +6931,12 @@ const handleUpdateGroup = async () => {
     payload.search_price_per_1k = emptyPriceToClear(
       payload.search_price_per_1k,
     );
+    payload.fetch_price_per_1k = emptyPriceToClear(
+      payload.fetch_price_per_1k,
+    );
+    payload.ocr_price_per_1k_pages = emptyPriceToClear(
+      payload.ocr_price_per_1k_pages,
+    );
     payload.audio_realtime_price_per_min = emptyPriceToClear(
       payload.audio_realtime_price_per_min,
     );
@@ -6783,6 +6949,16 @@ const handleUpdateGroup = async () => {
     payload.web_search_price_per_call = emptyPriceToClear(
       payload.web_search_price_per_call,
     );
+    payload.search_provider_base_url = (
+      editForm.search_provider_base_url ?? ""
+    ).trim();
+    if ((editForm.search_provider_api_key ?? "").trim()) {
+      payload.search_provider_api_key = editForm.search_provider_api_key.trim();
+    } else if (editForm.clearSearchProviderKey) {
+      payload.search_provider_api_key = "";
+    } else {
+      delete (payload as Record<string, unknown>).search_provider_api_key;
+    }
     payload.peak_rate_enabled = editForm.peak_rate_enabled;
     payload.peak_start = editForm.peak_start;
     payload.peak_end = editForm.peak_end;
@@ -7154,6 +7330,10 @@ watch(
       createForm.require_oauth_only = false;
       createForm.require_privacy_set = false;
     }
+    if (newVal !== "deepseek") {
+      createForm.tool_rate_independent = false;
+      createForm.tool_rate_multiplier = 1;
+    }
     createForm.allow_image_generation = defaultAllowImageGenerationForPlatform(newVal);
     resetDisabledBatchImagePricing(createForm);
     resetModelAllowlistState(createModelAllowlistState);
@@ -7211,6 +7391,10 @@ watch(
     if (!["openai", "antigravity", "anthropic", "gemini"].includes(newVal)) {
       editForm.require_oauth_only = false;
       editForm.require_privacy_set = false;
+    }
+    if (newVal !== "deepseek") {
+      editForm.tool_rate_independent = false;
+      editForm.tool_rate_multiplier = 1;
     }
     resetDisabledBatchImagePricing(editForm);
     if (editingGroup.value) {

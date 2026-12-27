@@ -259,6 +259,9 @@ func (s *APIKeyService) AggregateModels(ctx context.Context, key *APIKey, endpoi
 			if strings.Contains(model, "*") {
 				continue
 			}
+			if group.Platform == PlatformDeepseek && IsDeepSeekToolModelOrAlias(model) {
+				continue
+			}
 			supported, err := s.aggregateGroupSupports(ctx, group, accounts, model, endpoint, forced)
 			if err != nil {
 				return nil, err

@@ -11,6 +11,8 @@ const (
 	HTTPUpstreamProfileOpenAI     HTTPUpstreamProfile = "openai"
 	HTTPUpstreamProfileGrok       HTTPUpstreamProfile = "grok"
 	HTTPUpstreamProfileLongStream HTTPUpstreamProfile = "long_stream"
+	// DeepSeek tools have their own request deadlines; never add a shorter header timer.
+	HTTPUpstreamProfileDeepSeekTools HTTPUpstreamProfile = "deepseek_tools"
 )
 
 type httpUpstreamProfileContextKey struct{}
@@ -38,7 +40,7 @@ func HTTPUpstreamProfileFromContext(ctx context.Context) HTTPUpstreamProfile {
 		return HTTPUpstreamProfileDefault
 	}
 	switch profile {
-	case HTTPUpstreamProfileOpenAI, HTTPUpstreamProfileGrok, HTTPUpstreamProfileLongStream:
+	case HTTPUpstreamProfileOpenAI, HTTPUpstreamProfileGrok, HTTPUpstreamProfileLongStream, HTTPUpstreamProfileDeepSeekTools:
 		return profile
 	default:
 		return HTTPUpstreamProfileDefault

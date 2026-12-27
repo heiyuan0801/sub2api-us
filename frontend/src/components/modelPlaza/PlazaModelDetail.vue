@@ -18,7 +18,7 @@
           </div>
           <div class="model-identity">
             <div class="model-heading">
-              <h2 id="plaza-model-detail-title">{{ model.name }}</h2>
+              <h2 id="plaza-model-detail-title">{{ toolSpec ? `${toolSpec.endpoint} · ${t(toolSpec.titleKey)}` : model.name }}</h2>
               <UButton color="neutral" variant="ghost" square class="model-copy" :class="{ 'is-copied': copiedKey === 'name' }" :aria-label="copiedKey === 'name' ? t('common.copied') : t('publicSite.models.copyName')" @click="copyValue(model.name, 'name')">
                 <Icon v-if="copiedKey === 'name'" name="check" :size="17" aria-hidden="true" />
                 <Icon v-else name="copy" :size="17" aria-hidden="true" />
@@ -113,6 +113,7 @@ import type { ModelPlazaGroup, PlazaModel } from '@/api/modelPlaza'
 import { useClipboard } from '@/composables/useClipboard'
 import type { GroupPlatform } from '@/types'
 import { platformLabel } from '@/utils/platformColors'
+import { getDeepSeekToolSpec, isDeepSeekToolModel } from '@/utils/deepseekTools'
 import { getGrowthCopy } from '@/features/overseas/growthCopy'
 import { inferModelCapabilities, type ModelCapabilityId } from './catalogPricing'
 import PlazaModelOverview from './PlazaModelOverview.vue'
@@ -154,8 +155,10 @@ let startedOnBackdrop = false
 const dynamicPricing = computed(() => props.groups.some(group =>
   group.peak_rate_enabled || group.models.some(model => Boolean(model.time_pricing?.periods.length)),
 ))
+const toolSpec = computed(() => getDeepSeekToolSpec(props.model.name))
 const billingLabel = computed(() => {
   if (dynamicPricing.value) return t('publicSite.modelDetail.dynamicBilling')
+  if (isDeepSeekToolModel(props.model.name)) return t('modelPlaza.table.perTool')
   switch (props.model.pricing?.billing_mode) {
     case 'image': return t('publicSite.models.imageBilling')
     case 'video': return t('publicSite.models.videoBilling')

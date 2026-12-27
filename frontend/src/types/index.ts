@@ -751,8 +751,19 @@ export interface Group {
   video_model_prices?: VideoModelPrices
   // Codex 网页搜索单次价格（USD/次）；null 表示使用默认价 0.01
   web_search_price_per_call: number | null
-  // Grok Voice 显式定价（分组级）
+  // DeepSeek 工具独立倍率配置（Search/Fetch/OCR/TTS/ASR）
+  tool_rate_independent?: boolean
+  tool_rate_multiplier?: number
+  // 搜索每千次基准价（Grok/DeepSeek）；null = 默认价，0 = 免费
   search_price_per_1k: number | null
+  // DeepSeek Fetch 每千次基准价；null = 继承搜索价（再回落默认 5），0 = 免费
+  fetch_price_per_1k?: number | null
+  // DeepSeek OCR 每千页基准价；null = 默认 1.5，0 = 免费
+  ocr_price_per_1k_pages?: number | null
+  search_provider_base_url?: string | null
+  search_provider_api_key?: string | null
+  // Read-only: true when a key is stored server-side. The key value itself is never echoed back.
+  search_provider_api_key_set?: boolean
   audio_realtime_price_per_min: number | null
   audio_tts_price_per_million_chars: number | null
   audio_stt_price_per_hour: number | null
@@ -991,7 +1002,14 @@ export interface CreateGroupRequest {
   video_price_1080p?: number | null
   video_model_prices?: VideoModelPrices
   web_search_price_per_call?: number | null
+  tool_rate_independent?: boolean
+  tool_rate_multiplier?: number
   search_price_per_1k?: number | null
+  fetch_price_per_1k?: number | null
+  ocr_price_per_1k_pages?: number | null
+  search_provider_base_url?: string | null
+  search_provider_api_key?: string | null
+  search_provider_api_key_set?: boolean
   audio_realtime_price_per_min?: number | null
   audio_tts_price_per_million_chars?: number | null
   audio_stt_price_per_hour?: number | null
@@ -1066,7 +1084,14 @@ export interface UpdateGroupRequest {
   video_price_1080p?: number | null
   video_model_prices?: VideoModelPrices
   web_search_price_per_call?: number | null
+  tool_rate_independent?: boolean
+  tool_rate_multiplier?: number
   search_price_per_1k?: number | null
+  fetch_price_per_1k?: number | null
+  ocr_price_per_1k_pages?: number | null
+  search_provider_base_url?: string | null
+  search_provider_api_key?: string | null
+  search_provider_api_key_set?: boolean
   audio_realtime_price_per_min?: number | null
   audio_tts_price_per_million_chars?: number | null
   audio_stt_price_per_hour?: number | null

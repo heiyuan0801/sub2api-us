@@ -172,5 +172,19 @@ describe('PlazaGroupSection 高峰与独立倍率配置传递', () => {
 
     const vidWrapper = mountSection(group({ video_rate_independent: true, video_rate_multiplier: 0.5 }))
     expect(vidWrapper.text()).toContain('modelPlaza.detail.independentRateNote')
+
+    const dsToolWrapper = mountSection(
+      group({ platform: 'deepseek', tool_rate_independent: true, tool_rate_multiplier: 0.5 })
+    )
+    expect(dsToolWrapper.text()).toContain('modelPlaza.detail.independentRateNote')
+    expect(dsToolWrapper.findComponent(PlazaModelPricingTable).props()).toMatchObject({
+      toolRateIndependent: true,
+      toolRateMultiplier: 0.5
+    })
+
+    const nonDsToolWrapper = mountSection(
+      group({ platform: 'openai', tool_rate_independent: true, tool_rate_multiplier: 0.5 })
+    )
+    expect(nonDsToolWrapper.text()).not.toContain('modelPlaza.detail.independentRateNote')
   })
 })

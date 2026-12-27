@@ -1,6 +1,7 @@
 import { BILLING_MODE_IMAGE, BILLING_MODE_TOKEN, BILLING_MODE_VIDEO } from '@/constants/channel'
 import type { UserPricingInterval } from '@/api/channels'
 import type { ModelPlazaGroup, PlazaModel } from '@/api/modelPlaza'
+import { getDeepSeekToolSpec, isDeepSeekToolModel } from '@/utils/deepseekTools'
 import { formatScaled, resolveIntervalPrices } from '@/utils/pricing'
 
 type GroupRate = Pick<ModelPlazaGroup, 'rate_multiplier' | 'user_rate_multiplier'> & {
@@ -8,6 +9,8 @@ type GroupRate = Pick<ModelPlazaGroup, 'rate_multiplier' | 'user_rate_multiplier
   image_rate_multiplier?: number | null
   video_rate_independent?: boolean
   video_rate_multiplier?: number | null
+  tool_rate_independent?: boolean
+  tool_rate_multiplier?: number | null
 }
 
 export function groupRate(group: GroupRate) {
@@ -25,12 +28,14 @@ export function groupsForPlazaModel(groups: ModelPlazaGroup[], model: PlazaModel
 export function modelRate(model: PlazaModel, group: GroupRate) {
   if (model.pricing?.billing_mode === BILLING_MODE_IMAGE && group.image_rate_independent) return group.image_rate_multiplier ?? 1
   if (model.pricing?.billing_mode === BILLING_MODE_VIDEO && group.video_rate_independent) return Math.max(0, group.video_rate_multiplier ?? 1)
+  if (isDeepSeekToolModel(model.name) && group.tool_rate_independent) return Math.max(0, group.tool_rate_multiplier ?? 1)
   return groupRate(group)
 }
 
 export function catalogPrices(model: PlazaModel, group: ModelPlazaGroup) {
   const pricing = model.pricing
   const mode = pricing?.billing_mode || BILLING_MODE_TOKEN
+  const currency = model.pricing_currency ?? pricing?.pricing_currency ?? 'USD'
   const rate = modelRate(model, group)
   const price = (value: number | null) => value == null ? null : value * rate
   const firstTier = [...(pricing?.intervals ?? [])].sort((a, b) => a.min_tokens - b.min_tokens)[0]
@@ -44,16 +49,22 @@ export function catalogPrices(model: PlazaModel, group: ModelPlazaGroup) {
   }
   return {
     mode,
+    currency,
     base,
     input: price(base.input),
     output: price(base.output),
     cache: price(base.cache),
     request: price(base.request),
+    officialRequest: model.official_pricing?.per_request_price ?? null,
     requestTierLabel: requestTier ? pricingTierLabel(requestTier) : null,
   }
 }
 
-export function unitPriceSuffixKey(mode: string) {
+export function unitPriceSuffixKey(mode: string, modelName?: string) {
+  if (modelName) {
+    const toolSpec = getDeepSeekToolSpec(modelName)
+    if (toolSpec) return `modelPlaza.table.${toolSpec.unitKey}`
+  }
   if (mode === BILLING_MODE_VIDEO) return 'availableChannels.pricing.unitPerSecond'
   return mode === BILLING_MODE_IMAGE ? 'modelPlaza.table.perUnitImage' : 'modelPlaza.table.perUnitRequest'
 }
@@ -69,8 +80,8 @@ function formatTokenCount(tokens: number) {
   return String(tokens)
 }
 
-export function formatCatalogPrice(value: number | null, scale = 1) {
-  return value == null ? '—' : formatScaled(value, scale, 2)
+export function formatCatalogPrice(value: number | null, scale = 1, currency?: string | null) {
+  return value == null ? '—' : formatScaled(value, scale, 2, currency)
 }
 
 export function computeSavingsPercent(basePrice: number | null, price: number | null): number | null {
@@ -151,6 +162,7 @@ export function inferModelCapabilities(
 
   const isNonChat = billingMode === BILLING_MODE_IMAGE
     || billingMode === BILLING_MODE_VIDEO
+    || isDeepSeekToolModel(name)
     || IMAGE_MODEL_RE.test(name)
     || VIDEO_MODEL_RE.test(name)
     || EMBEDDING_MODEL_RE.test(name)
