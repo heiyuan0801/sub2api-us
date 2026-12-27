@@ -69,6 +69,17 @@
           <p class="text-xs text-muted">{{ t('payment.admin.completedAt') }}</p>
           <p class="text-sm text-default">{{ formatDateTime(order.completed_at) }}</p>
         </div>
+        <div
+          v-if="order.usdt_invoice"
+          class="col-span-2 min-w-0 space-y-1.5 rounded-xl border border-default bg-muted/30 p-3.5"
+        >
+          <p class="text-xs font-medium text-muted">{{ networkLabel(order.usdt_invoice.chain) }}</p>
+          <p class="font-mono text-sm font-semibold tabular-nums text-highlighted">{{ order.usdt_invoice.amount }} USDT</p>
+          <p class="select-all break-all font-mono text-xs text-default">{{ order.usdt_invoice.address }}</p>
+          <p v-if="order.payment_trade_no" class="break-all font-mono text-xs text-muted">
+            TxID · <span class="select-all text-highlighted">{{ order.payment_trade_no }}</span>
+          </p>
+        </div>
       </div>
 
       <div
@@ -129,6 +140,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { networkLabel } from '@/api/usdt'
 import BaseDialog from '@/components/common/BaseDialog.vue'
 import OrderStatusBadge from '@/components/payment/OrderStatusBadge.vue'
 import type { PaymentOrder } from '@/types/payment'
@@ -170,7 +182,7 @@ const emit = defineEmits<{
 }>()
 
 function canRefund(order: PaymentOrder): boolean {
-  return canRefundStatus(order.status)
+  return order.payment_type !== 'bepusdt_local' && canRefundStatus(order.status)
 }
 
 function formatDateTime(dateStr: string): string {

@@ -104,6 +104,9 @@ func (s *PaymentConfigService) GetMethodLimits(ctx context.Context, types []stri
 
 func (s *PaymentConfigService) ValidateMethodCurrencyConsistency(ctx context.Context, paymentType string) (string, error) {
 	method := NormalizeVisibleMethod(paymentType)
+	if method == payment.TypeBEpusdtLocal {
+		return "USD", nil
+	}
 	if method == "" || s == nil || s.entClient == nil {
 		return payment.DefaultPaymentCurrency, nil
 	}

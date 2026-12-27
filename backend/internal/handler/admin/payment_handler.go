@@ -118,7 +118,8 @@ func (h *PaymentHandler) RetryFulfillment(c *gin.Context) {
 }
 
 type AdminPaymentOrderResult struct {
-	ID                  int64      `json:"id"`
+	USDTInvoice         *service.LocalUSDTInvoice `json:"usdt_invoice,omitempty"`
+	ID                  int64                     `json:"id"`
 	UserID              int64      `json:"user_id"`
 	UserEmail           string     `json:"user_email,omitempty"`
 	UserName            string     `json:"user_name,omitempty"`
@@ -176,6 +177,7 @@ func sanitizeAdminPaymentOrderForResponse(order *dbent.PaymentOrder) *AdminPayme
 		return nil
 	}
 	return &AdminPaymentOrderResult{
+		USDTInvoice:         service.OrderUSDTInvoice(order),
 		ID:                  order.ID,
 		UserID:              order.UserID,
 		UserEmail:           order.UserEmail,

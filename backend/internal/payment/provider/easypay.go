@@ -60,7 +60,7 @@ func NewEasyPay(instanceID string, config map[string]string) (*EasyPay, error) {
 	}
 	cfg := make(map[string]string, len(config))
 	for k, v := range config {
-		cfg[k] = v
+		cfg[k] = strings.TrimSpace(v)
 	}
 	if code := strings.TrimSpace(cfg["refundSuccessCode"]); code != "" && code != "0" && code != "1" {
 		return nil, fmt.Errorf("easypay refundSuccessCode must be 0 or 1")
@@ -139,6 +139,12 @@ func (e *EasyPay) CreatePayment(ctx context.Context, req payment.CreatePaymentRe
 	return e.createAPIPayment(ctx, req)
 }
 
+// Browsers normalize line endings when posting a form. Normalize the display
+// name before signing so the gateway receives exactly the signed value.
+func easyPaySubject(subject string) string {
+	return strings.TrimSpace(strings.NewReplacer("\r\n", " ", "\r", " ", "\n", " ").Replace(subject))
+}
+
 // createRedirectPayment builds a submit.php URL for browser redirect.
 // No server-side API call — the user is redirected to EasyPay's hosted page.
 // TradeNo is empty; it arrives via the notify callback after payment.
@@ -148,7 +154,7 @@ func (e *EasyPay) createRedirectPayment(req payment.CreatePaymentRequest) (*paym
 	params := map[string]string{
 		"pid": e.config["pid"], "type": paymentType,
 		"out_trade_no": req.OrderID, "notify_url": notifyURL,
-		"return_url": returnURL, "name": req.Subject,
+		"return_url": returnURL, "name": easyPaySubject(req.Subject),
 		"money": req.Amount,
 	}
 	if cid := e.resolveCID(paymentType); cid != "" {
@@ -164,7 +170,8 @@ func (e *EasyPay) createRedirectPayment(req payment.CreatePaymentRequest) (*paym
 	for k, v := range params {
 		q.Set(k, v)
 	}
-	payURL := e.apiBase() + "/submit.php?" + q.Encode()
+	// In direct browser redirects keep spaces distinct from literal plus signs.
+	payURL := e.apiBase() + "/submit.php?" + strings.ReplaceAll(q.Encode(), "+", "%20")
 	return &payment.CreatePaymentResponse{PayURL: payURL}, nil
 }
 
@@ -175,7 +182,7 @@ func (e *EasyPay) createAPIPayment(ctx context.Context, req payment.CreatePaymen
 	params := map[string]string{
 		"pid": e.config["pid"], "type": paymentType,
 		"out_trade_no": req.OrderID, "notify_url": notifyURL,
-		"return_url": returnURL, "name": req.Subject,
+		"return_url": returnURL, "name": easyPaySubject(req.Subject),
 		"money": req.Amount, "clientip": req.ClientIP,
 	}
 	if cid := e.resolveCID(paymentType); cid != "" {

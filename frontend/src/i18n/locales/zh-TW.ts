@@ -2054,7 +2054,18 @@ export default {
   },
   "payment": {
     "methods": {
+      "bepusdt_local": "USDT 鏈上支付",
       "waffo": "Waffo Pancake"
+    },
+    "qr": {
+      "cryptoTitle": "USDT / USDC 支付",
+      "cryptoHint": "請使用加密錢包掃碼，或點擊下方開啟收銀台完成支付",
+      "renderFailed": "二維碼產生失敗",
+      "openHere": "開啟支付頁面"
+    },
+    "errors": {
+      "USDT_NETWORK_REQUIRED": "請先選擇 USDT 轉帳網路",
+      "USDT_UNAVAILABLE": "目前網路的內建 USDT 收款暫不可用，請稍後再試"
     },
     "planCard": {
       "windowLimit": "突發視窗",
@@ -2098,6 +2109,60 @@ export default {
     "autoRenewUpdateFailed": "更新自動續費設定失敗",
     "waffoPortalOpenFailed": "開啟 Waffo 帳單入口失敗",
     "autoRenewLastError": "最近一次自動續費失敗：{error}"
+  },
+  "usdt": {
+    "network": "轉帳網路",
+    "scan": "用錢包掃描二維碼，或複製收款地址",
+    "copy": "複製收款地址",
+    "status": {
+      "disabled": "未啟用",
+      "healthy": "正常",
+      "error": "異常"
+    },
+    "admin": {
+      "confirm": "需要 {count} 個區塊確認",
+      "block": "已核對區塊",
+      "saved": "USDT 設定已儲存",
+      "error": "載入或儲存 USDT 設定失敗"
+    },
+    "local": {
+      "title": "BEpusdt 內建收款",
+      "intro": "用固定地址接收 USDT，可用於餘額儲值與購買訂閱方案。系統直接讀取鏈上交易，無需獨立收銀台、錢包私鑰或助記詞。",
+      "key": "請先在所有節點設定相同且固定的 TOTP_ENCRYPTION_KEY，用於加密節點憑證。",
+      "watching": "仍在核對 {count} 筆訂單",
+      "enable": "允許新訂單",
+      "contract": "代幣合約",
+      "solid": "僅接受已固化區塊中的成功轉帳",
+      "receive": "專用收款地址",
+      "keep": "節點已加密儲存，留空沿用",
+      "tronKey": "可選，更新節點時需重新填寫",
+      "hint": "一次儲存一個網路。關閉後仍會核對在途訂單，核對結束後可更換地址。節點必須支援主網事件查詢，請勿填寫區塊瀏覽器或收銀台網址。",
+      "securityWarning": "純唯讀監聽模式：僅填寫公開收款地址。切勿貼上私鑰、助記詞或種子短語，也不要在其他收款或自動歸集系統中重複使用該地址。",
+      "approve": "我已核對收款地址與主網，信任此節點，且該地址未用於其他收款系統或自動歸集。",
+      "save": "儲存網路設定",
+      "before": "1 USDT 抵 1 美元。下單後會加上不足 0.01 USDT 的識別尾數，尾數不計入餘額。請確保錢包支援按六位小數轉帳。",
+      "exact": "錢包實際到帳金額（含識別尾數）",
+      "copyAmount": "複製精確金額",
+      "instruction": "僅從 {network} 轉入 USDT。二維碼僅包含地址。請一次轉入上方完整金額，手續費另付。少付、多付或拆分轉帳均無法自動入帳。",
+      "confirmed": "已確認收款，正在處理訂單。請勿重複轉帳。",
+      "review": "訂單處理失敗，請憑訂單編號與交易雜湊聯繫客服，切勿重複轉帳。",
+      "waiting": "正在監聽鏈上到帳。已轉帳請勿重複付款或取消，關閉頁面後仍會繼續核對。",
+      "expired": "請勿繼續轉帳。截止前已上鏈的付款仍會自動核對，請在「我的訂單」查看結果。",
+      "resume": "查看收款碼",
+      "unavailable": "這筆訂單已結束或暫時無法讀取，請在「我的訂單」核對後再付款。",
+      "errors": {
+        "USDT_BAD_ADDRESS": "請檢查主網收款地址及大小寫校驗。",
+        "USDT_PROBE_FAILED": "驗證失敗。請檢查主網、節點憑證及事件查詢權限。",
+        "USDT_NODE_REQUIRED": "請同時填寫 HTTPS 節點網址與對應的節點金鑰。",
+        "USDT_NODE_INVALID": "節點格式無效，請使用主網 HTTPS 網址。",
+        "USDT_CONFIG_CHANGED": "設定已變更，請重新整理後重試。",
+        "USDT_IN_FLIGHT": "舊地址仍有待核對訂單，請稍後再更換。",
+        "USDT_ADDRESS_CONFLICT": "該地址已用於直充，請改用獨立收款地址。",
+        "USDT_KEY_REQUIRED": "請先設定固定的 TOTP_ENCRYPTION_KEY。",
+        "USDT_NETWORK_REQUIRED": "請先選擇 USDT 轉帳網路。",
+        "USDT_UNAVAILABLE": "目前網路的內建 USDT 收款暫不可用，請稍後再試。"
+      }
+    }
   },
   festival
 }

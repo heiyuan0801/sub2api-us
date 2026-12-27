@@ -35,6 +35,14 @@
       <OrderTable :orders="orders" :loading="loading">
         <template #actions="{ row }">
           <div class="flex items-center gap-2">
+            <RouterLink
+              v-if="row.usdt_invoice && row.status === 'PENDING' && Date.parse(row.expires_at) > Date.now()"
+              class="inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs font-medium text-success transition-colors hover:bg-success/10"
+              :to="{ path: '/purchase', query: { usdt_order: row.id } }"
+            >
+              <UIcon name="i-kubai-qr-code" class="size-3.5" aria-hidden="true" />
+              <span>{{ t('usdt.local.resume') }}</span>
+            </RouterLink>
             <button
               v-if="row.status === 'PENDING'"
               type="button"
@@ -368,7 +376,7 @@
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 import { useAppStore } from '@/stores'
 import { paymentAPI, type RefundQuote } from '@/api/payment'
 import { userAPI } from '@/api/user'

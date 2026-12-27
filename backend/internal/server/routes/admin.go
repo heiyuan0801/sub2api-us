@@ -87,6 +87,7 @@ func RegisterAdminRoutes(
 
 		// 系统设置
 		registerSettingsRoutes(admin, h, stepUpAuth)
+		admin.PUT("/payment/bepusdt-local", gin.HandlerFunc(stepUpAuth), h.Admin.Payment.SaveLocalUSDT)
 
 		if h.RewardActivity != nil {
 			admin.GET("/festival", h.RewardActivity.AdminFestival)

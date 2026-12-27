@@ -69,6 +69,7 @@ func generateRandomString(n int) string {
 }
 
 type CreateOrderRequest struct {
+	USDTChain       string
 	WithoutFestival bool `json:"without_festival"`
 	UserID          int64
 	Amount          float64
@@ -88,6 +89,7 @@ type CreateOrderRequest struct {
 }
 
 type CreateOrderResponse struct {
+	USDTInvoice                   *LocalUSDTInvoice               `json:"usdt_invoice,omitempty"`
 	OrderID                       int64                           `json:"order_id"`
 	Amount                        float64                         `json:"amount"`
 	PayAmount                     float64                         `json:"pay_amount"`
@@ -190,6 +192,7 @@ type TopUsersByCurrency map[string][]TopUserStat
 // --- Service ---
 
 type PaymentService struct {
+	localUSDT                *localUSDTStore
 	providerMu               sync.Mutex
 	providersLoaded          bool
 	entClient                *dbent.Client

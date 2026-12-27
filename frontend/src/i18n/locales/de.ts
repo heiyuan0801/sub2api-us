@@ -2066,7 +2066,18 @@ export default {
   },
   payment: {
     methods: {
+      bepusdt_local: 'USDT On-Chain',
       waffo: 'Waffo Pancake'
+    },
+    qr: {
+      cryptoTitle: 'USDT / USDC-Zahlung',
+      cryptoHint: 'Mit Ihrer Krypto-Wallet scannen oder die Zahlungsseite öffnen',
+      renderFailed: 'QR-Code konnte nicht erzeugt werden.',
+      openHere: 'Zahlungsseite öffnen'
+    },
+    errors: {
+      USDT_NETWORK_REQUIRED: 'Wählen Sie ein USDT-Netzwerk aus, bevor Sie die Bestellung erstellen.',
+      USDT_UNAVAILABLE: 'Der integrierte USDT-Checkout ist für dieses Netzwerk derzeit nicht verfügbar.'
     },
     planCard: {
       windowLimit: 'Burst-Fenster',
@@ -2110,6 +2121,60 @@ export default {
     autoRenewUpdateFailed: 'Einstellung für automatische Verlängerung konnte nicht aktualisiert werden',
     waffoPortalOpenFailed: 'Waffo-Abrechnungsportal konnte nicht geöffnet werden',
     autoRenewLastError: 'Letzter Fehler bei der Verlängerung: {error}'
+  },
+  usdt: {
+    network: 'Netzwerk',
+    scan: 'Mit Ihrer Wallet scannen oder diese Adresse kopieren',
+    copy: 'Adresse kopieren',
+    status: {
+      disabled: 'Deaktiviert',
+      healthy: 'Aktiv',
+      error: 'Fehler'
+    },
+    admin: {
+      confirm: 'Erfordert {count} Blockbestätigungen',
+      block: 'Geprüfter Block',
+      saved: 'USDT-Einstellungen gespeichert',
+      error: 'USDT-Einstellungen konnten nicht geladen oder gespeichert werden'
+    },
+    local: {
+      title: 'Integrierter BEpusdt-Checkout',
+      intro: 'Empfangen Sie USDT für Aufladungen und Abonnements an einer festen Adresse. Kein separater Cashier, kein privater Schlüssel und keine Seed-Phrase erforderlich.',
+      key: 'Konfigurieren Sie denselben dauerhaften TOTP_ENCRYPTION_KEY auf allen Knoten, um Endpunkt-Zugangsdaten zu verschlüsseln.',
+      watching: 'Prüfe {count} Bestellungen',
+      enable: 'Neue Bestellungen annehmen',
+      contract: 'Token-Vertrag',
+      solid: 'Nur erfolgreiche Transfers in finalisierten (Solidified) Blöcken werden akzeptiert',
+      receive: 'Dedizierte Empfangsadresse',
+      keep: 'Verschlüsselter Endpunkt gespeichert. Zum Beibehalten leer lassen.',
+      tronKey: 'Optional. Beim Ändern des Endpunkts erneut eingeben.',
+      hint: 'Speichern Sie jeweils ein Netzwerk. Beim Deaktivieren werden laufende Zahlungen weiter geprüft. Ändern Sie die Adresse erst nach Abschluss aller Prüfungen. Verwenden Sie eine Mainnet-API mit Event-Abfragen.',
+      securityWarning: 'Nur-Lese-Überwachung: Geben Sie ausschließlich eine öffentliche Empfangsadresse ein. Fügen Sie niemals private Schlüssel, Seed-Phrasen oder Mnemonics ein und verwenden Sie diese Adresse nicht in anderen Checkout- oder Auto-Sweep-Systemen.',
+      approve: 'Ich habe die Mainnet-Adresse geprüft, vertraue diesem Knoten und nutze diese Adresse ausschließlich für diesen Checkout, ohne automatisches Sweeping.',
+      save: 'Netzwerkeinstellungen speichern',
+      before: '1 USDT entspricht 1 $. Zur eindeutigen Zuordnung wird ein Bruchteil unter 0,01 USDT hinzugefügt und nicht gutgeschrieben. Verwenden Sie eine Wallet mit Unterstützung für sechs Dezimalstellen.',
+      exact: 'Exakter Empfangsbetrag inklusive Zuordnungsbruchteil',
+      copyAmount: 'Exakten Betrag kopieren',
+      instruction: 'Senden Sie USDT ausschließlich über {network}. Der QR-Code enthält nur die Adresse. Senden Sie den exakten Betrag in einer einzigen Transaktion und tragen Sie die Gebühren separat. Teilzahlungen oder abweichende Beträge werden nicht automatisch gutgeschrieben.',
+      confirmed: 'Transfer bestätigt. Ihre Bestellung wird verarbeitet. Bitte nicht erneut senden.',
+      review: 'Bestellverarbeitung fehlgeschlagen. Kontaktieren Sie den Support mit Bestellnummer und Transaktions-Hash. Bitte nicht erneut senden.',
+      waiting: 'Warte auf Bestätigung. Nach dem Senden nicht stornieren oder erneut zahlen. Die Prüfung läuft auch nach Verlassen der Seite weiter.',
+      expired: 'Bitte jetzt nicht mehr überweisen. Vor Ablauf geminte Zahlungen werden weiterhin geprüft. Das Ergebnis finden Sie unter Meine Bestellungen.',
+      resume: 'QR-Code anzeigen',
+      unavailable: 'Diese Bestellung ist beendet oder nicht verfügbar. Prüfen Sie vor einer Zahlung Meine Bestellungen.',
+      errors: {
+        USDT_BAD_ADDRESS: 'Prüfen Sie die Mainnet-Empfangsadresse und ihre Prüfsumme.',
+        USDT_PROBE_FAILED: 'Prüfen Sie Mainnet, Knoten-Zugangsdaten und Berechtigung für Transfer-Event-Abfragen.',
+        USDT_NODE_REQUIRED: 'Geben Sie den HTTPS-Endpunkt zusammen mit dem zugehörigen API-Schlüssel an.',
+        USDT_NODE_INVALID: 'Verwenden Sie einen gültigen Mainnet-HTTPS-Endpunkt.',
+        USDT_CONFIG_CHANGED: 'Konfiguration wurde geändert. Bitte aktualisieren und erneut versuchen.',
+        USDT_IN_FLIGHT: 'Warten Sie, bis alle Prüfungen auf der alten Adresse abgeschlossen sind.',
+        USDT_ADDRESS_CONFLICT: 'Wählen Sie eine separate Adresse außerhalb der Direkteinzahlungs-Wallet.',
+        USDT_KEY_REQUIRED: 'Konfigurieren Sie einen dauerhaften TOTP_ENCRYPTION_KEY.',
+        USDT_NETWORK_REQUIRED: 'Wählen Sie ein USDT-Netzwerk aus, bevor Sie die Bestellung erstellen.',
+        USDT_UNAVAILABLE: 'Der integrierte USDT-Checkout ist für dieses Netzwerk derzeit nicht verfügbar.'
+      }
+    }
   },
   festival
 }

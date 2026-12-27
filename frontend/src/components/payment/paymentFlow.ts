@@ -1,6 +1,7 @@
 import type {
   CreateOrderRequest,
   CreateOrderResult,
+  LocalUSDTInvoice,
   MethodLimit,
   OrderType,
   WechatJSAPIPayload,
@@ -17,10 +18,11 @@ const VISIBLE_METHOD_ALIASES = {
   stripe: 'stripe',
   airwallex: 'airwallex',
   bepusdt: 'bepusdt',
+  bepusdt_local: 'bepusdt_local',
   waffo: 'waffo',
 } as const
 
-export type VisiblePaymentMethod = 'alipay' | 'wxpay' | 'stripe' | 'airwallex' | 'bepusdt' | 'waffo'
+export type VisiblePaymentMethod = 'alipay' | 'wxpay' | 'stripe' | 'airwallex' | 'bepusdt' | 'bepusdt_local' | 'waffo'
 export type StripeVisibleMethod = 'alipay' | 'wechat_pay'
 export type PaymentLaunchKind =
   | 'qr_waiting'
@@ -34,6 +36,7 @@ export type PaymentLaunchKind =
   | 'unhandled'
 
 export interface PaymentRecoverySnapshot {
+  usdtInvoice?: LocalUSDTInvoice
   orderId: number
   amount: number
   qrCode: string
@@ -172,6 +175,21 @@ export function decidePaymentLaunch(
     resumeToken: result.resume_token || '',
     alipayMobilePrecreateDeepLink: result.alipay_mobile_precreate_deep_link === true,
   }, context.now)
+
+  if (visibleMethod === 'bepusdt_local') {
+    const invoice = result.usdt_invoice
+    const recovery = { ...baseState, qrCode: '', payUrl: '', paymentMode: 'qrcode' }
+    if (!invoice?.address || !invoice.chain || !/^\d+\.\d{6}$/.test(invoice.amount)) {
+      return { kind: 'unhandled', paymentState: recovery, recovery }
+    }
+    // Do not persist payment instructions in browser storage. Fetch the
+    // original order with the signed-in user's credentials when reopening.
+    return {
+      kind: 'qr_waiting',
+      paymentState: { ...recovery, qrCode: invoice.address, usdtInvoice: invoice },
+      recovery,
+    }
+  }
 
   if (visibleMethod === 'airwallex' && baseState.clientSecret && baseState.intentId) {
     if (!context.airwallexRouteUrl) {

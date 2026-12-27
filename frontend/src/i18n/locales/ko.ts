@@ -2054,7 +2054,18 @@ export default {
   },
   "payment": {
     "methods": {
+      "bepusdt_local": "USDT 온체인 결제",
       "waffo": "Waffo Pancake"
+    },
+    "qr": {
+      "cryptoTitle": "USDT / USDC 결제",
+      "cryptoHint": "암호화폐 지갑으로 스캔하거나 아래 버튼을 눌러 결제 페이지를 여세요",
+      "renderFailed": "QR 코드를 생성하지 못했습니다",
+      "openHere": "결제 페이지 열기"
+    },
+    "errors": {
+      "USDT_NETWORK_REQUIRED": "주문을 생성하기 전에 USDT 네트워크를 선택하세요",
+      "USDT_UNAVAILABLE": "현재 이 네트워크에서는 내장 USDT 결제를 사용할 수 없습니다"
     },
     "planCard": {
       "windowLimit": "버스트 윈도우",
@@ -2098,6 +2109,60 @@ export default {
     "autoRenewUpdateFailed": "자동 갱신 설정을 업데이트하지 못했습니다",
     "waffoPortalOpenFailed": "Waffo 결제 포털을 열지 못했습니다",
     "autoRenewLastError": "최근 자동 갱신 오류: {error}"
+  },
+  "usdt": {
+    "network": "네트워크",
+    "scan": "지갑으로 QR 코드를 스캔하거나 주소를 복사하세요",
+    "copy": "주소 복사",
+    "status": {
+      "disabled": "비활성화",
+      "healthy": "정상",
+      "error": "오류"
+    },
+    "admin": {
+      "confirm": "{count}개 블록 확인 필요",
+      "block": "확인된 블록",
+      "saved": "USDT 설정이 저장되었습니다",
+      "error": "USDT 설정을 불러오거나 저장하지 못했습니다"
+    },
+    "local": {
+      "title": "내장 BEpusdt 결제",
+      "intro": "고정 주소로 잔액 충전 및 구독용 USDT를 수령합니다. 별도의 결제 서버, 지갑 개인키 또는 시드 구문이 필요하지 않습니다.",
+      "key": "노드 자격 증명을 암호화하려면 모든 노드에 동일하고 영구적인 TOTP_ENCRYPTION_KEY를 설정하세요.",
+      "watching": "{count}건의 주문 확인 중",
+      "enable": "새 주문 허용",
+      "contract": "토큰 컨트랙트",
+      "solid": "확정된(Solidified) 블록의 성공한 전송만 인정됩니다",
+      "receive": "전용 수령 주소",
+      "keep": "암호화된 엔드포인트가 저장되어 있습니다. 유지하려면 비워 두세요.",
+      "tronKey": "선택 사항. 엔드포인트 변경 시 다시 입력하세요.",
+      "hint": "네트워크별로 하나씩 저장하세요. 비활성화해도 진행 중인 주문은 계속 확인합니다. 확인이 모두 끝난 후 주소를 변경할 수 있습니다. 이벤트 조회를 지원하는 메인넷 API를 사용하세요.",
+      "securityWarning": "읽기 전용 감시 모드: 공개 수령 주소만 입력하세요. 개인키, 시드 구문 또는 니모닉을 절대 붙여넣지 말고, 다른 결제나 자동 집금 시스템과 주소를 공유하지 마세요.",
+      "approve": "메인넷 수령 주소와 노드를 확인했으며, 이 주소를 다른 결제나 자동 집금 없이 이 결제 전용으로 사용함을 확인합니다.",
+      "save": "네트워크 설정 저장",
+      "before": "1 USDT = $1입니다. 주문 매칭을 위해 0.01 USDT 미만의 고유 소수 금액이 추가되며 크레딧에는 포함되지 않습니다. 소수점 6자리를 지원하는 지갑을 사용하세요.",
+      "exact": "정확한 입금 금액 (매칭 소수 포함)",
+      "copyAmount": "정확한 금액 복사",
+      "instruction": "{network} 네트워크로만 USDT를 전송하세요. QR 코드에는 주소만 포함됩니다. 수수료는 별도로 부담하고 위 금액을 한 번에 정확히 보내세요. 분할 송금이나 금액 불일치는 자동 반영되지 않습니다.",
+      "confirmed": "입금이 확인되었습니다. 주문을 처리 중이니 다시 송금하지 마세요.",
+      "review": "주문 처리에 실패했습니다. 다시 송금하지 말고 주문 번호와 트랜잭션 해시를 고객 지원에 전달하세요.",
+      "waiting": "온체인 입금을 확인하는 중입니다. 송금 후 취소하거나 다시 결제하지 마세요. 페이지를 닫아도 확인은 계속됩니다.",
+      "expired": "지금 송금하지 마세요. 만료 전에 블록에 포함된 결제는 계속 확인됩니다. 내 주문에서 결과를 확인하세요.",
+      "resume": "QR 코드 보기",
+      "unavailable": "이 주문은 종료되었거나 조회할 수 없습니다. 결제 전 내 주문에서 확인하세요.",
+      "errors": {
+        "USDT_BAD_ADDRESS": "메인넷 수령 주소와 체크섬을 확인하세요.",
+        "USDT_PROBE_FAILED": "검증에 실패했습니다. 메인넷, 노드 자격 증명 및 이벤트 조회 권한을 확인하세요.",
+        "USDT_NODE_REQUIRED": "HTTPS 엔드포인트와 해당 API 키를 함께 입력하세요.",
+        "USDT_NODE_INVALID": "유효한 메인넷 HTTPS 엔드포인트를 입력하세요.",
+        "USDT_CONFIG_CHANGED": "설정이 변경되었습니다. 새로고침 후 다시 시도하세요.",
+        "USDT_IN_FLIGHT": "이전 주소의 주문 확인이 모두 끝날 때까지 기다리세요.",
+        "USDT_ADDRESS_CONFLICT": "직접 입금 지갑과 분리된 별도 주소를 사용하세요.",
+        "USDT_KEY_REQUIRED": "영구적인 TOTP_ENCRYPTION_KEY를 먼저 설정하세요.",
+        "USDT_NETWORK_REQUIRED": "주문을 생성하기 전에 USDT 네트워크를 선택하세요.",
+        "USDT_UNAVAILABLE": "현재 이 네트워크에서는 내장 USDT 결제를 사용할 수 없습니다."
+      }
+    }
   },
   festival
 }

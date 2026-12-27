@@ -2066,7 +2066,18 @@ export default {
   },
   payment: {
     methods: {
+      bepusdt_local: 'USDT on-chain',
       waffo: 'Waffo Pancake'
+    },
+    qr: {
+      cryptoTitle: 'Paiement USDT / USDC',
+      cryptoHint: 'Scannez avec votre portefeuille crypto ou ouvrez la page de paiement',
+      renderFailed: 'Impossible de générer le code QR.',
+      openHere: 'Ouvrir la page de paiement'
+    },
+    errors: {
+      USDT_NETWORK_REQUIRED: 'Sélectionnez un réseau USDT avant de créer la commande.',
+      USDT_UNAVAILABLE: 'Le paiement USDT intégré est actuellement indisponible pour ce réseau.'
     },
     planCard: {
       windowLimit: 'Fenêtre de rafale',
@@ -2110,6 +2121,60 @@ export default {
     autoRenewUpdateFailed: 'Échec de la mise à jour du renouvellement automatique',
     waffoPortalOpenFailed: 'Impossible d’ouvrir le portail de facturation Waffo',
     autoRenewLastError: 'Dernière erreur de renouvellement : {error}'
+  },
+  usdt: {
+    network: 'Réseau',
+    scan: 'Scannez avec votre portefeuille ou copiez cette adresse',
+    copy: 'Copier l’adresse',
+    status: {
+      disabled: 'Désactivé',
+      healthy: 'Opérationnel',
+      error: 'Erreur'
+    },
+    admin: {
+      confirm: 'Nécessite {count} confirmations de bloc',
+      block: 'Bloc vérifié',
+      saved: 'Paramètres USDT enregistrés',
+      error: 'Échec du chargement ou de l’enregistrement des paramètres USDT'
+    },
+    local: {
+      title: 'Paiement BEpusdt intégré',
+      intro: 'Recevez des USDT pour les recharges et abonnements sur une adresse fixe. Aucune caisse externe, clé privée ni phrase de récupération n’est requise.',
+      key: 'Configurez la même TOTP_ENCRYPTION_KEY persistante sur tous les nœuds pour chiffrer les identifiants du point de terminaison.',
+      watching: 'Vérification de {count} commandes',
+      enable: 'Accepter les nouvelles commandes',
+      contract: 'Contrat du jeton',
+      solid: 'Seuls les transferts réussis dans les blocs solidifiés sont acceptés',
+      receive: 'Adresse de réception dédiée',
+      keep: 'Point de terminaison chiffré enregistré. Laissez vide pour le conserver.',
+      tronKey: 'Facultatif. Saisissez-la à nouveau lors du changement de point de terminaison.',
+      hint: 'Enregistrez un réseau à la fois. La désactivation poursuit la vérification des paiements en cours. Changez l’adresse une fois les vérifications terminées. Utilisez une API mainnet prenant en charge les requêtes d’événements.',
+      securityWarning: 'Mode lecture seule : saisissez uniquement une adresse publique de réception. Ne collez jamais de clé privée, de phrase secrète ou de mnémonique, et ne réutilisez pas cette adresse dans un autre système d’encaissement ou de balayage automatique.',
+      approve: 'J’ai vérifié l’adresse mainnet, je fais confiance à ce nœud et j’utilise cette adresse exclusivement pour cet encaissement, hors balayages automatiques.',
+      save: 'Enregistrer les paramètres réseau',
+      before: '1 USDT équivaut à 1 $. Une fraction unique inférieure à 0,01 USDT est ajoutée pour le rapprochement et n’est pas créditée. Utilisez un portefeuille prenant en charge six décimales.',
+      exact: 'Montant exact à recevoir, fraction de rapprochement incluse',
+      copyAmount: 'Copier le montant exact',
+      instruction: 'Envoyez des USDT uniquement sur {network}. Le QR ne contient que l’adresse. Envoyez le montant exact en un seul transfert, frais en sus. Les montants fractionnés ou inexacts ne peuvent pas être crédités automatiquement.',
+      confirmed: 'Transfert confirmé. Votre commande est en cours de traitement. Ne renvoyez pas de fonds.',
+      review: 'Échec de l’exécution de la commande. Contactez le support avec votre numéro de commande et le hash de transaction. Ne renvoyez pas de fonds.',
+      waiting: 'En attente de confirmation. Après l’envoi, n’annulez pas et ne payez pas à nouveau. Les vérifications continuent même si vous quittez cette page.',
+      expired: 'Ne transférez plus maintenant. Les paiements minés avant expiration restent vérifiés. Consultez Mes commandes pour le résultat.',
+      resume: 'Voir le code QR',
+      unavailable: 'Cette commande est terminée ou indisponible. Vérifiez Mes commandes avant de payer.',
+      errors: {
+        USDT_BAD_ADDRESS: 'Vérifiez l’adresse de réception mainnet et sa somme de contrôle.',
+        USDT_PROBE_FAILED: 'Vérifiez le mainnet, les identifiants du nœud et l’autorisation d’interroger les événements de transfert.',
+        USDT_NODE_REQUIRED: 'Indiquez le point de terminaison HTTPS ainsi que sa clé API.',
+        USDT_NODE_INVALID: 'Utilisez un point de terminaison HTTPS mainnet valide.',
+        USDT_CONFIG_CHANGED: 'La configuration a changé. Actualisez puis réessayez.',
+        USDT_IN_FLIGHT: 'Attendez la fin de toutes les vérifications sur l’ancienne adresse.',
+        USDT_ADDRESS_CONFLICT: 'Choisissez une adresse distincte du portefeuille de dépôt direct.',
+        USDT_KEY_REQUIRED: 'Configurez une TOTP_ENCRYPTION_KEY persistante.',
+        USDT_NETWORK_REQUIRED: 'Sélectionnez un réseau USDT avant de créer la commande.',
+        USDT_UNAVAILABLE: 'Le paiement USDT intégré est actuellement indisponible pour ce réseau.'
+      }
+    }
   },
   festival
 }

@@ -22,6 +22,7 @@ Sub2API has a built-in payment system that enables user self-service top-up with
 | Provider | Payment Methods | Description |
 |----------|----------------|-------------|
 | **EasyPay** | Alipay, WeChat Pay | Third-party aggregation via EasyPay protocol |
+| [**Built-in BEpusdt**](bepusdt-local.md) | USDT | Fixed receiving address, inline QR and on-chain order matching |
 | **BEpusdt** | USDT, USDC, and other cryptocurrencies | Native API hosted cashier with optional currency and network selection |
 | **Alipay (Direct)** | Desktop QR code, mobile Alipay redirect | Direct integration with Alipay Open Platform, returning desktop QR codes and mobile WAP/app launch links |
 | **WeChat Pay (Direct)** | Native QR, H5, MP/JSAPI Pay | Direct integration with WeChat Pay APIv3 with environment-aware routing |
@@ -121,7 +122,13 @@ Compatible with any payment service that implements the EasyPay protocol.
 | **Alipay Channel ID** | Specify Alipay channel (optional) | No |
 | **WeChat Channel ID** | Specify WeChat channel (optional) | No |
 
+QR mode prefers the original payment code returned by `mapi.php`. Desktop hosted checkout displays a short link and posts the original signed order fields to `submit.php` when scanned. Mobile browser redirects are unchanged.
+
+The link uses the configured notification host. Make `GET /api/v1/payment/public/easypay-scan` reachable over HTTPS on that host, preserve query parameters, and disable caching for this route. The link expires when the order is paid, cancelled, or timed out. If new orders still show an MD5 error, check that the PID, V1 merchant key, and gateway URL belong to the same account.
+
 ### BEpusdt
+
+For the [built-in checkout](bepusdt-local.md), select a network in **Settings → Payment → Built-in BEpusdt checkout** and configure a dedicated receiving address and trusted mainnet endpoint. The following instructions cover the separate hosted cashier.
 
 Enable the `BEpusdt` payment method in **Settings → Payment**, then select `BEpusdt` when adding a provider instance. Configure the gateway's HTTPS base URL, API Token, and fiat currency (`CNY`, `USD`, `EUR`, `GBP`, or `JPY`; default `CNY`). The PID is fixed to `1000` for display; native requests authenticate with the API Token and do not send an EasyPay PID. Leave the token blank while editing to preserve its existing value.
 
