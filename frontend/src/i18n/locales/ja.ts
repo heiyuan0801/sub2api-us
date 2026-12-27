@@ -1656,6 +1656,10 @@ export default {
     }
   },
   "admin": {
+    "accounts": {
+      "deepSeekTemperatureCompat": "DeepSeek の temperature 互換（Bailian プロキシ）",
+      "deepSeekTemperatureCompatHint": "Bailian へ転送するプロキシでのみ有効にしてください。DeepSeek リクエストで 0 未満は 0、2 以上は 1.99 に補正されます。オフのままにすると temperature をそのまま転送します。"
+    },
     "groups": {
       "translationSettings": {
         "title": "翻訳エンジン設定",

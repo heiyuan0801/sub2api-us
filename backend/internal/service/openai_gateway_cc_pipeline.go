@@ -228,9 +228,8 @@ func (s *OpenAIGatewayService) sendCCUpstreamRequest(
 	// 字段，上游 400 "The `reasoning_content` in the thinking mode must be
 	// passed back to the API"。在共用出站点补空格占位，真实明文不覆盖。
 	body = ensureDeepSeekChatReasoningPlaceholders(account, body)
-	// 百炼对 temperature ≥ 2 回 400 "'temperature' must be Float"（越界，文案
-	// 误导）；DeepSeek 系上游出站前钳进 [0, 1.99]。
-	body = clampDeepSeekChatTemperature(account, body)
+	// 仅百炼及显式开启兼容的代理调整 temperature；官方 DeepSeek 原值送达。
+	body = clampDeepSeekChatTemperature(account, targetURL, body)
 	// AI Studio rejects replayed tool calls without a Gemini thought signature.
 	body = ensureGeminiChatThoughtSignatures(account, body)
 	// Ollama Cloud 请求期定价预检（raw CC 出站）：未定价模型在任何上游 I/O 之前

@@ -90,6 +90,7 @@
             {{ t('admin.accounts.cnProviders.apiProtocol.responsesFallbackDesc') }}
           </p>
         </div>
+        <DeepSeekTemperatureField v-if="canSetDeepSeekTemperature" v-model="deepSeekTemperatureCompat" />
         <!-- OpenCode Zen vs GO -->
         <div v-if="isCNApiKeyAccount && account.platform === 'opencode_go'">
           <label class="input-label">{{ t('admin.accounts.cnProviders.accountMode.title') }}</label>
@@ -3653,6 +3654,7 @@ import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import Select from '@/components/common/Select.vue'
 import HelpTooltip from '@/components/common/HelpTooltip.vue'
 import UpstreamRequestIdHeaderField from '@/components/account/UpstreamRequestIdHeaderField.vue'
+import DeepSeekTemperatureField from '@/components/account/DeepSeekTemperatureField.vue'
 import UpstreamGroupSyncButton from '@/components/account/UpstreamGroupSyncButton.vue'
 import OpenAIImageSizeTiersField from '@/components/account/OpenAIImageSizeTiersField.vue'
 import {
@@ -3707,6 +3709,8 @@ import {
   cnSupportsNativeResponses,
   defaultCNAdaptiveBaseUrls,
   defaultCNBaseUrl,
+  canConfigureDeepSeekTemperature,
+  DEEPSEEK_TEMPERATURE_COMPAT_KEY,
   HAPPYWAN_VIDEO_BASE_URL_PRESETS,
   isCNProviderPlatform,
   HEADER_OVERRIDE_ENABLED_CREDENTIAL_KEY,
@@ -4886,6 +4890,10 @@ const billingBaseUrl = computed(() => (
     ? editAdaptiveBaseUrls.value.chat_completions
     : editBaseUrl.value
 ).trim())
+const deepSeekTemperatureCompat = ref(false)
+const canSetDeepSeekTemperature = computed(() =>
+  canConfigureDeepSeekTemperature(props.account?.platform ?? '', billingBaseUrl.value, editApiProtocol.value)
+)
 const savedBillingBaseUrl = ref('')
 const upstreamGroupSource = computed(() => {
   const account = props.account
@@ -5025,6 +5033,7 @@ const syncFormFromAccount = (newAccount: Account | null) => {
 	mixedScheduling.value = extra?.mixed_scheduling === true
 	allowOverages.value = extra?.allow_overages === true
 	upstreamRequestIdHeader.value = readUpstreamRequestIdHeader(extra)
+	deepSeekTemperatureCompat.value = extra?.[DEEPSEEK_TEMPERATURE_COMPAT_KEY] === true
 	openAIImagesUrlToB64JsonEnabled.value = extra?.images_url_to_b64_json === true
 	openAIImageSizeTiers.value = readOpenAIImageSizeTiers(extra)
 	autoPause5hThreshold.value = typeof extra?.auto_pause_5h_threshold === 'number' ? extra.auto_pause_5h_threshold * 100 : null
@@ -6898,6 +6907,11 @@ const handleSubmit = async () => {
       // 上游倍率自动探测对全部 API-key 平台开放（sub2api 上游即可应答），
       // Bedrock 凭证无静态 Key 不参与。
       if (props.account.type === 'apikey') {
+        if (canSetDeepSeekTemperature.value && deepSeekTemperatureCompat.value) {
+          newExtra[DEEPSEEK_TEMPERATURE_COMPAT_KEY] = true
+        } else {
+          delete newExtra[DEEPSEEK_TEMPERATURE_COMPAT_KEY]
+        }
         delete newExtra.upstream_billing_probe_enabled
         delete newExtra.upstream_billing_rate_sync_enabled
         delete newExtra.upstream_billing_group_sync_enabled

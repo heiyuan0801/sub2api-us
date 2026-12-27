@@ -616,6 +616,27 @@ export const CN_BASE_URL_PRESETS: Record<CnProviderPlatform, CnBaseUrlPreset[]> 
   ]
 }
 
+export const DEEPSEEK_TEMPERATURE_COMPAT_KEY = 'deepseek_temperature_compat'
+
+// 直连官方和百炼的规则由网关按实际 Chat 端点决定。只给自定义代理提供手动开关。
+const directChatHosts = new Set([
+  'api.openai.com', 'opencode.ai',
+  ...[...CN_BASE_URL_PRESETS.deepseek, ...CN_BASE_URL_PRESETS.qwen].map(preset => new URL(preset.url).hostname)
+])
+
+export function canConfigureDeepSeekTemperature(platform: string, baseUrl: string, protocol: CnApiProtocol): boolean {
+  if (!['deepseek', 'qwen', 'openai', 'opencode_go'].includes(platform)) return false
+  if (platform !== 'openai' && protocol !== 'adaptive' && protocol !== 'chat_completions') return false
+  try {
+    const url = new URL(baseUrl)
+    const host = url.hostname.toLowerCase().replace(/\.$/, '')
+    return (url.protocol === 'https:' || url.protocol === 'http:') &&
+      !directChatHosts.has(host) && !host.endsWith('.dashscope.aliyuncs.com') && !host.endsWith('.maas.aliyuncs.com')
+  } catch {
+    return false
+  }
+}
+
 export interface HappyWanVideoBaseUrlPreset {
   label: string
   url: string

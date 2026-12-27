@@ -1520,3 +1520,86 @@ func TestForwardAsRawChatCompletions_StreamIdleTimeoutResetsOnData(t *testing.T)
 	require.Contains(t, w.Body.String(), "data: [DONE]")
 	require.GreaterOrEqual(t, w.flushes, 4, "each event must be flushed before waiting for the next upstream read")
 }
+
+func TestForwardAsRawChatCompletions_DeepSeekTemperature(t *testing.T) {
+	for _, stream := range []bool{false, true} {
+		t.Run(fmt.Sprintf("official_invalid_stream_%t", stream), func(t *testing.T) {
+			account := rawChatCompletionsTestAccount()
+			account.Platform = PlatformDeepseek
+			delete(account.Credentials, "base_url")
+			body := []byte(fmt.Sprintf(`{"model":"deepseek-v4.1-flash","messages":[{"role":"user","content":"hi"}],"temperature":59,"stream":%t}`, stream))
+			rec := httptest.NewRecorder()
+			c, _ := gin.CreateTestContext(rec)
+			c.Request = httptest.NewRequest(http.MethodPost, "/v1/chat/completions", bytes.NewReader(body))
+			c.Request.Header.Set("Content-Type", "application/json")
+			upstream := &httpUpstreamRecorder{resp: &http.Response{
+				StatusCode: http.StatusBadRequest,
+				Header:     http.Header{"Content-Type": []string{"application/json"}},
+				Body:       io.NopCloser(strings.NewReader(`{"error":{"message":"Invalid temperature (request_id: rid-ds-test)","type":"invalid_request_error"}}`)),
+			}}
+			svc := &OpenAIGatewayService{cfg: rawChatCompletionsTestConfig(), httpUpstream: upstream}
+			result, err := svc.forwardAsRawChatCompletions(context.Background(), c, account, body, "")
+			require.Error(t, err)
+			require.Nil(t, result)
+			require.Len(t, upstream.requests, 1)
+			require.Equal(t, "api.deepseek.com", upstream.lastReq.URL.Hostname())
+			require.Equal(t, 59.0, gjson.GetBytes(upstream.lastBody, "temperature").Float())
+			require.Equal(t, http.StatusBadRequest, rec.Code)
+			require.Equal(t, "invalid_request_error", gjson.GetBytes(rec.Body.Bytes(), "error.type").String())
+			require.Contains(t, rec.Body.String(), "rid-ds-test")
+		})
+	}
+}
+
+// A retry on another account must start from the original request, even if the
+// previous attempt needed the Bailian compatibility fix.
+func TestForwardAsRawChatCompletions_DeepSeekTemperaturePerAccount(t *testing.T) {
+	body := []byte(`{"model":"deepseek-v4.1-flash","messages":[{"role":"user","content":"hi"}],"temperature":2,"top_p":0.9}`)
+	for _, tc := range []struct {
+		baseURL string
+		want    float64
+	}{
+		{DefaultQwenBaseURL, 1.99},
+		{DefaultDeepseekBaseURL, 2},
+		{"https://relay.example/v1", 2},
+	} {
+		account := rawChatCompletionsTestAccount()
+		account.Platform = PlatformDeepseek
+		account.Credentials["base_url"] = tc.baseURL
+		c := openAIChatSessionTestContext("/v1/chat/completions", 1, nil, body)
+		upstream := openAIChatSessionTestUpstream()
+		svc := &OpenAIGatewayService{cfg: rawChatCompletionsTestConfig(), httpUpstream: upstream}
+		_, err := svc.forwardAsRawChatCompletions(context.Background(), c, account, body, "")
+		require.NoError(t, err)
+		require.Equal(t, tc.want, gjson.GetBytes(upstream.lastBody, "temperature").Float(), tc.baseURL)
+		require.Equal(t, 0.9, gjson.GetBytes(upstream.lastBody, "top_p").Float())
+		require.Equal(t, 2.0, gjson.GetBytes(body, "temperature").Float())
+	}
+}
+
+func TestForwardResponses_DeepSeekTemperatureUsesChatEndpoint(t *testing.T) {
+	for _, tc := range []struct {
+		name, base, chat, host string
+		want                   float64
+	}{
+		{"official", DefaultQwenBaseURL, DefaultDeepseekBaseURL, "api.deepseek.com", 2},
+		{"bailian", DefaultDeepseekBaseURL, DefaultQwenBaseURL, "dashscope.aliyuncs.com", 1.99},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			account := rawChatCompletionsTestAccount()
+			account.Platform = PlatformDeepseek
+			account.Credentials["base_url"] = tc.base
+			account.Credentials["api_protocol"] = "adaptive"
+			account.Credentials["api_base_urls"] = map[string]any{"chat_completions": tc.chat}
+			body := []byte(`{"model":"deepseek-v4.1-flash","input":"hi","temperature":2}`)
+			c := openAIChatSessionTestContext("/v1/responses", 1, nil, body)
+			upstream := openAIChatSessionTestUpstream()
+			svc := &OpenAIGatewayService{cfg: rawChatCompletionsTestConfig(), httpUpstream: upstream}
+			_, err := svc.forwardResponsesViaRawChatCompletions(context.Background(), c, account, body, time.Now())
+			require.NoError(t, err)
+			require.Len(t, upstream.requests, 1)
+			require.Equal(t, tc.host, upstream.lastReq.URL.Hostname())
+			require.Equal(t, tc.want, gjson.GetBytes(upstream.lastBody, "temperature").Float())
+		})
+	}
+}

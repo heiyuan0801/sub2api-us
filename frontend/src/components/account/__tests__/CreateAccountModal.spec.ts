@@ -360,6 +360,30 @@ describe('CreateAccountModal OpenAI long-context billing', () => {
     expect(createAccountMock.mock.calls[0]?.[0]?.extra?.openai_long_context_billing_enabled).toBe(false)
   })
 
+  it('keeps direct DeepSeek and Bailian automatic and allows opt-in for a custom Chat proxy', async () => {
+    const wrapper = mountModal()
+    await selectButtonByText(wrapper, 'DeepSeek')
+    const toggle = '[data-testid="deepseek-temperature-compat"]'
+    const chatUrl = wrapper.get('[data-testid="cn-adaptive-base-url-chat_completions"]')
+    expect(wrapper.find(toggle).exists()).toBe(false)
+    await chatUrl.setValue('https://dashscope-intl.aliyuncs.com/compatible-mode/v1')
+    expect(wrapper.find(toggle).exists()).toBe(false)
+    await chatUrl.setValue('https://relay.example/v1')
+    expect(wrapper.get(toggle).attributes('aria-checked')).toBe('false')
+    await wrapper.get(toggle).trigger('click')
+    expect(wrapper.get(toggle).attributes('aria-checked')).toBe('true')
+    await wrapper.get('[data-tour="account-form-name"]').setValue('DeepSeek proxy')
+    await wrapper.get('form input[type="password"]').setValue('test-key')
+    await wrapper.get('form#create-account-form').trigger('submit.prevent')
+    await flushPromises()
+    expect(createAccountMock.mock.calls[0]?.[0]).toMatchObject({
+      platform: 'deepseek',
+      credentials: { api_base_urls: { chat_completions: 'https://relay.example/v1' } },
+      extra: { deepseek_temperature_compat: true }
+    })
+    wrapper.unmount()
+  })
+
   it('omits the upstream request id header from extra when left empty', async () => {
     await submitApiKeyAccount('openai')
 
