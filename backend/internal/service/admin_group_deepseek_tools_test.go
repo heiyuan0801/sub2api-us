@@ -274,3 +274,65 @@ func TestAPIKeyAuthSnapshot_RoundTripsDeepSeekToolsAndSearchProviderFields(t *te
 	require.Equal(t, orig.Group.SearchProviderBaseURL, restored.Group.SearchProviderBaseURL)
 	require.Equal(t, orig.Group.SearchProviderAPIKey, restored.Group.SearchProviderAPIKey)
 }
+
+func TestEnabledDeepSeekTools_AdminLifecycleAndAuthSnapshotTriState(t *testing.T) {
+	ctx := context.Background()
+	repo := &deepSeekGroupRepoStub{}
+	svc := &adminServiceImpl{groupRepo: repo}
+
+	// 1. Create with explicit subset -> normalized in canonical order.
+	subset := []string{DeepSeekToolsLabelTTS, DeepSeekToolsLabelSearch, DeepSeekToolsLabelSearch}
+	created, err := svc.CreateGroup(ctx, &CreateGroupInput{
+		Name:                 "ds-partial",
+		Platform:             PlatformDeepseek,
+		RateMultiplier:       0.35,
+		EnabledDeepSeekTools: &subset,
+	})
+	require.NoError(t, err)
+	require.Equal(t, []string{DeepSeekToolsLabelSearch, DeepSeekToolsLabelTTS}, created.EnabledDeepSeekTools)
+	require.True(t, created.IsDeepSeekToolEnabled(DeepSeekToolsLabelSearch))
+	require.True(t, created.IsDeepSeekToolEnabled(DeepSeekToolsLabelTTS))
+	require.False(t, created.IsDeepSeekToolEnabled(DeepSeekToolsLabelFetch))
+
+	// 2. Reject unknown tool label.
+	bad := []string{"deepseek-tools-unknown"}
+	_, err = svc.UpdateGroup(ctx, created.ID, &UpdateGroupInput{EnabledDeepSeekTools: &bad})
+	require.Error(t, err)
+
+	// 3. Omitting EnabledDeepSeekTools on Update leaves existing selection intact.
+	newRate := 0.30
+	updated, err := svc.UpdateGroup(ctx, created.ID, &UpdateGroupInput{RateMultiplier: &newRate})
+	require.NoError(t, err)
+	require.Equal(t, []string{DeepSeekToolsLabelSearch, DeepSeekToolsLabelTTS}, updated.EnabledDeepSeekTools)
+
+	// 4. Updating with explicit empty slice [] disables all 5 tools (distinguished from nil).
+	empty := []string{}
+	disabled, err := svc.UpdateGroup(ctx, created.ID, &UpdateGroupInput{EnabledDeepSeekTools: &empty})
+	require.NoError(t, err)
+	require.NotNil(t, disabled.EnabledDeepSeekTools)
+	require.Empty(t, disabled.EnabledDeepSeekTools)
+	for _, tool := range DeepSeekToolCatalogOrder {
+		require.False(t, disabled.IsDeepSeekToolEnabled(tool))
+	}
+
+	// 5. Auth cache snapshot JSON round-trip MUST preserve empty slice [] vs nil.
+	apiSvc := &APIKeyService{}
+	groupID := disabled.ID
+	snapEmpty := apiSvc.snapshotFromAPIKey(ctx, &APIKey{
+		ID: 1, UserID: 2, Key: "sk-empty", GroupID: &groupID, Status: StatusActive,
+		User: &User{ID: 2, Status: StatusActive}, Group: disabled,
+	})
+	rawEmpty, err := json.Marshal(snapEmpty)
+	require.NoError(t, err)
+	var decEmpty APIKeyAuthSnapshot
+	require.NoError(t, json.Unmarshal(rawEmpty, &decEmpty))
+	restoredEmpty := apiSvc.snapshotToAPIKey("sk-empty", &decEmpty)
+	require.NotNil(t, restoredEmpty.Group.EnabledDeepSeekTools)
+	require.Empty(t, restoredEmpty.Group.EnabledDeepSeekTools)
+	require.False(t, restoredEmpty.Group.IsDeepSeekToolEnabled(DeepSeekToolsLabelSearch))
+
+	// 6. Switching platform off deepseek clears EnabledDeepSeekTools back to nil.
+	switched, err := svc.UpdateGroup(ctx, created.ID, &UpdateGroupInput{Platform: PlatformOpenAI})
+	require.NoError(t, err)
+	require.Nil(t, switched.EnabledDeepSeekTools)
+}

@@ -22514,6 +22514,8 @@ type GroupMutation struct {
 	video_model_prices                      *map[string]map[string]float64
 	web_search_price_per_call               *float64
 	addweb_search_price_per_call            *float64
+	enabled_deepseek_tools                  *[]string
+	appendenabled_deepseek_tools            []string
 	tool_rate_independent                   *bool
 	tool_rate_multiplier                    *float64
 	addtool_rate_multiplier                 *float64
@@ -24888,6 +24890,71 @@ func (m *GroupMutation) ResetWebSearchPricePerCall() {
 	delete(m.clearedFields, group.FieldWebSearchPricePerCall)
 }
 
+// SetEnabledDeepseekTools sets the "enabled_deepseek_tools" field.
+func (m *GroupMutation) SetEnabledDeepseekTools(s []string) {
+	m.enabled_deepseek_tools = &s
+	m.appendenabled_deepseek_tools = nil
+}
+
+// EnabledDeepseekTools returns the value of the "enabled_deepseek_tools" field in the mutation.
+func (m *GroupMutation) EnabledDeepseekTools() (r []string, exists bool) {
+	v := m.enabled_deepseek_tools
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEnabledDeepseekTools returns the old "enabled_deepseek_tools" field's value of the Group entity.
+// If the Group object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GroupMutation) OldEnabledDeepseekTools(ctx context.Context) (v []string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEnabledDeepseekTools is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEnabledDeepseekTools requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEnabledDeepseekTools: %w", err)
+	}
+	return oldValue.EnabledDeepseekTools, nil
+}
+
+// AppendEnabledDeepseekTools adds s to the "enabled_deepseek_tools" field.
+func (m *GroupMutation) AppendEnabledDeepseekTools(s []string) {
+	m.appendenabled_deepseek_tools = append(m.appendenabled_deepseek_tools, s...)
+}
+
+// AppendedEnabledDeepseekTools returns the list of values that were appended to the "enabled_deepseek_tools" field in this mutation.
+func (m *GroupMutation) AppendedEnabledDeepseekTools() ([]string, bool) {
+	if len(m.appendenabled_deepseek_tools) == 0 {
+		return nil, false
+	}
+	return m.appendenabled_deepseek_tools, true
+}
+
+// ClearEnabledDeepseekTools clears the value of the "enabled_deepseek_tools" field.
+func (m *GroupMutation) ClearEnabledDeepseekTools() {
+	m.enabled_deepseek_tools = nil
+	m.appendenabled_deepseek_tools = nil
+	m.clearedFields[group.FieldEnabledDeepseekTools] = struct{}{}
+}
+
+// EnabledDeepseekToolsCleared returns if the "enabled_deepseek_tools" field was cleared in this mutation.
+func (m *GroupMutation) EnabledDeepseekToolsCleared() bool {
+	_, ok := m.clearedFields[group.FieldEnabledDeepseekTools]
+	return ok
+}
+
+// ResetEnabledDeepseekTools resets all changes to the "enabled_deepseek_tools" field.
+func (m *GroupMutation) ResetEnabledDeepseekTools() {
+	m.enabled_deepseek_tools = nil
+	m.appendenabled_deepseek_tools = nil
+	delete(m.clearedFields, group.FieldEnabledDeepseekTools)
+}
+
 // SetToolRateIndependent sets the "tool_rate_independent" field.
 func (m *GroupMutation) SetToolRateIndependent(b bool) {
 	m.tool_rate_independent = &b
@@ -27084,7 +27151,7 @@ func (m *GroupMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *GroupMutation) Fields() []string {
-	fields := make([]string, 0, 81)
+	fields := make([]string, 0, 82)
 	if m.created_at != nil {
 		fields = append(fields, group.FieldCreatedAt)
 	}
@@ -27213,6 +27280,9 @@ func (m *GroupMutation) Fields() []string {
 	}
 	if m.web_search_price_per_call != nil {
 		fields = append(fields, group.FieldWebSearchPricePerCall)
+	}
+	if m.enabled_deepseek_tools != nil {
+		fields = append(fields, group.FieldEnabledDeepseekTools)
 	}
 	if m.tool_rate_independent != nil {
 		fields = append(fields, group.FieldToolRateIndependent)
@@ -27422,6 +27492,8 @@ func (m *GroupMutation) Field(name string) (ent.Value, bool) {
 		return m.VideoModelPrices()
 	case group.FieldWebSearchPricePerCall:
 		return m.WebSearchPricePerCall()
+	case group.FieldEnabledDeepseekTools:
+		return m.EnabledDeepseekTools()
 	case group.FieldToolRateIndependent:
 		return m.ToolRateIndependent()
 	case group.FieldToolRateMultiplier:
@@ -27593,6 +27665,8 @@ func (m *GroupMutation) OldField(ctx context.Context, name string) (ent.Value, e
 		return m.OldVideoModelPrices(ctx)
 	case group.FieldWebSearchPricePerCall:
 		return m.OldWebSearchPricePerCall(ctx)
+	case group.FieldEnabledDeepseekTools:
+		return m.OldEnabledDeepseekTools(ctx)
 	case group.FieldToolRateIndependent:
 		return m.OldToolRateIndependent(ctx)
 	case group.FieldToolRateMultiplier:
@@ -27978,6 +28052,13 @@ func (m *GroupMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetWebSearchPricePerCall(v)
+		return nil
+	case group.FieldEnabledDeepseekTools:
+		v, ok := value.([]string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEnabledDeepseekTools(v)
 		return nil
 	case group.FieldToolRateIndependent:
 		v, ok := value.(bool)
@@ -28722,6 +28803,9 @@ func (m *GroupMutation) ClearedFields() []string {
 	if m.FieldCleared(group.FieldWebSearchPricePerCall) {
 		fields = append(fields, group.FieldWebSearchPricePerCall)
 	}
+	if m.FieldCleared(group.FieldEnabledDeepseekTools) {
+		fields = append(fields, group.FieldEnabledDeepseekTools)
+	}
 	if m.FieldCleared(group.FieldSearchPricePer1k) {
 		fields = append(fields, group.FieldSearchPricePer1k)
 	}
@@ -28819,6 +28903,9 @@ func (m *GroupMutation) ClearField(name string) error {
 		return nil
 	case group.FieldWebSearchPricePerCall:
 		m.ClearWebSearchPricePerCall()
+		return nil
+	case group.FieldEnabledDeepseekTools:
+		m.ClearEnabledDeepseekTools()
 		return nil
 	case group.FieldSearchPricePer1k:
 		m.ClearSearchPricePer1k()
@@ -28992,6 +29079,9 @@ func (m *GroupMutation) ResetField(name string) error {
 		return nil
 	case group.FieldWebSearchPricePerCall:
 		m.ResetWebSearchPricePerCall()
+		return nil
+	case group.FieldEnabledDeepseekTools:
+		m.ResetEnabledDeepseekTools()
 		return nil
 	case group.FieldToolRateIndependent:
 		m.ResetToolRateIndependent()

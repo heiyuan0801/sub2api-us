@@ -65,6 +65,10 @@ func (h *OpenAIGatewayHandler) deepSeekTools(c *gin.Context, toolPath string, mo
 		h.deepSeekToolErrorResponse(c, http.StatusNotFound, "not_found_error", "DeepSeek tools are only available for DeepSeek groups")
 		return
 	}
+	if !apiKey.Group.IsDeepSeekToolEnabled(modelLabel) {
+		h.deepSeekToolErrorResponse(c, http.StatusForbidden, "permission_error", "DeepSeek tool "+modelLabel+" is not enabled for this group")
+		return
+	}
 	subject, ok := middleware2.GetAuthSubjectFromContext(c)
 	if !ok {
 		h.deepSeekToolErrorResponse(c, http.StatusInternalServerError, "api_error", "User context not found")

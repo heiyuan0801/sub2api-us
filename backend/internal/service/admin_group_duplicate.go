@@ -138,6 +138,7 @@ func cloneGroupForDuplicate(source *Group, operationID string) *Group {
 		VideoPrice1080P:                 cloneGroupValuePointer(source.VideoPrice1080P),
 		VideoModelPrices:                cloneGroupVideoModelPrices(source.VideoModelPrices),
 		WebSearchPricePerCall:           cloneGroupValuePointer(source.WebSearchPricePerCall),
+		EnabledDeepSeekTools:            CloneEnabledDeepSeekTools(source.EnabledDeepSeekTools),
 		ToolRateIndependent:             source.ToolRateIndependent,
 		ToolRateMultiplier:              source.ToolRateMultiplier,
 		SearchPricePer1k:                cloneGroupValuePointer(source.SearchPricePer1k),

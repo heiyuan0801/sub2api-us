@@ -1858,6 +1858,11 @@ export default {
       explicitPricing: {
         deepseekToolsTitle: 'Preços das ferramentas DeepSeek',
         deepseekToolsHint: 'Cobre os endpoints Search, Fetch, OCR, TTS e ASR. Deixe vazio para usar os preços base oficiais; 0 significa grátis. Fetch vazio herda o preço base de Search. Aplica o multiplicador efetivo do grupo/usuário por padrão (sem tarifa de pico), ou ative um multiplicador independente para ferramentas.',
+        deepseekToolsEnableHint: "Selecione quais endpoints de ferramentas independentes do DeepSeek ficam habilitados neste grupo. Ferramentas desativadas são ocultadas do Catálogo de Modelos e bloqueadas em /v1/tools/*.",
+        deepseekToolsSelectAll: "Selecionar tudo",
+        deepseekToolsDisableAll: "Desativar tudo",
+        deepseekToolsAllDisabledNotice: "Todas as ferramentas independentes do DeepSeek estão desativadas para este grupo. Elas não aparecerão no Catálogo de Modelos e chamadas a /v1/tools/* retornarão 403.",
+        deepseekToolPreviewDisabled: "Desativado",
         toolRateIndependent: 'Usar multiplicador independente para ferramentas',
         toolRateMultiplier: 'Multiplicador independente de ferramentas',
         deepseekSearchPricePer1k: 'Preço base de Search por 1.000 chamadas',

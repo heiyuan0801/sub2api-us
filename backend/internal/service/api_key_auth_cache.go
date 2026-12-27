@@ -91,6 +91,7 @@ type APIKeyAuthGroupSnapshot struct {
 	VideoPrice1080P                 *float64                      `json:"video_price_1080p,omitempty"`
 	VideoModelPrices                map[string]map[string]float64 `json:"video_model_prices,omitempty"`
 	WebSearchPricePerCall           *float64                      `json:"web_search_price_per_call,omitempty"`
+	EnabledDeepSeekTools            []string                      `json:"enabled_deepseek_tools"`
 	ToolRateIndependent             bool                          `json:"tool_rate_independent"`
 	ToolRateMultiplier              float64                       `json:"tool_rate_multiplier"`
 	SearchPricePer1k                *float64                      `json:"search_price_per_1k,omitempty"`

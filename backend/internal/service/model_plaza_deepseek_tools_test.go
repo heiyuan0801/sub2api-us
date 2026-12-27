@@ -124,3 +124,87 @@ func TestListPlazaGroups_CompositeGroupFiltersDeepSeekShortAliasesWithoutAddingS
 	require.NotContains(t, byName, "deepseek-ocr")
 	require.NotContains(t, byName, DeepSeekToolsLabelSearch)
 }
+
+func TestListPlazaGroups_DeepSeekPerGroupToolEnablementFiltering(t *testing.T) {
+	// Shared active channel bound to 3 DeepSeek groups, including an explicit
+	// per_request pricing card for deepseek-tools-tts and deepseek-tools-search.
+	channels := []Channel{{
+		ID: 1, Name: "ds-shared", Status: StatusActive, GroupIDs: []int64{10, 11, 12},
+		ModelPricing: []ChannelModelPricing{
+			{
+				Platform:    PlatformDeepseek,
+				Models:      []string{"deepseek-chat"},
+				BillingMode: BillingModeToken,
+				InputPrice:  testPtrFloat64(0.28e-6),
+				OutputPrice: testPtrFloat64(0.42e-6),
+			},
+			{
+				Platform:        PlatformDeepseek,
+				Models:          []string{DeepSeekToolsLabelSearch, DeepSeekToolsLabelTTS},
+				BillingMode:     BillingModePerRequest,
+				PerRequestPrice: testPtrFloat64(0.005),
+			},
+		},
+	}}
+	groups := []Group{
+		{
+			ID:                   10,
+			Name:                 "ds-search-only",
+			Platform:             PlatformDeepseek,
+			RateMultiplier:       0.35,
+			EnabledDeepSeekTools: []string{DeepSeekToolsLabelSearch, DeepSeekToolsLabelFetch},
+		},
+		{
+			ID:                   11,
+			Name:                 "ds-tools-disabled",
+			Platform:             PlatformDeepseek,
+			RateMultiplier:       0.20,
+			EnabledDeepSeekTools: []string{}, // explicit empty slice -> all disabled
+		},
+		{
+			ID:                   12,
+			Name:                 "ds-default-all",
+			Platform:             PlatformDeepseek,
+			RateMultiplier:       0.45,
+			EnabledDeepSeekTools: nil, // nil -> legacy default all 5 enabled
+		},
+	}
+
+	svc := newPlazaServiceWithBilling(channels, groups, map[int64]string{
+		10: PlatformDeepseek,
+		11: PlatformDeepseek,
+		12: PlatformDeepseek,
+	}, nil)
+
+	out, err := svc.ListGroups(context.Background())
+	require.NoError(t, err)
+	require.Len(t, out, 3)
+
+	byGroupID := make(map[int64]PlazaGroup, len(out))
+	for _, pg := range out {
+		byGroupID[pg.ID] = pg
+	}
+
+	// Group 10: only search + fetch (plus deepseek-chat); tts/ocr/asr must NOT leak from shared channel.
+	g10 := plazaModelsByName(byGroupID[10].Models)
+	require.Contains(t, g10, "deepseek-chat")
+	require.Contains(t, g10, DeepSeekToolsLabelSearch)
+	require.Contains(t, g10, DeepSeekToolsLabelFetch)
+	require.NotContains(t, g10, DeepSeekToolsLabelOCR)
+	require.NotContains(t, g10, DeepSeekToolsLabelTTS)
+	require.NotContains(t, g10, DeepSeekToolsLabelASR)
+
+	// Group 11: all 5 tools disabled (even though channel has pricing cards for search & tts).
+	g11 := plazaModelsByName(byGroupID[11].Models)
+	require.Contains(t, g11, "deepseek-chat")
+	for _, toolModel := range DeepSeekToolCatalogOrder {
+		require.NotContains(t, g11, toolModel, "disabled group must not expose %s", toolModel)
+	}
+
+	// Group 12: nil EnabledDeepSeekTools keeps legacy default of all 5 tools.
+	g12 := plazaModelsByName(byGroupID[12].Models)
+	require.Contains(t, g12, "deepseek-chat")
+	for _, toolModel := range DeepSeekToolCatalogOrder {
+		require.Contains(t, g12, toolModel, "default nil group must expose %s", toolModel)
+	}
+}

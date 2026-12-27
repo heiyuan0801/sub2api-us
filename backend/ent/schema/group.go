@@ -193,6 +193,10 @@ func (Group) Fields() []ent.Field {
 			Comment("Codex alpha/search 网页搜索单次价格（USD/次）；nil 表示使用默认价 0.01（官方 $10/1000 次）"),
 
 		// 搜索/工具调用显式定价（per 1k calls / pages）与工具独立倍率。
+		field.JSON("enabled_deepseek_tools", []string{}).
+			Optional().
+			SchemaType(map[string]string{dialect.Postgres: "jsonb"}).
+			Comment("DeepSeek 分组启用的独立工具列表（deepseek-tools-search/fetch/ocr/tts/asr）；NULL 表示默认全部启用，空数组 [] 表示全部关闭"),
 		field.Bool("tool_rate_independent").
 			Default(false).
 			Comment("工具端点是否使用独立倍率；false 表示共享分组/用户有效倍率（不含高峰倍率）"),

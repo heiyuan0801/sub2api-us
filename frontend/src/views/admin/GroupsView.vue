@@ -1660,6 +1660,7 @@
           v-if="createForm.platform === 'deepseek'"
           mode="create"
           :rate-multiplier="createForm.rate_multiplier"
+          v-model:enabled-deepseek-tools="createForm.enabled_deepseek_tools"
           v-model:tool-rate-independent="createForm.tool_rate_independent"
           v-model:tool-rate-multiplier="createForm.tool_rate_multiplier"
           v-model:search-price-per1k="createForm.search_price_per_1k"
@@ -3378,6 +3379,7 @@
           mode="edit"
           :rate-multiplier="editForm.rate_multiplier"
           :search-provider-key-configured="editForm.searchProviderKeyConfigured"
+          v-model:enabled-deepseek-tools="editForm.enabled_deepseek_tools"
           v-model:tool-rate-independent="editForm.tool_rate_independent"
           v-model:tool-rate-multiplier="editForm.tool_rate_multiplier"
           v-model:search-price-per1k="editForm.search_price_per_1k"
@@ -4534,6 +4536,7 @@ import GroupCapacityBadge from "@/components/common/GroupCapacityBadge.vue";
 import ReasoningEffortPolicyFields from "@/components/admin/group/ReasoningEffortPolicyFields.vue";
 import CodexManifestAccountsField from "@/components/admin/group/CodexManifestAccountsField.vue";
 import DeepSeekToolsPricingSection from "@/components/admin/group/DeepSeekToolsPricingSection.vue";
+import { DEEPSEEK_TOOL_MODELS } from "@/utils/deepseekTools";
 import PricingEntryCard from "@/components/admin/channel/PricingEntryCard.vue";
 import type { PricingFormEntry } from "@/components/admin/channel/types";
 import {
@@ -5246,6 +5249,7 @@ const createForm = reactive({
   video_model_prices: createVideoModelPricesForm(),
   // Codex 网页搜索按次计费（仅 openai 平台使用）；null = 使用默认价 0.01
   web_search_price_per_call: null as number | null,
+  enabled_deepseek_tools: [...DEEPSEEK_TOOL_MODELS] as string[],
   tool_rate_independent: false,
   tool_rate_multiplier: 1,
   search_price_per_1k: null as number | null,
@@ -5628,6 +5632,7 @@ const editForm = reactive({
   video_model_prices: createVideoModelPricesForm(),
   // Codex 网页搜索按次计费（仅 openai 平台使用）；null = 使用默认价 0.01
   web_search_price_per_call: null as number | null,
+  enabled_deepseek_tools: [...DEEPSEEK_TOOL_MODELS] as string[],
   tool_rate_independent: false,
   tool_rate_multiplier: 1,
   search_price_per_1k: null as number | null,
@@ -6124,6 +6129,7 @@ const closeCreateModal = () => {
   createForm.free_openai_fast = false;
   createForm.model_pricing = [];
   createForm.web_search_price_per_call = null;
+  createForm.enabled_deepseek_tools = [...DEEPSEEK_TOOL_MODELS];
   createForm.tool_rate_independent = false;
   createForm.tool_rate_multiplier = 1;
   createForm.search_price_per_1k = null;
@@ -6440,11 +6446,13 @@ const handleCreateGroup = async () => {
       requestData.video_rate_multiplier,
     );
     if (createForm.platform === "deepseek") {
+      requestData.enabled_deepseek_tools = [...createForm.enabled_deepseek_tools];
       requestData.tool_rate_independent = Boolean(createForm.tool_rate_independent);
       requestData.tool_rate_multiplier = normalizeRateMultiplier(
         createForm.tool_rate_multiplier,
       );
     } else {
+      delete (requestData as Record<string, unknown>).enabled_deepseek_tools;
       requestData.tool_rate_independent = false;
       requestData.tool_rate_multiplier = 1;
     }
@@ -6577,6 +6585,12 @@ const handleEdit = async (group: AdminGroup) => {
   const nonNegativePriceOrNull = (value: number | null | undefined): number | null =>
     typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : null;
   editForm.web_search_price_per_call = nonNegativePriceOrNull(group.web_search_price_per_call);
+  editForm.enabled_deepseek_tools =
+    group.platform === "deepseek"
+      ? Array.isArray(group.enabled_deepseek_tools)
+        ? [...group.enabled_deepseek_tools]
+        : [...DEEPSEEK_TOOL_MODELS]
+      : [...DEEPSEEK_TOOL_MODELS];
   editForm.tool_rate_independent =
     group.platform === "deepseek" && (group.tool_rate_independent ?? false);
   editForm.tool_rate_multiplier = group.tool_rate_multiplier ?? 1;
@@ -6718,6 +6732,7 @@ const closeEditModal = () => {
   editForm.free_openai_fast = false;
   editForm.model_pricing = [];
   editForm.web_search_price_per_call = null;
+  editForm.enabled_deepseek_tools = [...DEEPSEEK_TOOL_MODELS];
   editForm.tool_rate_independent = false;
   editForm.tool_rate_multiplier = 1;
   editForm.search_price_per_1k = null;
@@ -6909,11 +6924,13 @@ const handleUpdateGroup = async () => {
       payload.video_rate_multiplier,
     );
     if (editForm.platform === "deepseek") {
+      payload.enabled_deepseek_tools = [...editForm.enabled_deepseek_tools];
       payload.tool_rate_independent = Boolean(editForm.tool_rate_independent);
       payload.tool_rate_multiplier = normalizeRateMultiplier(
         editForm.tool_rate_multiplier,
       );
     } else {
+      delete (payload as Record<string, unknown>).enabled_deepseek_tools;
       payload.tool_rate_independent = false;
       payload.tool_rate_multiplier = 1;
     }
@@ -7331,6 +7348,7 @@ watch(
       createForm.require_privacy_set = false;
     }
     if (newVal !== "deepseek") {
+      createForm.enabled_deepseek_tools = [...DEEPSEEK_TOOL_MODELS];
       createForm.tool_rate_independent = false;
       createForm.tool_rate_multiplier = 1;
     }
@@ -7393,6 +7411,7 @@ watch(
       editForm.require_privacy_set = false;
     }
     if (newVal !== "deepseek") {
+      editForm.enabled_deepseek_tools = [...DEEPSEEK_TOOL_MODELS];
       editForm.tool_rate_independent = false;
       editForm.tool_rate_multiplier = 1;
     }

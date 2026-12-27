@@ -752,6 +752,8 @@ export interface Group {
   video_model_prices?: VideoModelPrices
   // Codex 网页搜索单次价格（USD/次）；null 表示使用默认价 0.01
   web_search_price_per_call: number | null
+  // DeepSeek 工具启用列表（deepseek-tools-*）；null/undefined 表示默认全部启用，空数组 [] 表示全部关闭
+  enabled_deepseek_tools?: string[] | null
   // DeepSeek 工具独立倍率配置（Search/Fetch/OCR/TTS/ASR）
   tool_rate_independent?: boolean
   tool_rate_multiplier?: number
@@ -1003,6 +1005,7 @@ export interface CreateGroupRequest {
   video_price_1080p?: number | null
   video_model_prices?: VideoModelPrices
   web_search_price_per_call?: number | null
+  enabled_deepseek_tools?: string[] | null
   tool_rate_independent?: boolean
   tool_rate_multiplier?: number
   search_price_per_1k?: number | null
@@ -1085,6 +1088,7 @@ export interface UpdateGroupRequest {
   video_price_1080p?: number | null
   video_model_prices?: VideoModelPrices
   web_search_price_per_call?: number | null
+  enabled_deepseek_tools?: string[] | null
   tool_rate_independent?: boolean
   tool_rate_multiplier?: number
   search_price_per_1k?: number | null

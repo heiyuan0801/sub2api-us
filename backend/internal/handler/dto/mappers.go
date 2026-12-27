@@ -225,6 +225,7 @@ func groupFromServiceBase(g *service.Group) Group {
 		VideoPrice1080P:                 g.VideoPrice1080P,
 		VideoModelPrices:                g.VideoModelPrices,
 		WebSearchPricePerCall:           g.WebSearchPricePerCall,
+		EnabledDeepSeekTools:            service.CloneEnabledDeepSeekTools(g.EnabledDeepSeekTools),
 		ToolRateIndependent:             g.ToolRateIndependent,
 		ToolRateMultiplier:              g.ToolRateMultiplier,
 		SearchPricePer1k:                g.SearchPricePer1k,

@@ -236,3 +236,57 @@ func TestAvailableChannelsFiltersDeepSeekToolAliases(t *testing.T) {
 	require.Len(t, filtered, 1)
 	require.Equal(t, "deepseek-v4.1-flash", filtered[0].Name)
 }
+
+func TestDeepSeekTools_RejectsDisabledToolOnDeepSeekGroup(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	h := &OpenAIGatewayHandler{}
+	cases := []struct {
+		name    string
+		enabled []string
+		path    string
+		label   string
+	}{
+		{
+			name:    "empty_enabled_list_blocks_search",
+			enabled: []string{},
+			path:    service.DeepSeekToolsPathSearch,
+			label:   service.DeepSeekToolsLabelSearch,
+		},
+		{
+			name:    "fetch_only_blocks_search",
+			enabled: []string{service.DeepSeekToolsLabelFetch},
+			path:    service.DeepSeekToolsPathSearch,
+			label:   service.DeepSeekToolsLabelSearch,
+		},
+		{
+			name:    "search_only_blocks_ocr",
+			enabled: []string{service.DeepSeekToolsLabelSearch},
+			path:    service.DeepSeekToolsPathOCR,
+			label:   service.DeepSeekToolsLabelOCR,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			rec := httptest.NewRecorder()
+			c, _ := gin.CreateTestContext(rec)
+			c.Request = httptest.NewRequest(http.MethodPost, tc.path, strings.NewReader(`{"query":"hello"}`))
+			c.Request.Header.Set("Content-Type", "application/json")
+			c.Set(string(middleware2.ContextKeyAPIKey), &service.APIKey{
+				ID: 1,
+				Group: &service.Group{
+					ID:                   7,
+					Platform:             service.PlatformDeepseek,
+					EnabledDeepSeekTools: tc.enabled,
+				},
+			})
+
+			h.deepSeekTools(c, tc.path, tc.label)
+
+			require.Equal(t, http.StatusForbidden, rec.Code)
+			require.Equal(t, "permission_error", gjson.GetBytes(rec.Body.Bytes(), "error.type").String())
+			require.Contains(t, gjson.GetBytes(rec.Body.Bytes(), "error.message").String(), tc.label)
+		})
+	}
+}

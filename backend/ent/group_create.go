@@ -592,6 +592,12 @@ func (_c *GroupCreate) SetNillableWebSearchPricePerCall(v *float64) *GroupCreate
 	return _c
 }
 
+// SetEnabledDeepseekTools sets the "enabled_deepseek_tools" field.
+func (_c *GroupCreate) SetEnabledDeepseekTools(v []string) *GroupCreate {
+	_c.mutation.SetEnabledDeepseekTools(v)
+	return _c
+}
+
 // SetToolRateIndependent sets the "tool_rate_independent" field.
 func (_c *GroupCreate) SetToolRateIndependent(v bool) *GroupCreate {
 	_c.mutation.SetToolRateIndependent(v)
@@ -1876,6 +1882,10 @@ func (_c *GroupCreate) createSpec() (*Group, *sqlgraph.CreateSpec) {
 		_spec.SetField(group.FieldWebSearchPricePerCall, field.TypeFloat64, value)
 		_node.WebSearchPricePerCall = &value
 	}
+	if value, ok := _c.mutation.EnabledDeepseekTools(); ok {
+		_spec.SetField(group.FieldEnabledDeepseekTools, field.TypeJSON, value)
+		_node.EnabledDeepseekTools = value
+	}
 	if value, ok := _c.mutation.ToolRateIndependent(); ok {
 		_spec.SetField(group.FieldToolRateIndependent, field.TypeBool, value)
 		_node.ToolRateIndependent = value
@@ -2883,6 +2893,24 @@ func (u *GroupUpsert) AddWebSearchPricePerCall(v float64) *GroupUpsert {
 // ClearWebSearchPricePerCall clears the value of the "web_search_price_per_call" field.
 func (u *GroupUpsert) ClearWebSearchPricePerCall() *GroupUpsert {
 	u.SetNull(group.FieldWebSearchPricePerCall)
+	return u
+}
+
+// SetEnabledDeepseekTools sets the "enabled_deepseek_tools" field.
+func (u *GroupUpsert) SetEnabledDeepseekTools(v []string) *GroupUpsert {
+	u.Set(group.FieldEnabledDeepseekTools, v)
+	return u
+}
+
+// UpdateEnabledDeepseekTools sets the "enabled_deepseek_tools" field to the value that was provided on create.
+func (u *GroupUpsert) UpdateEnabledDeepseekTools() *GroupUpsert {
+	u.SetExcluded(group.FieldEnabledDeepseekTools)
+	return u
+}
+
+// ClearEnabledDeepseekTools clears the value of the "enabled_deepseek_tools" field.
+func (u *GroupUpsert) ClearEnabledDeepseekTools() *GroupUpsert {
+	u.SetNull(group.FieldEnabledDeepseekTools)
 	return u
 }
 
@@ -4356,6 +4384,27 @@ func (u *GroupUpsertOne) UpdateWebSearchPricePerCall() *GroupUpsertOne {
 func (u *GroupUpsertOne) ClearWebSearchPricePerCall() *GroupUpsertOne {
 	return u.Update(func(s *GroupUpsert) {
 		s.ClearWebSearchPricePerCall()
+	})
+}
+
+// SetEnabledDeepseekTools sets the "enabled_deepseek_tools" field.
+func (u *GroupUpsertOne) SetEnabledDeepseekTools(v []string) *GroupUpsertOne {
+	return u.Update(func(s *GroupUpsert) {
+		s.SetEnabledDeepseekTools(v)
+	})
+}
+
+// UpdateEnabledDeepseekTools sets the "enabled_deepseek_tools" field to the value that was provided on create.
+func (u *GroupUpsertOne) UpdateEnabledDeepseekTools() *GroupUpsertOne {
+	return u.Update(func(s *GroupUpsert) {
+		s.UpdateEnabledDeepseekTools()
+	})
+}
+
+// ClearEnabledDeepseekTools clears the value of the "enabled_deepseek_tools" field.
+func (u *GroupUpsertOne) ClearEnabledDeepseekTools() *GroupUpsertOne {
+	return u.Update(func(s *GroupUpsert) {
+		s.ClearEnabledDeepseekTools()
 	})
 }
 
@@ -6096,6 +6145,27 @@ func (u *GroupUpsertBulk) UpdateWebSearchPricePerCall() *GroupUpsertBulk {
 func (u *GroupUpsertBulk) ClearWebSearchPricePerCall() *GroupUpsertBulk {
 	return u.Update(func(s *GroupUpsert) {
 		s.ClearWebSearchPricePerCall()
+	})
+}
+
+// SetEnabledDeepseekTools sets the "enabled_deepseek_tools" field.
+func (u *GroupUpsertBulk) SetEnabledDeepseekTools(v []string) *GroupUpsertBulk {
+	return u.Update(func(s *GroupUpsert) {
+		s.SetEnabledDeepseekTools(v)
+	})
+}
+
+// UpdateEnabledDeepseekTools sets the "enabled_deepseek_tools" field to the value that was provided on create.
+func (u *GroupUpsertBulk) UpdateEnabledDeepseekTools() *GroupUpsertBulk {
+	return u.Update(func(s *GroupUpsert) {
+		s.UpdateEnabledDeepseekTools()
+	})
+}
+
+// ClearEnabledDeepseekTools clears the value of the "enabled_deepseek_tools" field.
+func (u *GroupUpsertBulk) ClearEnabledDeepseekTools() *GroupUpsertBulk {
+	return u.Update(func(s *GroupUpsert) {
+		s.ClearEnabledDeepseekTools()
 	})
 }
 

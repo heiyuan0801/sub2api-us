@@ -102,6 +102,8 @@ const (
 	FieldVideoModelPrices = "video_model_prices"
 	// FieldWebSearchPricePerCall holds the string denoting the web_search_price_per_call field in the database.
 	FieldWebSearchPricePerCall = "web_search_price_per_call"
+	// FieldEnabledDeepseekTools holds the string denoting the enabled_deepseek_tools field in the database.
+	FieldEnabledDeepseekTools = "enabled_deepseek_tools"
 	// FieldToolRateIndependent holds the string denoting the tool_rate_independent field in the database.
 	FieldToolRateIndependent = "tool_rate_independent"
 	// FieldToolRateMultiplier holds the string denoting the tool_rate_multiplier field in the database.
@@ -296,6 +298,7 @@ var Columns = []string{
 	FieldVideoPrice1080p,
 	FieldVideoModelPrices,
 	FieldWebSearchPricePerCall,
+	FieldEnabledDeepseekTools,
 	FieldToolRateIndependent,
 	FieldToolRateMultiplier,
 	FieldSearchPricePer1k,

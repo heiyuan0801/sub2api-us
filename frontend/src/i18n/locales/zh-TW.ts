@@ -1846,6 +1846,11 @@ export default {
       "explicitPricing": {
         "deepseekToolsTitle": "DeepSeek 工具定價",
         "deepseekToolsHint": "涵蓋 Search、Fetch、OCR、TTS、ASR 五個工具端點。留空使用官方基準價，填 0 表示免費；Fetch 留空時預設繼承 Search 基準價。預設套用群組／使用者生效倍率（不含高峰倍率），也可開啟工具獨立倍率；通路或群組逐模型按次價卡可進一步覆蓋。",
+        "deepseekToolsEnableHint": "選擇目前群組啟用哪些 DeepSeek 獨立工具端點。未勾選的工具不會在模型廣場顯示，且該群組的 /v1/tools/* 呼叫會直接拒絕。",
+        "deepseekToolsSelectAll": "全選",
+        "deepseekToolsDisableAll": "全部關閉",
+        "deepseekToolsAllDisabledNotice": "目前群組已關閉全部 DeepSeek 獨立工具：模型廣場不再顯示工具項目，/v1/tools/* 請求將回傳 403。",
+        "deepseekToolPreviewDisabled": "已關閉",
         "toolRateIndependent": "使用工具獨立倍率",
         "toolRateMultiplier": "工具獨立倍率",
         "deepseekSearchPricePer1k": "搜尋 Search 每千次基準價",

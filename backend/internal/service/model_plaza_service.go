@@ -286,6 +286,9 @@ func (s *ModelPlazaService) ListModelsForSubscriptionGroups(
 				if m.Platform == PlatformDeepseek && IsDeepSeekToolAlias(m.Name) {
 					continue
 				}
+				if g.Platform == PlatformDeepseek && IsDeepSeekToolLabel(m.Name) && !g.IsDeepSeekToolEnabled(m.Name) {
+					continue
+				}
 				firstListedAt := ch.ModelFirstListedAt[NormalizeModelListingKey(m.Platform, m.Name)]
 				upsertModel(gid, PlazaModel{
 					Name:          m.Name,
@@ -311,6 +314,9 @@ func (s *ModelPlazaService) ListModelsForSubscriptionGroups(
 					continue
 				}
 				platform := resolveSubscriptionModelPlatform(g, entry.Platform, modelName, routes)
+				if g.Platform == PlatformDeepseek && IsDeepSeekToolLabel(modelName) && !g.IsDeepSeekToolEnabled(modelName) {
+					continue
+				}
 				pricingCopy := entry
 				upsertModel(gid, PlazaModel{
 					Name:     modelName,
@@ -577,6 +583,9 @@ func (s *ModelPlazaService) listGroups(ctx context.Context, includeEmpty bool) (
 					continue
 				}
 				if m.Platform == PlatformDeepseek && IsDeepSeekToolAlias(m.Name) {
+					continue
+				}
+				if g := groupEnt[gid]; g != nil && g.Platform == PlatformDeepseek && IsDeepSeekToolLabel(m.Name) && !g.IsDeepSeekToolEnabled(m.Name) {
 					continue
 				}
 				key := modelKey{platform: m.Platform, name: m.Name}
@@ -924,6 +933,9 @@ func appendDeepSeekToolPlazaModels(pg *PlazaGroup, g *Group) {
 		existing[strings.ToLower(strings.TrimSpace(pg.Models[i].Name))] = struct{}{}
 	}
 	for _, toolModel := range DeepSeekToolCatalogOrder {
+		if !g.IsDeepSeekToolEnabled(toolModel) {
+			continue
+		}
 		if _, ok := existing[toolModel]; ok {
 			continue
 		}
