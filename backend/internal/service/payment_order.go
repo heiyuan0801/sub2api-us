@@ -126,6 +126,9 @@ func (s *PaymentService) CreateOrder(ctx context.Context, req CreateOrderRequest
 	if err != nil {
 		return nil, err
 	}
+	if req.PaymentType == payment.TypeBEpusdtLocal {
+		return localOrderResponse(order, req, sel), nil
+	}
 	resp, err := s.invokeProvider(ctx, order, req, cfg, limitAmount, payAmountStr, payAmount, plan, sel)
 	if err != nil {
 		_, _ = s.entClient.PaymentOrder.UpdateOneID(order.ID).
@@ -200,6 +203,11 @@ func (s *PaymentService) createOrderInTx(ctx context.Context, req CreateOrderReq
 			current.ValidityDays != plan.ValidityDays || current.ValidityUnit != plan.ValidityUnit ||
 			current.Currency != plan.Currency {
 			return nil, infraerrors.Conflict("PLAN_CHANGED", "reload the current subscription plan before ordering")
+		}
+	}
+	if req.PaymentType == payment.TypeBEpusdtLocal {
+		if _, err := tx.Client().ExecContext(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('local_usdt_user:' || $1::text,0))`, req.UserID); err != nil {
+			return nil, err
 		}
 	}
 	if err := s.checkPendingLimit(ctx, tx, req.UserID, cfg.MaxPendingOrders); err != nil {
@@ -292,6 +300,12 @@ func (s *PaymentService) createOrderInTx(ctx context.Context, req CreateOrderReq
 	order, err = tx.PaymentOrder.UpdateOneID(order.ID).SetRechargeCode(code).Save(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("set recharge code: %w", err)
+	}
+	if selectedProviderKey == payment.TypeBEpusdtLocal {
+		order, err = reserveLocalInvoice(ctx, tx.Client(), order, req.USDTChain)
+		if err != nil {
+			return nil, err
+		}
 	}
 	if cfg.festival != nil && req.OrderType == payment.OrderTypeBalance && bonusAmount > 0 {
 		if err := cfg.festival.Reserve(ctx, tx.Client(), FestivalGrant{Kind: "topup", UserID: req.UserID, Amount: festivalCents(bonusAmount), OrderID: &order.ID, Source: strconv.FormatInt(order.ID, 10)}); err != nil {
@@ -427,7 +441,7 @@ func buildPaymentOrderProviderSnapshot(sel *payment.InstanceSelection, req Creat
 	if providerKey == payment.TypeBEpusdt {
 		snapshot["merchant_id"] = "1000"
 	}
-	if providerKey == payment.TypeStripe || providerKey == payment.TypeBEpusdt {
+	if providerKey == payment.TypeStripe || providerKey == payment.TypeBEpusdt || providerKey == payment.TypeBEpusdtLocal {
 		snapshot["currency"] = paymentProviderConfigCurrency(providerKey, sel.Config)
 	}
 	if providerKey == payment.TypeAirwallex {
@@ -487,6 +501,12 @@ func (s *PaymentService) checkDailyLimit(ctx context.Context, tx *dbent.Tx, user
 }
 
 func (s *PaymentService) selectCreateOrderInstance(ctx context.Context, req CreateOrderRequest, cfg *PaymentConfig, payAmount float64) (*payment.InstanceSelection, error) {
+	if req.PaymentType == payment.TypeBEpusdtLocal {
+		if s.localUSDT == nil || s.localUSDT.secrets == nil || req.USDTChain == "" || len(req.USDTChain) > 24 {
+			return nil, infraerrors.BadRequest("USDT_NETWORK_REQUIRED", "Select an available USDT network")
+		}
+		return &payment.InstanceSelection{ProviderKey: payment.TypeBEpusdtLocal, PaymentMode: "qrcode"}, nil
+	}
 	selectCtx, err := s.prepareCreateOrderSelectionContext(ctx, req)
 	if err != nil {
 		return nil, err
@@ -618,6 +638,14 @@ func (s *PaymentService) invokeProvider(ctx context.Context, order *dbent.Paymen
 		return nil, classifyCreatePaymentError(req, sel.ProviderKey, err)
 	}
 	sanitizeCreatePaymentResponseDetails(pr)
+	if sel.ProviderKey == payment.TypeEasyPay && sel.PaymentMode == "popup" && !req.IsMobile && !req.IsWeChatBrowser && pr.QRCode == "" {
+		// Keep the original signed submit.php fields out of QR scanners. Only
+		// hosted checkout uses this handoff; native mapi.php codes stay opaque.
+		pr.QRCode, err = easyPayScanURL(sel.Config["notifyUrl"], order.ID)
+		if err != nil {
+			return nil, err
+		}
+	}
 	_, err = s.entClient.PaymentOrder.UpdateOneID(order.ID).
 		SetNillablePaymentTradeNo(psNilIfEmpty(pr.TradeNo)).
 		SetNillablePayURL(psNilIfEmpty(pr.PayURL)).
@@ -936,6 +964,19 @@ func classifyCreatePaymentError(req CreateOrderRequest, providerKey string, err 
 }
 
 func buildCreateOrderResponse(order *dbent.PaymentOrder, req CreateOrderRequest, payAmount float64, sel *payment.InstanceSelection, pr *payment.CreatePaymentResponse, resultType payment.CreatePaymentResultType) *CreateOrderResponse {
+	// Include custom EasyPay methods in the desktop in-page checkout. Keep
+	// provider mode and payment references unchanged in the persisted order.
+	mode, qr := sel.PaymentMode, pr.QRCode
+	if !req.IsMobile && !req.IsWeChatBrowser && sel.ProviderKey == payment.TypeEasyPay && pr.ClientSecret == "" && pr.OAuth == nil && pr.JSAPI == nil {
+		if qr == "" {
+			if u, err := url.Parse(pr.PayURL); err == nil && u.Host != "" && (u.Scheme == "https" || u.Scheme == "http") {
+				qr = pr.PayURL
+			}
+		}
+		if qr != "" {
+			mode = "qrcode"
+		}
+	}
 	return &CreateOrderResponse{
 		OrderID:      order.ID,
 		Amount:       order.Amount,
@@ -947,7 +988,7 @@ func buildCreateOrderResponse(order *dbent.PaymentOrder, req CreateOrderRequest,
 		PaymentType:  req.PaymentType,
 		OutTradeNo:   order.OutTradeNo,
 		PayURL:       pr.PayURL,
-		QRCode:       pr.QRCode,
+		QRCode:       qr,
 		ClientSecret: pr.ClientSecret,
 		IntentID:     pr.IntentID,
 		Currency:     pr.Currency,
@@ -957,7 +998,7 @@ func buildCreateOrderResponse(order *dbent.PaymentOrder, req CreateOrderRequest,
 		JSAPI:        pr.JSAPI,
 		JSAPIPayload: pr.JSAPI,
 		ExpiresAt:    order.ExpiresAt,
-		PaymentMode:  sel.PaymentMode,
+		PaymentMode:  mode,
 	}
 }
 

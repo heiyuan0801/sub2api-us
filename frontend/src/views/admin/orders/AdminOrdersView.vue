@@ -112,7 +112,7 @@
                 {{ t('payment.admin.queryRefundStatus') }}
               </button>
               <button
-                v-else-if="row.status === 'COMPLETED' || row.status === 'PARTIALLY_REFUNDED'"
+                v-else-if="row.payment_type !== 'bepusdt_local' && (row.status === 'COMPLETED' || row.status === 'PARTIALLY_REFUNDED')"
                 type="button"
                 class="inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs font-medium text-destructive transition-colors hover:bg-destructive/10"
                 @click="openRefundDialog(row)"
@@ -170,6 +170,20 @@
           <div v-if="selectedOrder.paid_at" class="space-y-1">
             <p class="text-xs font-medium text-muted-foreground">{{ t('payment.admin.paidAt') }}</p>
             <p class="text-sm tabular-nums text-foreground">{{ formatDateTime(selectedOrder.paid_at) }}</p>
+          </div>
+          <div
+            v-if="selectedOrder.usdt_invoice"
+            class="col-span-2 min-w-0 space-y-1.5 rounded-xl border border-default bg-muted/30 p-3.5"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <p class="text-xs font-medium text-muted">{{ networkLabel(selectedOrder.usdt_invoice.chain) }}</p>
+              <UBadge color="success" variant="subtle" size="xs">{{ t('payment.methods.bepusdt_local') }}</UBadge>
+            </div>
+            <p class="font-mono text-sm font-semibold tabular-nums text-highlighted">{{ selectedOrder.usdt_invoice.amount }} USDT</p>
+            <p class="select-all break-all font-mono text-xs text-default">{{ selectedOrder.usdt_invoice.address }}</p>
+            <p v-if="selectedOrder.payment_trade_no" class="break-all font-mono text-xs text-muted">
+              TxID · <span class="select-all text-highlighted">{{ selectedOrder.payment_trade_no }}</span>
+            </p>
           </div>
           <div v-if="selectedOrder.refund_amount" class="space-y-1">
             <p class="text-xs font-medium text-muted-foreground">{{ t('payment.admin.refundAmount') }}</p>
@@ -276,6 +290,7 @@ import { ref, reactive, computed, onMounted, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useAppStore } from '@/stores/app'
+import { networkLabel } from '@/api/usdt'
 import { adminPaymentAPI } from '@/api/admin/payment'
 import { extractI18nErrorMessage } from '@/utils/apiError'
 import { formatOrderDateTime } from '@/components/payment/orderUtils'
@@ -367,6 +382,7 @@ const paymentTypeFilterOptions = computed(() => [
   { value: 'wxpay', label: t('payment.methods.wxpay') },
   { value: 'stripe', label: t('payment.methods.stripe') },
   { value: 'airwallex', label: t('payment.methods.airwallex') },
+  { value: 'bepusdt_local', label: t('payment.methods.bepusdt_local') },
   { value: 'bepusdt', label: t('payment.methods.bepusdt') },
   { value: 'waffo', label: t('payment.methods.waffo') },
 ])

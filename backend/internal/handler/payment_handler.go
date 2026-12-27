@@ -357,6 +357,9 @@ func (h *PaymentHandler) GetCheckoutInfo(c *gin.Context) {
 		response.ErrorFrom(c, err)
 		return
 	}
+	if cfg.Enabled {
+		h.paymentService.AddLocalUSDTMethod(ctx, limitsResp)
+	}
 	alipayMobilePrecreateDeepLink := false
 	if cfg.AlipayMobilePrecreateDeepLink {
 		alipayMobilePrecreateDeepLink, err = h.configService.UsesOfficialAlipayVisibleMethod(ctx)
@@ -511,11 +514,15 @@ func (h *PaymentHandler) GetLimits(c *gin.Context) {
 		response.ErrorFrom(c, err)
 		return
 	}
+	if h.configService.IsPaymentEnabled(c.Request.Context()) {
+		h.paymentService.AddLocalUSDTMethod(c.Request.Context(), resp)
+	}
 	response.Success(c, resp)
 }
 
 // CreateOrderRequest is the request body for creating a payment order.
 type CreateOrderRequest struct {
+	USDTChain         string  `json:"usdt_chain" binding:"omitempty,max=24"`
 	WithoutFestival   bool    `json:"without_festival"`
 	Amount            float64 `json:"amount"`
 	PaymentType       string  `json:"payment_type" binding:"required"`
@@ -561,6 +568,7 @@ func (h *PaymentHandler) CreateOrder(c *gin.Context) {
 		mobile = *req.IsMobile
 	}
 	result, err := h.paymentService.CreateOrder(c.Request.Context(), service.CreateOrderRequest{
+		USDTChain:       req.USDTChain,
 		UserID:          subject.UserID,
 		Amount:          req.Amount,
 		WithoutFestival: req.WithoutFestival,
@@ -962,7 +970,8 @@ func isMobile(c *gin.Context) bool {
 }
 
 type PaymentOrderResult struct {
-	ID                  int64      `json:"id"`
+	USDTInvoice         *service.LocalUSDTInvoice `json:"usdt_invoice,omitempty"`
+	ID                  int64                     `json:"id"`
 	UserID              int64      `json:"user_id"`
 	Amount              float64    `json:"amount"`
 	PayAmount           float64    `json:"pay_amount"`
@@ -1001,6 +1010,7 @@ func sanitizePaymentOrderForResponse(order *dbent.PaymentOrder) *PaymentOrderRes
 		return nil
 	}
 	return &PaymentOrderResult{
+		USDTInvoice:         service.OrderUSDTInvoice(order),
 		ID:                  order.ID,
 		UserID:              order.UserID,
 		Amount:              order.Amount,

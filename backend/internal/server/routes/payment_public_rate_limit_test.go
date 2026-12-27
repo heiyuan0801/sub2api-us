@@ -48,6 +48,28 @@ func postPublicOrderVerify(router *gin.Engine, remoteAddr string) *httptest.Resp
 	return w
 }
 
+func TestEasyPayScanRejectsInvalidTicketsAndLimitsRequests(t *testing.T) {
+	mr := miniredis.RunT(t)
+	rdb := redis.NewClient(&redis.Options{Addr: mr.Addr()})
+	t.Cleanup(func() { _ = rdb.Close() })
+	router := newPaymentRoutesTestRouter(rdb)
+
+	for i := 0; i <= publicOrderVerifyRateLimit; i++ {
+		req := httptest.NewRequest(http.MethodGet, "/api/v1/payment/public/easypay-scan?q=invalid&target=https://other.example", nil)
+		req.RemoteAddr = "198.51.100.20:1234"
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, req)
+		if i == publicOrderVerifyRateLimit {
+			require.Equal(t, http.StatusTooManyRequests, w.Code)
+			continue
+		}
+		require.Equal(t, http.StatusNotFound, w.Code)
+		require.Contains(t, w.Header().Get("Cache-Control"), "no-store")
+		require.Equal(t, "no-referrer", w.Header().Get("Referrer-Policy"))
+		require.NotContains(t, w.Body.String(), "other.example")
+	}
+}
+
 func TestPublicOrderVerifyRateLimitedPerIP(t *testing.T) {
 	mr := miniredis.RunT(t)
 	rdb := redis.NewClient(&redis.Options{Addr: mr.Addr()})

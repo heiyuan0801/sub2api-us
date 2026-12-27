@@ -21,7 +21,7 @@ export type OrderStatus =
   | 'REFUNDED'
   | 'REFUND_FAILED'
 
-export type PaymentType = 'alipay' | 'wxpay' | 'alipay_direct' | 'wxpay_direct' | 'stripe' | 'easypay' | 'airwallex' | 'bepusdt' | 'waffo'
+export type PaymentType = 'alipay' | 'wxpay' | 'alipay_direct' | 'wxpay_direct' | 'stripe' | 'easypay' | 'airwallex' | 'bepusdt' | 'bepusdt_local' | 'waffo'
 
 export type OrderType = 'balance' | 'subscription'
 
@@ -50,6 +50,7 @@ export interface PaymentConfig {
 }
 
 export interface MethodLimit {
+  networks?: string[]
   currency?: string
   display_name?: string
   daily_limit: number
@@ -104,7 +105,15 @@ export interface CheckoutInfoResponse {
 
 // ==================== Orders ====================
 
+export interface LocalUSDTInvoice {
+  chain: string
+  address: string
+  amount: string
+}
+
 export interface PaymentOrder {
+  payment_trade_no?: string
+  usdt_invoice?: LocalUSDTInvoice
   id: number
   user_id: number
   amount: number
@@ -286,6 +295,7 @@ export interface ProviderInstance {
 // ==================== Request / Response ====================
 
 export interface CreateOrderRequest {
+  usdt_chain?: string
   amount: number
   payment_type: string
   order_type: string
@@ -318,6 +328,7 @@ export interface WechatJSAPIPayload {
 }
 
 export interface CreateOrderResult {
+  usdt_invoice?: LocalUSDTInvoice
   order_id: number
   amount: number
   pay_url?: string

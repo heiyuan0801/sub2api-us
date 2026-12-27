@@ -73,6 +73,33 @@ describe('PaymentStatusPanel', () => {
     vi.useRealTimers()
   })
 
+  it.each(['COMPLETED', 'FAILED'])('removes the USDT address on receipt and waits for fulfillment (%s)', async (status) => {
+    pollOrderStatus.mockResolvedValueOnce(orderFactory('PAID')).mockResolvedValueOnce(orderFactory(status))
+    const invoice = { chain: 'polygon', address: '0x' + 'a'.repeat(40), amount: '88.001108' }
+    const wrapper = mount(PaymentStatusPanel, {
+      props: {
+        orderId: 42,
+        qrCode: invoice.address,
+        usdtInvoice: invoice,
+        expiresAt: new Date(Date.now() + 5000).toISOString(),
+        paymentType: 'bepusdt_local',
+      },
+      global: { stubs: { Icon: true, LocalUSDTInstructions: true } },
+    })
+    await flushPromises()
+    expect(wrapper.find('canvas').exists()).toBe(true)
+    await vi.advanceTimersByTimeAsync(3000)
+    await flushPromises()
+    expect(wrapper.find('canvas').exists()).toBe(false)
+    expect(wrapper.text()).toContain('usdt.local.confirmed')
+    expect(wrapper.emitted('success')).toBeUndefined()
+    await vi.advanceTimersByTimeAsync(3000)
+    await flushPromises()
+    expect(wrapper.text()).toContain(status === 'COMPLETED' ? '88.001108 USDT' : 'usdt.local.review')
+    expect(!!wrapper.emitted('success')).toBe(status === 'COMPLETED')
+    wrapper.unmount()
+  })
+
   it('treats RECHARGING as a successful terminal state', async () => {
     pollOrderStatus.mockResolvedValue(orderFactory('RECHARGING'))
 
@@ -98,6 +125,74 @@ describe('PaymentStatusPanel', () => {
     expect(pollOrderStatus).toHaveBeenCalledWith(42)
     expect(wrapper.text()).toContain('payment.result.success')
     expect(wrapper.emitted('success')).toHaveLength(1)
+  })
+
+  it('scrolls the active scroll container back to top on mount so the QR header is never clipped', async () => {
+    const scrollContainer = document.createElement('div')
+    scrollContainer.className = 'console-panel-body'
+    scrollContainer.scrollTop = 180
+    const mountTarget = document.createElement('div')
+    scrollContainer.appendChild(mountTarget)
+    document.body.appendChild(scrollContainer)
+    const originalScrollY = Object.getOwnPropertyDescriptor(window, 'scrollY')
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: 120 })
+    const scrollToSpy = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+
+    const invoice = { chain: 'tron', address: 'T' + 'A'.repeat(33), amount: '10.001108' }
+    const wrapper = mount(PaymentStatusPanel, {
+      attachTo: mountTarget,
+      props: {
+        orderId: 99,
+        qrCode: invoice.address,
+        usdtInvoice: invoice,
+        expiresAt: '2099-01-01T12:30:00Z',
+        paymentType: 'bepusdt_local',
+      },
+      global: { stubs: { Icon: true, LocalUSDTInstructions: true } },
+    })
+
+    await flushPromises()
+    expect(scrollContainer.scrollTop).toBe(0)
+    expect(scrollToSpy).toHaveBeenCalledWith({ top: 0, behavior: 'auto' })
+
+    wrapper.unmount()
+    scrollContainer.remove()
+    scrollToSpy.mockRestore()
+    if (originalScrollY) Object.defineProperty(window, 'scrollY', originalScrollY)
+    else Object.defineProperty(window, 'scrollY', { configurable: true, value: 0 })
+  })
+
+  it.each([
+    ['alipay', 'https://shop.example/api/v1/payment/public/easypay-scan?q=42.ABCDEF'],
+    ['wxpay', 'weixin://wxpay/bizpayurl?pr=origin%2Bvalue+test&other=1'],
+  ])('renders a clear, unobstructed %s code without rewriting it', async (paymentType, qrCode) => {
+    toCanvas.mockImplementationOnce(async (canvas: HTMLCanvasElement) => {
+      canvas.width = 45 * 12
+    })
+    const wrapper = mount(PaymentStatusPanel, {
+      props: {
+        orderId: 42,
+        paymentType,
+        orderType: 'balance',
+        qrCode,
+        payUrl: 'https://gateway.example/submit.php?sign=original',
+        expiresAt: '2099-01-01T12:30:00Z',
+      },
+      global: { stubs: { Icon: true } },
+    })
+    await flushPromises()
+    const canvas = wrapper.get('canvas').element
+    expect(toCanvas).toHaveBeenCalledWith(canvas, qrCode, {
+      scale: 12,
+      margin: 4,
+      errorCorrectionLevel: 'M',
+      color: { dark: '#000000', light: '#ffffff' },
+    })
+    expect(canvas.style.width).toBe('315px')
+    expect(canvas.style.height).toBe('auto')
+    expect(canvas.parentElement?.querySelector('img')).toBeNull()
+    expect(wrapper.text()).toContain('payment.qr.cancelOrder')
+    wrapper.unmount()
   })
 
   it('shows reopen button in QR mode when payUrl is also available', async () => {

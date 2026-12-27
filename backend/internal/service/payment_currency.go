@@ -9,6 +9,8 @@ import (
 
 func paymentProviderConfigCurrency(providerKey string, cfg map[string]string) string {
 	switch strings.TrimSpace(providerKey) {
+	case payment.TypeBEpusdtLocal:
+		return "USD"
 	case payment.TypeWaffo:
 		raw := strings.TrimSpace(cfg["currency"])
 		if raw == "" {

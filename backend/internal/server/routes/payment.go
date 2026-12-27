@@ -72,6 +72,9 @@ func RegisterPaymentRoutes(
 	publicRateLimiter := ratelimit.NewRateLimiter(redisClient)
 	public := v1.Group("/payment/public")
 	{
+		public.GET("/easypay-scan",
+			publicRateLimiter.Limit("payment-easypay-scan", publicOrderVerifyRateLimit, publicOrderVerifyRateLimitWindow),
+			paymentHandler.EasyPayScan)
 		public.POST("/orders/verify",
 			publicRateLimiter.Limit("payment-public-order-verify", publicOrderVerifyRateLimit, publicOrderVerifyRateLimitWindow),
 			paymentHandler.VerifyOrderPublic)
@@ -105,6 +108,7 @@ func RegisterPaymentRoutes(
 		// Config
 		adminGroup.GET("/config", adminPaymentHandler.GetConfig)
 		adminGroup.PUT("/config", adminPaymentHandler.UpdateConfig)
+		adminGroup.GET("/bepusdt-local", adminPaymentHandler.LocalUSDTReport)
 
 		// Orders
 		adminGroup.GET("/exceptions", adminPaymentHandler.ListStripePaymentExceptions)

@@ -283,6 +283,7 @@ function formatMethodLabel(method: string): string {
   const lower = raw.toLowerCase()
   if (lower === 'stripe') return 'Stripe'
   if (lower === 'airwallex') return 'Airwallex'
+  if (lower === 'bepusdt_local') return 'USDT (On-chain)'
   if (lower === 'bepusdt') return 'USDT (Crypto)'
   if (lower === 'waffo') return 'Waffo Pancake'
   if (lower === 'alipay' || lower === 'alipay_direct') return 'Alipay'

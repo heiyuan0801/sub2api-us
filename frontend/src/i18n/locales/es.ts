@@ -2066,7 +2066,18 @@ export default {
   },
   payment: {
     methods: {
+      bepusdt_local: 'USDT en cadena',
       waffo: 'Waffo Pancake'
+    },
+    qr: {
+      cryptoTitle: 'Pago con USDT / USDC',
+      cryptoHint: 'Escanea con tu billetera cripto o abre la página de pago',
+      renderFailed: 'No se pudo generar el código QR.',
+      openHere: 'Abrir página de pago'
+    },
+    errors: {
+      USDT_NETWORK_REQUIRED: 'Selecciona una red USDT antes de crear el pedido.',
+      USDT_UNAVAILABLE: 'El pago integrado con USDT no está disponible para esta red.'
     },
     planCard: {
       windowLimit: 'Ventana de ráfaga',
@@ -2110,6 +2121,60 @@ export default {
     autoRenewUpdateFailed: 'No se pudo actualizar la renovación automática',
     waffoPortalOpenFailed: 'No se pudo abrir el portal de facturación de Waffo',
     autoRenewLastError: 'Último error de renovación automática: {error}'
+  },
+  usdt: {
+    network: 'Red',
+    scan: 'Escanea con tu billetera o copia esta dirección',
+    copy: 'Copiar dirección',
+    status: {
+      disabled: 'Desactivado',
+      healthy: 'Saludable',
+      error: 'Error'
+    },
+    admin: {
+      confirm: 'Requiere {count} confirmaciones de bloque',
+      block: 'Bloque verificado',
+      saved: 'Configuración de USDT guardada',
+      error: 'No se pudo cargar o guardar la configuración de USDT'
+    },
+    local: {
+      title: 'Pago BEpusdt integrado',
+      intro: 'Recibe USDT para recargas y suscripciones en una dirección fija. No requiere pasarela externa, clave privada ni frase semilla.',
+      key: 'Configura la misma TOTP_ENCRYPTION_KEY persistente en todos los nodos para cifrar las credenciales del endpoint.',
+      watching: 'Verificando {count} pedidos',
+      enable: 'Aceptar nuevos pedidos',
+      contract: 'Contrato del token',
+      solid: 'Solo se aceptan transferencias exitosas en bloques consolidados',
+      receive: 'Dirección de recepción dedicada',
+      keep: 'Endpoint cifrado guardado. Déjalo vacío para conservarlo.',
+      tronKey: 'Opcional. Vuelve a ingresarla al cambiar el endpoint.',
+      hint: 'Guarda una red a la vez. Desactivarla mantiene en revisión los pagos en curso. Cambia la dirección cuando terminen las comprobaciones. Usa una API de mainnet compatible con consultas de eventos.',
+      securityWarning: 'Modo solo lectura: ingresa únicamente una dirección pública de recepción. Nunca pegues claves privadas, frases semilla ni mnemónicos, ni reutilices esta dirección en otros cobros o barridos automáticos.',
+      approve: 'Verifiqué la dirección en mainnet, confío en este nodo y uso esta dirección exclusivamente para este cobro, fuera de barridos automáticos.',
+      save: 'Guardar configuración de red',
+      before: '1 USDT equivale a $1. Se añade una fracción única menor a 0.01 USDT para emparejar el pago y no se acredita al saldo. Usa una billetera que admita seis decimales.',
+      exact: 'Importe exacto a recibir, incluida la fracción de emparejamiento',
+      copyAmount: 'Copiar importe exacto',
+      instruction: 'Envía USDT únicamente en {network}. El QR contiene solo la dirección. Envía el importe exacto en una sola transferencia, pagando las comisiones aparte. Los pagos divididos o inexactos no se acreditan automáticamente.',
+      confirmed: 'Transferencia confirmada. Tu pedido está en proceso. No vuelvas a enviar.',
+      review: 'Error al completar el pedido. Contacta a soporte con tu número de pedido y hash de transacción. No vuelvas a enviar.',
+      waiting: 'Esperando confirmación. Tras enviar, no canceles ni pagues de nuevo. Las comprobaciones continúan si sales de esta página.',
+      expired: 'No transfieras ahora. Los pagos minados antes del vencimiento se seguirán verificando. Consulta Mis pedidos para ver el resultado.',
+      resume: 'Ver código QR',
+      unavailable: 'Este pedido terminó o no está disponible. Revisa Mis pedidos antes de pagar.',
+      errors: {
+        USDT_BAD_ADDRESS: 'Verifica la dirección de recepción de mainnet y su suma de comprobación.',
+        USDT_PROBE_FAILED: 'Comprueba la mainnet, las credenciales del nodo y el permiso para consultar eventos de transferencia.',
+        USDT_NODE_REQUIRED: 'Indica el endpoint HTTPS junto con su clave API.',
+        USDT_NODE_INVALID: 'Usa un endpoint HTTPS de mainnet válido.',
+        USDT_CONFIG_CHANGED: 'La configuración cambió. Actualiza e inténtalo de nuevo.',
+        USDT_IN_FLIGHT: 'Espera hasta que finalicen todas las comprobaciones en la dirección anterior.',
+        USDT_ADDRESS_CONFLICT: 'Elige una dirección separada fuera de la billetera de depósito directo.',
+        USDT_KEY_REQUIRED: 'Configura una TOTP_ENCRYPTION_KEY persistente.',
+        USDT_NETWORK_REQUIRED: 'Selecciona una red USDT antes de crear el pedido.',
+        USDT_UNAVAILABLE: 'El pago integrado con USDT no está disponible para esta red.'
+      }
+    }
   },
   festival
 }

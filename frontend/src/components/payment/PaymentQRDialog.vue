@@ -4,10 +4,14 @@
     <div v-if="!success" class="flex flex-col items-center space-y-4">
       <!-- QR Code mode -->
       <template v-if="qrUrl">
-        <div class="rounded-2xl bg-white p-4 shadow-sm dark:bg-dark-800">
-          <canvas ref="qrCanvas" class="mx-auto"></canvas>
+        <div v-if="brandIcon" class="inline-flex items-center gap-2 rounded-full border border-default bg-muted/40 px-3 py-1 text-xs font-medium text-highlighted">
+          <img :src="brandIcon" alt="" class="size-4 shrink-0 object-contain" />
+          <span>{{ dialogTitle }}</span>
         </div>
-        <p v-if="scanHint" class="text-center text-sm text-gray-500 dark:text-gray-400">
+        <div class="max-w-full rounded-2xl border border-default bg-white p-2 shadow-none">
+          <canvas ref="qrCanvas" class="mx-auto block max-w-full" :aria-label="dialogTitle"></canvas>
+        </div>
+        <p v-if="scanHint" class="text-center text-sm text-muted">
           {{ scanHint }}
         </p>
       </template>
@@ -82,7 +86,7 @@ import { extractI18nErrorMessage } from '@/utils/apiError'
 import { getPaymentPopupFeatures, isBuiltInAlipayMethod, isBuiltInWxpayMethod } from '@/components/payment/providerConfig'
 import type { PaymentOrder } from '@/types/payment'
 import { currencySymbol } from '@/components/payment/currency'
-import QRCode from 'qrcode'
+import { renderPaymentQr } from '@/components/payment/paymentQr'
 import alipayIcon from '@/assets/icons/alipay.svg'
 import wxpayIcon from '@/assets/icons/wxpay.svg'
 
@@ -149,12 +153,11 @@ const countdownDisplay = computed(() => {
   return m.toString().padStart(2, '0') + ':' + s.toString().padStart(2, '0')
 })
 
-function getLogoForType(): string | null {
+const brandIcon = computed(() => {
   if (isAlipay.value) return alipayIcon
   if (isWxpay.value) return wxpayIcon
   return null
-}
-
+})
 
 function reopenPopup() {
   if (props.payUrl) {
@@ -165,34 +168,7 @@ function reopenPopup() {
 async function renderQR() {
   await nextTick()
   if (!qrCanvas.value || !qrUrl.value) return
-  const logoSrc = getLogoForType()
-  await QRCode.toCanvas(qrCanvas.value, qrUrl.value, {
-    width: 220,
-    margin: 2,
-    errorCorrectionLevel: logoSrc ? 'M' : 'L',
-  })
-  if (!logoSrc) return
-  const canvas = qrCanvas.value
-  const ctx = canvas.getContext('2d')
-  if (!ctx) return
-  const img = new Image()
-  img.src = logoSrc
-  img.onload = () => {
-    const logoSize = 40
-    const x = (canvas.width - logoSize) / 2
-    const y = (canvas.height - logoSize) / 2
-    const pad = 4
-    ctx.fillStyle = '#FFFFFF'
-    ctx.beginPath()
-    const r = 5
-    ctx.moveTo(x - pad + r, y - pad)
-    ctx.arcTo(x + logoSize + pad, y - pad, x + logoSize + pad, y + logoSize + pad, r)
-    ctx.arcTo(x + logoSize + pad, y + logoSize + pad, x - pad, y + logoSize + pad, r)
-    ctx.arcTo(x - pad, y + logoSize + pad, x - pad, y - pad, r)
-    ctx.arcTo(x - pad, y - pad, x + logoSize + pad, y - pad, r)
-    ctx.fill()
-    ctx.drawImage(img, x, y, logoSize, logoSize)
-  }
+  await renderPaymentQr(qrCanvas.value, qrUrl.value)
 }
 
 async function pollStatus() {

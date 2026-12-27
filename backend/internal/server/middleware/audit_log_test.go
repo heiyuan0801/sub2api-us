@@ -152,6 +152,10 @@ func TestPasskeyLoginAuditUsesCanonicalLoginActionAndOmitsCredentialBody(t *test
 	require.Contains(t, auditBodyOmittedRoutes, route)
 }
 
+func TestLocalUSDTAuditOmitsNodeCredentials(t *testing.T) {
+	require.Contains(t, auditBodyOmittedRoutes, "PUT /api/v1/admin/payment/bepusdt-local")
+}
+
 func TestSupportTicketAuditProtectsConversationBodies(t *testing.T) {
 	for _, route := range []string{
 		"POST /api/v1/support/tickets",

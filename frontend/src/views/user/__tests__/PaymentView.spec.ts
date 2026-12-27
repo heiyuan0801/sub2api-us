@@ -24,6 +24,7 @@ const fetchActiveSubscriptions = vi.hoisted(() => vi.fn().mockResolvedValue(unde
 const showError = vi.hoisted(() => vi.fn())
 const showInfo = vi.hoisted(() => vi.fn())
 const showWarning = vi.hoisted(() => vi.fn())
+const getOrder = vi.hoisted(() => vi.fn())
 const getCheckoutInfo = vi.hoisted(() => vi.fn())
 const bridgeInvoke = vi.hoisted(() => vi.fn())
 const translate = vi.hoisted(() => vi.fn((key: string) => key))
@@ -100,6 +101,7 @@ vi.mock('@/stores', async () => {
 vi.mock('@/api/payment', () => ({
   paymentAPI: {
     getCheckoutInfo,
+    getOrder,
   },
 }))
 
@@ -519,6 +521,96 @@ describe('PaymentView payment recovery', () => {
     bridgeInvoke.mockReset()
     window.localStorage.clear()
     ;(window as Window & { WeixinJSBridge?: { invoke: typeof bridgeInvoke } }).WeixinJSBridge = undefined
+  })
+
+  it('requires a network, starts an inline USDT checkout and refreshes only from the signed-in order', async () => {
+    const invoice = { address: '0x' + 'b'.repeat(40), amount: '2.250104', chain: 'polygon' }
+    const expires = '2099-01-01T00:10:00Z'
+    getOrder.mockReset()
+    getCheckoutInfo.mockResolvedValue(checkoutInfoFixture({
+      methods: { bepusdt_local: { ...checkoutInfoFixture().data.methods.wxpay, networks: ['tron', 'polygon'], currency: 'USD' } },
+    }))
+    const order = {
+      payment_type: 'bepusdt_local',
+      status: 'PENDING',
+      expires_at: expires,
+      currency: 'USD',
+      usdt_invoice: invoice,
+      pay_amount: 2.25,
+      amount: 2.25,
+      fee_rate: 0,
+      order_type: 'balance',
+    }
+    createOrder.mockResolvedValue({ ...order, order_id: 777 })
+    const render = () => shallowMount(PaymentView, {
+      global: {
+        stubs: {
+          AppLayout: { template: '<div><slot /></div>' },
+          AmountInput: { template: '<button data-test="amount" @click="$emit(\'update:modelValue\', 2.25)" />' },
+          LocalUSDTNetworkPicker: false,
+          PaymentStatusPanel: { props: ['usdtInvoice'], template: '<div data-test="cashier">{{ usdtInvoice.amount }}</div>' },
+        },
+      },
+    })
+    const wrapper = render()
+    await flushPromises()
+    await wrapper.get('[data-test="amount"]').trigger('click')
+    expect(wrapper.get('button.btn.w-full').attributes('disabled')).toBeDefined()
+    await wrapper.get('input[value="polygon"]').setValue()
+    await wrapper.get('button.btn.w-full').trigger('click')
+    await flushPromises()
+    expect(createOrder).toHaveBeenCalledWith(expect.objectContaining({
+      payment_type: 'bepusdt_local',
+      usdt_chain: 'polygon',
+      amount: 2.25,
+    }))
+    expect(wrapper.get('[data-test="cashier"]').text()).toBe('2.250104')
+    expect(window.localStorage.getItem(PAYMENT_RECOVERY_STORAGE_KEY)).not.toContain(invoice.address)
+    wrapper.unmount()
+
+    getOrder.mockResolvedValue({ data: { ...order, id: 777 } })
+    const resumed = render()
+    await flushPromises()
+    expect(getOrder).toHaveBeenCalledWith(777)
+    expect(resumed.get('[data-test="cashier"]').text()).toBe('2.250104')
+    expect(createOrder).toHaveBeenCalledTimes(1)
+    resumed.unmount()
+  })
+
+  it('reopens the authenticated USDT order using only the fresh server invoice', async () => {
+    routeState.query = { usdt_order: '111' }
+    const invoice = { address: '0x' + 'a'.repeat(40), amount: '2.250047', chain: 'polygon' }
+    getCheckoutInfo.mockResolvedValue(checkoutInfoFixture())
+    getOrder.mockResolvedValue({
+      data: {
+        id: 111,
+        payment_type: 'bepusdt_local',
+        status: 'PENDING',
+        expires_at: '2099-01-01T00:10:00Z',
+        usdt_invoice: invoice,
+        pay_amount: 2.25,
+        amount: 2.25,
+        fee_rate: 0,
+        order_type: 'balance',
+      },
+    })
+    const wrapper = shallowMount(PaymentView, {
+      global: {
+        stubs: {
+          AppLayout: { template: '<div><slot /></div>' },
+          PaymentStatusPanel: {
+            props: ['qrCode', 'usdtInvoice'],
+            template: '<div data-test="payment">{{ qrCode }} {{ usdtInvoice.amount }}</div>',
+          },
+        },
+      },
+    })
+    await flushPromises()
+    expect(getOrder).toHaveBeenCalledWith(111)
+    expect(wrapper.get('[data-test="payment"]').text()).toBe(`${invoice.address} 2.250047`)
+    expect(window.localStorage.getItem(PAYMENT_RECOVERY_STORAGE_KEY)).not.toContain(invoice.address)
+    expect(createOrder).not.toHaveBeenCalled()
+    wrapper.unmount()
   })
 
   it('restores a custom EasyPay method as the selected payment method', async () => {

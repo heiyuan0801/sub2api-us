@@ -22,6 +22,7 @@ const (
 	TypeEasyPay      PaymentType = "easypay"
 	TypeAirwallex    PaymentType = "airwallex"
 	TypeBEpusdt      PaymentType = "bepusdt"
+	TypeBEpusdtLocal PaymentType = "bepusdt_local"
 	TypeWaffo        PaymentType = "waffo"
 )
 
