@@ -2,6 +2,7 @@ export default {
   nav: {
     quickstart: 'Quickstart',
     serviceStatus: 'Service Status',
+    partners: 'Partners',
     support: 'Support',
     terms: 'Customer Terms',
     privacy: 'Privacy Policy',
@@ -421,6 +422,144 @@ export default {
       returnsValue: 'Unused prepaid balance credits may be refunded per our Refund Policy.',
       disclosedUponRequest: 'Disclosed promptly upon request via our support email.',
       contactViaSupport: 'Please reach us through the Support page.',
+    },
+  },
+  partners: {
+    documentTitle: 'Partner & Reseller Program',
+    eyebrow: 'Partner & Reseller Program',
+    title: 'Grow Your AI API Business with {siteName}',
+    subtitle: 'We partner with API resellers, relay operators, developer communities, SaaS studios, and solution integrators. Deliver native multi-model API access backed by transparent pricing, live health telemetry, Zero Data Retention, and direct engineering support.',
+    applyTicketCta: 'Apply via Support Ticket',
+    applyEmailCta: 'Email {email}',
+    ticketSubject: 'Partner & Reseller Cooperation Application',
+    quickOverviewTitle: 'Program Highlights',
+    highlights: {
+      protocols: 'Native OpenAI, Anthropic, and Gemini compatible endpoints',
+      stability: 'Live channel monitoring and resilient multi-upstream routing',
+      privacy: 'Strict Zero Data Retention (ZDR) for prompts and completions',
+      support: 'Direct 1-on-1 business onboarding and engineering ticket support',
+    },
+    tracksTitle: 'Who We Partner With',
+    tracksSubtitle: 'Whether you operate downstream API distribution, lead a developer community, or deliver AI solutions for clients, we tailor onboarding to your workflow.',
+    tracks: {
+      resellers: {
+        title: 'API Resellers & Relay Channels',
+        description: 'Connect a reliable multi-model upstream to your relay platform or distribution channel with predictable routing and transparent usage metering.',
+      },
+      creators: {
+        title: 'Communities, KOLs & Educators',
+        description: 'Recommend a fast, developer-first AI gateway to coding communities, technical blogs, and training cohorts with trackable partner support.',
+      },
+      studios: {
+        title: 'AI App & SaaS Studios',
+        description: 'Power client projects, internal agents, and multi-tenant SaaS products through one unified gateway with scoped API keys.',
+      },
+      integrators: {
+        title: 'Solution Integrators & Agencies',
+        description: 'Bundle frontier LLM, coding, image, and tool endpoints into vertical workflows with responsive technical assistance.',
+      },
+    },
+    advantagesTitle: 'Why Partner with {siteName}',
+    advantagesSubtitle: 'Built for production traffic, clear operations, and long-term downstream retention.',
+    advantages: {
+      unifiedApi: {
+        title: 'Unified Multi-Model Compatibility',
+        description: 'Support Claude, GPT, DeepSeek, Gemini, GLM, Kimi, and MiniMax across native OpenAI and Anthropic protocols—works seamlessly with Claude Code, Cursor, Cline, OpenCode, and Codex CLI.',
+      },
+      pricing: {
+        title: 'Competitive & Transparent Pricing',
+        description: 'Public model-group pricing and real-time per-request billing help partners maintain healthy margins without hidden platform surcharges.',
+      },
+      monitoring: {
+        title: 'Live Channel Health Visibility',
+        description: 'Real-time status telemetry and multi-upstream failover keep latency predictable and make downstream troubleshooting straightforward.',
+      },
+      privacy: {
+        title: 'Zero Data Retention by Default',
+        description: 'Pass-through gateway architecture never stores prompts or outputs for model training, helping partners serve privacy-conscious developers and teams.',
+      },
+      management: {
+        title: 'Scoped Keys & Clear Usage Telemetry',
+        description: 'Issue isolated keys per project or client, monitor token and request logs in real time, and reconcile billing cleanly.',
+      },
+      engineeringSupport: {
+        title: 'Responsive Technical Escalation',
+        description: 'Direct online tickets with Request ID diagnostics mean integration issues and upstream anomalies are investigated quickly.',
+      },
+    },
+    benefitsTitle: 'Partner Benefits',
+    benefitsSubtitle: 'Commercial terms are aligned 1-on-1 to match your business model and traffic profile.',
+    benefits: {
+      tailoredPlan: {
+        title: 'Tailored Cooperation Terms',
+        description: 'Flexible reseller, channel supply, or referral partnership structures discussed directly with our team as your volume grows.',
+      },
+      priorityRouting: {
+        title: 'Dedicated Onboarding & Routing Guidance',
+        description: 'Assistance with model-group selection, protocol compatibility, concurrency planning, and downstream integration checks.',
+      },
+      transparentBilling: {
+        title: 'Self-Service Visibility & Clean Reconciliation',
+        description: 'Access detailed request logs, balance records, and clear billing views so your operations stay auditable.',
+      },
+      enablement: {
+        title: 'Ready-to-Use Developer Documentation',
+        description: 'Reuse public quickstart snippets, SDK examples, and live model pricing references to onboard your users faster.',
+      },
+    },
+    processTitle: 'Onboarding Process',
+    processSubtitle: 'Go from initial inquiry to production traffic in four straightforward steps.',
+    process: {
+      step1: {
+        title: 'Submit Your Application',
+        description: 'Open a pre-filled support ticket or email our business team with a brief overview of your partner track and use case.',
+      },
+      step2: {
+        title: '1-on-1 Cooperation Alignment',
+        description: 'We review your target models, protocol needs, and distribution workflow, then align on the right partnership plan.',
+      },
+      step3: {
+        title: 'Integration & Verification',
+        description: 'Configure your workspace keys and model access, verify streaming, caching, and tool calls, and test end-to-end stability.',
+      },
+      step4: {
+        title: 'Go Live & Ongoing Support',
+        description: 'Launch to your users with continuous channel monitoring, responsive technical tickets, and room to expand as traffic scales.',
+      },
+    },
+    contactTitle: 'Ready to Become a Partner?',
+    contactSubtitle: 'Reach out via online support ticket (fastest) or business email. Share your scenario and our {siteName} team will follow up directly.',
+    ticketCardTitle: 'Online Support Ticket',
+    ticketCardDescription: 'Pre-fills the partner application subject automatically so our team can respond inside your console.',
+    emailCardTitle: 'Business Email',
+    emailCardDescription: 'Prefer email? Send your cooperation brief directly to our team and we will reply promptly.',
+    checklistTitle: 'What to Include in Your Inquiry',
+    checklistHint: 'Including these four details helps us match the right cooperation plan on the first reply:',
+    copyTemplateCta: 'Copy Template',
+    checklist: {
+      role: 'Business / Partner Type (reseller, relay operator, community/KOL, SaaS studio, or integrator)',
+      models: 'Primary Models & Protocols Needed (e.g., Claude, GPT, DeepSeek, Gemini, OpenAI/Anthropic SDK)',
+      scenario: 'Usage Scenario & Target Audience (coding tools, API relay, SaaS backend, community promotion, etc.)',
+      contact: 'Preferred Contact Method & Timezone (email, console account, or other preferred channel)',
+    },
+    faqTitle: 'Frequently Asked Questions',
+    faq: {
+      who: {
+        question: 'Who is eligible to apply for the partner program?',
+        answer: 'API resellers, relay platforms, developer communities, technical content creators, AI SaaS studios, and solution integrators with lawful commercial or developer use cases are welcome to apply.',
+      },
+      protocols: {
+        question: 'Which protocols and developer tools are supported?',
+        answer: 'We support standard OpenAI-compatible APIs, native Anthropic Messages endpoints, and Gemini endpoints, working smoothly with Claude Code, Cursor, Cline, Roo Code, OpenCode, Codex CLI, and custom SDKs.',
+      },
+      terms: {
+        question: 'How are cooperation terms and settlement confirmed?',
+        answer: 'Because reseller channels, SaaS teams, and community promoters operate differently, we confirm specific cooperation terms, model access, and settlement details 1-on-1 after reviewing your application.',
+      },
+      privacy: {
+        question: 'How do you protect downstream customer privacy and stability?',
+        answer: 'Our gateway follows a Zero Data Retention (ZDR) policy—prompts and completions are never retained for model training—paired with live channel status visibility and Request ID diagnostics.',
+      },
     },
   },
 }

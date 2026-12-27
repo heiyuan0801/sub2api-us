@@ -39,6 +39,10 @@ export default {
       title: 'Support & Help Center',
       description: 'Get technical and billing assistance with Request ID troubleshooting, documentation links, and support channels.',
     },
+    partners: {
+      title: 'Partner & Reseller Program — Unified AI API Gateway',
+      description: 'Become an AI API reseller, channel distributor, or community partner with unified multi-model routing, live channel monitoring, Zero Data Retention, and dedicated onboarding support.',
+    },
     terms: {
       title: 'Customer Terms & Agreements',
       description: 'Review customer terms of service, acceptable use policies, and legal agreements governing API gateway usage.',

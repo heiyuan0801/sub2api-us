@@ -161,6 +161,7 @@ func buildSEOSSRBody(ctx seoBodyContext) string {
 		return renderSEODocsIndexBody(ctx)
 	case ctx.path == seoStatusPath,
 		ctx.path == seoSupportPath,
+		ctx.path == seoPartnersPath,
 		ctx.path == seoTermsPath,
 		ctx.path == seoPrivacyPath,
 		ctx.path == seoRefundPolicyPath,
@@ -1265,6 +1266,15 @@ func renderSEOPortalPageBody(ctx seoBodyContext) string {
 		if discord := seoSiteURL(ctx.settings.SupportDiscordURL); discord != "" {
 			highlights = append(highlights, "Community support: "+discord)
 		}
+	case seoPartnersPath:
+		highlights = []string{
+			"Partner tracks for API resellers, relay operators, developer communities, AI SaaS studios, and system integrators",
+			"Unified native OpenAI, Anthropic, and Gemini compatibility with live channel monitoring and Zero Data Retention (ZDR)",
+			"1-on-1 commercial alignment and direct engineering ticket onboarding tailored to your workflow",
+		}
+		if email := strings.TrimSpace(ctx.settings.SupportEmail); email != "" {
+			highlights = append(highlights, "Partner business inquiries: "+email)
+		}
 	case seoPrivacyPath:
 		highlights = []string{
 			"Strict Zero Data Retention (ZDR): API prompts and model completions are not logged or used for training",
@@ -1400,6 +1410,7 @@ func writeSEOPublicNav(b *strings.Builder, marketPublic bool, siteName string) {
 	writeNavLink(b, seoDocsPath, "API Documentation")
 	writeNavLink(b, seoBlogPath, "Blog")
 	writeNavLink(b, seoStatusPath, "Service Status")
+	writeNavLink(b, seoPartnersPath, "Partners & Resellers")
 	writeNavLink(b, seoSupportPath, "Support")
 	writeNavLink(b, seoPrivacyPath, "Privacy & Zero Data Retention")
 	writeNavLink(b, seoRefundPolicyPath, "Refund Policy")

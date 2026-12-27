@@ -891,6 +891,10 @@ export default {
       title: 'Support & Hilfe-Center',
       description: 'Erhalten Sie technische Hilfe und Abrechnungs-Support mit Request-ID-Diagnose, Dokumentation und direkten Support-Kanälen.'
     },
+    partners: {
+      title: "Partner- & Reseller-Programm — Einheitliches KI-API-Gateway",
+      description: "Werden Sie KI-API-Reseller, Kanalpartner oder Community-Partner mit einheitlichem Multi-Modell-Routing, Live-Monitoring, Zero Data Retention und direktem Onboarding."
+    },
     terms: {
       title: 'Kundenbedingungen & Vereinbarungen',
       description: 'Lesen Sie die Nutzungsbedingungen, Richtlinien zur zulässigen Nutzung und rechtlichen Vereinbarungen für das KI-API-Gateway.'
@@ -1005,6 +1009,7 @@ export default {
     nav: {
       quickstart: 'Schnellstart',
       serviceStatus: 'Dienststatus',
+      partners: "Partner",
       support: 'Support',
       terms: 'Kundenbedingungen',
       privacy: 'Datenschutzrichtlinie',
@@ -1415,6 +1420,144 @@ export default {
         returnsValue: 'Ungenutztes Prepaid-Guthaben kann gemäß unserer Rückerstattungsrichtlinie erstattet werden.',
         disclosedUponRequest: 'Wird auf Anfrage über unsere Support-E-Mail unverzüglich mitgeteilt.',
         contactViaSupport: 'Bitte kontaktieren Sie uns über die Support-Seite.'
+      }
+    },
+    partners: {
+      documentTitle: "Partner- & Reseller-Programm",
+      eyebrow: "Partner- & Reseller-Programm",
+      title: "Skalieren Sie Ihr KI-API-Geschäft mit {siteName}",
+      subtitle: "Wir arbeiten mit API-Resellern, Relay-Betreibern, Entwickler-Communities, KI-SaaS-Studios und Systemintegratoren zusammen. Bieten Sie nativen Multi-Modell-Zugang mit transparenter Preisgestaltung, Live-Monitoring, Zero Data Retention (ZDR) und direktem Engineering-Support.",
+      applyTicketCta: "Per Support-Ticket bewerben",
+      applyEmailCta: "E-Mail an {email}",
+      ticketSubject: "Partner- & Reseller-Kooperationsanfrage",
+      quickOverviewTitle: "Programm-Highlights",
+      highlights: {
+        protocols: "Native OpenAI-, Anthropic- und Gemini-kompatible Endpunkte",
+        stability: "Live-Kanalüberwachung und redundantes Multi-Upstream-Routing",
+        privacy: "Strikte Zero Data Retention (ZDR) für Prompts und Antworten",
+        support: "Persönliches 1-zu-1-Onboarding und direkter Ticket-Support"
+      },
+      tracksTitle: "Für wen sich das Programm eignet",
+      tracksSubtitle: "Ob API-Distribution, Entwickler-Community oder Kundenintegration – wir passen das Onboarding an Ihr Geschäftsmodell an.",
+      tracks: {
+        resellers: {
+          title: "API-Reseller & Relay-Kanäle",
+          description: "Verbinden Sie eine verlässliche Multi-Modell-Versorgung mit planbarem Routing und transparenter Verbrauchsmessung."
+        },
+        creators: {
+          title: "Communities, KOLs & Trainer",
+          description: "Empfehlen Sie ein schnelles Entwickler-Gateway in Coding-Communities, Technik-Blogs und Schulungen."
+        },
+        studios: {
+          title: "KI-App- & SaaS-Studios",
+          description: "Betreiben Sie Kundenprojekte und Multi-Tenant-SaaS über ein zentrales Gateway mit getrennten API-Schlüsseln."
+        },
+        integrators: {
+          title: "Systemintegratoren & Agenturen",
+          description: "Integrieren Sie Frontier-LLMs, Coding-, Bild- und Tool-Endpunkte mit reaktionsschneller technischer Begleitung."
+        }
+      },
+      advantagesTitle: "Warum eine Partnerschaft mit {siteName}",
+      advantagesSubtitle: "Entwickelt für Produktionslast, klare Abläufe und langfristige Kundenbindung.",
+      advantages: {
+        unifiedApi: {
+          title: "Einheitliche Multi-Modell-Kompatibilität",
+          description: "Claude, GPT, DeepSeek, Gemini, GLM, Kimi und MiniMax über native OpenAI- und Anthropic-Protokolle – nahtlos mit Claude Code, Cursor, Cline, OpenCode und Codex CLI."
+        },
+        pricing: {
+          title: "Wettbewerbsfähige, transparente Preise",
+          description: "Öffentliche Modellgruppen-Preise und Echtzeit-Abrechnung ohne versteckte Plattformgebühren."
+        },
+        monitoring: {
+          title: "Live-Transparenz der Kanalqualität",
+          description: "Echtzeit-Statusseite und automatisches Failover halten Latenzen stabil und vereinfachen den Betrieb."
+        },
+        privacy: {
+          title: "Zero Data Retention als Standard",
+          description: "Pass-Through-Architektur ohne Speicherung oder Training auf Prompts und Antworten Ihrer Endkunden."
+        },
+        management: {
+          title: "Projekt-Schlüssel & klare Verbrauchsdaten",
+          description: "Getrennte API-Keys pro Projekt oder Kunde sowie Echtzeit-Protokolle für eine saubere Abrechnung."
+        },
+        engineeringSupport: {
+          title: "Schneller Technik-Support per Request ID",
+          description: "Direkte Online-Tickets mit Request-ID-Diagnose verkürzen Integration und Fehleranalyse deutlich."
+        }
+      },
+      benefitsTitle: "Partner-Vorteile",
+      benefitsSubtitle: "Konditionen werden 1-zu-1 passend zu Ihrem Vertriebsmodell und Traffic-Profil abgestimmt.",
+      benefits: {
+        tailoredPlan: {
+          title: "Individuelle Kooperationsmodelle",
+          description: "Flexible Strukturen für Reselling, Kanalversorgung oder Empfehlungen, die mit Ihrem Wachstum skalieren."
+        },
+        priorityRouting: {
+          title: "Persönliche Integrations- & Routing-Begleitung",
+          description: "Unterstützung bei Modellgruppen-Auswahl, Protokollkompatibilität, Caching und Parallelitätsplanung."
+        },
+        transparentBilling: {
+          title: "Volle Self-Service-Transparenz",
+          description: "Detaillierte Anfrageprotokolle, Guthabenverläufe und nachvollziehbare Abrechnungsansichten."
+        },
+        enablement: {
+          title: "Einsatzbereite Entwickler-Dokumentation",
+          description: "Nutzen Sie Schnellstart-Anleitungen, SDK-Beispiele und öffentliche Modellpreise direkt für Ihre Kunden."
+        }
+      },
+      processTitle: "Onboarding-Ablauf",
+      processSubtitle: "In vier klaren Schritten von der Anfrage bis zum Produktivbetrieb.",
+      process: {
+        step1: {
+          title: "Anfrage einreichen",
+          description: "Öffnen Sie ein vorausgefülltes Support-Ticket oder senden Sie eine E-Mail mit einer kurzen Beschreibung Ihres Vorhabens."
+        },
+        step2: {
+          title: "1-zu-1-Abstimmung",
+          description: "Wir klären gewünschte Modelle, Protokolle und den passenden Partnerschaftsrahmen."
+        },
+        step3: {
+          title: "Integration & Prüfung",
+          description: "Einrichtung von Schlüsseln und Gruppen sowie Test von Streaming, Prompt-Caching und Tool-Calls."
+        },
+        step4: {
+          title: "Go-Live & laufender Support",
+          description: "Start im Produktivbetrieb mit Live-Monitoring, technischem Ticket-Support und Wachstumsperspektive."
+        }
+      },
+      contactTitle: "Bereit für eine Partnerschaft?",
+      contactSubtitle: "Melden Sie sich per Online-Ticket (am schnellsten) oder per Geschäfts-E-Mail direkt beim {siteName}-Team.",
+      ticketCardTitle: "Online-Support-Ticket",
+      ticketCardDescription: "Füllt den Betreff für Partneranfragen automatisch aus, damit Sie Antworten direkt in der Konsole verfolgen können.",
+      emailCardTitle: "Geschäfts-E-Mail",
+      emailCardDescription: "Lieber per E-Mail? Senden Sie uns Ihre Kooperationsanfrage direkt zu.",
+      checklistTitle: "Hilfreiche Angaben für Ihre Anfrage",
+      checklistHint: "Mit diesen vier Punkten können wir bereits in der ersten Antwort konkret werden:",
+      copyTemplateCta: "Vorlage kopieren",
+      checklist: {
+        role: "Partnertyp (Reseller, Relay-Betreiber, Community/KOL, SaaS-Studio oder Integrator)",
+        models: "Wichtigste Modelle & Protokolle (z. B. Claude, GPT, DeepSeek, Gemini, OpenAI/Anthropic SDK)",
+        scenario: "Einsatzszenario & Zielgruppe (Coding-Tools, API-Distribution, SaaS-Backend, Community usw.)",
+        contact: "Bevorzugter Kontaktweg & Zeitzone (E-Mail, Konsolen-Konto o. Ä.)"
+      },
+      faqTitle: "Häufige Fragen",
+      faq: {
+        who: {
+          question: "Wer kann sich für das Partnerprogramm bewerben?",
+          answer: "API-Reseller, Relay-Plattformen, Entwickler-Communities, technische Autoren, KI-SaaS-Studios und Integratoren mit rechtmäßigen kommerziellen oder Entwickler-Anwendungsfällen."
+        },
+        protocols: {
+          question: "Welche Protokolle und Entwickler-Tools werden unterstützt?",
+          answer: "Standard-OpenAI-kompatible APIs, native Anthropic-Messages-Endpunkte und Gemini-Endpunkte – kompatibel mit Claude Code, Cursor, Cline, Roo Code, OpenCode, Codex CLI und eigenen SDKs."
+        },
+        terms: {
+          question: "Wie werden Konditionen und Abrechnung abgestimmt?",
+          answer: "Da Reseller, SaaS-Teams und Communities unterschiedlich arbeiten, vereinbaren wir konkrete Konditionen und Abrechnungsdetails 1-zu-1 nach Prüfung Ihrer Anfrage."
+        },
+        privacy: {
+          question: "Wie werden Datenschutz und Stabilität für Endkunden gesichert?",
+          answer: "Unser Gateway arbeitet nach strikter Zero Data Retention (ZDR) ohne Speicherung für Training, ergänzt durch Live-Monitoring und Request-ID-Diagnose."
+        }
       }
     }
   },

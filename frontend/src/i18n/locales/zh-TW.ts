@@ -879,6 +879,10 @@ export default {
       "title": "技術支援與說明中心",
       "description": "透過 Request ID 排查、文件資源與客服支援管道取得技術與帳務協助。"
     },
+    "partners": {
+      "title": "代理商與通路合作計畫 — 統一 AI API 閘道",
+      "description": "加入 AI API 代理商與通路合作計畫：一套介面涵蓋主流前沿大模型，提供即時渠道狀態監控、零資料留存（ZDR）保障與 1 對 1 商務技術對接。"
+    },
     "terms": {
       "title": "客戶條款與協議",
       "description": "檢閱適用於本 AI API 閘道的服務條款、使用規範與法律協議。"
@@ -993,6 +997,7 @@ export default {
     "nav": {
       "quickstart": "快速開始",
       "serviceStatus": "服務狀態",
+      "partners": "代理合作",
       "support": "技術支援",
       "terms": "客戶條款",
       "privacy": "隱私政策",
@@ -1403,6 +1408,144 @@ export default {
         "returnsValue": "未使用之預付餘額可依本站退款政策申請退款。",
         "disclosedUponRequest": "若經由客服信箱提出請求，我們將即時揭露。",
         "contactViaSupport": "請透過技術支援頁面與我們聯繫。"
+      }
+    },
+    "partners": {
+      "documentTitle": "代理商與通路合作計畫",
+      "eyebrow": "合作夥伴與代理招募",
+      "title": "攜手 {siteName}，共建穩定高效的 AI API 通路生態",
+      "subtitle": "面向 API 分銷與中轉通路、開發者社群與技術創作者、AI 應用／SaaS 工作室及企業系統整合商開放代理合作。一套相容介面涵蓋主流前沿大模型，搭配即時渠道狀態監控、零資料留存（ZDR）與 1 對 1 商務技術支援。",
+      "applyTicketCta": "提交代理商合作工單",
+      "applyEmailCta": "寄送商務信件 {email}",
+      "ticketSubject": "代理商合作申請",
+      "quickOverviewTitle": "合作核心亮點",
+      "highlights": {
+        "protocols": "原生相容 OpenAI、Anthropic 與 Gemini 主流協議",
+        "stability": "公開即時渠道狀態監控與多上游高可用容災路由",
+        "privacy": "嚴格零資料留存（ZDR），不留存、不訓練客戶提示詞與輸出",
+        "support": "1 對 1 商務方案對接與工程師級工單快速回應"
+      },
+      "tracksTitle": "招募合作類型",
+      "tracksSubtitle": "無論您經營下游 API 分發通路、深耕開發者社群，或為企業客戶提供 AI 整合方案，我們皆可為您匹配合適的合作模式。",
+      "tracks": {
+        "resellers": {
+          "title": "API 分銷與中轉通路",
+          "description": "為中轉平台、聚合分發網站與通路代理提供穩定的多模型上游供給，支援透明計量與平滑接入。"
+        },
+        "creators": {
+          "title": "開發者社群與技術創作者",
+          "description": "面向程式開發社群、技術部落格、教學作者與培訓機構，以高留存的產品體驗建立長期推廣合作。"
+        },
+        "studios": {
+          "title": "AI 應用與 SaaS 工作室",
+          "description": "為開發團隊、獨立工作室與多租戶 SaaS 產品提供統一閘道與獨立金鑰隔離，大幅降低多供應商維護成本。"
+        },
+        "integrators": {
+          "title": "企業整合與產業方案商",
+          "description": "將對話、程式開發、繪圖與工具類大模型能力整合至企業系統與工作流，享有專屬對接支援。"
+        }
+      },
+      "advantagesTitle": "為何選擇與 {siteName} 合作",
+      "advantagesSubtitle": "從協議保真、渠道透明度到隱私合規與維運支援，為合作夥伴打造可長期交付的底層能力。",
+      "advantages": {
+        "unifiedApi": {
+          "title": "統一多模型協議，開箱即用",
+          "description": "一站涵蓋 Claude、GPT、DeepSeek、Gemini、GLM、Kimi、MiniMax 等主流模型，原生支援 Claude Code、Cursor、Cline、OpenCode 與 Codex CLI。"
+        },
+        "pricing": {
+          "title": "透明且具競爭力的通路定價",
+          "description": "公開模型廣場費率與即時按次／按 Token 計費，無隱藏平台手續費，協助合作夥伴維持下游價格優勢。"
+        },
+        "monitoring": {
+          "title": "即時渠道健康監控與容災切換",
+          "description": "公開狀態頁持續監測可用性與回應延遲，上游異常自動切換調度，降低售後排查負擔。"
+        },
+        "privacy": {
+          "title": "預設零資料留存（ZDR）保障",
+          "description": "純透傳閘道架構，不儲存亦不用於訓練任何提示詞與回應內容，滿足重視隱私的開發者與企業需求。"
+        },
+        "management": {
+          "title": "獨立金鑰管理與清晰帳單流水",
+          "description": "可依專案或客戶發放獨立 API Key，即時查看 Token 用量、費用明細與餘額變動，對帳更省心。"
+        },
+        "engineeringSupport": {
+          "title": "工單直連技術支援與 Request ID 排障",
+          "description": "站內工單結合 Request ID 精準定位鏈路異常，大幅縮短接入聯調與線上排障時間。"
+        }
+      },
+      "benefitsTitle": "合作夥伴專屬權益",
+      "benefitsSubtitle": "依據您的合作型態與業務節奏進行 1 對 1 方案匹配。",
+      "benefits": {
+        "tailoredPlan": {
+          "title": "彈性客製合作方案",
+          "description": "依據通路分銷、上游供貨或社群推廣等不同定位，溝通匹配專屬合作機制，並隨規模持續升級。"
+        },
+        "priorityRouting": {
+          "title": "專屬接入指導與渠道規劃",
+          "description": "提供模型群組選型、協議適配、快取命中優化與併發規劃建議，協助快速上線。"
+        },
+        "transparentBilling": {
+          "title": "全鏈路數據透明可核對",
+          "description": "控制台即時提供用量統計、呼叫紀錄與收支流水，每筆消耗皆清晰可查。"
+        },
+        "enablement": {
+          "title": "完善雙語文件與接入素材",
+          "description": "可直接複用快速開始指南、模型廣場、SDK 範例與狀態頁，降低下游客戶上手門檻。"
+        }
+      },
+      "processTitle": "合作對接流程",
+      "processSubtitle": "四步驟快速啟動，從提交意向到正式上線順暢銜接。",
+      "process": {
+        "step1": {
+          "title": "提交合作意向",
+          "description": "點擊下方按鈕開啟預填主題的站內工單，或寄信至商務信箱簡述您的合作類型與業務場景。"
+        },
+        "step2": {
+          "title": "1 對 1 方案溝通",
+          "description": "商務團隊與您確認所需模型範圍、介面協議需求及具體合作方式。"
+        },
+        "step3": {
+          "title": "測試聯調與權限設定",
+          "description": "協助設定測試金鑰與群組權限，驗證串流輸出、提示詞快取與工具呼叫穩定性。"
+        },
+        "step4": {
+          "title": "正式上線與長期護航",
+          "description": "接入生產流量後持續提供渠道監控、技術工單支援與隨流量成長的升級空間。"
+        }
+      },
+      "contactTitle": "立即申請成為合作夥伴",
+      "contactSubtitle": "推薦透過站內工單提交申請（自動帶入「代理商合作申請」主題），或直接寄信聯繫 {siteName} 商務團隊。",
+      "ticketCardTitle": "站內工單直達（推薦）",
+      "ticketCardDescription": "自動預填「代理商合作申請」工單主題，登入後即可提交並在控制台追蹤回覆進度。",
+      "emailCardTitle": "商務合作信箱",
+      "emailCardDescription": "習慣以電子郵件溝通的夥伴，可直接寄送合作說明至官方商務信箱。",
+      "checklistTitle": "申請建議附帶資訊",
+      "checklistHint": "附帶以下 4 項資訊有助於我們在首次回覆即提供對應方案：",
+      "copyTemplateCta": "複製申請範本",
+      "checklist": {
+        "role": "合作類型（API 中轉／分銷通路、社群／創作者推廣、AI 應用工作室或企業整合商）",
+        "models": "主要關注的模型與協議（如 Claude、GPT、DeepSeek、Gemini，OpenAI / Anthropic 原生介面）",
+        "scenario": "業務場景與目標客群（開發工具、API 分發、自有產品後端、社群推薦等）",
+        "contact": "常用聯絡方式與方便溝通時段（信箱、站內帳號或其他偏好管道）"
+      },
+      "faqTitle": "常見問題",
+      "faq": {
+        "who": {
+          "question": "哪些團隊或個人適合申請代理合作？",
+          "answer": "具備合法商業或開發者應用場景的 API 分銷與中轉平台、開發者社群、技術創作者、AI SaaS 工作室及企業系統整合商皆歡迎申請。"
+        },
+        "protocols": {
+          "question": "支援哪些介面協議與開發工具？",
+          "answer": "全面相容標準 OpenAI 協議、原生 Anthropic Messages 介面與 Gemini 協議，順暢支援 Claude Code、Cursor、Cline、Roo Code、OpenCode 與 Codex CLI。"
+        },
+        "terms": {
+          "question": "合作政策與結算方式如何確認？",
+          "answer": "因各類合作夥伴的營運模式不同，我們會在收到申請後與您 1 對 1 溝通，依實際業務需求確認合作細節與結算方式。"
+        },
+        "privacy": {
+          "question": "如何保障下游客戶的資料隱私與穩定性？",
+          "answer": "平台堅持零資料留存（ZDR）原則，不保存亦不訓練任何提示詞與模型輸出，並提供即時渠道狀態監控與 Request ID 排障支援。"
+        }
       }
     }
   },

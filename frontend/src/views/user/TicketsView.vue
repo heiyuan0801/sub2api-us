@@ -289,10 +289,26 @@ const resetCreateErrors = () => {
   createImageDraft.clearError()
 }
 
-const openCreateModal = (prefillRequestId?: string) => {
+interface TicketModalPrefill {
+  requestId?: string
+  subject?: string
+  body?: string
+}
+
+const openCreateModal = (prefill?: string | TicketModalPrefill) => {
   resetCreateErrors()
-  if (typeof prefillRequestId === 'string') {
-    createForm.request_id = prefillRequestId.trim().slice(0, TICKET_LIMITS.requestIdMax)
+  if (typeof prefill === 'string') {
+    createForm.request_id = prefill.trim().slice(0, TICKET_LIMITS.requestIdMax)
+  } else if (prefill) {
+    if (typeof prefill.requestId === 'string' && prefill.requestId.trim()) {
+      createForm.request_id = prefill.requestId.trim().slice(0, TICKET_LIMITS.requestIdMax)
+    }
+    if (typeof prefill.subject === 'string' && prefill.subject.trim()) {
+      createForm.subject = prefill.subject.trim().slice(0, TICKET_LIMITS.subjectMax)
+    }
+    if (typeof prefill.body === 'string' && prefill.body.trim()) {
+      createForm.body = prefill.body.trim().slice(0, TICKET_LIMITS.bodyMax)
+    }
   }
   createModalVisible.value = true
 }
@@ -412,20 +428,22 @@ const submitCreateTicket = async () => {
   }
 }
 
+const readQueryParam = (raw: unknown): string => {
+  if (typeof raw === 'string') return raw.trim()
+  if (Array.isArray(raw) && typeof raw[0] === 'string') return raw[0].trim()
+  return ''
+}
+
 const applyQueryPrefill = () => {
-  const raw = route.query.request_id
-  const value =
-    typeof raw === 'string'
-      ? raw.trim()
-      : Array.isArray(raw) && typeof raw[0] === 'string'
-        ? raw[0].trim()
-        : ''
-  if (value) {
-    openCreateModal(value)
+  const requestId = readQueryParam(route.query.request_id)
+  const subject = readQueryParam(route.query.subject)
+  const body = readQueryParam(route.query.body)
+  if (requestId || subject || body) {
+    openCreateModal({ requestId, subject, body })
   }
 }
 
-watch(() => route.query.request_id, applyQueryPrefill)
+watch(() => [route.query.request_id, route.query.subject, route.query.body], applyQueryPrefill)
 
 onMounted(() => {
   applyQueryPrefill()

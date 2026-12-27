@@ -39,6 +39,10 @@ export default {
       title: '技术支持与帮助中心',
       description: '通过 Request ID 排查、文档指引与工单或社区支持渠道获取技术与账单帮助。',
     },
+    partners: {
+      title: '代理商与渠道合作计划 — 统一 AI API 网关',
+      description: '加入 AI API 代理商与渠道合作计划：一套接口覆盖主流前沿大模型，提供实时渠道状态监控、零数据留存（ZDR）保障与 1 对 1 商务技术对接。',
+    },
     terms: {
       title: '客户条款与协议',
       description: '查阅适用于本 AI API 网关的服务条款、合规使用规范及客户法律协议。',

@@ -61,6 +61,7 @@ func (s *PublicSEO) LLMsTxt(w http.ResponseWriter, request *http.Request) {
 		fmt.Fprintf(&b, "- [Blog](%s): %s\n", link(seoBlogPath), seoLanguages[0].blog.description)
 	}
 	fmt.Fprintf(&b, "- [Service Status](%s): %s\n", link(seoStatusPath), seoLanguages[0].status.description)
+	fmt.Fprintf(&b, "- [Partner & Reseller Program](%s): %s\n", link(seoPartnersPath), seoLanguages[0].partners.description)
 	fmt.Fprintf(&b, "- [Support](%s): %s\n", link(seoSupportPath), seoLanguages[0].support.description)
 	fmt.Fprintf(&b, "- [Privacy & Zero Data Retention](%s): %s\n", link(seoPrivacyPath), seoLanguages[0].privacy.description)
 	fmt.Fprintf(&b, "- [Refund Policy](%s): %s\n", link(seoRefundPolicyPath), seoLanguages[0].refundPolicy.description)
@@ -448,6 +449,7 @@ func writeLLMsFullPrivacyTrust(b *strings.Builder, settings PublicSEOSettings, l
 	if statusMonitor := seoSiteURL(settings.StatusPageURL); statusMonitor != "" {
 		fmt.Fprintf(b, "- [Live Status Monitor](%s)\n", statusMonitor)
 	}
+	fmt.Fprintf(b, "- [Partner & Reseller Program](%s)\n", link(seoPartnersPath))
 	fmt.Fprintf(b, "- [Support Center](%s)\n", link(seoSupportPath))
 	if email := strings.TrimSpace(settings.SupportEmail); email != "" {
 		fmt.Fprintf(b, "- **Support Email**: %s\n", email)

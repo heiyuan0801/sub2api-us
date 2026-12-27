@@ -160,6 +160,24 @@ const routes: RouteRecordRaw[] = [
     }
   },
   {
+    path: '/partners',
+    name: 'Partners',
+    component: () => import('@/views/public/PartnersView.vue'),
+    meta: {
+      requiresAuth: false,
+      title: 'Partners',
+      titleKey: 'publicPortal.partners.documentTitle'
+    }
+  },
+  {
+    path: '/resellers',
+    redirect: (to) => ({ path: '/partners', query: to.query, hash: to.hash })
+  },
+  {
+    path: '/agents',
+    redirect: (to) => ({ path: '/partners', query: to.query, hash: to.hash })
+  },
+  {
     path: '/terms',
     name: 'CustomerTerms',
     component: () => import('@/views/public/TermsView.vue'),

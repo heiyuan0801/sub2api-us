@@ -83,6 +83,14 @@
         >
           {{ t('blog.title') }}
         </RouterLink>
+        <RouterLink
+          :to="localizedPublicPath('/partners', locale)"
+          class="nav-link"
+          @pointerenter="onPrefetch(localizedPublicPath('/partners', locale))"
+          @focus="onPrefetch(localizedPublicPath('/partners', locale))"
+        >
+          {{ t('publicPortal.nav.partners') }}
+        </RouterLink>
         <a
           v-if="statusPageUrl"
           :href="statusPageUrl"
@@ -251,6 +259,15 @@
           @click="mobileOpen = false"
         >
           {{ t('blog.title') }}
+        </RouterLink>
+        <RouterLink
+          :to="localizedPublicPath('/partners', locale)"
+          class="mobile-nav-link"
+          @pointerenter="onPrefetch(localizedPublicPath('/partners', locale))"
+          @focus="onPrefetch(localizedPublicPath('/partners', locale))"
+          @click="mobileOpen = false"
+        >
+          {{ t('publicPortal.nav.partners') }}
         </RouterLink>
         <a
           v-if="statusPageUrl"

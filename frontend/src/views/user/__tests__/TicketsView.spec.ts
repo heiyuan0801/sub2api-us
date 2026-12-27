@@ -809,4 +809,13 @@ describe('user TicketsView (inline chat workspace)', () => {
     expect(wrapper.find('[data-testid="ticket-closed-notice"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="ticket-reply-composer"]').exists()).toBe(false)
   })
+
+  it('opens create modal with prefilled subject from route query', async () => {
+    mockRoute.query = { subject: '代理商合作申请' }
+    mountView()
+    await flushPromises()
+
+    const subjectInput = document.body.querySelector<HTMLInputElement>('[data-testid="ticket-subject-input"] input')
+    expect(subjectInput?.value).toBe('代理商合作申请')
+  })
 })
