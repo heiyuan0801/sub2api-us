@@ -154,7 +154,7 @@ func (s *PaymentService) confirmPayment(ctx context.Context, oid int64, tradeNo 
 		})
 		return fmt.Errorf("invalid paid amount from provider: %v", paid)
 	}
-	if !paymentOrderAmountMatches(o, paid) {
+	if paymentAmountDiffExceedsTolerance(paid, o.PayAmount, PaymentOrderCurrency(o)) {
 		s.writeAuditLog(ctx, o.ID, "PAYMENT_AMOUNT_MISMATCH", pk, map[string]any{"expected": o.PayAmount, "paid": paid, "tradeNo": tradeNo})
 		return fmt.Errorf("amount mismatch: expected %s, got %s", strconv.FormatFloat(o.PayAmount, 'f', -1, 64), strconv.FormatFloat(paid, 'f', -1, 64))
 	}
@@ -162,15 +162,34 @@ func (s *PaymentService) confirmPayment(ctx context.Context, oid int64, tradeNo 
 }
 
 func paymentOrderAmountMatches(order *dbent.PaymentOrder, paid float64) bool {
-	return math.Abs(paid-order.PayAmount) <= paymentAmountToleranceForCurrency(PaymentOrderCurrency(order))
+	return !paymentAmountDiffExceedsTolerance(paid, order.PayAmount, PaymentOrderCurrency(order))
 }
 
-func paymentAmountToleranceForCurrency(currency string) float64 {
+func paymentAmountToleranceDecimalForCurrency(currency string) decimal.Decimal {
 	minorUnit := payment.CurrencyMinorUnit(currency)
 	if minorUnit <= 2 {
-		return amountToleranceCNY
+		return decimal.NewFromFloat(amountToleranceCNY)
 	}
-	return math.Pow10(-minorUnit) / 2
+	return decimal.New(5, -int32(minorUnit+1))
+}
+
+func paymentAmountDiffExceedsTolerance(actual, expected float64, currency string) bool {
+	if math.IsNaN(actual) || math.IsInf(actual, 0) || math.IsNaN(expected) || math.IsInf(expected, 0) {
+		return true
+	}
+	return decimal.NewFromFloat(actual).
+		Sub(decimal.NewFromFloat(expected)).
+		Abs().
+		GreaterThan(paymentAmountToleranceDecimalForCurrency(currency))
+}
+
+func paymentAmountExceedsByMoreThanTolerance(amount, limit float64, currency string) bool {
+	if math.IsNaN(amount) || math.IsInf(amount, 0) || math.IsNaN(limit) || math.IsInf(limit, 0) {
+		return true
+	}
+	return decimal.NewFromFloat(amount).
+		Sub(decimal.NewFromFloat(limit)).
+		GreaterThan(paymentAmountToleranceDecimalForCurrency(currency))
 }
 
 func isValidProviderAmount(amount float64) bool {
