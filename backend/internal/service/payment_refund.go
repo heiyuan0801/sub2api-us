@@ -275,10 +275,10 @@ func (s *PaymentService) PrepareRefund(ctx context.Context, oid int64, amt float
 	}
 	orderCurrency := PaymentOrderCurrency(o)
 	amt = math.Round(amt*100) / 100
-	if userStripeRefund && amt > maxAmount {
+	if userStripeRefund && paymentAmountExceedsByMoreThanTolerance(amt, maxAmount, orderCurrency) {
 		return nil, nil, infraerrors.BadRequest("REFUND_REQUEST_AMOUNT_EXCEEDED", "refund amount exceeds the submitted request")
 	}
-	if amt <= 0 || amt > maxAmount {
+	if amt <= 0 || paymentAmountExceedsByMoreThanTolerance(amt, maxAmount, orderCurrency) {
 		return nil, nil, infraerrors.BadRequest("REFUND_AMOUNT_EXCEEDED", "refund amount exceeds recharge")
 	}
 	ga := calculateGatewayRefundAmount(o.Amount, o.PayAmount, amt, orderCurrency)

@@ -2347,9 +2347,15 @@ function resultLabel(row: ContentModerationLog): string {
 }
 
 function resultBadgeClass(row: ContentModerationLog): string {
-  if (row.action === 'block' || row.action === 'keyword_block' || row.action === 'cyber_policy' || row.action === 'claude_safeguard') return 'bg-destructive/15 text-destructive'
-  // image_safety / openai_safety store the upstream rejection in `error`; they are log-only hits, not audit failures.
-  if (row.action === 'image_safety' || row.action === 'openai_safety') return 'bg-pink-500/15 text-pink-700 dark:text-pink-300'
+  if (row.action === 'block' || row.action === 'keyword_block') return 'bg-destructive/15 text-destructive'
+  // image_safety stores the upstream image rejection in `error`; it is always log-only evidence and never counts toward auto-ban.
+  if (row.action === 'image_safety') return 'bg-pink-500/15 text-pink-700 dark:text-pink-300'
+  if (row.action === 'cyber_policy' || row.action === 'claude_safeguard' || row.action === 'openai_safety') {
+    if (row.mode === 'risk_control_log_only' || row.mode === 'cyber_log_only') {
+      return 'bg-pink-500/15 text-pink-700 dark:text-pink-300'
+    }
+    return 'bg-destructive/15 text-destructive'
+  }
   if (row.action === 'error' || row.error) return 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
   if (row.flagged) return 'bg-pink-500/15 text-pink-700 dark:text-pink-300'
   return 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
