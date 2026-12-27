@@ -18,7 +18,7 @@ export interface FestivalConfig {
   total_cents: number
   activities: RewardActivityConfig
   invite: boolean
-  rewards: { signup: Pair; recharge: Pair; min_recharge: number; every_recharge: boolean }
+  rewards: { signup: Pair; signup_inviter_limit?: number; recharge: Pair; min_recharge: number; every_recharge: boolean }
   recharge: boolean
   tiers: { min_amount: number; bonus_percent: number }[]
   card: boolean

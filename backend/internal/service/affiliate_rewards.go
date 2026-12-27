@@ -16,10 +16,11 @@ type AffiliateRewardPair struct {
 
 // A zero amount disables only that recipient's award, independently of percentage rebates.
 type AffiliateFixedRewards struct {
-	Signup        AffiliateRewardPair `json:"signup"`
-	Recharge      AffiliateRewardPair `json:"recharge"`
-	MinRecharge   float64             `json:"min_recharge"`
-	EveryRecharge bool                `json:"every_recharge"`
+	Signup             AffiliateRewardPair `json:"signup"`
+	SignupInviterLimit int                 `json:"signup_inviter_limit"`
+	Recharge           AffiliateRewardPair `json:"recharge"`
+	MinRecharge        float64             `json:"min_recharge"`
+	EveryRecharge      bool                `json:"every_recharge"`
 }
 
 func (r AffiliateFixedRewards) Validate() error {
@@ -27,6 +28,9 @@ func (r AffiliateFixedRewards) Validate() error {
 		if math.IsNaN(value) || math.IsInf(value, 0) || value < 0 || value > 1_000_000 || math.Round(value*100)/100 != value {
 			return infraerrors.BadRequest("INVALID_AFFILIATE_REWARDS", "Invitation amounts must be between 0 and 1000000 USD with at most two decimal places")
 		}
+	}
+	if r.SignupInviterLimit < 0 || r.SignupInviterLimit > 1_000_000 {
+		return infraerrors.BadRequest("INVALID_AFFILIATE_REWARDS", "Inviter signup reward limit must be an integer between 0 and 1000000")
 	}
 	return nil
 }
@@ -53,11 +57,12 @@ func (s *SettingService) affiliateRewards(ctx context.Context) (AffiliateFixedRe
 // AffiliateAccrual separates percentage and fixed awards so they have their
 // own ledger entries in one transaction. PerInviteeCap limits the inviter only.
 type AffiliateAccrual struct {
-	Festival      *FestivalConfig
-	Rebate        float64
-	Fixed         AffiliateRewardPair
-	EveryRecharge bool
-	FreezeHours   int
-	PerInviteeCap float64
-	OrderID       *int64
+	Festival           *FestivalConfig
+	Rebate             float64
+	Fixed              AffiliateRewardPair
+	SignupInviterLimit int
+	EveryRecharge      bool
+	FreezeHours        int
+	PerInviteeCap      float64
+	OrderID            *int64
 }

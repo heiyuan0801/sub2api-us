@@ -364,7 +364,11 @@ func (s *AffiliateService) BindInviterByCode(ctx context.Context, userID int64, 
 	if campaign != nil {
 		rewards = campaign.Rewards
 	}
-	signup := AffiliateAccrual{Fixed: rewards.Signup, Festival: campaign}
+	signup := AffiliateAccrual{
+		Fixed:              rewards.Signup,
+		SignupInviterLimit: rewards.SignupInviterLimit,
+		Festival:           campaign,
+	}
 	if signup.Fixed != (AffiliateRewardPair{}) {
 		signup.FreezeHours = s.settingService.GetAffiliateRebateFreezeHours(ctx)
 		signup.PerInviteeCap = s.settingService.GetAffiliateRebatePerInviteeCap(ctx)

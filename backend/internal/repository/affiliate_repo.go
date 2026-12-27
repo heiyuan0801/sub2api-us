@@ -174,6 +174,17 @@ func (r *affiliateRepository) BindInviter(ctx context.Context, userID, inviterID
 		); err != nil {
 			return fmt.Errorf("increment inviter aff_count: %w", err)
 		}
+		if signup.SignupInviterLimit > 0 && signup.Fixed.Inviter > 0 {
+			earned, err := countInviterSignupRewards(txCtx, txClient, inviterID, signup.Festival)
+			if err != nil {
+				return err
+			}
+			if earned >= signup.SignupInviterLimit {
+				// Cap only the inviter's free signup bonus; invitee still gets
+				// welcome bonus and inviter binding stays intact for top-up rebates.
+				signup.Fixed.Inviter = 0
+			}
+		}
 		if signup.PerInviteeCap > 0 {
 			signup.Fixed.Inviter = math.Min(signup.Fixed.Inviter, signup.PerInviteeCap)
 		}
@@ -267,6 +278,38 @@ WHERE action='accrue' AND ((user_id=$1 AND source_user_id=$2) OR (user_id=$2 AND
 
 // Both legs share the binding or fulfillment transaction. source_user_id is the
 // other party. Suffixes preserve the direction even if one user is later deleted.
+func countInviterSignupRewards(ctx context.Context, client *dbent.Client, inviterID int64, festival *service.FestivalConfig) (int, error) {
+	var (
+		rows *sql.Rows
+		err  error
+	)
+	if festival != nil {
+		rows, err = client.QueryContext(ctx,
+			`SELECT COUNT(*) FROM festival_grants WHERE campaign_key = $1 AND user_id = $2 AND kind = 'signup' AND amount_cents > 0 AND released_at IS NULL`,
+			festival.CampaignKey(), inviterID,
+		)
+	} else {
+		rows, err = client.QueryContext(ctx,
+			`SELECT COUNT(*) FROM user_affiliate_ledger WHERE user_id = $1 AND action = 'accrue' AND operation_id LIKE 'invite:signup:%:inviter' AND amount > 0`,
+			inviterID,
+		)
+	}
+	if err != nil {
+		return 0, fmt.Errorf("count inviter signup rewards: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	var count int
+	if rows.Next() {
+		if err := rows.Scan(&count); err != nil {
+			return 0, fmt.Errorf("scan inviter signup reward count: %w", err)
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return 0, fmt.Errorf("iterate inviter signup reward count: %w", err)
+	}
+	return count, nil
+}
+
 func creditAffiliatePair(ctx context.Context, client *dbent.Client, inviterID, inviteeID int64, grant service.AffiliateAccrual, prefix string) (float64, error) {
 	if grant.Festival != nil {
 		if grant.Festival.Paused {

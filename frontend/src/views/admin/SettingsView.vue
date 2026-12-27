@@ -8031,6 +8031,20 @@
                       />
                     </label>
                   </div>
+                  <div v-if="event === 'signup'" class="mt-3">
+                    <label>
+                      <span class="input-label">{{ t('admin.settings.features.affiliate.signupInviterLimit') }}</span>
+                      <input
+                        v-model.number="form.affiliate_fixed_rewards.signup_inviter_limit"
+                        name="affiliate-signup-inviter-limit"
+                        type="number" inputmode="numeric" class="input tabular-nums"
+                        min="0" max="1000000" step="1" placeholder="0"
+                      />
+                    </label>
+                    <p class="mt-1 text-xs leading-5 text-muted-foreground">
+                      {{ t('admin.settings.features.affiliate.signupInviterLimitHint') }}
+                    </p>
+                  </div>
                 </fieldset>
                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <label>
@@ -10621,6 +10635,7 @@ const form = reactive<SettingsForm>({
   affiliate_rebate_per_invitee_cap: 0,
   affiliate_fixed_rewards: {
     signup: { inviter: 0, invitee: 0 },
+    signup_inviter_limit: 0,
     recharge: { inviter: 0, invitee: 0 },
     min_recharge: 0,
     every_recharge: false,
@@ -11987,6 +12002,9 @@ async function loadSettings() {
     if (settings.openai_oauth_scheduling_rate_multiplier === null) {
       form.openai_oauth_scheduling_rate_multiplier = null;
     }
+    if (form.affiliate_fixed_rewards) {
+      form.affiliate_fixed_rewards.signup_inviter_limit = Number(form.affiliate_fixed_rewards.signup_inviter_limit) || 0;
+    }
     syncCaptchaProviderSelection();
     if (!form.claude_oauth_system_prompt_blocks?.trim()) {
       form.claude_oauth_system_prompt_blocks =
@@ -12285,14 +12303,21 @@ async function saveSettings() {
   saving.value = true;
   try {
     const rewards = form.affiliate_fixed_rewards;
+    const signupInviterLimit = Number(rewards.signup_inviter_limit ?? 0);
     const fixedRewards = {
       signup: { inviter: Number(rewards.signup.inviter), invitee: Number(rewards.signup.invitee) },
+      signup_inviter_limit: signupInviterLimit,
       recharge: { inviter: Number(rewards.recharge.inviter), invitee: Number(rewards.recharge.invitee) },
       min_recharge: Number(rewards.min_recharge),
       every_recharge: rewards.every_recharge,
     };
-    if ([...Object.values(fixedRewards.signup), ...Object.values(fixedRewards.recharge), fixedRewards.min_recharge]
-      .some((v) => !Number.isFinite(v) || v < 0 || v > 1000000 || Math.round(v * 100) / 100 !== v)) {
+    if (
+      [...Object.values(fixedRewards.signup), ...Object.values(fixedRewards.recharge), fixedRewards.min_recharge]
+        .some((v) => !Number.isFinite(v) || v < 0 || v > 1000000 || Math.round(v * 100) / 100 !== v) ||
+      !Number.isInteger(signupInviterLimit) ||
+      signupInviterLimit < 0 ||
+      signupInviterLimit > 1000000
+    ) {
       appStore.showError(t("admin.settings.features.affiliate.invalidReward"));
       return;
     }

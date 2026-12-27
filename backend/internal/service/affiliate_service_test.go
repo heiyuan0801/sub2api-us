@@ -245,3 +245,31 @@ func TestAdminWithdrawQuota_PropagatesRepositoryErrors(t *testing.T) {
 		require.ErrorIs(t, err, want)
 	}
 }
+
+func TestAffiliateFixedRewardsSignupInviterLimitValidation(t *testing.T) {
+	t.Parallel()
+
+	for _, limit := range []int{0, 1, 20, 1_000_000} {
+		r := AffiliateFixedRewards{
+			Signup:             AffiliateRewardPair{Inviter: 1, Invitee: 1},
+			SignupInviterLimit: limit,
+		}
+		require.NoError(t, r.Validate(), "limit %d should be valid", limit)
+	}
+
+	for _, limit := range []int{-1, 1_000_001} {
+		r := AffiliateFixedRewards{
+			Signup:             AffiliateRewardPair{Inviter: 1, Invitee: 1},
+			SignupInviterLimit: limit,
+		}
+		require.Error(t, r.Validate(), "limit %d should be rejected", limit)
+	}
+
+	parsed := parseAffiliateRewards(`{"signup":{"inviter":1,"invitee":1},"signup_inviter_limit":20,"recharge":{"inviter":1,"invitee":1},"min_recharge":10}`)
+	require.Equal(t, 20, parsed.SignupInviterLimit)
+	require.Equal(t, 1.0, parsed.Signup.Inviter)
+	require.Equal(t, 1.0, parsed.Signup.Invitee)
+
+	// Invalid negative limit falls back to zero-value AffiliateFixedRewards.
+	require.Equal(t, AffiliateFixedRewards{}, parseAffiliateRewards(`{"signup":{"inviter":1,"invitee":1},"signup_inviter_limit":-5}`))
+}

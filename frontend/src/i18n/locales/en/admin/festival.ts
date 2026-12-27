@@ -86,6 +86,7 @@ export default {
       hint: 'Replaces percentage rebates with fixed rewards while keeping freeze periods, expiry, and per-friend caps. Set 0 to disable a side.',
       signupInviter: 'Signup · Inviter (USD)',
       signupInvitee: 'Signup · New Friend (USD)',
+      signupInviterLimit: 'Inviter Signup Cap (friends, 0=unlimited)',
       rechargeInviter: 'Top-Up · Inviter (USD)',
       rechargeInvitee: 'Top-Up · Friend (USD)',
       minRecharge: 'Min Qualifying Top-Up (USD)',
