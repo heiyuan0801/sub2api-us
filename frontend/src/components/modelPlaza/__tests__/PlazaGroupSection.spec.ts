@@ -76,12 +76,13 @@ function group(overrides: Partial<ModelPlazaGroup> = {}): ModelPlazaGroup {
   }
 }
 
-function mountSection(g: ModelPlazaGroup) {
+function mountSection(g: ModelPlazaGroup, extraProps: { pricesOnly?: boolean; modelDetails?: boolean } = {}) {
   return mount(PlazaGroupSection, {
-    props: { group: g },
+    props: { group: g, ...extraProps },
     global: {
       stubs: {
         GroupBadge: true,
+        GroupDisplayTags: true,
         Icon: true,
         PlazaModelPricingTable: true
       }
@@ -91,18 +92,32 @@ function mountSection(g: ModelPlazaGroup) {
 
 const NOTE = 'modelPlaza.detail.longContextDisabledNote'
 
-describe('PlazaGroupSection 长上下文说明', () => {
-  it('passes video-specific rates to the pricing table', () => {
-    const wrapper = mountSection(group({ video_rate_independent: true, video_rate_multiplier: 0 }))
-    expect(wrapper.findComponent(PlazaModelPricingTable).props()).toMatchObject({
+describe('PlazaGroupSection 长上下文说明与契约', () => {
+  it('passes video-specific rates, pricesOnly, and modelDetails to the pricing table and forwards selectModel', () => {
+    const model = ladderModel(2)
+    const wrapper = mountSection(
+      group({ video_rate_independent: true, video_rate_multiplier: 0, models: [model] }),
+      { pricesOnly: true, modelDetails: true }
+    )
+    const table = wrapper.findComponent(PlazaModelPricingTable)
+    expect(table.props()).toMatchObject({
       videoRateIndependent: true,
-      videoRateMultiplier: 0
+      videoRateMultiplier: 0,
+      pricesOnly: true,
+      modelDetails: true
     })
+    expect(wrapper.get('h3').text()).toBe('g')
+    table.vm.$emit('selectModel', model)
+    expect(wrapper.emitted('selectModel')).toEqual([[model]])
     wrapper.unmount()
   })
+
   it('分组关闭阶梯且组内有官方阶梯模型时显示说明', () => {
     const wrapper = mountSection(group({ long_context_pricing_enabled: false }))
     expect(wrapper.text()).toContain(NOTE)
+
+    const pricesOnlyWrapper = mountSection(group({ long_context_pricing_enabled: false }), { pricesOnly: true })
+    expect(pricesOnlyWrapper.text()).toContain('publicSite.models.baseContextPrice')
   })
 
   it('分组开启阶梯时不显示', () => {
@@ -125,7 +140,7 @@ describe('PlazaGroupSection 长上下文说明', () => {
   })
 })
 
-describe('PlazaGroupSection 高峰配置传递', () => {
+describe('PlazaGroupSection 高峰与独立倍率配置传递', () => {
   it('分组启用高峰时把窗口描述与倍率传给价格表', () => {
     const wrapper = mountSection(
       group({
@@ -137,7 +152,6 @@ describe('PlazaGroupSection 高峰配置传递', () => {
       })
     )
     const table = wrapper.findComponent(PlazaModelPricingTable)
-    // appStore mock 无 server_utc_offset,窗口描述不带时区标注
     expect(table.props('peakWindow')).toBe('14:00-18:00 ×1.5')
     expect(table.props('peakRateMultiplier')).toBe(1.5)
   })
@@ -145,5 +159,18 @@ describe('PlazaGroupSection 高峰配置传递', () => {
   it('分组未启用高峰时窗口描述为空串', () => {
     const wrapper = mountSection(group())
     expect(wrapper.findComponent(PlazaModelPricingTable).props('peakWindow')).toBe('')
+  })
+
+  it('开启生图或视频独立倍率时在组头展示独立计费说明，关闭时不展示', () => {
+    const offWrapper = mountSection(group({ image_rate_independent: false, video_rate_independent: false }))
+    expect(offWrapper.text()).not.toContain('modelPlaza.detail.independentRateNote')
+
+    const imgWrapper = mountSection(
+      group({ image_rate_independent: true, image_rate_multiplier: 1, user_rate_multiplier: 0.5 })
+    )
+    expect(imgWrapper.text()).toContain('modelPlaza.detail.independentRateNote')
+
+    const vidWrapper = mountSection(group({ video_rate_independent: true, video_rate_multiplier: 0.5 }))
+    expect(vidWrapper.text()).toContain('modelPlaza.detail.independentRateNote')
   })
 })

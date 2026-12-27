@@ -475,10 +475,15 @@ export default {
     filters: {
       platformLabel: 'Plattform',
       groupLabel: 'Gruppe',
+      allGroups: 'Alle Gruppen',
       rateLabel: 'Faktor',
+      allRates: 'Alle Faktoren',
       modelLabel: 'Modell',
       searchPlaceholder: 'Modelle suchen',
-      all: 'Alle'
+      all: 'Alle',
+      resetFilters: 'Filter zurücksetzen',
+      clearFilters: 'Filter löschen',
+      autoRelaxedHint: 'Konfliktfilter wurde automatisch auf Alle zurückgesetzt'
     },
     badges: {
       exclusive: 'Exklusiv',
@@ -488,6 +493,9 @@ export default {
       noModels: 'Für diese Gruppe sind keine Modelle konfiguriert',
       noPricing: 'Preise nicht konfiguriert',
       peakNote: 'Spitzenzeit {window}: Abrechnungsfaktor ×{multiplier}',
+      independentRateItemImage: 'Bild ×{multiplier}',
+      independentRateItemVideo: 'Video ×{multiplier}',
+      independentRateNote: 'Unabhängiger Abrechnungsfaktor: {items} (fester Faktor; übernimmt keinen Gruppen- oder persönlichen Faktor)',
       longContextDisabledNote: 'Langkontext-Staffelpreise sind für diese Gruppe deaktiviert: Anfragen über dem Schwellenwert werden zum Basistarif abgerechnet'
     },
     table: {
@@ -504,6 +512,9 @@ export default {
       reasoningMultiplierBadge: '{effort} ×{multiplier}',
       reasoningMultiplierHint: 'Bei weitergeleitetem Reasoning-Aufwand {effort} werden Kosten und Kontingent mit {multiplier} multipliziert. Nicht konfigurierte Stufen nutzen 1×',
       marginalBadge: 'nur Mehrverbrauch-Stufen',
+      timePricingHint: 'Anfragen in diesem Zeitraum ({timezone}) werden mit {rate}x abgerechnet (Faktor {base} × Zeitraumfaktor {multiplier})',
+      timePricingHintWeekdays: 'Nur werktags (Mo–Fr) werden Anfragen in diesem Zeitraum ({timezone}) mit {rate}x abgerechnet (Faktor {base} × Zeitraumfaktor {multiplier}); am Wochenende gelten Standardpreise',
+      timePricingHintPeak: '; dieser Faktor schließt Spitzenzeiten aus — bei Überschneidung mit {window} wird zusätzlich mit ×{multiplier} multipliziert',
       timePricingRowHint: 'Anfragen in diesem Zeitraum ({timezone}) werden nach dieser Zeile abgerechnet',
       timePricingRowHintWeekdays: 'Nur werktags (Mo–Fr) gelten in diesem Zeitraum ({timezone}) diese Preise; am Wochenende gelten Standardpreise',
       timePricingRowHintPeak: '; diese Preise schließen Spitzenzeiten aus — bei Überschneidung mit {window} wird zusätzlich mit ×{multiplier} multipliziert',
@@ -600,6 +611,16 @@ export default {
     invalidEmail: 'Bitte geben Sie eine gültige E-Mail-Adresse ein',
     optional: 'optional',
     selectOption: 'Option auswählen',
+    "selectKeyboardHint": "↑↓ wählen · Enter bestätigen · Esc schließen",
+    "sortAscending": "Aufsteigend",
+    "sortDescending": "Absteigend",
+    "todayUsed": "Heute verbraucht",
+    "quickRecharge": {
+      "heading": "Schnellaktionen",
+      "online": "Aufladen",
+      "redeemCode": "Code einlösen",
+      "billing": "Bestellungen",
+    },
     searchPlaceholder: 'Suchen...',
     noOptionsFound: 'Keine Optionen gefunden',
     noGroupsAvailable: 'Keine Gruppen verfügbar',
@@ -795,6 +816,7 @@ export default {
     profile: 'Profil',
     modelPlaza: 'Modell-Plaza',
     lightMode: 'Heller Modus',
+    language: 'Sprache',
     darkMode: 'Dunkler Modus',
     collapse: 'Einklappen',
     expand: 'Ausklappen',
@@ -912,6 +934,35 @@ export default {
       sidebar: 'Klassisch'
     },
     reset: 'Standard wiederherstellen'
+  },
+  "auth": {
+    "defaultSubtitle": "Einheitliches KI-API-Gateway",
+  },
+  "commandPalette": {
+    "placeholder": "Seiten, Aktionen oder Pfade suchen…",
+    "currentPage": "Aktuelle Seite",
+    "groups": {
+      "recent": "Zuletzt besucht",
+      "navigation": "Navigation",
+      "admin": "Verwaltung",
+      "quickActions": "Schnellaktionen",
+    },
+    "actions": {
+      "toggleTheme": "Hell-/Dunkelmodus umschalten",
+      "toggleThemeDesc": "Zwischen hellem und dunklem Erscheinungsbild wechseln",
+      "focusSearch": "Seitensuche fokussieren",
+      "focusSearchDesc": "Zum Suchfeld dieser Seite springen",
+    },
+    "emptyHint": "Versuchen Sie einen Seitennamen, Pfad oder Begriff (z. B. Schlüssel, Bestellungen, Design)",
+    "clearSearch": "Suche leeren",
+    "shortcuts": {
+      "palette": "Palette",
+      "theme": "Design",
+      "pageSearch": "Seitensuche",
+      "navigate": "Navigieren",
+      "select": "Auswählen",
+      "close": "Schließen",
+    },
   },
   commandMenu: {
     title: 'Befehlsmenü',

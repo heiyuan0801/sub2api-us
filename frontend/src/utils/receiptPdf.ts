@@ -366,7 +366,7 @@ export function buildReceiptPdfBytes(
   }
 
   // Top accent bar
-  setFillRgb(0.086, 0.365, 1.0) // #165DFF
+  setFillRgb(0.184, 0.388, 0.812) // #2f63cf
   drawRect(0, pageHeight - 8, pageWidth, 8, true, false)
 
   // Header left: Seller / Brand info
@@ -784,7 +784,7 @@ export function buildPrintableReceiptHtml(
       margin: 0 auto;
       background: #ffffff;
       border: 1px solid #e2e8f0;
-      border-top: 6px solid #165dff;
+      border-top: 6px solid #2f63cf;
       border-radius: 10px;
       padding: 36px 40px;
     }

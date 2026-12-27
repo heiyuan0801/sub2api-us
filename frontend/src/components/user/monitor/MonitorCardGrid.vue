@@ -4,26 +4,26 @@
     <template v-if="loading && items.length === 0">
       <div
         v-if="viewMode === 'rows'"
-        class="rounded-2xl border border-[var(--app-border-subtle)] bg-[var(--app-surface-card)] shadow-sm"
+        class="rounded-2xl border border-default bg-default shadow-none"
       >
-        <div class="hidden rounded-t-2xl border-b border-[var(--app-border-subtle)] bg-[var(--app-surface-subtle)]/75 px-5 py-2.5 lg:block">
-          <div class="h-3.5 w-1/3 animate-pulse rounded bg-[var(--app-surface-card)]"></div>
+        <div class="hidden rounded-t-2xl border-b border-default bg-muted/75 px-5 py-2.5 lg:block">
+          <div class="h-3.5 w-1/3 animate-pulse rounded bg-default"></div>
         </div>
-        <div class="border-b border-[var(--app-border-subtle)] bg-[var(--app-surface-subtle)]/40 px-5 py-2.5">
-          <div class="h-4 w-36 animate-pulse rounded bg-[var(--app-surface-card)]"></div>
+        <div class="border-b border-default bg-muted/40 px-5 py-2.5">
+          <div class="h-4 w-36 animate-pulse rounded bg-default"></div>
         </div>
-        <div class="divide-y divide-[var(--app-border-subtle)]/75">
+        <div class="divide-y divide-default/75">
           <div
             v-for="i in 6"
             :key="i"
             class="grid animate-pulse grid-cols-1 gap-3 px-5 py-3.5 lg:grid-cols-[minmax(132px,0.95fr)_minmax(196px,1.42fr)_88px_minmax(260px,2.85fr)_102px_88px] lg:items-center lg:gap-3.5"
           >
-            <div class="h-4 w-28 rounded bg-[var(--app-surface-subtle)]"></div>
-            <div class="h-4 w-32 rounded bg-[var(--app-surface-subtle)]"></div>
-            <div class="h-5 w-16 rounded-full bg-[var(--app-surface-subtle)]"></div>
-            <div class="h-[22px] w-full rounded bg-[var(--app-surface-subtle)]"></div>
-            <div class="h-4 w-16 rounded bg-[var(--app-surface-subtle)] lg:ml-auto"></div>
-            <div class="h-4 w-20 rounded bg-[var(--app-surface-subtle)] lg:ml-auto"></div>
+            <div class="h-4 w-28 rounded bg-muted"></div>
+            <div class="h-4 w-32 rounded bg-muted"></div>
+            <div class="h-5 w-16 rounded-full bg-muted"></div>
+            <div class="h-[22px] w-full rounded bg-muted"></div>
+            <div class="h-4 w-16 rounded bg-muted lg:ml-auto"></div>
+            <div class="h-4 w-20 rounded bg-muted lg:ml-auto"></div>
           </div>
         </div>
       </div>
@@ -35,21 +35,21 @@
         <div
           v-for="i in 6"
           :key="i"
-          class="min-h-[268px] animate-pulse rounded-2xl border border-[var(--app-border-subtle)] bg-[var(--app-surface-card)] p-5"
+          class="min-h-[268px] animate-pulse rounded-2xl border border-default bg-default p-5"
         >
           <div class="flex items-start gap-3">
-            <div class="h-9 w-9 rounded-xl bg-[var(--app-surface-subtle)]"></div>
+            <div class="h-9 w-9 rounded-xl bg-muted"></div>
             <div class="flex-1 space-y-2">
-              <div class="h-4 w-2/3 rounded bg-[var(--app-surface-subtle)]"></div>
-              <div class="h-3 w-1/2 rounded bg-[var(--app-surface-subtle)]"></div>
+              <div class="h-4 w-2/3 rounded bg-muted"></div>
+              <div class="h-3 w-1/2 rounded bg-muted"></div>
             </div>
-            <div class="h-6 w-16 rounded-full bg-[var(--app-surface-subtle)]"></div>
+            <div class="h-6 w-16 rounded-full bg-muted"></div>
           </div>
           <div class="mt-5 grid grid-cols-2 gap-2">
-            <div class="h-16 rounded-xl bg-[var(--app-surface-subtle)]"></div>
-            <div class="h-16 rounded-xl bg-[var(--app-surface-subtle)]"></div>
+            <div class="h-16 rounded-xl bg-muted"></div>
+            <div class="h-16 rounded-xl bg-muted"></div>
           </div>
-          <div class="mt-6 h-6 w-full rounded bg-[var(--app-surface-subtle)]"></div>
+          <div class="mt-6 h-6 w-full rounded bg-muted"></div>
         </div>
       </div>
     </template>
@@ -57,7 +57,7 @@
     <!-- Empty State (filtered vs truly empty) -->
     <div
       v-else-if="items.length === 0"
-      class="rounded-2xl border border-dashed border-[var(--app-border-strong)] bg-[var(--app-surface-card)] px-6 py-10 text-center"
+      class="rounded-2xl border border-dashed border-accented bg-default px-6 py-10 text-center"
     >
       <template v-if="hasActiveFilters">
         <EmptyState
@@ -67,7 +67,7 @@
         <button
           type="button"
           data-testid="reset-filters-btn"
-          class="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-[var(--app-border-subtle)] bg-[var(--app-surface-subtle)] px-3.5 py-1.5 text-xs font-medium text-[var(--app-text-primary)] transition-colors hover:border-[var(--app-border-strong)] hover:bg-[var(--app-surface-card)]"
+          class="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-default bg-muted px-3.5 py-1.5 text-xs font-medium text-highlighted transition-colors hover:border-accented hover:bg-default"
           @click="emit('resetFilters')"
         >
           <Icon name="refresh" size="xs" />
@@ -85,11 +85,11 @@
     <div
       v-else-if="viewMode === 'rows'"
       data-testid="monitor-row-table"
-      class="rounded-2xl border border-[var(--app-border-subtle)] bg-[var(--app-surface-card)] shadow-sm"
+      class="rounded-2xl border border-default bg-default shadow-none"
     >
       <!-- Desktop Column Header -->
       <div
-        class="hidden rounded-t-2xl border-b border-[var(--app-border-subtle)] bg-[var(--app-surface-subtle)]/75 px-5 py-2.5 text-xs font-medium text-[var(--app-text-muted)] lg:grid lg:grid-cols-[minmax(132px,0.95fr)_minmax(196px,1.42fr)_88px_minmax(260px,2.85fr)_102px_88px] lg:items-center lg:gap-3.5"
+        class="hidden rounded-t-2xl border-b border-default bg-muted/75 px-5 py-2.5 text-xs font-medium text-muted lg:grid lg:grid-cols-[minmax(132px,0.95fr)_minmax(196px,1.42fr)_88px_minmax(260px,2.85fr)_102px_88px] lg:items-center lg:gap-3.5"
       >
         <div>{{ t('channelStatus.table.colGroup') }}</div>
         <div>{{ t('channelStatus.table.colModel') }}</div>
@@ -107,9 +107,9 @@
       >
         <!-- Platform Section Divider Bar -->
         <div
-          class="flex flex-wrap items-center gap-2.5 border-b border-[var(--app-border-subtle)]/80 bg-[var(--app-surface-subtle)]/40 px-4 py-2.5 sm:px-5"
+          class="flex flex-wrap items-center gap-2.5 border-b border-default/80 bg-muted/40 px-4 py-2.5 sm:px-5"
           :class="[
-            groupIdx > 0 ? 'border-t border-[var(--app-border-subtle)]' : 'rounded-t-2xl lg:rounded-t-none',
+            groupIdx > 0 ? 'border-t border-default' : 'rounded-t-2xl lg:rounded-t-none',
           ]"
         >
           <span
@@ -124,14 +124,14 @@
             class="shrink-0"
             :class="providerIconTintClass(group.provider)"
           />
-          <h2 class="text-[13px] font-semibold tracking-tight text-[var(--app-text-primary)]">
+          <h2 class="text-[13px] font-semibold tracking-tight text-highlighted">
             {{ t('channelStatus.table.groupType', { provider: providerLabel(group.provider) }) }}
           </h2>
-          <span class="text-xs tabular-nums text-[var(--app-text-muted)]">
+          <span class="text-xs tabular-nums text-muted">
             {{ t('channelStatus.table.groupSummary', { total: group.items.length, healthy: group.healthyCount }) }}
           </span>
           <span
-            class="hidden h-px flex-1 bg-[var(--app-border-subtle)]/90 sm:block"
+            class="hidden h-px flex-1 bg-default/90 sm:block"
             aria-hidden="true"
           ></span>
         </div>
@@ -153,13 +153,13 @@
 
       <!-- Table Footer & Legend -->
       <div
-        class="flex flex-wrap items-center justify-between gap-2 rounded-b-2xl border-t border-[var(--app-border-subtle)] bg-[var(--app-surface-subtle)]/60 px-4 py-2.5 text-xs text-[var(--app-text-muted)] sm:px-5"
+        class="flex flex-wrap items-center justify-between gap-2 rounded-b-2xl border-t border-default bg-muted/60 px-4 py-2.5 text-xs text-muted sm:px-5"
       >
         <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 tabular-nums">
           <span>
             {{ t('channelStatus.table.showingCount', { shown: items.length, total: totalCount ?? items.length }) }}
           </span>
-          <span v-if="countdownSeconds > 0" class="hidden text-[var(--app-text-muted)]/75 sm:inline">
+          <span v-if="countdownSeconds > 0" class="hidden text-muted/75 sm:inline">
             · {{ t('monitorCommon.nextUpdateIn', { n: countdownSeconds }) }}
           </span>
         </div>
@@ -178,7 +178,7 @@
             {{ t('channelStatus.table.legendFailed') }}
           </span>
           <span class="inline-flex items-center gap-1.5">
-            <span class="h-2.5 w-1.5 rounded-[2px] bg-slate-200 dark:bg-dark-700" aria-hidden="true"></span>
+            <span class="h-2.5 w-1.5 rounded-[2px] bg-accented" aria-hidden="true"></span>
             {{ t('channelStatus.table.legendEmpty') }}
           </span>
         </div>

@@ -5,14 +5,15 @@
       <span v-if="lastUpdated" class="performance-updated">{{ t('publicSite.performance.updatedAt', { time: lastUpdated }) }}</span>
     </header>
     <div class="performance-controls">
-      <ARadioGroup
-        ref="rangeControl"
+      <UTabs
         v-model="range"
-        type="button"
+        :items="rangeOptions"
+        :content="false"
+        size="sm"
+        variant="pill"
+        color="neutral"
         class="performance-ranges"
-        role="radiogroup"
         :aria-label="t('publicSite.performance.range')"
-        :options="rangeOptions"
       />
       <Select
         :model-value="groupId"
@@ -25,29 +26,40 @@
       />
       <div class="performance-refresh">
         <div class="performance-auto">
-          <ASwitch v-model="autoRefresh" size="small" :aria-label="t('publicSite.performance.autoRefresh')" />
+          <USwitch v-model="autoRefresh" size="sm" :aria-label="t('publicSite.performance.autoRefresh')" />
           <span>{{ t('publicSite.performance.autoRefresh') }}</span>
         </div>
-        <AButton
-          type="outline"
+        <UButton
+          color="neutral"
+          variant="outline"
+          size="sm"
+          icon="i-kubai-rotate-cw"
           :loading="loading"
           :aria-label="t('publicSite.performance.refresh')"
           :title="t('publicSite.performance.refresh')"
           @click="refresh()"
-        >
-          <template #icon><RefreshCw aria-hidden="true" :size="15" /></template>
-        </AButton>
+        />
       </div>
     </div>
 
-    <AAlert v-if="error" type="error" class="performance-error" role="status">
-      {{ t('publicSite.performance.loadError') }}
-      <template #action>
-        <AButton type="text" status="danger" @click="refresh()">{{ t('publicSite.performance.retry') }}</AButton>
+    <UAlert
+      v-if="error"
+      color="error"
+      variant="subtle"
+      orientation="horizontal"
+      icon="i-kubai-circle-alert"
+      class="performance-error"
+      role="status"
+      :description="t('publicSite.performance.loadError')"
+    >
+      <template #actions>
+        <UButton color="error" variant="ghost" size="xs" @click="refresh()">
+          {{ t('publicSite.performance.retry') }}
+        </UButton>
       </template>
-    </AAlert>
+    </UAlert>
     <div v-else-if="loading && !data" class="performance-loading" role="status">
-      <ASpin :size="20" aria-hidden="true" />
+      <UIcon name="i-kubai-loader-circle" class="size-5 animate-spin text-muted" aria-hidden="true" />
       {{ t('publicSite.performance.loading') }}
     </div>
 
@@ -103,7 +115,7 @@
             </div>
           </div>
           <span v-if="hasAvailability && incidents > 0" class="performance-incidents">
-            <TriangleAlert aria-hidden="true" :size="16" />
+            <Icon name="exclamationTriangle" :size="16" aria-hidden="true" />
             {{ t('publicSite.performance.incidents', { count: incidents }) }}
           </span>
         </header>
@@ -140,7 +152,7 @@
                   @click="groupId = groupId === group.id ? null : group.id"
                 >
                   <span>{{ group.name }}</span>
-                  <ChevronRight aria-hidden="true" :size="14" />
+                  <Icon name="chevronRight" :size="14" aria-hidden="true" />
                 </button>
               </th>
               <td>
@@ -183,19 +195,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ChevronRight, RefreshCw, TriangleAlert } from '@lucide/vue'
-import AAlert from '@arco-design/web-vue/es/alert'
-import AButton from '@arco-design/web-vue/es/button'
-import { RadioGroup as ARadioGroup } from '@arco-design/web-vue/es/radio'
-import ASpin from '@arco-design/web-vue/es/spin'
-import ASwitch from '@arco-design/web-vue/es/switch'
-import '@arco-design/web-vue/es/alert/style/css.js'
-import '@arco-design/web-vue/es/button/style/css.js'
-import '@arco-design/web-vue/es/radio/style/css.js'
-import '@arco-design/web-vue/es/spin/style/css.js'
-import '@arco-design/web-vue/es/switch/style/css.js'
+import Icon from '@/components/icons/Icon.vue'
 import Select, { type SelectRawValue } from '@/components/common/Select.vue'
 import { getModelPlazaPerformance, type PlazaPerformanceBucket, type PlazaPerformanceRange, type PlazaPerformanceResponse } from '@/api/modelPlaza'
 import { formatMonitorRate } from '@/features/channel-monitor-v2/monitorFormat'
@@ -210,8 +212,6 @@ const props = defineProps<{
 
 const ranges = ['24h', '7d', '30d'] as const
 const { t, locale } = useI18n()
-const rangeControl = ref<InstanceType<typeof ARadioGroup> | null>(null)
-const rangeInputName = useId()
 const range = ref<PlazaPerformanceRange>('24h')
 const groupId = ref<number | null>(props.initialGroupId ?? null)
 const groupOptions = ref<{ id: number; name: string }[]>([])
@@ -331,11 +331,6 @@ watch(() => [props.model, props.platform], () => {
 watch([() => props.model, () => props.platform, range, groupId], () => refresh(true), { immediate: true })
 
 onMounted(() => {
-  // Arco leaves these native radios unnamed. A shared name gives them native arrow-key navigation.
-  const rangeElement = rangeControl.value?.$el as HTMLElement | undefined
-  rangeElement?.querySelectorAll<HTMLInputElement>('input[type="radio"]').forEach((input) => {
-    input.name = rangeInputName
-  })
   timer = window.setInterval(() => {
     if (autoRefresh.value && !document.hidden) void refresh()
   }, 30_000)
@@ -352,32 +347,29 @@ onBeforeUnmount(() => {
    https://designbookmark.com/motion#db-stat-card
    Implemented for Vue with live performance data; no demo animation engine. */
 .performance {
-  --performance-line: var(--detail-border, #ececec);
-  --performance-muted: var(--detail-muted, #747474);
-  --performance-accent: var(--detail-accent, #171717);
-  --performance-green: var(--detail-success, #168252);
-  --performance-amber: var(--detail-warning, #a06013);
-  --performance-red: var(--detail-danger, #bf4052);
+  --performance-line: var(--detail-border, var(--ui-border));
+  --performance-muted: var(--detail-muted, var(--ui-text-muted));
+  --performance-accent: var(--detail-accent, var(--ui-primary));
+  --performance-green: var(--detail-success, var(--ui-success));
+  --performance-amber: var(--detail-warning, var(--ui-warning));
+  --performance-red: var(--detail-danger, var(--ui-error));
   display: grid;
   gap: 24px;
   min-width: 0;
-  color: var(--detail-ink, #171717);
+  color: var(--detail-ink, var(--ui-text-highlighted));
 }
 .performance-page-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
 .performance-page-heading h2 { font-size: 1.5rem; line-height: 1.25; letter-spacing: -.03em; font-weight: 600; }
 .performance-updated { color: var(--performance-muted); font-size: .75rem; font-variant-numeric: tabular-nums; }
 
 .performance-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; color: var(--performance-muted); font-size: .8rem; }
-.performance-ranges { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); min-width: 0; }
-.performance-ranges :deep(.arco-radio-button) { min-width: 0; text-align: center; }
-.performance-ranges :deep(.arco-radio-button-content) { white-space: normal; }
-.performance-ranges :deep(input:focus-visible + .arco-radio-button-content) { border-radius: inherit; outline: 2px solid currentColor; outline-offset: -2px; }
+.performance-ranges { min-width: 0; }
 .performance-group-filter { flex: 0 1 14rem; max-width: 100%; }
 .performance-refresh { display: flex; align-items: center; gap: 12px; margin-inline-start: auto; }
 .performance-auto { display: flex; align-items: center; gap: 7px; min-height: 36px; white-space: nowrap; }
 
 .performance-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-.performance-kpi { min-width: 0; min-height: 155px; padding: 22px; border-radius: 24px; background: var(--detail-subtle, #f8f8f7); }
+.performance-kpi { min-width: 0; min-height: 155px; padding: 22px; border: 1px solid var(--performance-line); border-radius: calc(var(--ui-radius) * 3); background: var(--detail-subtle, var(--ui-bg-muted)); }
 .performance-kpi dt { color: var(--performance-muted); font-size: .8125rem; font-weight: 500; }
 .performance-value { min-height: 40px; margin: 12px 0 8px; font-size: 34px; line-height: 40px; font-weight: 600; letter-spacing: -.035em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .performance-value > span { display: inline-block; }
@@ -393,15 +385,15 @@ onBeforeUnmount(() => {
 .performance-title { min-width: 0; }
 .performance-title h3 { font-size: .95rem; line-height: 1.45; font-weight: 600; letter-spacing: -.015em; }
 .performance-title p { margin-top: 5px; color: var(--performance-muted); font-size: .75rem; line-height: 1.5; }
-.performance-trend { display: flex; flex-direction: column; padding: 22px; border-radius: 24px; background: var(--detail-subtle, #f8f8f7); }
+.performance-trend { display: flex; flex-direction: column; padding: 22px; border: 1px solid var(--performance-line); border-radius: calc(var(--ui-radius) * 3); background: var(--detail-subtle, var(--ui-bg-muted)); }
 .performance-trend .performance-heading { min-height: 72px; margin-bottom: 12px; }
 .performance-trend :deep(.performance-plot) { margin-top: auto; }
-.performance-incidents { display: inline-flex; align-items: center; gap: 4px; padding: 3px 7px; border-radius: 99px; background: var(--detail-warning-soft); color: var(--performance-amber); font-size: .71rem; }
+.performance-incidents { display: inline-flex; align-items: center; gap: 4px; padding: 3px 7px; border-radius: 99px; background: var(--detail-warning-soft, color-mix(in oklab, var(--ui-warning) 12%, var(--ui-bg))); color: var(--performance-amber); font-size: .71rem; }
 
 .performance-groups { padding-top: 4px; }
-.performance-table { width: 100%; max-width: 100%; overflow-x: auto; border: 1px solid var(--performance-line); border-radius: 20px; }
+.performance-table { width: 100%; max-width: 100%; overflow-x: auto; border: 1px solid var(--performance-line); border-radius: calc(var(--ui-radius) * 3); }
 .performance-table table { width: 100%; min-width: 36rem; border-collapse: collapse; text-align: left; font-size: .8125rem; }
-.performance-table thead { background: var(--detail-subtle, #f8f8f7); color: var(--performance-muted); font-size: .75rem; }
+.performance-table thead { background: var(--detail-subtle, var(--ui-bg-muted)); color: var(--performance-muted); font-size: .75rem; }
 .performance-table th, .performance-table td { padding: 15px 13px; }
 .performance-table th:first-child { padding-inline-start: 20px; }
 .performance-table th:last-child, .performance-table td:last-child { padding-inline-end: 20px; }
@@ -459,7 +451,6 @@ onBeforeUnmount(() => {
   .performance-updated { font-size: .7rem; }
   .performance-controls { gap: 8px; }
   .performance-ranges { width: 100%; }
-  .performance-ranges :deep(.arco-radio-button) { display: grid; align-items: center; min-height: 40px; padding-inline: 4px; line-height: 1.3; }
   .performance-group-filter { flex: 1 1 10rem; }
   .performance-refresh { flex: 0 0 auto; }
   .performance-kpis { grid-template-columns: minmax(0, 1fr); gap: 10px; }

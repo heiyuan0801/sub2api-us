@@ -28,7 +28,7 @@
 
           <div class="topbar-actions">
             <label class="lang-picker" :aria-label="t('festival.nav.language')">
-              <Globe :size="14" aria-hidden="true" />
+              <UIcon name="i-kubai-globe" class="size-3.5 shrink-0" aria-hidden="true" />
               <select :value="locale" :aria-label="t('festival.nav.language')" @change="onLocaleChange">
                 <option v-for="item in availableLocales" :key="item.code" :value="item.code">
                   {{ item.flag }} {{ item.name }}
@@ -43,11 +43,11 @@
               :aria-label="snow ? t('festival.hero.snowOn') : t('festival.hero.snowOff')"
               @click="toggleSnow"
             >
-              <Snowflake :size="15" />
+              <UIcon name="i-kubai-snowflake" class="size-[15px] shrink-0" aria-hidden="true" />
             </button>
             <RouterLink class="console" :to="auth.isAuthenticated ? '/dashboard' : login">
               <span>{{ auth.isAuthenticated ? t('festival.nav.dashboard') : t('festival.nav.signIn') }}</span>
-              <ArrowUpRight :size="15" />
+              <UIcon name="i-kubai-arrow-up-right" class="size-[15px] shrink-0" aria-hidden="true" />
             </RouterLink>
           </div>
         </nav>
@@ -63,7 +63,7 @@
         <div class="wrap hero">
           <div class="copy">
             <div class="overline">
-              <Sparkles :size="13" aria-hidden="true" />
+              <UIcon name="i-kubai-sparkles" class="size-[13px] shrink-0" aria-hidden="true" />
               <span>{{ christmas ? t('festival.hero.christmasBadge') : t('festival.hero.celebrationBadge') }}</span>
             </div>
             <h1 :class="{ long: cfg.title.length > 14 }">
@@ -74,7 +74,7 @@
             <!-- Segmented Countdown Banner -->
             <div class="countdown-box">
               <span class="countdown-label">
-                <Clock3 :size="14" aria-hidden="true" />
+                <UIcon name="i-kubai-clock" class="size-3.5 shrink-0" aria-hidden="true" />
                 {{
                   preview
                     ? t('festival.hero.preview')
@@ -99,17 +99,17 @@
                 href="#invite"
                 class="hero-primary"
               >
-                <Gift :size="17" />
+                <UIcon name="i-kubai-gift" class="size-[17px] shrink-0" aria-hidden="true" />
                 {{ t('festival.hero.preheatCta') }}
               </a>
               <a v-else-if="check?.enabled || wheel?.enabled" href="#play" class="hero-primary">
-                <Gift :size="17" />
+                <UIcon name="i-kubai-gift" class="size-[17px] shrink-0" aria-hidden="true" />
                 {{ t('festival.hero.exploreNow') }}
               </a>
               <button type="button" class="rules-btn" @click="show('rules')">
-                <ScrollText :size="15" />
+                <UIcon name="i-kubai-file-text" class="size-[15px] shrink-0" aria-hidden="true" />
                 {{ t('festival.hero.rules') }}
-                <ChevronRight :size="14" />
+                <UIcon name="i-kubai-chevron-right" class="size-3.5 shrink-0" aria-hidden="true" />
               </button>
             </div>
           </div>
@@ -133,16 +133,16 @@
         <!-- Floating Personal Holiday Metrics Ribbon -->
         <section class="summary panel">
           <div v-for="stat in stats" :key="stat.name" class="stat">
-            <span class="stat-icon" :class="stat.tone"><component :is="stat.icon" :size="20" /></span>
+            <span class="stat-icon" :class="stat.tone"><UIcon :name="stat.icon" class="size-5 shrink-0" aria-hidden="true" /></span>
             <div>
               <small>{{ stat.name }}</small>
               <strong>{{ auth.isAuthenticated ? stat.value : '—' }}</strong>
             </div>
           </div>
           <button type="button" class="history" @click="openHistory">
-            <ScrollText :size="16" />
+            <UIcon name="i-kubai-file-text" class="size-4 shrink-0" aria-hidden="true" />
             <span>{{ t('festival.stats.myRewards') }}</span>
-            <ChevronRight :size="14" />
+            <UIcon name="i-kubai-chevron-right" class="size-3.5 shrink-0" aria-hidden="true" />
           </button>
         </section>
 
@@ -157,10 +157,10 @@
         <!-- Christmas Preheat & Invite Bonus Showcase -->
         <section v-if="cfg.invite && data.affiliate_enabled" id="invite" class="panel invite-card">
           <header class="card-head">
-            <span class="stamp gold-stamp"><Users :size="20" /></span>
+            <span class="stamp gold-stamp"><UIcon name="i-kubai-users" class="size-5 shrink-0" aria-hidden="true" /></span>
             <div>
               <span v-if="before && data.warmup_invite" class="phase-pill">
-                <Sparkles :size="12" /> {{ t('festival.phases.warmup.title') }}
+                <UIcon name="i-kubai-sparkles" class="size-3 shrink-0" aria-hidden="true" /> {{ t('festival.phases.warmup.title') }}
               </span>
               <h2>{{ before && data.warmup_invite ? t('festival.invite.warmupTitle') : t('festival.invite.title') }}</h2>
             </div>
@@ -190,11 +190,11 @@
 
             <div class="invite-actions">
               <button type="button" class="action" :disabled="!canInvite" @click="copyInvite()">
-                <Copy :size="16" />
+                <UIcon name="i-kubai-copy" class="size-4 shrink-0" aria-hidden="true" />
                 {{ auth.isAuthenticated ? t('festival.invite.copyLink') : t('festival.invite.loginToInvite') }}
               </button>
               <button v-if="auth.isAuthenticated" type="button" class="action message" :disabled="!canInvite" @click="copyInvite(true)">
-                <MailOpen :size="16" />
+                <UIcon name="i-kubai-mail-open" class="size-4 shrink-0" aria-hidden="true" />
                 {{ t('festival.invite.copyMessage') }}
               </button>
             </div>
@@ -222,7 +222,7 @@
         <section v-if="check?.enabled || wheel?.enabled" id="play" class="panels">
           <article v-if="check?.enabled" class="panel play play-box">
             <header class="card-head">
-              <span class="stamp red-stamp"><CalendarCheck :size="19" /></span>
+              <span class="stamp red-stamp"><UIcon name="i-kubai-calendar-check" class="size-[19px] shrink-0" aria-hidden="true" /></span>
               <h2>{{ t('festival.daily.boxTitle') }}</h2>
               <span class="head-chip">{{ t('festival.daily.boxOnce') }}</span>
             </header>
@@ -251,7 +251,7 @@
                   :disabled="blocked || (auth.isAuthenticated && (!!status?.checked_in || checkGap > 0))"
                   @click="participate('check_in')"
                 >
-                  <Gift :size="17" />
+                  <UIcon name="i-kubai-gift" class="size-[17px] shrink-0" aria-hidden="true" />
                   {{ actionLabel('check_in') }}
                 </button>
               </div>
@@ -260,7 +260,7 @@
 
           <article v-if="wheel?.enabled" class="panel play play-wheel">
             <header class="card-head">
-              <span class="stamp green-stamp"><Dices :size="20" /></span>
+              <span class="stamp green-stamp"><UIcon name="i-kubai-ticket" class="size-5 shrink-0" aria-hidden="true" /></span>
               <h2>{{ t('festival.daily.wheelTitle') }}</h2>
               <span class="head-chip">{{ t('festival.daily.wheelLimit', { limit: wheel.daily_limit }) }}</span>
             </header>
@@ -277,12 +277,12 @@
                       <b :class="{ tiny: wheel.prizes.length > 7 || p.reward_cents >= 10000 }">
                         {{ p.reward_cents ? '$' + p.reward_cents / 100 : t('festival.daily.wheelRetry') }}
                       </b>
-                      <Star v-if="wheel.prizes.length <= 7" :size="10" fill="currentColor" />
+                      <UIcon v-if="wheel.prizes.length <= 7" name="i-kubai-star" class="size-2.5 shrink-0" aria-hidden="true" />
                     </div>
                   </div>
                 </div>
                 <i class="pin" />
-                <div class="center"><Star fill="currentColor" :size="18" /></div>
+                <div class="center"><UIcon name="i-kubai-star" class="size-[18px] shrink-0" aria-hidden="true" /></div>
               </div>
               <div class="detail">
                 <p class="eyebrow-text">{{ t('festival.daily.wheelThreshold', { amount: money(wheel.threshold_cents) }) }}</p>
@@ -294,7 +294,7 @@
                   :disabled="blocked || (auth.isAuthenticated && !draws)"
                   @click="participate('wheel')"
                 >
-                  <RotateCw :size="16" />
+                  <UIcon name="i-kubai-rotate-cw" class="size-4 shrink-0" aria-hidden="true" />
                   {{ actionLabel('wheel') }}
                 </button>
               </div>
@@ -304,7 +304,7 @@
 
         <!-- Winners Ticker -->
         <div v-if="wheel?.enabled && data.stats.winners?.length" class="winners">
-          <strong><Megaphone :size="16" /> {{ t('festival.daily.winnersTitle') }}</strong>
+          <strong><UIcon name="i-kubai-megaphone" class="size-4 shrink-0" aria-hidden="true" /> {{ t('festival.daily.winnersTitle') }}</strong>
           <div class="winner-list">
             <span v-for="(entry, i) in data.stats.winners.slice(0, 4)" :key="i">
               {{ t('festival.daily.winnerEntry', { time: formatFestivalTime(entry.time, locale, true), amount: money(entry.cents) }) }}
@@ -361,11 +361,11 @@
         <!-- Christmas Top-Up Bonus Tiers -->
         <section v-if="cfg.recharge && data.payment_enabled" id="recharge" class="panel extra recharge-card">
           <header class="card-head">
-            <span class="stamp green-stamp"><Wallet :size="19" /></span>
+            <span class="stamp green-stamp"><UIcon name="i-kubai-wallet" class="size-[19px] shrink-0" aria-hidden="true" /></span>
             <h2>{{ t('festival.recharge.title') }}</h2>
             <RouterLink v-if="live && !preview" to="/purchase" class="head-cta">
               {{ data.exhausted || cfg.paused ? t('festival.recharge.normalTopUp') : t('festival.recharge.topUpNow') }}
-              <ArrowUpRight :size="15" />
+              <UIcon name="i-kubai-arrow-up-right" class="size-[15px] shrink-0" aria-hidden="true" />
             </RouterLink>
           </header>
           <p v-if="data.exhausted || cfg.paused" class="muted-note">{{ t('festival.recharge.pausedNotice') }}</p>
@@ -407,7 +407,7 @@
       <dialog ref="modal" class="panel modal" aria-labelledby="dialog-title" @click.self="modal?.close()">
         <section>
           <button type="button" class="close" :aria-label="t('festival.modal.close')" @click="modal?.close()">
-            <X :size="19" />
+            <UIcon name="i-kubai-x" class="size-[19px]" aria-hidden="true" />
           </button>
           <h2 id="dialog-title">{{ dialogTitle }}</h2>
 
@@ -451,7 +451,7 @@
     <!-- Loading / Empty State -->
     <div v-else class="blank">
       <div class="blank-card">
-        <Gift :size="44" />
+        <UIcon name="i-kubai-gift" class="blank-icon size-11" aria-hidden="true" />
         <h2>{{ loading ? t('festival.empty.loading') : notice || t('festival.empty.noEvent') }}</h2>
         <div class="blank-actions">
           <button v-if="notice" type="button" class="action" @click="load">{{ t('festival.empty.retry') }}</button>
@@ -466,27 +466,6 @@
 import { computed, onMounted, onUnmounted, ref, nextTick, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import {
-  ArrowUpRight,
-  CalendarCheck,
-  ChevronRight,
-  Clock3,
-  Coins,
-  Copy,
-  Dices,
-  Gift,
-  Globe,
-  MailOpen,
-  Megaphone,
-  RotateCw,
-  ScrollText,
-  Snowflake,
-  Sparkles,
-  Star,
-  Users,
-  Wallet,
-  X,
-} from '@lucide/vue'
 import ChristmasPosterCard from '@/components/festival/ChristmasPosterCard.vue'
 import FestivalShareCard from '@/components/festival/FestivalShareCard.vue'
 import FestivalHub from '@/components/festival/FestivalHub.vue'
@@ -605,15 +584,15 @@ const clockUnits = computed(() => [
 const spent = computed(() => status.value?.spent_cents || 0)
 const checkGap = computed(() => Math.max(0, (check.value?.threshold_cents || 0) - spent.value))
 const stats = computed(() => [
-  { name: t('festival.stats.todaySpend'), value: money(spent.value), icon: Wallet, tone: 'emerald' },
-  { name: t('festival.stats.availableSpins'), value: t('festival.stats.spinsValue', { count: draws.value }), icon: Dices, tone: 'crimson' },
+  { name: t('festival.stats.todaySpend'), value: money(spent.value), icon: 'i-kubai-wallet', tone: 'emerald' },
+  { name: t('festival.stats.availableSpins'), value: t('festival.stats.spinsValue', { count: draws.value }), icon: 'i-kubai-ticket', tone: 'crimson' },
   {
     name: t('festival.stats.invitedFriends'),
     value: t('festival.stats.friendsValue', { count: data.value?.stats.invited ?? 0 }),
-    icon: Users,
+    icon: 'i-kubai-users',
     tone: 'gold',
   },
-  { name: t('festival.stats.totalRewards'), value: money(data.value?.stats.earned ?? 0), icon: Coins, tone: 'emerald' },
+  { name: t('festival.stats.totalRewards'), value: money(data.value?.stats.earned ?? 0), icon: 'i-kubai-coins', tone: 'emerald' },
 ])
 const invitation = computed(() => {
   const r = cfg.value!.rewards

@@ -1,50 +1,708 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
+/* Explicitly declare src/ so Tailwind v4 scans all Vue/TS sources reliably. */
+@source "../src";
+@import '@nuxt/ui';
+@import './styles/tailwind-v3-compat.css';
+@import './styles/shadcn-compat.css';
+@import './styles/nuxt-ui-theme.css';
+@import './styles/tokens.css';
+
+/* Same selector and specificity as v3 `darkMode: 'class'`: descendants of `.dark`.
+   Declared after @nuxt/ui, which defines `dark` as `&:where(.dark, .dark *)`. */
+@custom-variant dark (&:is(.dark *));
+
+/* OS-specific affordances: the layout remains shared, but touch, keyboard and
+   contrast behavior follows the device instead of forcing one desktop skin. */
+@media (pointer: coarse) {
+  html :is(button, a, [role='button'], [role='option'], [role='menuitem']) {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+/* Keep sidebar nav links optically anchored on hover; feedback comes from clean surface shift. */
+
+html[data-platform='ios'] :is(input, textarea, select),
+html[data-platform='android'] :is(input, textarea, select) {
+  /* Prevent mobile Safari/Chrome focus zoom and keep form rows readable. */
+  font-size: max(16px, 1rem);
+}
+
+html[data-platform='macos'] .console-search-trigger kbd,
+html[data-platform='ios'] .console-search-trigger kbd {
+  font-variant-ligatures: none;
+}
+
+/* ---- Platform layer (mobile-native baseline) ----
+   Touch, scroll and browser-chrome behaviour belongs to the device, not to the console skin,
+   so these are plain capability queries rather than platform classes. */
+
+/* iOS Safari and Android Chrome paint a translucent grey over any tapped element that has a
+   click handler. It is the loudest "this is a website" tell and it fights the :active feedback
+   below. Set once here; every tappable element then owns its own press state. */
+html {
+  -webkit-tap-highlight-color: transparent;
+  /* No font inflation when the phone turns landscape. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* Pull-to-refresh and the whole-page rubber band are welcome on the marketing and legal
+   documents but wrong inside the console, which is an app shell with its own scroll areas.
+   So the root stays untouched and the shell opts out instead (see the console rule below). */
+
+/* Inputs under 16px make iOS Safari zoom the page on focus and never zoom back, which is why
+   projects reach for maximum-scale=1. This is the real fix. The data-platform rules at the top
+   of this file stay for desktop emulation; a coarse pointer is the device actually telling us.
+   Input font size is the one thing that stays gated: desktop keeps the smaller design size. */
+@media (pointer: coarse) {
+  :is(input, textarea, select):not([type='checkbox']):not([type='radio']):not([type='range']) {
+    font-size: max(16px, 1rem);
+  }
+}
+
+@media (max-width: 1023px) {
+  .btn:not([data-ignore-tap-target]):not([data-size='xs']),
+  button[data-tour]:not([data-ignore-tap-target]):not([data-size='xs']) {
+    min-height: 44px;
+  }
+}
+
+/* A tap never double-tap-zooms on a control, so the browser fires click immediately instead of
+   waiting 300ms to see whether a second tap arrives. Not gated by pointer type: a touchscreen
+   laptop reports a fine primary pointer and still gets tapped, and this is inert for a mouse. */
+:is(button, a, [role='button'], [role='option'], [role='menuitem'], [role='tab'], .btn, .tappable) {
+  touch-action: manipulation;
+}
+
+/* Text that is a control must not be selectable — a long-press otherwise raises the copy/share
+   callout. Body text, table cells, order numbers, keys and error messages stay selectable, so
+   this is never applied to body or to content elements. */
+:is(button, [role='button'], [role='tab'], [role='menuitem'], [role='option'], .btn, .tab, .tappable) {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Visually mask non-login secret inputs (such as API key paste fields) without
+   using type="password", which causes browser password managers to treat the
+   nearest preceding text/search input on the page as a login username/email. */
+.secret-mask-input {
+  -webkit-text-security: disc;
+}
+
+/* The console is an app shell: no pull-to-refresh hijacking its scroll, and a scroll area that
+   ends keeps the bounce inside itself instead of dragging the page behind it. */
+.console-signal,
+.console-frame,
+.console-shell {
+  overscroll-behavior: none;
+}
+
+.console-signal :is(.table-scroll-container, .signal-main, .tickets-list, .chat-messages, [data-scroll-container]) {
+  overscroll-behavior: contain;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+  }
+
+  .console-signal :where(button:not(:disabled), a, [role='button']):not([data-no-lift]):active {
+    transform: none;
+  }
+
+  .page-enter-from {
+    transform: none;
+  }
+}
+
+/* A day/night switch the visitor asks for (useSiteTheme.ts) cross-fades the whole page with the View
+   Transitions API: the old frame stays fully opaque underneath and the new frame fades in on top. Normal
+   blending (the default is plus-lighter) means no dip in brightness, and nothing is ever half themed. The fade
+   runs on the compositor, so the charts snap to their final state instead of repainting
+   every frame. The soft, symmetric curve keeps the switch gentle rather than a sudden flash. */
+html[data-theme-switching]::view-transition {
+  pointer-events: none;
+}
+
+/* Elements land on their new colours at once; the fade above is the only thing that animates, so there is no
+   second, per-element colour transition to recalculate styles on every frame underneath it.
+   Scope to elements and pseudo-elements that actually declare transitions instead of `*` so toggling
+   data-theme-switching does not invalidate thousands of inert DOM nodes on the tail frame. */
+html[data-theme-switching] :where(
+  button,
+  a,
+  input,
+  textarea,
+  select,
+  [role='button'],
+  [role='switch'],
+  [role='checkbox'],
+  [role='tab'],
+  [class*='transition'],
+  .console-signal,
+  .console-frame,
+  .console-sidebar,
+  .console-topbar,
+  .signal-main,
+  .bg-default,
+  .bg-elevated,
+  [data-slot='content']
+),
+html[data-theme-switching] .header-balance::after,
+html[data-theme-switching] .sidebar-balance-card::after,
+html[data-theme-switching] [data-slot='link']::before {
+  transition: none !important;
+}
+
+/* Suppress overlay/menu/dialog @keyframes exit animations during theme switches so closing popovers or
+   command palettes never fight the View Transition or leave frozen ghosts in the snapshot. */
+html[data-theme-switching] [data-slot='content'],
+html[data-theme-switching] [data-slot='overlay'] {
+  animation: none !important;
+}
+
+html[data-theme-switching] [data-slot='content'][data-state='closed'],
+html[data-theme-switching] [data-slot='overlay'][data-state='closed'] {
+  display: none !important;
+}
+
+html[data-theme-switching]::view-transition-group(root),
+html[data-theme-switching]::view-transition-old(root) {
+  animation: none;
+}
+
+html[data-theme-switching]::view-transition-old(root),
+html[data-theme-switching]::view-transition-new(root) {
+  mix-blend-mode: normal;
+}
+
+html[data-theme-switching]::view-transition-new(root) {
+  animation: theme-switch-fade-in 180ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+@keyframes theme-switch-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Press feedback belongs to every input type: a native control reacts when the finger lands, not
+   when it lifts. Kept outside the hover query below so touch devices get it too. */
+.console-signal :where(button:not(:disabled), a, [role='button']):not([data-no-lift]) {
+  transition: transform var(--cb-t-fast) var(--cb-ease-press), background-color var(--cb-t-fast) ease, color var(--cb-t-fast) ease, border-color var(--cb-t-fast) ease;
+}
+
+.console-signal :where(button:not(:disabled), a, [role='button']):not([data-no-lift]):active {
+  transform: scale(var(--cb-press));
+}
+
+.page-enter-active {
+  transition:
+    opacity 95ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    transform 105ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+
+.page-leave-active {
+  transition: none;
+}
+
+.page-enter-from {
+  opacity: 0;
+  transform: translateY(3px);
+}
+
+.page-leave-to {
+  opacity: 0;
+}
+
+/* Pure-opacity crossfade between public views and the console shell (no transform so fixed headers stay intact). */
+.shell-fade-enter-active {
+  transition: opacity 150ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+
+.shell-fade-leave-active {
+  transition: opacity 80ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+
+.shell-fade-enter-from,
+.shell-fade-leave-to {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-enter-active {
+    transition: opacity 60ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+  }
+
+  .page-leave-active {
+    transition: none;
+  }
+
+  .shell-fade-enter-active,
+  .shell-fade-leave-active {
+    transition: opacity 120ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+  }
+}
+
+@media (forced-colors: active) {
+  :is(button, a, input, textarea, select, [role='button']) {
+    forced-color-adjust: auto;
+  }
+  .console-sidebar [data-slot='link'][aria-current='page'] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
+@theme {
+  --color-primary-50: rgb(var(--c-primary-50));
+  --color-primary-100: rgb(var(--c-primary-100));
+  --color-primary-200: rgb(var(--c-primary-200));
+  --color-primary-300: rgb(var(--c-primary-300));
+  --color-primary-400: rgb(var(--c-primary-400));
+  --color-primary-500: rgb(var(--c-primary-500));
+  --color-primary-600: rgb(var(--c-primary-600));
+  --color-primary-700: rgb(var(--c-primary-700));
+  --color-primary-800: rgb(var(--c-primary-800));
+  --color-primary-900: rgb(var(--c-primary-900));
+  --color-primary-950: rgb(var(--c-primary-950));
+
+  --color-dark-50: #e6e6e9;
+  --color-dark-100: #d1d1d6;
+  --color-dark-200: #b5b5bb;
+  --color-dark-300: #9e9ea4;
+  --color-dark-400: #8e8e93;
+  --color-dark-500: #6b6b70;
+  --color-dark-600: #48484d;
+  --color-dark-700: #242427;
+  --color-dark-800: #171719;
+  --color-dark-900: #121213;
+  --color-dark-950: #090909;
+
+  --font-sans:
+    system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto,
+    Helvetica Neue, Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei,
+    sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Reuses `@keyframes scale-in` from @nuxt/ui/dist/runtime/keyframes.css (incl. reduced-motion). */
+  --animate-scale-in: scale-in 0.2s ease-out;
+}
+
+/*
+  Legacy component classes for pages not yet on Nuxt UI components. Sizes are unchanged;
+  colours, radius and shadows follow the Nuxt UI tokens (UButton / UInput / UCard / UModal),
+  so the Appearance settings (primary, neutral, radius) reach these pages too and the night
+  theme keeps its Obsidian Graphite palette through the same tokens. No lift, glow, blur or gradients.
+*/
+@utility btn {
+  /* ============ 按钮样式 ============ */
+  @apply inline-flex items-center justify-center gap-2;
+  @apply rounded-md px-4 py-2.5 text-sm font-medium;
+  @apply transition-colors duration-150;
+  @apply focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary;
+  @apply disabled:cursor-not-allowed disabled:opacity-75;
+}
+
+@utility btn-primary {
+  @apply bg-primary text-inverted shadow-none;
+  @apply hover:bg-primary/75;
+}
+
+@utility btn-secondary {
+  @apply bg-default text-default;
+  @apply border border-accented;
+  @apply shadow-none hover:bg-elevated;
+}
+
+@utility btn-danger {
+  @apply bg-red-600 text-white shadow-none;
+  @apply hover:bg-red-700;
+}
+
+@utility btn-stripe {
+  @apply bg-[#635bff] text-white shadow-md shadow-[#635bff]/25;
+  @apply hover:bg-[#5851ea] hover:shadow-lg hover:shadow-[#635bff]/30;
+  @apply dark:bg-[#7a73ff] dark:shadow-[#7a73ff]/20;
+  @apply dark:hover:bg-[#635bff];
+}
+
+@utility btn-airwallex {
+  @apply bg-[#14171A] text-white shadow-md shadow-emerald-500/20;
+  @apply hover:bg-[#20252a] hover:shadow-lg hover:shadow-emerald-500/25;
+  @apply dark:bg-[#7AF0C4] dark:text-gray-950 dark:shadow-emerald-500/20;
+  @apply dark:hover:bg-[#62d9ad];
+}
+
+@utility btn-waffo {
+  @apply bg-[#D97706] text-white shadow-md shadow-amber-500/25;
+  @apply hover:bg-[#B45309] hover:shadow-lg hover:shadow-amber-500/30;
+  @apply active:bg-[#92400E];
+  @apply dark:bg-[#F59E0B] dark:text-gray-950 dark:shadow-amber-500/20;
+  @apply dark:hover:bg-[#D97706];
+}
+
+@utility btn-alipay {
+  @apply bg-[#00AEEF] text-white shadow-md shadow-[#00AEEF]/25;
+  @apply hover:bg-[#009dd6] hover:shadow-lg hover:shadow-[#00AEEF]/30;
+  @apply active:bg-[#008cbe];
+  @apply dark:shadow-[#00AEEF]/20;
+}
+
+@utility btn-wxpay {
+  @apply bg-[#2BB741] text-white shadow-md shadow-[#2BB741]/25;
+  @apply hover:bg-[#24a038] hover:shadow-lg hover:shadow-[#2BB741]/30;
+  @apply active:bg-[#1d8a2f];
+  @apply dark:shadow-[#2BB741]/20;
+}
+
+@utility btn-sm {
+  @apply rounded-md px-3 py-1.5 text-xs;
+}
+
+@utility input {
+  /* ============ 输入框样式 ============ */
+  @apply w-full rounded-md px-4 py-2.5 text-sm;
+  @apply bg-default;
+  @apply border border-accented;
+  @apply text-highlighted;
+  @apply placeholder:text-dimmed;
+  @apply transition-colors duration-150;
+  @apply focus:border-primary focus:outline-hidden focus:ring-1 focus:ring-primary;
+  @apply disabled:cursor-not-allowed disabled:opacity-75;
+
+  .dark &[type='date'] {
+    color-scheme: dark;
+  }
+
+  .dark &[type='time'] {
+    color-scheme: dark;
+  }
+
+  .dark &[type='datetime-local'] {
+    color-scheme: dark;
+  }
+
+  .dark &[type='month'] {
+    color-scheme: dark;
+  }
+
+  .dark &[type='week'] {
+    color-scheme: dark;
+  }
+}
+
+@utility input-error {
+  @apply border-error focus:border-error focus:ring-error;
+}
+
+@utility input-label {
+  @apply mb-1.5 block text-sm font-medium text-highlighted;
+}
+
+@utility input-hint {
+  @apply mt-1 text-xs text-muted;
+}
+
+@utility input-error-text {
+  @apply mt-1 text-xs text-error;
+}
+
+@utility card {
+  /* ============ 卡片样式 ============ */
+  @apply bg-default rounded-lg border border-default;
+  @apply transition-colors duration-150;
+}
+
+@utility card-header {
+  @apply border-b border-default;
+  @apply px-6 py-4;
+}
+
+@utility card-body {
+  @apply p-6;
+}
+
+@utility stat-card {
+  /* ============ 统计卡片 ============ */
+  @apply card p-5;
+  @apply flex items-start gap-4;
+}
+
+@utility stat-value {
+  @apply text-2xl font-semibold text-highlighted truncate;
+}
+
+@utility stat-label {
+  @apply text-sm text-muted;
+}
+
+/* ============ Shared record / ledger patterns ============ */
+/* One card shell for record lists: same edge, radius and quiet depth everywhere.
+   Prefer this over re-declaring border + radius + shadow per page. */
+@utility surface-card {
+  @apply card;
+  box-shadow: var(--app-shadow-card);
+}
+
+/* Hairlines between records. A list owns its own dividers so the card does not. */
+@utility record-divide {
+  @apply divide-y divide-default;
+}
+
+/* Circular icon plate at the start of a record row. */
+@utility icon-orb {
+  @apply flex size-9 shrink-0 items-center justify-center rounded-full;
+  background-color: var(--ui-bg-elevated);
+  color: var(--ui-text-muted);
+}
+
+/* Ledger tones. Each tone is self-contained so utilities never fight each other. */
+@utility icon-orb-positive {
+  @apply icon-orb;
+  background-color: color-mix(in oklab, var(--app-amount-positive) 14%, transparent);
+  color: var(--app-amount-positive);
+}
+
+@utility icon-orb-negative {
+  @apply icon-orb;
+  background-color: var(--ui-bg-elevated);
+  color: var(--ui-text-highlighted);
+}
+
+@utility icon-orb-reversal {
+  @apply icon-orb;
+  background-color: color-mix(in oklab, var(--app-amount-reversal) 14%, transparent);
+  color: var(--app-amount-reversal);
+}
+
+@utility icon-orb-pending {
+  @apply icon-orb;
+  background-color: var(--ui-bg-elevated);
+  color: var(--app-amount-pending);
+}
+
+@utility icon-orb-neutral {
+  @apply icon-orb;
+}
+
+/* Icon plate used by stat / page-card leads (was copied into every admin view). */
+@utility icon-orb-primary {
+  @apply rounded-full bg-primary/10 p-2.5 text-primary ring ring-inset ring-primary/25;
+}
+
+/* Signed amounts: the sign and the colour carry the meaning, the digits stay quiet. */
+@utility amount {
+  @apply font-semibold tabular-nums whitespace-nowrap;
+}
+
+@utility amount-positive {
+  color: var(--app-amount-positive);
+}
+
+@utility amount-negative {
+  color: var(--app-amount-negative);
+}
+
+@utility amount-reversal {
+  color: var(--app-amount-reversal);
+}
+
+@utility amount-pending {
+  color: var(--app-amount-pending);
+}
+
+@utility table-container {
+  /* ============ 表格样式 ============ */
+  @apply overflow-x-auto rounded-lg border border-default;
+}
+
+@utility table {
+  @apply w-full text-sm;
+
+  & th {
+    @apply px-4 py-3.5 text-left font-semibold;
+    @apply text-highlighted;
+    @apply bg-transparent;
+    @apply border-b border-default;
+  }
+
+  & td {
+    @apply px-4 py-4;
+    @apply text-muted;
+    @apply border-b border-default;
+  }
+
+  & tr:last-child td {
+    @apply border-b-0;
+  }
+
+  & tbody tr {
+    @apply transition-colors duration-150;
+    @apply hover:bg-elevated/50;
+  }
+}
+
+@utility badge {
+  /* ============ 徽章样式 ============ */
+  @apply inline-flex items-center gap-1;
+  @apply rounded-md px-2 py-0.5 text-xs font-medium;
+}
+
+@utility badge-primary {
+  @apply bg-primary-100 text-primary-700 dark:bg-primary-900/30 dark:text-primary-400;
+}
+
+@utility badge-success {
+  @apply bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400;
+}
+
+@utility badge-warning {
+  @apply bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400;
+}
+
+@utility badge-danger {
+  @apply bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400;
+}
+
+@utility badge-gray {
+  @apply bg-gray-100 text-gray-700 dark:bg-dark-700 dark:text-dark-300;
+}
+
+@utility badge-purple {
+  @apply bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400;
+}
+
+@utility dropdown {
+  /* ============ 下拉菜单 ============ */
+  @apply absolute z-50;
+  @apply bg-default;
+  @apply rounded-md;
+  @apply ring ring-default;
+  @apply shadow-lg;
+  @apply py-1;
+  @apply origin-top-right animate-scale-in;
+}
+
+@utility dropdown-item {
+  @apply px-4 py-2 text-sm;
+  @apply text-default;
+  @apply hover:bg-elevated/50 hover:text-highlighted;
+  @apply cursor-pointer transition-colors;
+  @apply flex items-center gap-2;
+}
+
+@utility modal-overlay {
+  /* ============ 模态框 ============ */
+  /* UModal: a light veil (no blur), a white panel with a hairline ring and one soft shadow. */
+  @apply fixed inset-0 z-50;
+  @apply bg-elevated/75 dark:bg-black/65;
+  @apply flex items-center justify-center p-2 sm:p-4;
+}
+
+@utility modal-open {
+  /* 防止body滚动的工具类 */
+  &:is(body) {
+    overflow: hidden;
+  }
+}
+
+@utility toast {
+  /* ============ Toast 通知 ============ */
+  @apply fixed right-4 top-4 z-100;
+  @apply min-w-[320px] max-w-md;
+  @apply bg-default ring ring-default;
+  @apply rounded-lg shadow-lg;
+  @apply border-l-4;
+  @apply p-4;
+  transition:
+    transform 220ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    opacity 200ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+
+  @starting-style {
+    opacity: 0;
+    transform: translateX(20px);
+  }
+}
+
+@utility empty-state {
+  /* ============ 空状态 ============ */
+  @apply flex flex-col items-center justify-center px-4 py-12;
+  @apply text-center;
+}
+
+@utility empty-state-title {
+  @apply mb-1 text-base font-medium text-highlighted;
+}
+
+@utility empty-state-description {
+  @apply max-w-sm text-sm text-muted;
+}
+
+@utility skeleton {
+  /* ============ 加载状态 ============ */
+  @apply animate-pulse rounded-sm bg-elevated;
+}
+
+@utility progress-bar {
+  /* ============ 进度条 ============ */
+  @apply h-full w-full bg-primary;
+  transform-origin: left;
+  transition-property: transform;
+  transition-duration: 240ms;
+  transition-timing-function: var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+
+@utility table-wrapper {
+  /* ============ 表格页面布局优化 ============ */
+  /* 表格容器 - 默认仅支持水平滚动 */
+  overflow-x: auto;
+
+  /* 表头固定时添加底部阴影，增强视觉层次 */
+  & thead.sticky {
+    box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1);
+  }
+}
+
+@utility scrollbar-hide {
+  /* 隐藏滚动条 */
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
 
 @layer base {
   :root {
-    --background: 218 33% 96.5%; --foreground: 220 17% 14%;
-    --card: 0 0% 100%; --card-foreground: 220 17% 14%;
-    --popover: 0 0% 100%; --popover-foreground: 220 17% 14%;
-    --primary: 222 100% 54%; --primary-foreground: 0 0% 100%;
-    --secondary: 220 20% 94%; --secondary-foreground: 220 17% 18%;
-    --muted: 220 20% 94%; --muted-foreground: 218 11% 45%;
-    --accent: 214 100% 96%; --accent-foreground: 222 86% 45%;
-    --destructive: 356 88% 55%; --destructive-foreground: 0 0% 100%;
-    --border: 220 20% 90%; --input: 220 18% 85%; --ring: 222 100% 54%;
-    --sidebar-background: 219 40% 13%;
-    --sidebar-foreground: 216 32% 84%;
-    --sidebar-primary: 222 100% 54%; --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 220 42% 20%;
-    --sidebar-accent-foreground: 0 0% 100%;
-    --sidebar-border: 218 34% 21%;
-    --radius: 0.5rem;
-    --skeleton-base: 220 18% 92%;
-    --skeleton-highlight: 220 24% 97%;
-  }
-  .dark {
-    --background: 221 33% 9.5%; --foreground: 216 33% 95%;
-    --card: 220 33% 13.5%; --card-foreground: 216 33% 95%;
-    --popover: 220 33% 16%; --popover-foreground: 216 33% 95%;
-    --primary: 220 100% 63%; --primary-foreground: 0 0% 100%;
-    --secondary: 219 29% 19%; --secondary-foreground: 216 33% 95%;
-    --muted: 219 29% 18%; --muted-foreground: 217 19% 64%;
-    --accent: 221 44% 22%; --accent-foreground: 216 95% 80%;
-    --destructive: 356 80% 56%; --destructive-foreground: 0 0% 100%;
-    --border: 219 29% 21%; --input: 219 26% 26%; --ring: 220 100% 63%;
-    --sidebar-background: 220 39% 8%;
-    --sidebar-foreground: 216 28% 82%;
-    --sidebar-primary: 220 100% 63%; --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 220 42% 16%;
-    --sidebar-accent-foreground: 0 0% 100%;
-    --sidebar-border: 220 34% 17%;
-    --skeleton-base: 220 26% 18%;
-    --skeleton-highlight: 220 24% 24%;
+    --ease-out: var(--motion-ease-out);
+    --ease-in-out: var(--motion-ease-in-out);
+    --ease-drawer: var(--motion-ease-drawer);
+    --cb-ease-out: var(--motion-ease-out);
+    --cb-ease-press: var(--motion-ease-press);
+    --cb-t-fast: var(--motion-dur-fast);
+    --cb-t-base: var(--motion-dur-base);
+    --cb-press: 0.97;
+    /* Default Studio Blue scale (light/dark fallback before useSiteTheme runs). */
+    --c-primary-50: 239 246 255;
+    --c-primary-100: 219 234 254;
+    --c-primary-200: 190 219 255;
+    --c-primary-300: 142 197 255;
+    --c-primary-400: 81 162 255;
+    --c-primary-500: 43 127 255;
+    --c-primary-600: 21 93 252;
+    --c-primary-700: 20 71 230;
+    --c-primary-800: 25 60 184;
+    --c-primary-900: 28 57 142;
+    --c-primary-950: 22 36 86;
   }
 
-  * {
-    @apply border-border;
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--ui-border);
   }
 
   html {
@@ -57,194 +715,162 @@
   }
 
   body {
-    @apply bg-background text-foreground;
-    @apply min-h-screen;
+    /* svh, not vh: 100vh is the tallest viewport (browser chrome collapsed), so on a phone the body
+       is taller than the visible area on load and the page scrolls a few pixels for no reason. */
+    @apply min-h-svh text-default;
+    background: var(--app-page-bg);
   }
 
-  /* 自定义滚动条 - 仅针对 Firefox，避免 Chrome 取消 webkit 的全局定制 */
-  @supports (-moz-appearance:none) {
+  /* Keep Nuxt UI portals (appended to <body>) stacked cleanly above the Vue app root without altering
+     `<div id="app"></div>` in index.html (matched literally by backend/internal/web/seo_head.go). */
+  #app {
+    isolation: isolate;
+  }
+
+  /* Scoped semantic scrollbars (avoiding `*` wildcards and hardcoded rgba so OS scrollbars
+     remain intact outside dedicated scroll containers and touch devices keep thumbs visible). */
+  :is(.table-scroll-container, .table-container, .table-wrapper) {
+    scrollbar-gutter: stable;
+  }
+
+  :is(
+    .console-scroll,
+    .table-scroll-container,
+    .table-container,
+    .table-wrapper,
+    .signal-main,
+    .tickets-list,
+    .chat-messages,
+    [data-scroll-container]
+  ) {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  }
+
+  :is(
+    .console-scroll,
+    .table-scroll-container,
+    .table-container,
+    .table-wrapper,
+    .signal-main,
+    .tickets-list,
+    .chat-messages,
+    [data-scroll-container]
+  )::-webkit-scrollbar {
+    width: var(--space-2);
+    height: var(--space-2);
+  }
+
+  :is(
+    .console-scroll,
+    .table-scroll-container,
+    .table-container,
+    .table-wrapper,
+    .signal-main,
+    .tickets-list,
+    .chat-messages,
+    [data-scroll-container]
+  )::-webkit-scrollbar-track,
+  :is(
+    .console-scroll,
+    .table-scroll-container,
+    .table-container,
+    .table-wrapper,
+    .signal-main,
+    .tickets-list,
+    .chat-messages,
+    [data-scroll-container]
+  )::-webkit-scrollbar-corner {
+    background-color: var(--scrollbar-track);
+  }
+
+  :is(
+    .console-scroll,
+    .table-scroll-container,
+    .table-container,
+    .table-wrapper,
+    .signal-main,
+    .tickets-list,
+    .chat-messages,
+    [data-scroll-container]
+  )::-webkit-scrollbar-thumb {
+    border-radius: var(--radius-pill);
+    background-color: var(--scrollbar-thumb);
+    transition: background-color var(--motion-dur-base) var(--motion-ease-out);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    :is(
+      .console-scroll,
+      .table-scroll-container,
+      .table-container,
+      .table-wrapper,
+      .signal-main,
+      .tickets-list,
+      .chat-messages,
+      [data-scroll-container]
+    ):hover {
+      scrollbar-color: var(--scrollbar-thumb-hover) var(--scrollbar-track);
+    }
+
+    :is(
+      .console-scroll,
+      .table-scroll-container,
+      .table-container,
+      .table-wrapper,
+      .signal-main,
+      .tickets-list,
+      .chat-messages,
+      [data-scroll-container]
+    )::-webkit-scrollbar-thumb:hover {
+      background-color: var(--scrollbar-thumb-hover);
+    }
+  }
+
+  @media (hover: none) {
+    :is(
+      .console-scroll,
+      .table-scroll-container,
+      .table-container,
+      .table-wrapper,
+      .signal-main,
+      .tickets-list,
+      .chat-messages,
+      [data-scroll-container]
+    ) {
+      scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+    }
+
+    :is(
+      .console-scroll,
+      .table-scroll-container,
+      .table-container,
+      .table-wrapper,
+      .signal-main,
+      .tickets-list,
+      .chat-messages,
+      [data-scroll-container]
+    )::-webkit-scrollbar-thumb {
+      background-color: var(--scrollbar-thumb);
+    }
+  }
+
+  @media (forced-colors: active) {
     * {
-      scrollbar-width: thin;
-      scrollbar-color: transparent transparent;
+      scrollbar-width: auto;
+      scrollbar-color: auto;
     }
-
-    *:hover,
-    *:focus-within {
-      scrollbar-color: rgba(156, 163, 175, 0.5) transparent;
-    }
-
-    .dark *:hover,
-    .dark *:focus-within {
-      scrollbar-color: rgba(75, 85, 99, 0.5) transparent;
-    }
-  }
-
-  ::-webkit-scrollbar {
-    @apply h-2 w-2;
-  }
-
-  ::-webkit-scrollbar-track {
-    @apply bg-transparent;
-  }
-
-  ::-webkit-scrollbar-thumb {
-    @apply rounded-full bg-transparent;
-    transition: background-color 0.2s ease;
-  }
-
-  *:hover::-webkit-scrollbar-thumb {
-    @apply bg-gray-300/50 dark:bg-dark-600/50;
-  }
-
-  *:hover::-webkit-scrollbar-thumb:hover {
-    @apply bg-gray-400 dark:bg-dark-500;
   }
 
   /* 选中文本样式 */
   ::selection {
-    background-color: hsl(var(--primary) / 0.2);
-    color: hsl(var(--foreground));
+    @apply bg-primary/20 text-highlighted;
   }
 
 
 }
 
 @layer components {
-  /* ============ 按钮样式 ============ */
-  .btn {
-    @apply inline-flex items-center justify-center gap-2;
-    @apply rounded-xl px-4 py-2.5 text-sm font-medium;
-    @apply transition-all duration-200 ease-out;
-    @apply focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:ring-offset-2 dark:focus:ring-primary-300/50 dark:focus:ring-offset-dark-900;
-    @apply disabled:transform-none disabled:cursor-not-allowed disabled:opacity-50;
-    @apply active:scale-[0.98];
-  }
-
-  .btn-primary {
-    @apply border border-gray-900 bg-gray-900 text-white shadow-sm;
-    @apply hover:border-gray-700 hover:bg-gray-700;
-    @apply dark:border-gray-100 dark:bg-gray-100 dark:text-gray-900;
-    @apply dark:hover:border-white dark:hover:bg-white;
-  }
-
-  .btn-secondary {
-    @apply bg-white dark:bg-dark-800;
-    @apply text-gray-700 dark:text-gray-200;
-    @apply border border-gray-200 dark:border-dark-600;
-    @apply shadow-sm hover:bg-gray-50 dark:hover:bg-dark-700;
-    @apply hover:border-gray-300 dark:hover:border-dark-500;
-  }
-
-  .btn-ghost {
-    @apply bg-transparent text-gray-600 dark:text-gray-300;
-    @apply hover:bg-gray-100 dark:hover:bg-dark-800;
-  }
-
-  .btn-danger {
-    @apply border border-destructive bg-destructive text-destructive-foreground shadow-sm;
-    @apply hover:bg-destructive/90;
-  }
-
-  .btn-success {
-    @apply border border-emerald-600 bg-emerald-600 text-white shadow-sm;
-    @apply hover:bg-emerald-700;
-    @apply dark:border-emerald-500 dark:bg-emerald-600 dark:hover:bg-emerald-500;
-  }
-
-  .btn-warning {
-    @apply border border-amber-500 bg-amber-500 text-white shadow-sm;
-    @apply hover:bg-amber-600;
-  }
-
-  .btn-stripe {
-    @apply bg-[#635bff] text-white shadow-md shadow-[#635bff]/25;
-    @apply hover:bg-[#5851ea] hover:shadow-lg hover:shadow-[#635bff]/30;
-    @apply dark:bg-[#7a73ff] dark:shadow-[#7a73ff]/20;
-    @apply dark:hover:bg-[#635bff];
-  }
-
-  .btn-airwallex {
-    @apply bg-[#14171A] text-white shadow-md shadow-emerald-500/20;
-    @apply hover:bg-[#20252a] hover:shadow-lg hover:shadow-emerald-500/25;
-    @apply dark:bg-[#7AF0C4] dark:text-gray-950 dark:shadow-emerald-500/20;
-    @apply dark:hover:bg-[#62d9ad];
-  }
-
-  .btn-waffo {
-    @apply bg-[#D97706] text-white shadow-md shadow-amber-500/25;
-    @apply hover:bg-[#B45309] hover:shadow-lg hover:shadow-amber-500/30;
-    @apply active:bg-[#92400E];
-    @apply dark:bg-[#F59E0B] dark:text-gray-950 dark:shadow-amber-500/20;
-    @apply dark:hover:bg-[#D97706];
-  }
-
-  .btn-alipay {
-    @apply bg-[#00AEEF] text-white shadow-md shadow-[#00AEEF]/25;
-    @apply hover:bg-[#009dd6] hover:shadow-lg hover:shadow-[#00AEEF]/30;
-    @apply active:bg-[#008cbe];
-    @apply dark:shadow-[#00AEEF]/20;
-  }
-
-  .btn-wxpay {
-    @apply bg-[#2BB741] text-white shadow-md shadow-[#2BB741]/25;
-    @apply hover:bg-[#24a038] hover:shadow-lg hover:shadow-[#2BB741]/30;
-    @apply active:bg-[#1d8a2f];
-    @apply dark:shadow-[#2BB741]/20;
-  }
-
-  .btn-sm {
-    @apply rounded-lg px-3 py-1.5 text-xs;
-  }
-
-  .btn-md {
-    @apply rounded-xl px-4 py-2 text-sm;
-  }
-
-  .btn-lg {
-    @apply rounded-2xl px-6 py-3 text-base;
-  }
-
-  .btn-icon {
-    @apply rounded-xl p-2.5;
-  }
-
-  /* ============ 输入框样式 ============ */
-  .input {
-    @apply w-full rounded-xl px-4 py-2.5 text-sm;
-    @apply bg-white dark:bg-dark-800;
-    @apply border border-gray-200 dark:border-dark-600;
-    @apply text-gray-900 dark:text-gray-100;
-    @apply placeholder:text-gray-400 dark:placeholder:text-dark-400;
-    @apply transition-all duration-200;
-    @apply focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20;
-    @apply dark:focus:border-primary-300 dark:focus:ring-primary-300/20;
-    @apply disabled:cursor-not-allowed disabled:bg-gray-100 dark:disabled:bg-dark-900;
-  }
-
-  .dark .input[type='date'],
-  .dark .input[type='time'],
-  .dark .input[type='datetime-local'],
-  .dark .input[type='month'],
-  .dark .input[type='week'] {
-    color-scheme: dark;
-  }
-
-  .input-error {
-    @apply border-red-500 focus:border-red-500 focus:ring-red-500/30;
-  }
-
-  .input-label {
-    @apply mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300;
-  }
-
-  .input-hint {
-    @apply mt-1 text-xs text-gray-500 dark:text-dark-400;
-  }
-
-  .input-error-text {
-    @apply mt-1 text-xs text-red-500;
-  }
-
   /* Hide number input spinner buttons for cleaner UI */
   input[type='number']::-webkit-inner-spin-button,
   input[type='number']::-webkit-outer-spin-button {
@@ -256,735 +882,101 @@
     -moz-appearance: textfield;
   }
 
-  /* ============ 玻璃效果 ============ */
-  .glass {
-    @apply bg-white/80 backdrop-blur-xl dark:bg-dark-800/80;
-  }
-
-  .glass-card {
-    @apply bg-white dark:bg-dark-900;
-    @apply rounded-2xl;
-    @apply border border-gray-200 dark:border-dark-700;
-    @apply shadow-card;
-    @apply transition-all duration-300;
-  }
-
-  /* ============ 卡片样式 ============ */
-  .card {
-    @apply bg-white dark:bg-dark-900;
-    @apply rounded-2xl;
-    @apply border border-gray-200 dark:border-dark-700;
-    @apply shadow-card;
-    @apply transition-all duration-300;
-  }
-
-  .card-hover {
-    @apply hover:-translate-y-0.5 hover:shadow-card-hover;
-    @apply hover:border-gray-200 dark:hover:border-dark-600;
-  }
-
-  .card-glass {
-    @apply bg-white dark:bg-dark-900;
-    @apply border border-gray-200 dark:border-dark-700;
-    @apply shadow-card;
-  }
-
-  .card-header {
-    @apply border-b border-gray-100 dark:border-dark-700;
-    @apply px-6 py-4;
-  }
-
-  .card-body {
-    @apply p-6;
-  }
-
-  .card-footer {
-    @apply border-t border-gray-100 dark:border-dark-700;
-    @apply px-6 py-4;
-  }
-
-  /* ============ 统计卡片 ============ */
-  .stat-card {
-    @apply card p-5;
-    @apply flex items-start gap-4;
-  }
-
-  .stat-icon {
-    @apply h-12 w-12 rounded-xl;
-    @apply flex items-center justify-center;
-    @apply text-xl;
-  }
-
-  .stat-icon-primary {
-    @apply bg-primary-100 text-primary-600 dark:bg-primary-900/30 dark:text-primary-400;
-  }
-
-  .stat-icon-success {
-    @apply bg-emerald-100 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400;
-  }
-
-  .stat-icon-warning {
-    @apply bg-amber-100 text-amber-600 dark:bg-amber-900/30 dark:text-amber-400;
-  }
-
-  .stat-icon-danger {
-    @apply bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400;
-  }
-
-  .stat-value {
-    @apply text-2xl font-bold text-gray-900 dark:text-white truncate;
-  }
-
-  .stat-label {
-    @apply text-sm text-gray-500 dark:text-dark-400;
-  }
-
-  .stat-trend {
-    @apply mt-1 flex items-center gap-1 text-xs font-medium;
-  }
-
-  .stat-trend-up {
-    @apply text-emerald-600 dark:text-emerald-400;
-  }
-
-  .stat-trend-down {
-    @apply text-red-600 dark:text-red-400;
-  }
-
-  /* ============ 表格样式 ============ */
-  .table-container {
-    @apply overflow-x-auto rounded-xl border border-gray-200 dark:border-dark-700;
-  }
-
-  .table {
-    @apply w-full text-sm;
-  }
-
-  .table th {
-    @apply px-4 py-3 text-left font-medium;
-    @apply text-gray-600 dark:text-dark-300;
-    @apply bg-gray-50 dark:bg-dark-800/50;
-    @apply border-b border-gray-200 dark:border-dark-700;
-  }
-
-  .table td {
-    @apply px-4 py-3;
-    @apply text-gray-700 dark:text-gray-300;
-    @apply border-b border-gray-100 dark:border-dark-800;
-  }
-
-  .table tr:last-child td {
-    @apply border-b-0;
-  }
-
-  .table tbody tr {
-    @apply transition-colors duration-150;
-    @apply hover:bg-gray-50 dark:hover:bg-dark-800/30;
-  }
-
-  /* ============ 徽章样式 ============ */
-  .badge {
-    @apply inline-flex items-center gap-1;
-    @apply rounded-full px-2.5 py-0.5 text-xs font-medium;
-  }
-
-  .badge-primary {
-    @apply bg-primary-100 text-primary-700 dark:bg-primary-900/30 dark:text-primary-400;
-  }
-
-  .badge-success {
-    @apply bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400;
-  }
-
-  .badge-warning {
-    @apply bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400;
-  }
-
-  .badge-danger {
-    @apply bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400;
-  }
-
-  .badge-gray {
-    @apply bg-gray-100 text-gray-700 dark:bg-dark-700 dark:text-dark-300;
-  }
-
-  .badge-purple {
-    @apply bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400;
-  }
-
-  /* ============ 下拉菜单 ============ */
-  .dropdown {
-    @apply absolute z-50;
-    @apply bg-white dark:bg-dark-800;
-    @apply rounded-xl;
-    @apply border border-gray-200 dark:border-dark-700;
-    @apply shadow-lg;
-    @apply py-1;
-    @apply origin-top-right animate-scale-in;
-  }
-
-  .dropdown-item {
-    @apply px-4 py-2 text-sm;
-    @apply text-gray-700 dark:text-gray-300;
-    @apply hover:bg-gray-100 dark:hover:bg-dark-700;
-    @apply cursor-pointer transition-colors;
-    @apply flex items-center gap-2;
-  }
-
-  /* ============ 模态框 ============ */
-  .modal-overlay {
-    @apply fixed inset-0 z-50;
-    @apply bg-black/50 backdrop-blur-sm;
-    @apply flex items-center justify-center p-2 sm:p-4;
-  }
-
-  .modal-content {
-    @apply w-full;
-    @apply max-h-[95vh] sm:max-h-[90vh];
-    @apply bg-white dark:bg-dark-800;
-    @apply rounded-2xl shadow-2xl;
-    @apply border border-gray-200 dark:border-dark-700;
-    @apply flex flex-col;
-  }
-
-  .modal-header {
-    @apply border-b border-gray-200 px-4 py-3 dark:border-dark-700;
-    @apply sm:px-6 sm:py-4;
-    @apply flex items-center justify-between;
-    @apply flex-shrink-0;
-  }
-
-  .modal-title {
-    @apply text-lg font-semibold text-gray-900 dark:text-white;
-  }
-
-  .modal-body {
-    @apply px-4 py-3;
-    @apply sm:px-6 sm:py-4;
-    @apply flex-1 overflow-y-auto;
-  }
-
-  .modal-footer {
-    @apply border-t border-gray-200 px-4 py-3 dark:border-dark-700;
-    @apply sm:px-6 sm:py-4;
-    @apply flex items-center justify-end gap-3;
-    @apply flex-shrink-0;
-  }
-
-  /* 防止body滚动的工具类 */
-  body.modal-open {
-    overflow: hidden;
-  }
-
-  .modal-enter-active {
-    transition: opacity 250ms ease-out;
-  }
-
-  .modal-leave-active {
-    transition: opacity 200ms ease-in;
-  }
-
-  .modal-enter-from,
-  .modal-leave-to {
-    opacity: 0;
-  }
-
-  .modal-enter-active .modal-content {
-    transition: transform 250ms ease-out, opacity 250ms ease-out;
-  }
-
-  .modal-leave-active .modal-content {
-    transition: transform 200ms ease-in, opacity 200ms ease-in;
-  }
-
-  .modal-enter-from .modal-content,
-  .modal-leave-to .modal-content {
-    transform: scale(0.95);
-    opacity: 0;
-  }
-
-  .modal-enter-to .modal-content,
-  .modal-leave-from .modal-content {
-    transform: scale(1);
-    opacity: 1;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .modal-enter-active,
-    .modal-leave-active,
-    .modal-enter-active .modal-content,
-    .modal-leave-active .modal-content {
-      transition-duration: 1ms;
-      transition-delay: 0ms;
-    }
-
-    .modal-enter-from .modal-content,
-    .modal-leave-to .modal-content {
-      transform: none;
-    }
-  }
-
-  /* ============ Dialog ============ */
-  .dialog-overlay {
-    @apply fixed inset-0 z-50;
-    @apply bg-black/40 dark:bg-black/60;
-    @apply flex items-center justify-center p-4;
-  }
-
-  .dialog-container {
-    @apply flex w-full flex-col;
-    @apply max-h-[90vh];
-    @apply rounded-2xl bg-white dark:bg-dark-800;
-    @apply shadow-xl;
-  }
-
-  .dialog-header {
-    @apply border-b border-gray-100 px-6 py-4 dark:border-dark-700;
-    @apply flex items-center justify-between;
-  }
-
-  .dialog-body {
-    @apply overflow-y-auto px-6 py-4;
-  }
-
-  .dialog-footer {
-    @apply border-t border-gray-100 px-6 py-4 dark:border-dark-700;
-    @apply bg-gray-50/60 dark:bg-dark-900/40;
-    @apply flex items-center justify-end gap-3;
-  }
-
-  /* ============ Toast 通知 ============ */
-  .toast {
-    @apply fixed right-4 top-4 z-[100];
-    @apply min-w-[320px] max-w-md;
-    @apply bg-white dark:bg-dark-800;
-    @apply rounded-xl shadow-lg;
-    @apply border-l-4;
-    @apply p-4;
-    @apply animate-slide-in-right;
-  }
-
-  .toast-success {
-    @apply border-l-emerald-500;
-  }
-
-  .toast-error {
-    @apply border-l-red-500;
-  }
-
-  .toast-warning {
-    @apply border-l-amber-500;
-  }
-
-  .toast-info {
-    @apply border-l-primary-500;
-  }
-
-  /* ============ 侧边栏 ============ */
-  .sidebar {
-    @apply fixed inset-y-0 left-0 z-50 flex flex-col;
-    @apply bg-sidebar text-sidebar-foreground;
-    @apply transition-all duration-200 ease-out;
-    transition-property: width, transform;
-  }
-
-  .sidebar-header {
-    @apply flex h-12 shrink-0 items-center gap-2.5 px-3.5;
-    transition:
-      padding 0.2s ease,
-      gap 0.2s ease;
-  }
-
-  .sidebar-nav {
-    @apply flex-1 overflow-y-auto px-2.5 pb-3 pt-1;
-  }
-
-  .sidebar-link {
-    @apply flex h-8 items-center gap-2.5 rounded-lg border border-transparent px-2.5 py-1.5;
-    @apply overflow-hidden;
-    @apply text-[13px] font-normal text-foreground/80;
-    @apply transition-colors duration-150;
-    @apply hover:bg-muted/70 hover:text-foreground;
-    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50;
-  }
-
-  .sidebar-link-active {
-    @apply border-border bg-muted/85 font-medium text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.03)];
-    @apply hover:bg-muted/85 hover:text-foreground;
-    @apply dark:border-white/10 dark:bg-white/[0.08] dark:text-white dark:hover:bg-white/[0.08] dark:hover:text-white;
-  }
-
-  .sidebar-section {
-    @apply mb-3.5 last:mb-0;
-  }
-
-  .sidebar-section-title {
-    @apply mb-1 px-2.5 text-[11px] font-medium tracking-normal text-muted-foreground/60;
-  }
-
-  /* ============ 页面头部 ============ */
-  .page-header {
-    @apply mb-6;
-  }
-
-  .page-title {
-    @apply text-2xl font-bold text-gray-900 dark:text-white;
-  }
-
-  .page-description {
-    @apply mt-1 text-sm text-gray-500 dark:text-dark-400;
-  }
-
-  /* ============ 空状态 ============ */
-  .empty-state {
-    @apply flex flex-col items-center justify-center px-4 py-12;
-    @apply text-center;
-  }
-
-  .empty-state-icon {
-    @apply mb-4 h-16 w-16;
-    @apply text-gray-300 dark:text-dark-600;
-  }
-
-  .empty-state-title {
-    @apply mb-1 text-lg font-medium text-gray-900 dark:text-white;
-  }
-
-  .empty-state-description {
-    @apply max-w-sm text-sm text-gray-500 dark:text-dark-400;
-  }
-
-  /* ============ 加载状态 ============ */
-  .spinner {
-    @apply h-5 w-5 rounded-full border-2 border-current border-t-transparent;
-    @apply animate-spin;
-  }
-
-  .skeleton {
-    @apply animate-pulse rounded bg-gray-200 dark:bg-dark-700;
-  }
-
-  /* ============ 分隔线 ============ */
-  .divider {
-    @apply my-4 h-px bg-gray-200 dark:bg-dark-700;
-  }
-
-  /* ============ 标签页 ============ */
-  .tabs {
-    @apply flex gap-1 p-1;
-    @apply rounded-xl bg-gray-100 dark:bg-dark-800;
-  }
-
-  .tab {
-    @apply rounded-lg px-4 py-2 text-sm font-medium;
-    @apply text-gray-600 dark:text-dark-400;
-    @apply transition-all duration-200;
-    @apply hover:text-gray-900 dark:hover:text-white;
-  }
-
-  .tab-active {
-    @apply bg-white dark:bg-dark-700;
-    @apply text-gray-900 dark:text-white;
-    @apply shadow-sm;
-  }
-
-  /* ============ 进度条 ============ */
-  .progress {
-    @apply h-2 overflow-hidden rounded-full bg-gray-200 dark:bg-dark-700;
-  }
-
-  .progress-bar {
-    @apply h-full bg-gray-900 dark:bg-gray-300;
-    @apply transition-all duration-300;
-  }
-
-  /* ============ 开关 ============ */
-  .switch {
-    @apply relative h-6 w-11 cursor-pointer rounded-full;
-    @apply bg-gray-300 dark:bg-dark-600;
-    @apply transition-colors duration-200;
-  }
-
-  .switch-active {
-    @apply bg-gray-900 dark:bg-gray-200;
-  }
-
-  .switch-thumb {
-    @apply absolute left-0.5 top-0.5 h-5 w-5 rounded-full;
-    @apply bg-white shadow-sm;
-    @apply transition-transform duration-200;
-  }
-
-  .switch-active .switch-thumb {
-    @apply translate-x-5 dark:bg-dark-900;
-  }
-
-  /* ============ 代码块 ============ */
-  .code {
-    @apply font-mono text-sm;
-    @apply bg-gray-100 dark:bg-dark-800;
-    @apply rounded px-1.5 py-0.5;
-    @apply text-primary-600 dark:text-primary-400;
-  }
-
-  .code-block {
-    @apply font-mono text-sm;
-    @apply bg-gray-900 text-gray-100;
-    @apply overflow-x-auto rounded-xl p-4;
-  }
-
-  /* ============ Tour Description ============ */
-  .tour-step-description {
-    @apply space-y-3 text-sm leading-relaxed text-gray-700 dark:text-gray-200;
-  }
-
-  .tour-step-description ul {
-    @apply list-disc pl-5;
-  }
-
-  .tour-step-description ol {
-    @apply list-decimal pl-5;
-  }
-
-  .tour-step-description li + li {
-    @apply mt-1;
-  }
-
-  .tour-info-box {
-    @apply rounded-md border-l-4 border-gray-500 bg-gray-50 px-3 py-2 text-xs text-gray-900;
-    @apply dark:border-gray-400 dark:bg-dark-800 dark:text-gray-200;
-  }
-
-  .tour-success-box {
-    @apply rounded-md border-l-4 border-emerald-500 bg-emerald-50 px-3 py-2 text-xs text-emerald-900;
-    @apply dark:border-emerald-400 dark:bg-emerald-950/40 dark:text-emerald-200;
-  }
-
-  .tour-warning-box {
-    @apply rounded-md border-l-4 border-amber-500 bg-amber-50 px-3 py-2 text-xs text-amber-900;
-    @apply dark:border-amber-400 dark:bg-amber-950/40 dark:text-amber-200;
-  }
-
-  .tour-error-box {
-    @apply rounded-md border-l-4 border-red-500 bg-red-50 px-3 py-2 text-xs text-red-900;
-    @apply dark:border-red-400 dark:bg-red-950/40 dark:text-red-200;
-  }
-
-  /* ============ 表格页面布局优化 ============ */
-  /* 表格容器 - 默认仅支持水平滚动 */
-  .table-wrapper {
-    overflow-x: auto;
-  }
-
-  /* 表头固定时添加底部阴影，增强视觉层次 */
-  .table-wrapper thead.sticky {
-    box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1);
-  }
-}
-
-@layer utilities {
-  /* 文字渐变 */
-  .text-gradient {
-    @apply bg-gradient-to-r from-primary-500 to-accent-500 bg-clip-text text-transparent;
-  }
-
-  /* 玻璃效果 */
-  .glass {
-    @apply bg-white/80 backdrop-blur-xl dark:bg-dark-800/80;
-  }
-
-  /* 隐藏滚动条 */
-  .scrollbar-hide {
-    -ms-overflow-style: none;
-    scrollbar-width: none;
-  }
-  .scrollbar-hide::-webkit-scrollbar {
+  /* Suppress native WebKit/Chromium search cancel and decoration buttons globally so custom
+     clear buttons never double up, and reset tailwind-v3-compat `outline-offset: -2px` so
+     focus halos never collide with inset input rings. */
+  input[type='search']::-webkit-search-decoration,
+  input[type='search']::-webkit-search-cancel-button,
+  input[type='search']::-webkit-search-results-button,
+  input[type='search']::-webkit-search-results-decoration {
+    -webkit-appearance: none;
+    appearance: none;
     display: none;
   }
 
-  /* 安全区域 */
-  .safe-top {
-    padding-top: env(safe-area-inset-top);
-  }
-
-  .safe-bottom {
-    padding-bottom: env(safe-area-inset-bottom);
+  input[type='search'] {
+    -webkit-appearance: none;
+    appearance: none;
+    outline-offset: 0;
   }
 }
 
-/* Unified Arco Design tokens keep legacy business controls visually consistent. */
-@layer components {
-  .btn {
-    @apply rounded-md px-3.5 py-2 text-sm font-medium;
-    min-height: 34px;
+/* ---------------------------------------------------------------------------
+   Continuous-curvature corners (progressive enhancement).
+
+   `corner-shape: superellipse(1.25)` replaces circular arcs with a smooth
+   continuous-curvature superellipse on supporting browsers (Chrome/Edge 139+)
+   while leaving Safari/Firefox untouched with standard border-radius.
+   Wrapped in `:where(...)` (0,0,0) so pills, circles, and explicit overrides
+   stay round cleanly without maintaining a hand-written selector whitelist.
+--------------------------------------------------------------------------- */
+@supports (corner-shape: superellipse(1.25)) {
+  :where(
+    [class*='rounded-']:not([class~='rounded-full']):not([class~='rounded-none']),
+    button:not([class~='rounded-full']),
+    input:not([class~='rounded-full']),
+    textarea:not([class~='rounded-full']),
+    select:not([class~='rounded-full']),
+    [role='dialog'],
+    [role='menu'],
+    [role='listbox'],
+    [role='tab']:not([class~='rounded-full']),
+    .card,
+    .btn,
+    .input,
+    .surface-card,
+    .base-dialog-panel,
+    .header-balance-detail,
+    .v3-timeline-tooltip,
+    .legal-nav-link
+  ) {
+    corner-shape: var(--corner-curve, superellipse(1.25));
   }
-  .btn-primary {
-    @apply border border-primary bg-primary text-primary-foreground shadow-sm;
-    @apply hover:border-primary/90 hover:bg-primary/90;
+
+  :where(
+    [class~='rounded-full'],
+    [data-corner='round'],
+    .icon-orb
+  ) {
+    corner-shape: round;
   }
-  .btn-secondary {
-    @apply border border-border bg-card text-foreground shadow-sm;
-    @apply hover:border-primary/40 hover:bg-accent/60 hover:text-primary;
+
+  /* Pseudo-elements that paint sync rings or active indicator rails inherit their host curve. */
+  .sidebar-balance-card::after,
+  .header-balance::after,
+  .tx-list-row--fresh::after,
+  .console-sidebar [data-slot='link']::before,
+  .console-sidebar [data-slot='childLink']::before,
+  [data-slot='link']::before,
+  [data-slot='childLink']::before {
+    corner-shape: inherit;
   }
-  .btn-ghost {
-    @apply bg-transparent text-muted-foreground;
-    @apply hover:bg-muted/80 hover:text-foreground;
+
+  @media (max-width: 768px) {
+    .legal-nav-link {
+      corner-shape: round;
+    }
   }
-  .btn-sm {
-    @apply rounded-md px-3 py-1.5 text-xs;
-    min-height: 30px;
+
+  html .auth-card .btn,
+  html button.auth-step-back,
+  html .auth-step-back {
+    corner-shape: round;
   }
-  .btn-md {
-    @apply rounded-md px-3.5 py-2 text-sm;
-    min-height: 34px;
-  }
-  .btn-lg {
-    @apply rounded-md px-5 py-2.5 text-sm;
-    min-height: 40px;
-  }
-  .btn-icon {
-    @apply rounded-md p-2;
-    min-height: 34px;
-    min-width: 34px;
-  }
+}
+
+/* ---------------------------------------------------------------------------
+   Mobile hardening: touch-sized viewports only.
+
+   1. iOS Safari zooms the whole page when a focused form control has
+      font-size < 16px. The shared `.input` utility is 14px (text-sm), so the
+      profile / TOTP-setup / deposit forms would jump on focus. The auth pages
+      already opt into 16px via auth-quiet.css; this covers the rest.
+   2. Unlayered so it wins over the `text-sm` bundled into the utility; desktop
+      keeps the compact 14px control.
+--------------------------------------------------------------------------- */
+@media (max-width: 767px) {
   .input {
-    @apply rounded-md border-input bg-card px-3 py-1.5 text-sm text-foreground shadow-sm;
+    font-size: 16px;
   }
-  .input:where(:not(textarea)) {
-    @apply h-9;
-  }
-  .input:focus {
-    @apply border-primary ring-primary/20;
-  }
-  .input-label {
-    @apply mb-1.5 block text-xs font-medium text-muted-foreground;
-  }
-  .card,
-  .glass-card {
-    @apply rounded-xl border border-border bg-card text-card-foreground shadow-card;
-  }
-  .card-header {
-    @apply border-b border-border px-5 py-4;
-  }
-  .card-body {
-    @apply p-5;
-  }
-  .card-footer {
-    @apply border-t border-border px-5 py-3.5;
-  }
-  .card-hover:hover {
-    transform: none;
-    @apply border-primary/35 shadow-card-hover;
-  }
-  .badge {
-    @apply rounded-md px-2 py-0.5 text-xs font-medium;
-  }
-  .badge-primary {
-    @apply border border-primary/20 bg-primary/10 text-primary;
-  }
-  .badge-gray {
-    @apply border border-border/80 bg-muted text-muted-foreground;
-  }
-  .badge-success {
-    @apply border border-emerald-500/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400;
-  }
-  .badge-warning {
-    @apply border border-amber-500/20 bg-amber-500/10 text-amber-700 dark:text-amber-400;
-  }
-  .badge-danger {
-    @apply border border-red-500/20 bg-red-500/10 text-red-700 dark:text-red-400;
-  }
-  .tabs {
-    @apply inline-flex items-center gap-1 rounded-lg border border-border bg-card p-1;
-  }
-  .tab {
-    @apply rounded-md px-3 py-1.5 text-xs font-medium text-muted-foreground transition-all;
-    @apply hover:text-foreground;
-  }
-  .tab-active {
-    @apply bg-primary text-primary-foreground shadow-sm;
-  }
-  .stat-card {
-    @apply relative flex-col gap-2 rounded-xl p-5;
-  }
-  .stat-card .stat-icon {
-    @apply absolute right-4 top-4 size-8 rounded-lg bg-primary/10 p-1.5 text-primary;
-  }
-  .stat-card .stat-label {
-    @apply pr-10 text-xs font-medium text-muted-foreground;
-  }
-  .stat-card .stat-value {
-    @apply text-2xl font-semibold tracking-tight text-foreground;
-    font-variant-numeric: tabular-nums;
-  }
-  .sidebar {
-    @apply bg-sidebar text-sidebar-foreground;
-  }
-  .sidebar-header {
-    @apply h-12 px-3.5;
-  }
-  .sidebar-brand-title {
-    @apply text-sm font-semibold tracking-tight;
-  }
-  .sidebar-nav {
-    @apply px-2.5 pb-3 pt-1;
-  }
-  .sidebar-link {
-    @apply h-8 gap-2.5 rounded-lg border border-transparent px-2.5 py-1.5 text-[13px] font-normal text-sidebar-foreground transition-colors;
-    @apply hover:bg-white/[0.07] hover:text-white;
-  }
-  .sidebar-link > svg {
-    @apply size-[15px] shrink-0;
-  }
-  .sidebar-link-active {
-    @apply border-primary/40 bg-primary/20 font-medium text-white;
-    @apply hover:bg-primary/25 hover:text-white;
-  }
-  .sidebar-section {
-    @apply mb-3.5 last:mb-0;
-  }
-  .sidebar-section-title {
-    @apply mb-1 px-2.5 text-[11px] font-medium tracking-wide text-sidebar-foreground/55;
-  }
-  .console-content {
-    @apply min-w-0;
-  }
-  .console-content .table-wrapper thead {
-    @apply bg-muted/60;
-  }
-  .console-content .table-wrapper tbody tr:hover {
-    @apply bg-accent/40;
-  }
-  .modal-overlay {
-    @apply bg-slate-950/55 backdrop-blur-[2px];
-  }
-  .modal-content {
-    @apply rounded-xl border border-border bg-card shadow-2xl;
-  }
-  .modal-header {
-    @apply border-b border-border px-6 py-4;
-  }
-  .modal-title {
-    @apply text-base font-semibold tracking-tight text-foreground;
-  }
-  .modal-footer {
-    @apply border-t border-border bg-muted/30 px-6 py-3.5;
-  }
-  .dropdown {
-    @apply rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg;
-  }
-  .dropdown-item {
-    @apply rounded-md px-2.5 py-1.5 text-sm text-popover-foreground;
-    @apply hover:bg-accent hover:text-accent-foreground;
-  }
-  .code {
-    @apply rounded border border-border/60 bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground;
-  }
-  input[type='checkbox'],
-  input[type='radio'] {
-    accent-color: hsl(var(--primary));
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  [data-slot] { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }

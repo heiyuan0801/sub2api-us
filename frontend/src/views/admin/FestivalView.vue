@@ -3,17 +3,23 @@
     <div class="editor mx-auto max-w-6xl space-y-5">
       <PageHeader :title="t('admin.festival.title')" :description="t('admin.festival.description')">
         <template #actions>
-          <Button variant="outline" :disabled="!data || saving" @click="load()">
-            <RefreshCw :size="15" />{{ t('admin.festival.refresh') }}
-          </Button>
-          <Button variant="outline" :disabled="!data" as-child>
-            <RouterLink :to="{ path: '/admin/festival/preview', query: { key: data?.config.revision ? data.config.key : undefined } }" target="_blank">
-              <Eye :size="16" />{{ t('admin.festival.previewSaved') }}
-            </RouterLink>
-          </Button>
-          <Button form="campaign" type="submit" :disabled="saving || !changed">
-            <Save :size="15" />{{ saving ? t('admin.festival.saving') : t('admin.festival.saveConfig') }}
-          </Button>
+          <UButton color="neutral" variant="outline" size="md" icon="i-kubai-rotate-cw" :disabled="!data || saving" @click="load()">
+            {{ t('admin.festival.refresh') }}
+          </UButton>
+          <UButton
+            :to="{ path: '/admin/festival/preview', query: { key: data?.config.revision ? data.config.key : undefined } }"
+            target="_blank"
+            color="neutral"
+            variant="outline"
+            size="md"
+            icon="i-kubai-eye"
+            :disabled="!data"
+          >
+            {{ t('admin.festival.previewSaved') }}
+          </UButton>
+          <UButton form="campaign" type="submit" color="primary" variant="solid" size="md" icon="i-kubai-save" :loading="saving" :disabled="saving || !changed">
+            {{ saving ? t('admin.festival.saving') : t('admin.festival.saveConfig') }}
+          </UButton>
         </template>
       </PageHeader>
       <p v-if="error" role="alert" class="error">
@@ -28,9 +34,9 @@
               {{ c.title }} · {{ c.archived ? t('admin.festival.statusArchived') : !c.enabled ? t('admin.festival.statusDisabled') : c.paused ? t('admin.festival.statusPaused') : shanghai(c.start).slice(0, 10) }}
             </option>
           </select>
-          <button type="button" @click="create('christmas')"><Sparkles :size="15" />{{ t('admin.festival.christmasPreset') }}</button>
-          <button type="button" @click="create('new')"><Plus :size="15" />{{ t('admin.festival.newCampaign') }}</button>
-          <button type="button" @click="create('copy')"><Copy :size="15" />{{ t('admin.festival.duplicate') }}</button>
+          <button type="button" @click="create('christmas')"><UIcon name="i-kubai-sparkles" class="size-[15px] shrink-0" aria-hidden="true" />{{ t('admin.festival.christmasPreset') }}</button>
+          <button type="button" @click="create('new')"><UIcon name="i-kubai-plus" class="size-[15px] shrink-0" aria-hidden="true" />{{ t('admin.festival.newCampaign') }}</button>
+          <button type="button" @click="create('copy')"><UIcon name="i-kubai-copy" class="size-[15px] shrink-0" aria-hidden="true" />{{ t('admin.festival.duplicate') }}</button>
           <button v-if="data.config.enabled && cfg.revision" class="danger" type="button" :disabled="saving" @click="togglePause">
             {{ data.config.paused ? t('admin.festival.resumePayouts') : t('admin.festival.emergencyPause') }}
           </button>
@@ -50,7 +56,7 @@
             <div>
               <span class="badge"><span />{{ phase }}{{ changed ? t('admin.festival.unsavedSuffix') : '' }}</span>
               <h2>{{ cfg.title || t('admin.festival.untitled') }}</h2>
-              <button type="button" @click="copyURL"><Copy :size="13" />{{ t('admin.festival.copyUrl') }}</button>
+              <button type="button" @click="copyURL"><UIcon name="i-kubai-copy" class="size-[13px] shrink-0" aria-hidden="true" />{{ t('admin.festival.copyUrl') }}</button>
             </div>
           </div>
           <div class="box summary">
@@ -64,7 +70,7 @@
         </div>
         <div class="sections">
           <button v-for="(item, i) in tabs" :key="item.name" type="button" :class="{ selected: tab === i }" @click="tab = i">
-            <component :is="item.icon" :size="16" />{{ item.name }}
+            <UIcon :name="item.icon" class="size-4 shrink-0" aria-hidden="true" />{{ item.name }}
           </button>
         </div>
         <section v-show="tab === 0" class="box" data-index="0">
@@ -136,18 +142,21 @@
               :disabled="cfg.activities.wheel.prizes.length <= 2"
               @click="cfg.activities.wheel.prizes.splice(i, 1)"
             >
-              <Trash2 :size="16" />
+              <UIcon name="i-kubai-trash" class="size-4" aria-hidden="true" />
             </button>
           </div>
           <div class="bottom">
-            <Button
+            <UButton
               type="button"
+              color="neutral"
               variant="outline"
+              size="sm"
+              icon="i-kubai-plus"
               :disabled="cfg.activities.wheel.prizes.length >= 12"
               @click="cfg.activities.wheel.prizes.push({ name: t('admin.festival.play.newPrizeName'), reward_cents: 10, weight: 1 })"
             >
-              <Plus :size="16" />{{ t('admin.festival.play.addPrize') }}
-            </Button>
+              {{ t('admin.festival.play.addPrize') }}
+            </UButton>
             <small>{{ t('admin.festival.play.expectedPayout', { amount: expected }) }}</small>
           </div>
         </section>
@@ -213,18 +222,21 @@
             <AmountField v-model="tier.min_amount" :label="t('admin.festival.recharge.minAmount')" :scale="1" />
             <AmountField v-model="tier.bonus_percent" :label="t('admin.festival.recharge.bonusPercent')" :scale="1" :max="1000" />
             <button type="button" :aria-label="t('admin.festival.recharge.removeTier')" @click="cfg.tiers.splice(i, 1)">
-              <Trash2 :size="16" />
+              <UIcon name="i-kubai-trash" class="size-4" aria-hidden="true" />
             </button>
           </div>
           <div class="bottom">
-            <Button
+            <UButton
               type="button"
+              color="neutral"
               variant="outline"
+              size="sm"
+              icon="i-kubai-plus"
               :disabled="cfg.tiers.length >= 20"
               @click="cfg.tiers.push({ min_amount: (cfg.tiers.at(-1)?.min_amount ?? 0) + 10, bonus_percent: 5 })"
             >
-              <Plus :size="16" />{{ t('admin.festival.recharge.addTier') }}
-            </Button>
+              {{ t('admin.festival.recharge.addTier') }}
+            </UButton>
           </div>
         </section>
 
@@ -233,8 +245,8 @@
         <p v-else-if="tab >= 7">{{ t('admin.festival.saveBeforeReport') }}</p>
         <div v-if="changed" class="savebar">
           <span>{{ t('admin.festival.unsavedBar') }}</span>
-          <Button type="button" variant="outline" :disabled="saving" @click="reset">{{ t('admin.festival.discard') }}</Button>
-          <Button type="submit" :disabled="saving">{{ t('admin.festival.saveConfig') }}</Button>
+          <UButton type="button" color="neutral" variant="outline" size="sm" :disabled="saving" @click="reset">{{ t('admin.festival.discard') }}</UButton>
+          <UButton type="submit" color="primary" variant="solid" size="sm" :loading="saving" :disabled="saving">{{ t('admin.festival.saveConfig') }}</UButton>
         </div>
       </form>
     </div>
@@ -244,13 +256,11 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { BarChart3, CalendarDays, ClipboardList, Copy, Dices, Eye, Gift, Megaphone, Plus, RefreshCw, Save, Sparkles, Star, Trash2, Users, Wallet } from '@lucide/vue'
 import FestivalOptions from '@/components/festival/FestivalOptions.vue'
 import FestivalReportView from '@/components/festival/FestivalReport.vue'
 import { getFestivalReport, manageFestival, money, shanghai, themes, type Festival, type FestivalConfig, type FestivalReport } from '@/api/festival'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
-import { Button } from '@/components/ui/button'
 import WinterScene from '@/components/festival/WinterScene.vue'
 import AmountField from '@/components/festival/AmountField.vue'
 import parcel from '@/assets/festival/parcel.svg'
@@ -267,15 +277,15 @@ const loading = ref(false)
 const error = ref('')
 const tab = ref(0)
 const tabs = computed(() => [
-  { name: t('admin.festival.tabs.basic'), icon: Gift },
-  { name: t('admin.festival.tabs.play'), icon: Dices },
-  { name: t('admin.festival.tabs.invite'), icon: Users },
-  { name: t('admin.festival.tabs.recharge'), icon: Wallet },
-  { name: t('admin.festival.tabs.shop'), icon: Star },
-  { name: t('admin.festival.tabs.special'), icon: CalendarDays },
-  { name: t('admin.festival.tabs.promo'), icon: Megaphone },
-  { name: t('admin.festival.tabs.analytics'), icon: BarChart3 },
-  { name: t('admin.festival.tabs.ledger'), icon: ClipboardList },
+  { name: t('admin.festival.tabs.basic'), icon: 'i-kubai-gift' },
+  { name: t('admin.festival.tabs.play'), icon: 'i-kubai-sparkles' },
+  { name: t('admin.festival.tabs.invite'), icon: 'i-kubai-users' },
+  { name: t('admin.festival.tabs.recharge'), icon: 'i-kubai-wallet' },
+  { name: t('admin.festival.tabs.shop'), icon: 'i-kubai-star' },
+  { name: t('admin.festival.tabs.special'), icon: 'i-kubai-calendar-days' },
+  { name: t('admin.festival.tabs.promo'), icon: 'i-kubai-megaphone' },
+  { name: t('admin.festival.tabs.analytics'), icon: 'i-kubai-chart-bar-increasing' },
+  { name: t('admin.festival.tabs.ledger'), icon: 'i-kubai-clipboard-list' },
 ])
 const { copyToClipboard } = useClipboard()
 const changed = computed(() => JSON.stringify(data.value?.config) !== JSON.stringify(cfg.value))
@@ -525,13 +535,14 @@ onMounted(() => load())
 
 <style scoped>
 .library,.library button{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.library button,.library select{padding:9px 12px;border:1px solid var(--line);border-radius:10px;color:inherit;font-size:13px}
+.library button,.library select{padding:8px 12px;border:1px solid var(--ui-border-accented);border-radius:8px;background:var(--ui-bg);color:var(--ui-text-highlighted);font-size:13px;transition:background-color .15s,border-color .15s}
+.library button:hover{background:var(--ui-bg-elevated)}
 .editor .library select.catalog{flex:1;min-width:180px;margin:0}
-.library .danger{color:#bc3928;background:#fff3ed}
-.warning{padding:10px 14px;color:#924710;background:#fff3cd;border-radius:12px}
+.library .danger{color:var(--ui-error);border-color:color-mix(in oklab,var(--ui-error) 35%,transparent);background:color-mix(in oklab,var(--ui-error) 10%,transparent)}
+.library .danger:hover{background:color-mix(in oklab,var(--ui-error) 16%,transparent)}
 .sections{flex-wrap:wrap}
-.editor {--line:var(--app-border-subtle);color:var(--app-text-primary)}
-.box,.banner,.sections,.savebar {border:1px solid var(--line);border-radius:18px;background:var(--app-surface-card,#fff);padding:24px}
+.editor {--line:var(--ui-border);color:var(--ui-text-highlighted)}
+.box,.banner,.sections,.savebar {border:1px solid var(--line);border-radius:12px;background:var(--ui-bg);padding:24px;box-shadow:none}
 .overview {display:grid;grid-template-columns:1fr 1.65fr;gap:16px}
 .banner {position:relative;overflow:hidden;background:linear-gradient(130deg,#06382e,#09644d);color:#fff7de;min-height:165px;display:flex;align-items:center}
 .red {background:linear-gradient(130deg,#482035,#982529)}
@@ -545,35 +556,37 @@ onMounted(() => load())
 .summary {display:grid;grid-template-columns:repeat(3,1fr);align-items:center;gap:24px}
 .metric {min-width:0;display:grid;gap:6px}
 .metric strong {font-size:clamp(17px,2vw,25px);letter-spacing:-.7px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-small,p {font-size:13px;color:var(--app-text-secondary);line-height:1.65}
-progress {width:100%;height:6px;appearance:none;border-radius:8px;overflow:hidden;accent-color:#138467}
-progress::-webkit-progress-bar {background:#8b928d2b}
-progress::-webkit-progress-value {background:#138467}
-.sections {padding:5px;gap:4px;border-radius:14px;overflow-x:auto}
-.sections button {justify-content:center;font-size:14px;padding:10px 18px;flex:auto;border-radius:10px;white-space:nowrap;color:var(--app-text-secondary);font-weight:550}
-.sections .selected {background:#105541;color:white}
-h3 {font-size:17px;font-weight:670}
+small,p {font-size:13px;color:var(--ui-text-muted);line-height:1.65}
+progress {width:100%;height:6px;appearance:none;border-radius:8px;overflow:hidden;accent-color:var(--ui-primary)}
+progress::-webkit-progress-bar {background:var(--ui-bg-elevated)}
+progress::-webkit-progress-value {background:var(--ui-primary)}
+.sections {padding:4px;gap:4px;border-radius:12px;overflow-x:auto}
+.sections button {justify-content:center;font-size:13.5px;padding:8px 14px;flex:auto;border-radius:8px;white-space:nowrap;color:var(--ui-text-muted);font-weight:550;transition:background-color .15s,color .15s}
+.sections button:hover:not(.selected) {background:var(--ui-bg-elevated);color:var(--ui-text-highlighted)}
+.sections .selected {background:var(--ui-primary);color:var(--ui-text-inverted)}
+h3 {font-size:16px;font-weight:650;color:var(--ui-text-highlighted)}
 header,.bottom {justify-content:space-between;flex-wrap:wrap}
 .bottom {margin-top:20px}
 .fields,.row {display:grid;grid-template-columns:1fr 1fr;gap:16px 22px;align-items:end;margin:18px 0}
 .three {grid-template-columns:repeat(3,1fr)}
 .row {grid-template-columns:1.4fr 1fr 1fr 76px 32px;padding-top:14px;border-top:1px solid var(--line)}
 .row.tier {grid-template-columns:1fr 1fr 36px}
-.row span,.row button {display:flex;align-items:center;min-height:40px;font-size:13px}
-.row button {justify-content:center;color:#bd4237}
+.row span,.row button {display:flex;align-items:center;min-height:40px;font-size:13px;font-variant-numeric:tabular-nums}
+.row button {justify-content:center;color:var(--ui-error)}
 .row button:disabled {opacity:.35;cursor:not-allowed}
 .full {grid-column:1/-1}
-.editor :deep(label) {font-size:13px;min-width:0;font-weight:500}
-.editor :deep(input:not([type="checkbox"])),select {font-size:14px;font-weight:400;display:block;width:100%;max-width:100%;min-width:0;height:40px;border:1px solid var(--app-border-default,#b6b9b969);border-radius:9px;padding:0 11px;margin-top:6px;background:transparent;color:inherit}
+.editor :deep(label) {font-size:13px;min-width:0;font-weight:500;color:var(--ui-text)}
+.editor :deep(input:not([type="checkbox"])),select {font-size:14px;font-weight:400;display:block;width:100%;max-width:100%;min-width:0;height:40px;border:1px solid var(--ui-border-accented);border-radius:8px;padding:0 11px;margin-top:6px;background:var(--ui-bg);color:var(--ui-text-highlighted)}
 input:read-only:not([type="checkbox"]) {opacity:.6}
 .toggle {cursor:pointer;min-height:40px}
-.toggle input {width:17px;height:17px;accent-color:#105541}
+.toggle input {width:17px;height:17px;accent-color:var(--ui-primary)}
 hr {margin:22px 0;border-color:var(--line)}
 header + p {margin-top:10px}
-.warning,.error {padding:12px 16px;background:#e8a43718;color:#bf7714;border-radius:10px}
-.error {color:#c44230}
-.savebar {position:sticky;bottom:12px;justify-content:flex-end;padding:12px 16px;box-shadow:0 5px 18px #0001;z-index:3;backdrop-filter:blur(28px)}
-.savebar span {margin-right:auto;font-size:13px}
+.warning,.error {padding:12px 16px;border-radius:10px;font-size:13px}
+.warning {background:color-mix(in oklab,var(--ui-warning) 12%,transparent);border:1px solid color-mix(in oklab,var(--ui-warning) 30%,transparent);color:var(--ui-warning)}
+.error {background:color-mix(in oklab,var(--ui-error) 12%,transparent);border:1px solid color-mix(in oklab,var(--ui-error) 30%,transparent);color:var(--ui-error)}
+.savebar {position:sticky;bottom:12px;justify-content:flex-end;padding:12px 16px;background:var(--ui-bg);box-shadow:none;z-index:3}
+.savebar span {margin-right:auto;font-size:13px;color:var(--ui-text-muted)}
 @media(max-width:980px) {
  .overview {grid-template-columns:1fr}.banner {min-height:144px}.art {right:-1%;width:auto;height:108%}
  .row {column-gap:10px}.summary {gap:12px}

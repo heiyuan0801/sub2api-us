@@ -475,10 +475,15 @@ export default {
     filters: {
       platformLabel: 'Plataforma',
       groupLabel: 'Grupo',
+      allGroups: 'Todos os grupos',
       rateLabel: 'Taxa',
+      allRates: 'Todas as taxas',
       modelLabel: 'Modelo',
       searchPlaceholder: 'Buscar modelos',
-      all: 'Todos'
+      all: 'Todos',
+      resetFilters: 'Redefinir filtros',
+      clearFilters: 'Limpar filtros',
+      autoRelaxedHint: 'Filtro em conflito redefinido automaticamente para Todos'
     },
     badges: {
       exclusive: 'Exclusivo',
@@ -488,6 +493,9 @@ export default {
       noModels: 'Nenhum modelo configurado para este grupo',
       noPricing: 'Preços não configurados',
       peakNote: 'Horário de pico {window}: multiplicador ×{multiplier}',
+      independentRateItemImage: 'Imagem ×{multiplier}',
+      independentRateItemVideo: 'Vídeo ×{multiplier}',
+      independentRateNote: 'Taxa de cobrança independente: {items} (multiplicador fixo; não herda a taxa do grupo nem pessoal)',
       longContextDisabledNote: 'A cobrança escalonada de contexto longo está desativada neste grupo: chamadas acima do limite usam a faixa base'
     },
     table: {
@@ -504,6 +512,9 @@ export default {
       reasoningMultiplierBadge: '{effort} ×{multiplier}',
       reasoningMultiplierHint: 'Quando o esforço de raciocínio enviado é {effort}, cobrança e cota são multiplicadas por {multiplier}. Níveis não configurados usam 1×',
       marginalBadge: 'faixas só excedente',
+      timePricingHint: 'Requisições neste horário ({timezone}) são cobradas a {rate}x (taxa {base} × multiplicador de horário {multiplier})',
+      timePricingHintWeekdays: 'Apenas em dias úteis (seg–sex), requisições neste horário ({timezone}) são cobradas a {rate}x (taxa {base} × multiplicador de horário {multiplier}); fins de semana usam preço padrão',
+      timePricingHintPeak: '; esta taxa exclui horário de pico — quando sobreposto a {window}, o trecho recebe adicional ×{multiplier}',
       timePricingRowHint: 'Requisições neste horário ({timezone}) seguem os preços desta linha',
       timePricingRowHintWeekdays: 'Apenas em dias úteis (seg–sex), requisições neste horário ({timezone}) usam esta linha; fins de semana usam preços padrão',
       timePricingRowHintPeak: '; os preços desta linha não incluem pico — quando sobreposto a {window}, o trecho recebe adicional ×{multiplier}',
@@ -600,6 +611,16 @@ export default {
     invalidEmail: 'Digite um endereço de e-mail válido',
     optional: 'opcional',
     selectOption: 'Selecione uma opção',
+    "selectKeyboardHint": "↑↓ escolher · Enter confirmar · Esc fechar",
+    "sortAscending": "Crescente",
+    "sortDescending": "Decrescente",
+    "todayUsed": "Usado hoje",
+    "quickRecharge": {
+      "heading": "Ações rápidas",
+      "online": "Recarregar",
+      "redeemCode": "Resgatar código",
+      "billing": "Pedidos",
+    },
     searchPlaceholder: 'Buscar...',
     noOptionsFound: 'Nenhuma opção encontrada',
     noGroupsAvailable: 'Nenhum grupo disponível',
@@ -795,6 +816,7 @@ export default {
     profile: 'Perfil',
     modelPlaza: 'Praça de modelos',
     lightMode: 'Modo claro',
+    language: 'Idioma',
     darkMode: 'Modo escuro',
     collapse: 'Recolher',
     expand: 'Expandir',
@@ -912,6 +934,35 @@ export default {
       sidebar: 'Clássica'
     },
     reset: 'Restaurar padrão'
+  },
+  "auth": {
+    "defaultSubtitle": "Gateway unificado de API de IA",
+  },
+  "commandPalette": {
+    "placeholder": "Buscar páginas, ações ou caminhos…",
+    "currentPage": "Página atual",
+    "groups": {
+      "recent": "Visitadas recentemente",
+      "navigation": "Navegação",
+      "admin": "Administração",
+      "quickActions": "Ações rápidas",
+    },
+    "actions": {
+      "toggleTheme": "Alternar modo claro / escuro",
+      "toggleThemeDesc": "Alternar entre aparência clara e escura",
+      "focusSearch": "Focar busca da página",
+      "focusSearchDesc": "Ir para o campo de busca desta página",
+    },
+    "emptyHint": "Tente um nome de página, caminho ou palavra-chave (ex.: chaves, pedidos, tema)",
+    "clearSearch": "Limpar busca",
+    "shortcuts": {
+      "palette": "Paleta",
+      "theme": "Tema",
+      "pageSearch": "Busca na página",
+      "navigate": "Navegar",
+      "select": "Selecionar",
+      "close": "Fechar",
+    },
   },
   commandMenu: {
     title: 'Menu de comandos',

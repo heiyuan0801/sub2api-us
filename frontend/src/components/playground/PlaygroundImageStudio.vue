@@ -43,55 +43,62 @@
           {{ copy.composerHint }}
         </span>
         <div class="flex items-center gap-2">
-          <button
+          <UButton
             v-if="!generating"
             type="button"
+            color="primary"
+            size="sm"
+            icon="i-kubai-wand-sparkles"
             data-testid="playground-image-generate-btn"
-            class="btn btn-primary inline-flex items-center gap-1.5 text-sm"
             :disabled="disabled"
             @click="$emit('generate')"
           >
-            <Wand2 :size="15" aria-hidden="true" />
-            <span>{{ copy.generateButton }}</span>
-          </button>
-          <button
+            {{ copy.generateButton }}
+          </UButton>
+          <UButton
             v-else
             type="button"
+            color="error"
+            size="sm"
+            icon="i-kubai-square"
             data-testid="playground-image-stop-btn"
-            class="btn btn-danger inline-flex items-center gap-1.5 text-sm"
             @click="$emit('stop')"
           >
-            <Square :size="14" aria-hidden="true" />
-            <span>{{ stopLabel }}</span>
-          </button>
+            {{ stopLabel }}
+          </UButton>
         </div>
       </div>
     </div>
 
     <!-- Gallery -->
-    <div class="card flex min-h-[360px] flex-1 flex-col overflow-hidden">
-      <div class="flex items-center justify-between border-b border-border px-4 py-3">
+    <div class="flex min-h-[360px] flex-1 flex-col overflow-hidden rounded-xl border border-default bg-default">
+      <div class="flex items-center justify-between border-b border-default px-4 py-3">
         <div class="flex items-center gap-2">
-          <ImageIcon :size="15" class="text-muted-foreground" aria-hidden="true" />
-          <span class="text-sm font-semibold text-foreground">{{ copy.galleryTitle }}</span>
-          <span
+          <UIcon name="i-kubai-image" class="size-4 text-muted" aria-hidden="true" />
+          <span class="text-sm font-semibold text-highlighted">{{ copy.galleryTitle }}</span>
+          <UBadge
             v-if="safeImages.length > 0"
-            class="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium tabular-nums text-muted-foreground"
+            color="neutral"
+            variant="subtle"
+            size="xs"
+            class="tabular-nums"
           >
             {{ safeImages.length }}
-          </span>
+          </UBadge>
         </div>
 
-        <button
+        <UButton
           v-if="safeImages.length > 0"
           type="button"
+          color="neutral"
+          variant="ghost"
+          size="xs"
+          icon="i-kubai-trash"
           data-testid="playground-clear-gallery-btn"
-          class="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
           @click="$emit('clear')"
         >
-          <Trash2 :size="13" aria-hidden="true" />
-          <span>{{ copy.clearGallery }}</span>
-        </button>
+          {{ copy.clearGallery }}
+        </UButton>
       </div>
 
       <div class="flex-1 p-4">
@@ -100,7 +107,7 @@
           v-if="generating"
           class="mb-4 flex items-center gap-2.5 rounded-lg border border-primary/25 bg-primary/5 px-3.5 py-2.5 text-xs text-primary"
         >
-          <Loader2 :size="15" class="animate-spin" aria-hidden="true" />
+          <UIcon name="i-kubai-loader-circle" class="size-4 animate-spin" aria-hidden="true" />
           <span>{{ copy.generatingButton }}</span>
         </div>
 
@@ -110,11 +117,11 @@
           data-testid="playground-gallery-empty"
           class="flex h-full min-h-[260px] flex-col items-center justify-center gap-2 text-center"
         >
-          <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
-            <ImageIcon :size="22" aria-hidden="true" />
+          <div class="flex size-11 items-center justify-center rounded-xl bg-elevated text-muted ring-1 ring-inset ring-default">
+            <UIcon name="i-kubai-image" class="size-5" aria-hidden="true" />
           </div>
-          <p class="text-sm font-semibold text-foreground">{{ copy.galleryEmptyTitle }}</p>
-          <p class="max-w-md text-xs text-muted-foreground">{{ copy.galleryEmptySubtitle }}</p>
+          <p class="text-sm font-semibold text-highlighted">{{ copy.galleryEmptyTitle }}</p>
+          <p class="max-w-md text-xs text-muted">{{ copy.galleryEmptySubtitle }}</p>
         </div>
 
         <!-- Image Grid -->
@@ -127,9 +134,9 @@
             v-for="item in safeImages"
             :key="item.id"
             data-testid="playground-image-card"
-            class="group flex flex-col overflow-hidden rounded-xl border border-border bg-background shadow-sm"
+            class="group flex flex-col overflow-hidden rounded-xl border border-default bg-default"
           >
-            <div class="relative aspect-square overflow-hidden bg-muted/40">
+            <div class="relative aspect-square overflow-hidden bg-elevated/45">
               <img
                 :src="item.src"
                 :alt="item.prompt"
@@ -143,47 +150,47 @@
                 <button
                   type="button"
                   data-testid="playground-image-preview-btn"
-                  class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-black/65 text-white backdrop-blur-sm hover:bg-black/80"
+                  class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-black/70 text-white hover:bg-black/85"
                   :title="copy.previewImage"
                   @click="lightboxItem = item"
                 >
-                  <Maximize2 :size="14" aria-hidden="true" />
+                  <UIcon name="i-kubai-maximize" class="size-3.5" aria-hidden="true" />
                 </button>
                 <button
                   type="button"
                   data-testid="playground-image-download-btn"
-                  class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-black/65 text-white backdrop-blur-sm hover:bg-black/80"
+                  class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-black/70 text-white hover:bg-black/85"
                   :title="copy.downloadPng"
                   @click="downloadImageAsset(item.src, `playground-${item.model.replace(/[^a-z0-9-_]+/gi, '-')}`)"
                 >
-                  <Download :size="14" aria-hidden="true" />
+                  <UIcon name="i-kubai-download" class="size-3.5" aria-hidden="true" />
                 </button>
               </div>
             </div>
 
             <div class="flex flex-1 flex-col justify-between gap-2.5 p-3">
               <div class="space-y-1">
-                <p class="line-clamp-2 text-xs font-medium text-foreground" :title="item.prompt">
+                <p class="line-clamp-2 text-xs font-medium text-highlighted" :title="item.prompt">
                   {{ item.prompt }}
                 </p>
                 <p
                   v-if="item.revisedPrompt && item.revisedPrompt !== item.prompt"
-                  class="line-clamp-2 text-[11px] text-muted-foreground"
+                  class="line-clamp-2 text-[11px] text-muted"
                   :title="item.revisedPrompt"
                 >
                   <span class="font-semibold">{{ copy.revisedPromptLabel }}:</span> {{ item.revisedPrompt }}
                 </p>
               </div>
 
-              <div class="flex flex-wrap items-center justify-between gap-1.5 border-t border-border pt-2">
+              <div class="flex flex-wrap items-center justify-between gap-1.5 border-t border-default pt-2">
                 <div class="flex flex-wrap items-center gap-1 text-[10px]">
-                  <span class="rounded bg-muted px-1.5 py-0.5 font-mono text-muted-foreground">
+                  <span class="rounded bg-elevated px-1.5 py-0.5 font-mono text-muted">
                     {{ item.model }}
                   </span>
-                  <span class="rounded bg-muted px-1.5 py-0.5 tabular-nums text-muted-foreground">
+                  <span class="rounded bg-elevated px-1.5 py-0.5 tabular-nums text-muted">
                     {{ item.size }}
                   </span>
-                  <span class="rounded bg-muted px-1.5 py-0.5 tabular-nums text-muted-foreground">
+                  <span class="rounded bg-elevated px-1.5 py-0.5 tabular-nums text-muted">
                     {{ formatElapsed(item.elapsedMs) }}
                   </span>
                 </div>
@@ -191,19 +198,19 @@
                 <div class="flex items-center gap-1">
                   <button
                     type="button"
-                    class="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+                    class="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium text-muted hover:bg-elevated hover:text-highlighted"
                     @click="downloadImageAsset(item.src, `playground-${item.model.replace(/[^a-z0-9-_]+/gi, '-')}`)"
                   >
-                    <Download :size="11" aria-hidden="true" />
+                    <UIcon name="i-kubai-download" class="size-3" aria-hidden="true" />
                     <span>PNG</span>
                   </button>
                   <button
                     type="button"
-                    class="inline-flex items-center rounded p-1 text-muted-foreground hover:bg-red-500/10 hover:text-red-600 dark:hover:text-red-400"
+                    class="inline-flex items-center rounded p-1 text-muted hover:bg-error/10 hover:text-error"
                     :title="copy.removeImage"
                     @click="$emit('remove', item.id)"
                   >
-                    <Trash2 :size="11" aria-hidden="true" />
+                    <UIcon name="i-kubai-trash" class="size-3" aria-hidden="true" />
                   </button>
                 </div>
               </div>
@@ -219,35 +226,36 @@
       data-testid="playground-image-lightbox"
       role="dialog"
       aria-modal="true"
-      class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
       @click.self="lightboxItem = null"
     >
-      <div class="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl">
-        <div class="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
+      <div class="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-default bg-default">
+        <div class="flex items-center justify-between gap-3 border-b border-default px-4 py-3">
           <div class="flex min-w-0 items-center gap-2 text-xs">
-            <span class="truncate font-mono font-semibold text-foreground">{{ lightboxItem.model }}</span>
-            <span class="rounded bg-muted px-1.5 py-0.5 text-muted-foreground">{{ lightboxItem.size }}</span>
-            <span class="rounded bg-muted px-1.5 py-0.5 tabular-nums text-muted-foreground">
+            <span class="truncate font-mono font-semibold text-highlighted">{{ lightboxItem.model }}</span>
+            <span class="rounded bg-elevated px-1.5 py-0.5 text-muted">{{ lightboxItem.size }}</span>
+            <span class="rounded bg-elevated px-1.5 py-0.5 tabular-nums text-muted">
               {{ formatElapsed(lightboxItem.elapsedMs) }}
             </span>
           </div>
           <div class="flex items-center gap-2">
-            <button
+            <UButton
               type="button"
-              class="btn btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
+              color="primary"
+              size="xs"
+              icon="i-kubai-download"
               @click="downloadImageAsset(lightboxItem.src, `playground-${lightboxItem.model.replace(/[^a-z0-9-_]+/gi, '-')}`)"
             >
-              <Download :size="13" aria-hidden="true" />
-              <span>{{ copy.downloadPng }}</span>
-            </button>
+              {{ copy.downloadPng }}
+            </UButton>
             <button
               type="button"
               data-testid="playground-lightbox-close"
-              class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
+              class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted hover:bg-elevated hover:text-highlighted"
               :aria-label="copy.close"
               @click="lightboxItem = null"
             >
-              <X :size="16" aria-hidden="true" />
+              <UIcon name="i-kubai-x" class="size-4" aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -274,7 +282,6 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { Download, Image as ImageIcon, Loader2, Maximize2, Square, Trash2, Wand2, X } from '@lucide/vue'
 import type { PlaygroundAndGrowthWave2Copy } from '@/features/overseas/playgroundCopy'
 import type { GeneratedImageItem } from './playgroundTypes'
 import { downloadImageAsset, isSafeImageSrc } from './playgroundUtils'

@@ -35,7 +35,7 @@
           </div>
           <div class="flex items-center gap-2">
             <span v-if="dirty" class="text-xs text-muted-foreground">{{ t('docs.unsaved') }}</span>
-            <Button type="button" variant="outline" size="sm" :disabled="busy || !form.id" :title="form.id ? t('docs.imageHint') : t('docs.saveForUpload')" @click="fileInput?.click()"><ImagePlus /> {{ t('docs.uploadImage') }}</Button>
+            <Button type="button" variant="outline" size="sm" :disabled="busy || !form.id" :title="form.id ? t('docs.imageHint') : t('docs.saveForUpload')" @click="fileInput?.click()"><UIcon name="i-kubai-image-plus" class="size-4" aria-hidden="true" /> {{ t('docs.uploadImage') }}</Button>
             <input ref="fileInput" type="file" class="hidden" accept="image/png,image/jpeg,image/webp,image/gif" @change="upload" />
           </div>
         </div>
@@ -65,7 +65,7 @@
     <template #footer>
       <div class="flex w-full flex-wrap items-center justify-end gap-2">
         <RouterLink v-if="form.published_slug" :to="{ name: 'DocsArticle', params: { slug: form.published_slug } }" target="_blank" class="mr-auto inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
-          {{ t('docs.openPublished') }} <ArrowUpRight class="size-3.5" />
+          {{ t('docs.openPublished') }} <UIcon name="i-kubai-arrow-up-right" class="size-3.5" aria-hidden="true" />
         </RouterLink>
         <Button type="button" variant="outline" :disabled="busy" @click="close">{{ t('common.cancel') }}</Button>
         <Button type="button" variant="outline" :disabled="busy" @click="save(false)">{{ t('docs.saveDraft') }}</Button>
@@ -78,7 +78,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ArrowUpRight, ImagePlus } from '@lucide/vue'
 import BaseDialog from '@/components/common/BaseDialog.vue'
 import { Button } from '@/components/ui/button'
 import { docsAPI, type DocArticle, type DocCategory, type DocInput } from '@/api/docs'
@@ -234,6 +233,6 @@ async function upload(event: Event) {
 </script>
 
 <style scoped>
-.docs-field { display: flex; flex-direction: column; gap: .35rem; color: hsl(var(--foreground)); font-size: .875rem; font-weight: 500; }
-.docs-field small { color: hsl(var(--muted-foreground)); font-size: .75rem; font-weight: 400; }
+.docs-field { display: flex; flex-direction: column; gap: .35rem; color: var(--ui-text-highlighted); font-size: .875rem; font-weight: 500; }
+.docs-field small { color: var(--ui-text-muted); font-size: .75rem; font-weight: 400; }
 </style>

@@ -1,0 +1,344 @@
+/*
+  Temporary Phase 2–3 compatibility bridge for legacy shadcn-style Tailwind v3 tokens
+  and unmigrated sub2api-us utility/component classes.
+
+  CRITICAL: NEVER define --color-primary, --color-secondary, or --color-muted here:
+  those names belong to @nuxt/ui v4's own semantic tokens (`bg-primary`, `bg-muted`,
+  `text-muted`, `border-muted`, `bg-secondary`).
+*/
+
+@theme inline {
+  --color-background: var(--app-page-bg);
+  --color-foreground: var(--ui-text-highlighted);
+  --color-card: var(--ui-bg);
+  --color-card-foreground: var(--ui-text-highlighted);
+  --color-popover: var(--ui-bg);
+  --color-popover-foreground: var(--ui-text-highlighted);
+  --color-muted-foreground: var(--ui-text-muted);
+  --color-border: var(--ui-border);
+  --color-input: var(--ui-border-accented);
+  --color-ring: var(--ui-primary);
+  --color-secondary-foreground: var(--ui-text);
+  --color-accent: var(--ui-bg-elevated);
+  --color-accent-foreground: var(--ui-text-highlighted);
+  --color-destructive: var(--ui-error);
+  --color-destructive-foreground: var(--ui-text-inverted);
+  --color-sidebar: var(--app-sidebar-bg);
+  --color-sidebar-foreground: var(--ui-text);
+  --color-sidebar-primary: var(--ui-primary);
+  --color-sidebar-primary-foreground: var(--ui-text-inverted);
+  --color-sidebar-accent: var(--ui-bg-elevated);
+  --color-sidebar-accent-foreground: var(--ui-text-highlighted);
+  --color-sidebar-border: var(--ui-border);
+  --color-primary-foreground: var(--ui-text-inverted);
+
+  --shadow-card: var(--app-shadow-card);
+  --shadow-card-hover: var(--app-shadow-popover);
+  --shadow-glass: var(--app-shadow-popover);
+  --shadow-glass-sm: var(--app-shadow-card);
+}
+
+@layer base {
+  :root {
+    --skeleton-base: var(--ui-bg-muted);
+    --skeleton-highlight: var(--ui-bg-elevated);
+  }
+}
+
+@layer components {
+  .btn-ghost {
+    @apply bg-transparent text-muted hover:bg-elevated hover:text-highlighted;
+  }
+
+  .btn-success {
+    @apply bg-emerald-600 text-white shadow-none hover:bg-emerald-700;
+  }
+
+  .btn-warning {
+    @apply bg-amber-500 text-white shadow-none hover:bg-amber-600;
+  }
+
+  .btn-md {
+    @apply rounded-md px-4 py-2 text-sm;
+  }
+
+  .btn-lg {
+    @apply rounded-lg px-6 py-3 text-base;
+  }
+
+  .btn-icon {
+    @apply rounded-md p-2;
+  }
+
+  .glass {
+    @apply bg-default/85 backdrop-blur-md;
+  }
+
+  .glass-card,
+  .card-glass {
+    @apply card;
+  }
+
+  .card-hover {
+    @apply hover:border-accented;
+  }
+
+  .card-footer {
+    @apply border-t border-default px-6 py-4;
+  }
+
+  .stat-icon {
+    @apply flex h-10 w-10 items-center justify-center rounded-lg text-lg;
+  }
+
+  .stat-icon-primary {
+    @apply bg-primary/10 text-primary;
+  }
+
+  .stat-icon-success {
+    @apply bg-emerald-500/10 text-emerald-600 dark:text-emerald-400;
+  }
+
+  .stat-icon-warning {
+    @apply bg-amber-500/10 text-amber-600 dark:text-amber-400;
+  }
+
+  .stat-icon-danger {
+    @apply bg-red-500/10 text-red-600 dark:text-red-400;
+  }
+
+  .stat-trend {
+    @apply mt-1 flex items-center gap-1 text-xs font-medium;
+  }
+
+  .stat-trend-up {
+    @apply text-emerald-600 dark:text-emerald-400;
+  }
+
+  .stat-trend-down {
+    @apply text-red-600 dark:text-red-400;
+  }
+
+  .modal-content {
+    @apply flex max-h-[95vh] w-full flex-col rounded-2xl border border-default bg-default shadow-2xl sm:max-h-[90vh];
+  }
+
+  .modal-header {
+    @apply flex shrink-0 items-center justify-between border-b border-default px-4 py-3 sm:px-6 sm:py-4;
+  }
+
+  .modal-title {
+    @apply text-base font-semibold text-highlighted;
+  }
+
+  .modal-body {
+    @apply flex-1 overflow-y-auto px-4 py-3 sm:px-6 sm:py-4;
+  }
+
+  .modal-footer {
+    @apply flex shrink-0 items-center justify-end gap-3 border-t border-default px-4 py-3 sm:px-6 sm:py-4;
+  }
+
+  .dialog-overlay {
+    @apply fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 dark:bg-black/65;
+  }
+
+  .dialog-container {
+    @apply flex max-h-[90vh] w-full flex-col rounded-2xl border border-default bg-default shadow-xl;
+  }
+
+  .dialog-header {
+    @apply flex items-center justify-between border-b border-default px-6 py-4;
+  }
+
+  .dialog-body {
+    @apply overflow-y-auto px-6 py-4;
+  }
+
+  .dialog-footer {
+    @apply flex items-center justify-end gap-3 border-t border-default bg-muted/50 px-6 py-4;
+  }
+
+  .toast-success {
+    @apply border-l-emerald-500;
+  }
+
+  .toast-error {
+    @apply border-l-red-500;
+  }
+
+  .toast-warning {
+    @apply border-l-amber-500;
+  }
+
+  .toast-info {
+    @apply border-l-primary;
+  }
+
+  .sidebar {
+    @apply fixed inset-y-0 left-0 z-50 flex flex-col bg-sidebar text-sidebar-foreground transition-all duration-200 ease-out;
+    transition-property: width, transform;
+  }
+
+  .sidebar-brand-title {
+    @apply text-sm font-semibold tracking-tight;
+  }
+
+  .sidebar-nav {
+    @apply flex-1 overflow-y-auto px-2.5 pb-3 pt-1;
+  }
+
+  .sidebar-link {
+    @apply flex h-8 items-center gap-2.5 overflow-hidden rounded-lg border border-transparent px-2.5 py-1.5 text-[13px] font-normal text-default transition-colors duration-150 hover:bg-elevated hover:text-highlighted;
+  }
+
+  .sidebar-link-active {
+    @apply border-default bg-default font-medium text-highlighted;
+  }
+
+  .sidebar-section {
+    @apply mb-3.5 last:mb-0;
+  }
+
+  .sidebar-section-title {
+    @apply mb-1 px-2.5 text-[11px] font-medium text-muted;
+  }
+
+  .page-header {
+    @apply mb-6;
+  }
+
+  .page-title {
+    @apply text-2xl font-bold text-highlighted;
+  }
+
+  .page-description {
+    @apply mt-1 text-sm text-muted;
+  }
+
+  .empty-state-icon {
+    @apply mb-4 h-16 w-16 text-dimmed;
+  }
+
+  .spinner {
+    @apply h-5 w-5 animate-spin rounded-full border-2 border-current border-t-transparent;
+  }
+
+  .divider {
+    @apply my-4 h-px bg-default;
+    border-top: 1px solid var(--ui-border);
+  }
+
+  .tabs {
+    @apply inline-flex items-center gap-1 rounded-xl border border-default bg-elevated p-1;
+  }
+
+  .tab {
+    @apply rounded-lg px-3 py-1.5 text-xs font-medium text-muted transition-all hover:text-highlighted;
+  }
+
+  .tab-active {
+    @apply bg-default text-highlighted shadow-xs;
+  }
+
+  .progress {
+    @apply h-2 overflow-hidden rounded-full bg-elevated;
+  }
+
+  .switch {
+    @apply relative h-6 w-11 cursor-pointer rounded-full bg-accented transition-colors duration-200;
+  }
+
+  .switch-active {
+    @apply bg-primary;
+  }
+
+  .switch-thumb {
+    @apply absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-default shadow-sm transition-transform duration-200;
+  }
+
+  .switch-active .switch-thumb {
+    @apply translate-x-5;
+  }
+
+  .code {
+    @apply rounded border border-default bg-elevated px-1.5 py-0.5 font-mono text-xs text-primary;
+  }
+
+  .code-block {
+    @apply overflow-x-auto rounded-xl bg-gray-900 p-4 font-mono text-sm text-gray-100;
+  }
+
+  .tour-step-description {
+    @apply space-y-3 text-sm leading-relaxed text-default;
+  }
+
+  .tour-step-description ul {
+    @apply list-disc pl-5;
+  }
+
+  .tour-step-description ol {
+    @apply list-decimal pl-5;
+  }
+
+  .tour-step-description li + li {
+    @apply mt-1;
+  }
+
+  .tour-info-box {
+    @apply rounded-md border-l-4 border-neutral-400 bg-elevated px-3 py-2 text-xs text-default;
+  }
+
+  .tour-success-box {
+    @apply rounded-md border-l-4 border-emerald-500 bg-emerald-50 px-3 py-2 text-xs text-emerald-900 dark:border-emerald-400 dark:bg-emerald-950/40 dark:text-emerald-200;
+  }
+
+  .tour-warning-box {
+    @apply rounded-md border-l-4 border-amber-500 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-400 dark:bg-amber-950/40 dark:text-amber-200;
+  }
+
+  .tour-error-box {
+    @apply rounded-md border-l-4 border-red-500 bg-red-50 px-3 py-2 text-xs text-red-900 dark:border-red-400 dark:bg-red-950/40 dark:text-red-200;
+  }
+
+  .text-gradient {
+    @apply bg-linear-to-r from-primary-500 to-primary-700 bg-clip-text text-transparent;
+  }
+
+  .safe-top {
+    padding-top: env(safe-area-inset-top);
+  }
+
+  .safe-bottom {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
+@keyframes skeleton-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.skeleton-shimmer {
+  background-image: linear-gradient(
+    270deg,
+    var(--ui-bg-muted),
+    var(--ui-bg-elevated),
+    var(--ui-bg-elevated),
+    var(--ui-bg-muted)
+  );
+  background-size: 400% 100%;
+  animation: skeleton-shimmer 2.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-shimmer {
+    animation: none;
+    background-image: none;
+    background-color: var(--ui-bg-muted);
+  }
+}

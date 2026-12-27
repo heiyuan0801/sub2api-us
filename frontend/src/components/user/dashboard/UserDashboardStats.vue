@@ -1,289 +1,344 @@
 <template>
-  <!-- Row 1: Core Stats -->
-  <div :class="['grid grid-cols-1 gap-4 sm:grid-cols-2', isSimple ? 'lg:grid-cols-3' : 'lg:grid-cols-4']">
-    <!-- Balance -->
-    <div v-if="!isSimple" class="flex flex-col justify-between rounded-2xl border border-border/80 bg-card p-5">
-      <div class="flex items-center justify-between gap-2">
-        <p class="truncate text-xs font-medium text-muted-foreground">{{ t('dashboard.balance') }}</p>
-        <div class="flex size-9 shrink-0 items-center justify-center rounded-full bg-pink-500 text-white shadow-sm">
-          <svg class="size-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.25 18.75a60.07 60.07 0 0115.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 013 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 00-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 01-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 003 15h-.75M15 10.5a3 3 0 11-6 0 3 3 0 016 0zm3 0h.008v.008H18V10.5zm-12 0h.008v.008H6V10.5z" />
-          </svg>
-        </div>
-      </div>
-      <p class="mt-3 truncate text-2xl font-bold tracking-tight tabular-nums text-foreground">
-        ${{ formatBalance(balance) }}
-      </p>
-      <p
-        v-if="showTrialCreditGroupsHint"
-        data-testid="dashboard-trial-credit-groups-hint"
-        :title="t('dashboard.trialCreditNotice.balanceTag', { amount: formatUsd(remainingTrialCredit), groups: trialCreditAllowedGroupsLabel })"
-        class="mt-1.5 line-clamp-2 rounded-lg bg-emerald-500/10 px-2 py-1 text-[11px] font-medium leading-4 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"
+  <section class="signal-stats space-y-6 min-w-0" :aria-label="t('dashboard.title')">
+    <!-- Joined 4-Column Hairline KPI Grid (kedaya studio style) -->
+    <UPageGrid class="signal-summary-grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 lg:gap-px">
+      <!-- Balance -->
+      <UPageCard
+        v-if="!isSimple"
+        icon="i-kubai-wallet"
+        variant="subtle"
+        :ui="statCardUi"
+        class="signal-metric signal-metric--balance"
+        :class="corner('balance')"
       >
-        {{ t('dashboard.trialCreditNotice.balanceTag', { amount: formatUsd(remainingTrialCredit), groups: trialCreditAllowedGroupsLabel }) }}
-      </p>
-      <div class="mt-3 flex items-center justify-between gap-2">
-        <p class="truncate text-xs text-muted-foreground">{{ t('common.available') }}</p>
-        <button
-          type="button"
-          class="inline-flex shrink-0 items-center gap-1 rounded-full border border-border bg-muted/40 px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-          @click="navigateTo('/purchase')"
-        >
-          <span>{{ t('nav.recharge') }}</span>
-          <span aria-hidden="true">→</span>
-        </button>
-      </div>
-    </div>
-
-    <!-- API Keys -->
-    <div class="flex flex-col justify-between rounded-2xl border border-border/80 bg-card p-5">
-      <div class="flex items-center justify-between gap-2">
-        <p class="truncate text-xs font-medium text-muted-foreground">{{ t('dashboard.apiKeys') }}</p>
-        <div class="flex size-9 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white shadow-sm">
-          <Icon name="key" size="sm" :stroke-width="2" />
-        </div>
-      </div>
-      <p class="mt-3 truncate text-2xl font-bold tracking-tight tabular-nums text-foreground">
-        {{ stats?.total_api_keys || 0 }}
-      </p>
-      <div class="mt-3 flex items-center justify-between gap-2">
-        <p class="flex min-w-0 items-center gap-1.5 truncate text-xs tabular-nums text-emerald-600 dark:text-emerald-400">
-          <span class="size-1.5 shrink-0 rounded-full bg-emerald-500" />
-          <span class="truncate">{{ stats?.active_api_keys || 0 }} {{ t('common.active') }}</span>
-        </p>
-        <button
-          type="button"
-          class="inline-flex shrink-0 items-center gap-1 rounded-full border border-border bg-muted/40 px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-          @click="navigateTo('/keys')"
-        >
-          <span>{{ t('common.view') }}</span>
-          <span aria-hidden="true">→</span>
-        </button>
-      </div>
-    </div>
-
-    <!-- Today Requests -->
-    <div class="flex flex-col justify-between rounded-2xl border border-border/80 bg-card p-5">
-      <div class="flex items-center justify-between gap-2">
-        <p class="truncate text-xs font-medium text-muted-foreground">{{ t('dashboard.todayRequests') }}</p>
-        <div class="flex size-9 shrink-0 items-center justify-center rounded-full bg-amber-500 text-white shadow-sm">
-          <Icon name="chart" size="sm" :stroke-width="2" />
-        </div>
-      </div>
-      <p class="mt-3 truncate text-2xl font-bold tracking-tight tabular-nums text-foreground">
-        {{ formatNumber(stats?.today_requests || 0) }}
-      </p>
-      <div class="mt-3 flex items-center justify-between gap-2">
-        <p class="truncate text-xs tabular-nums text-muted-foreground">
-          {{ t('common.total') }}: {{ formatNumber(stats?.total_requests || 0) }}
-        </p>
-        <button
-          type="button"
-          class="inline-flex shrink-0 items-center gap-1 rounded-full border border-border bg-muted/40 px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-          @click="navigateTo('/usage')"
-        >
-          <span>{{ t('common.view') }}</span>
-          <span aria-hidden="true">→</span>
-        </button>
-      </div>
-    </div>
-
-    <!-- Today Cost -->
-    <div class="flex flex-col justify-between rounded-2xl border border-border/80 bg-card p-5">
-      <div class="flex items-center justify-between gap-2">
-        <p class="truncate text-xs font-medium text-muted-foreground">{{ t('dashboard.todayCost') }}</p>
-        <div class="flex size-9 shrink-0 items-center justify-center rounded-full bg-violet-500 text-white shadow-sm">
-          <Icon name="dollar" size="sm" :stroke-width="2" />
-        </div>
-      </div>
-      <p class="mt-3 truncate text-2xl font-bold tracking-tight tabular-nums text-foreground">
-        <span :title="t('dashboard.actual')">${{ formatCost(stats?.today_actual_cost || 0) }}</span>
-        <span class="text-sm font-normal text-muted-foreground" :title="t('dashboard.standard')"> / ${{ formatCost(stats?.today_cost || 0) }}</span>
-      </p>
-      <div class="mt-3 flex items-center justify-between gap-2">
-        <p class="truncate text-xs tabular-nums text-muted-foreground">
-          <span>{{ t('common.total') }}: </span>
-          <span class="font-medium text-foreground" :title="t('dashboard.actual')">${{ formatCost(stats?.total_actual_cost || 0) }}</span>
-          <span :title="t('dashboard.standard')"> / ${{ formatCost(stats?.total_cost || 0) }}</span>
-        </p>
-        <button
-          type="button"
-          class="inline-flex shrink-0 items-center gap-1 rounded-full border border-border bg-muted/40 px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-          @click="navigateTo('/usage')"
-        >
-          <span>{{ t('common.view') }}</span>
-          <span aria-hidden="true">→</span>
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Row 2: Compact Horizontal Stat Cards -->
-  <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-    <!-- Today Tokens -->
-    <div class="flex items-center gap-3.5 rounded-2xl border border-border/80 bg-card p-4">
-      <div class="flex size-10 shrink-0 items-center justify-center rounded-full bg-pink-500 text-white shadow-sm">
-        <Icon name="cube" size="sm" :stroke-width="2" />
-      </div>
-      <div class="min-w-0 flex-1">
-        <p class="truncate text-xs font-medium text-muted-foreground">{{ t('dashboard.todayTokens') }}</p>
-        <p class="mt-0.5 truncate text-lg font-bold tracking-tight tabular-nums text-foreground">
-          {{ formatTokens(stats?.today_tokens || 0) }}
-        </p>
-        <p class="mt-0.5 truncate text-xs tabular-nums text-muted-foreground" :title="`${t('dashboard.input')}: ${formatTokens(stats?.today_input_tokens || 0)} / ${t('dashboard.output')}: ${formatTokens(stats?.today_output_tokens || 0)} / ${t('dashboard.cache')}: ${formatTokens((stats?.today_cache_creation_tokens || 0) + (stats?.today_cache_read_tokens || 0))}`">
-          {{ t('dashboard.input') }}: {{ formatTokens(stats?.today_input_tokens || 0) }} / {{ t('dashboard.output') }}: {{ formatTokens(stats?.today_output_tokens || 0) }} / {{ t('dashboard.cache') }}: {{ formatTokens((stats?.today_cache_creation_tokens || 0) + (stats?.today_cache_read_tokens || 0)) }}
-        </p>
-      </div>
-    </div>
-
-    <!-- Total Tokens -->
-    <div class="flex items-center gap-3.5 rounded-2xl border border-border/80 bg-card p-4">
-      <div class="flex size-10 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white shadow-sm">
-        <Icon name="database" size="sm" :stroke-width="2" />
-      </div>
-      <div class="min-w-0 flex-1">
-        <p class="truncate text-xs font-medium text-muted-foreground">{{ t('dashboard.totalTokens') }}</p>
-        <p class="mt-0.5 truncate text-lg font-bold tracking-tight tabular-nums text-foreground">
-          {{ formatTokens(stats?.total_tokens || 0) }}
-        </p>
-        <p class="mt-0.5 truncate text-xs tabular-nums text-muted-foreground" :title="`${t('dashboard.input')}: ${formatTokens(stats?.total_input_tokens || 0)} / ${t('dashboard.output')}: ${formatTokens(stats?.total_output_tokens || 0)} / ${t('dashboard.cache')}: ${formatTokens((stats?.total_cache_creation_tokens || 0) + (stats?.total_cache_read_tokens || 0))}`">
-          {{ t('dashboard.input') }}: {{ formatTokens(stats?.total_input_tokens || 0) }} / {{ t('dashboard.output') }}: {{ formatTokens(stats?.total_output_tokens || 0) }} / {{ t('dashboard.cache') }}: {{ formatTokens((stats?.total_cache_creation_tokens || 0) + (stats?.total_cache_read_tokens || 0)) }}
-        </p>
-      </div>
-    </div>
-
-    <!-- Performance (RPM/TPM) -->
-    <div class="flex items-center gap-3.5 rounded-2xl border border-border/80 bg-card p-4">
-      <div class="flex size-10 shrink-0 items-center justify-center rounded-full bg-amber-500 text-white shadow-sm">
-        <Icon name="bolt" size="sm" :stroke-width="2" />
-      </div>
-      <div class="min-w-0 flex-1">
-        <p class="truncate text-xs font-medium text-muted-foreground">{{ t('dashboard.performance') }}</p>
-        <div class="mt-0.5 flex items-baseline gap-1.5">
-          <p class="truncate text-lg font-bold tracking-tight tabular-nums text-foreground">{{ formatTokens(stats?.rpm || 0) }}</p>
-          <span class="text-xs font-medium text-muted-foreground">RPM</span>
-        </div>
-        <p class="mt-0.5 flex items-baseline gap-1.5 truncate text-xs tabular-nums text-muted-foreground">
-          <span class="font-medium text-foreground">{{ formatTokens(stats?.tpm || 0) }}</span>
-          <span>TPM</span>
-        </p>
-      </div>
-    </div>
-
-    <!-- Avg Response Time -->
-    <div class="flex items-center gap-3.5 rounded-2xl border border-border/80 bg-card p-4">
-      <div class="flex size-10 shrink-0 items-center justify-center rounded-full bg-sky-500 text-white shadow-sm">
-        <Icon name="clock" size="sm" :stroke-width="2" />
-      </div>
-      <div class="min-w-0 flex-1">
-        <p class="truncate text-xs font-medium text-muted-foreground">{{ t('dashboard.avgResponse') }}</p>
-        <p class="mt-0.5 truncate text-lg font-bold tracking-tight tabular-nums text-foreground">
-          {{ formatDuration(stats?.average_duration_ms || 0) }}
-        </p>
-        <p class="mt-0.5 truncate text-xs text-muted-foreground">{{ t('dashboard.averageTime') }}</p>
-      </div>
-    </div>
-  </div>
-
-  <!-- Row 3: Per-platform breakdown -->
-  <div v-if="!isSimple && platformCards.length > 0" class="rounded-2xl border border-border/80 bg-card p-5">
-    <div class="mb-3.5 flex items-center justify-between">
-      <h3 class="text-sm font-semibold text-foreground">{{ t('dashboard.platformBreakdown') }}</h3>
-      <span class="text-xs tabular-nums text-muted-foreground">
-        {{ t('dashboard.platformCount', { count: platformCount }) }}
-      </span>
-    </div>
-    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      <div
-        v-for="item in platformCards"
-        :key="item.platform"
-        data-testid="platform-card"
-        :data-platform="item.platform"
-        :class="[
-          'rounded-xl border p-3.5 transition-colors',
-          item.isOther
-            ? 'border-dashed border-border bg-muted/30'
-            : 'border-border/80 bg-muted/20'
-        ]"
-      >
-        <div class="flex items-center justify-between gap-2">
-          <span class="truncate text-sm font-semibold text-foreground">
-            {{ item.isOther ? t('dashboard.platformOther') : platformLabel(item.platform) }}
+        <template #title>
+          <span class="inline-flex items-baseline gap-1">
+            <span>{{ t('dashboard.balance') }}</span>
+            <span class="signal-unit">USD</span>
           </span>
-          <span class="font-mono text-sm font-medium tabular-nums text-foreground" :title="t('dashboard.actual')">
-            ${{ formatCost(item.total_actual_cost) }}
-          </span>
-        </div>
-        <div class="mt-2.5 space-y-1 text-xs">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-muted-foreground">{{ t('dashboard.todayCost') }}</span>
-            <span class="font-mono tabular-nums text-foreground">${{ formatCost(item.today_actual_cost) }}</span>
-          </div>
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-muted-foreground">{{ t('dashboard.requests') }}</span>
-            <span class="font-mono tabular-nums text-muted-foreground">
-              {{ item.total_requests > 0 ? formatNumber(item.total_requests) : '-' }}
-            </span>
-          </div>
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-muted-foreground">{{ t('dashboard.tokens') }}</span>
-            <span class="font-mono tabular-nums text-muted-foreground">
-              {{ item.total_tokens > 0 ? formatTokens(item.total_tokens) : '-' }}
-            </span>
-          </div>
-        </div>
-
-        <!-- Quota 区：仅当 quota 配置存在、非 __other__ 且至少有一个窗口配了 limit 时显示 -->
-        <div v-if="hasAnyLimit(item.quota) && !item.isOther" class="mt-3 space-y-1.5 border-t border-border pt-2.5">
-          <p class="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-            {{ t('dashboard.platformQuota.title') }}
+        </template>
+        <div class="space-y-2">
+          <p class="dashboard-stat-value truncate font-semibold tracking-[-0.025em] tabular-nums text-primary">
+            ${{ formatBalance(balance) }}
           </p>
-          <template v-for="w in (['daily', 'weekly', 'monthly'] as const)" :key="w">
-            <div v-if="quotaVal(item.quota, `${w}_limit_usd`) != null" class="space-y-1">
-              <!-- limit=0：完全禁用 -->
-              <template v-if="(quotaVal(item.quota, `${w}_limit_usd`) as number) === 0">
-                <div class="flex items-center justify-between text-xs">
-                  <span class="text-muted-foreground">{{ t(`dashboard.platformQuota.${w}`) }}</span>
-                  <span class="font-mono text-red-600 dark:text-red-400">{{ t('dashboard.platformQuota.disabled') }}</span>
-                </div>
-                <div class="h-1.5 w-full overflow-hidden rounded-full bg-muted">
-                  <div class="h-full w-full rounded-full bg-red-500" />
-                </div>
-              </template>
-              <!-- limit>0：正常用量进度条 -->
-              <template v-else>
-                <div class="flex items-center justify-between text-xs">
-                  <span class="text-muted-foreground">{{ t(`dashboard.platformQuota.${w}`) }}</span>
-                  <span class="font-mono tabular-nums text-foreground">
-                    ${{ formatUsd((quotaVal(item.quota, `${w}_usage_usd`) as number) ?? 0) }} / ${{ formatUsd(quotaVal(item.quota, `${w}_limit_usd`) as number) }}
-                  </span>
-                </div>
-                <div class="h-1.5 w-full overflow-hidden rounded-full bg-muted">
-                  <div
-                    class="h-full rounded-full transition-all"
-                    :class="quotaBarClass(calcPercent((quotaVal(item.quota, `${w}_usage_usd`) as number) ?? 0, quotaVal(item.quota, `${w}_limit_usd`) as number))"
-                    :style="{ width: calcPercent((quotaVal(item.quota, `${w}_usage_usd`) as number) ?? 0, quotaVal(item.quota, `${w}_limit_usd`) as number) + '%' }"
-                  />
-                </div>
-                <p v-if="quotaVal(item.quota, `${w}_window_resets_at`)" class="text-[10px] tabular-nums text-muted-foreground">
-                  {{ t('dashboard.platformQuota.resetsAt', { time: formatResetTime(quotaVal(item.quota, `${w}_window_resets_at`) as string) }) }}
-                </p>
-              </template>
+          <p
+            v-if="showTrialCreditGroupsHint"
+            data-testid="dashboard-trial-credit-groups-hint"
+            :title="t('dashboard.trialCreditNotice.balanceTag', { amount: formatUsd(remainingTrialCredit), groups: trialCreditAllowedGroupsLabel })"
+            class="line-clamp-2 rounded-md bg-success/10 px-2 py-1 text-[11px] font-medium leading-4 text-success ring-1 ring-inset ring-success/20"
+          >
+            {{ t('dashboard.trialCreditNotice.balanceTag', { amount: formatUsd(remainingTrialCredit), groups: trialCreditAllowedGroupsLabel }) }}
+          </p>
+          <div class="flex items-center justify-between gap-2 pt-0.5">
+            <span class="truncate text-xs text-muted">{{ t('common.available') }}</span>
+            <button
+              type="button"
+              class="inline-flex shrink-0 items-center gap-1 rounded-md border border-default bg-elevated/60 px-2 py-0.5 text-[11px] font-medium text-muted transition-colors hover:bg-elevated hover:text-highlighted"
+              @click="navigateTo('/purchase')"
+            >
+              <span>{{ t('nav.recharge') }}</span>
+              <span aria-hidden="true">→</span>
+            </button>
+          </div>
+        </div>
+      </UPageCard>
+
+      <!-- Today Cost -->
+      <UPageCard
+        icon="i-kubai-currency-dollar"
+        :title="t('dashboard.todayCost')"
+        variant="subtle"
+        :ui="statCardUi"
+        class="signal-metric signal-metric--cost"
+        :class="corner('cost')"
+      >
+        <div class="space-y-1.5">
+          <p class="dashboard-stat-value truncate font-semibold tracking-[-0.025em] tabular-nums text-highlighted">
+            <span :title="t('dashboard.actual')">${{ formatCost(stats?.today_actual_cost || 0) }}</span>
+            <span class="text-xs font-normal text-muted" :title="t('dashboard.standard')"> / ${{ formatCost(stats?.today_cost || 0) }}</span>
+          </p>
+          <div class="flex items-center justify-between gap-2">
+            <p class="truncate text-xs tabular-nums text-muted">
+              <span>{{ t('common.total') }}: </span>
+              <span class="font-medium text-highlighted" :title="t('dashboard.actual')">${{ formatCost(stats?.total_actual_cost || 0) }}</span>
+              <span :title="t('dashboard.standard')"> / ${{ formatCost(stats?.total_cost || 0) }}</span>
+            </p>
+            <button
+              type="button"
+              class="inline-flex shrink-0 items-center gap-1 rounded-md border border-default bg-elevated/60 px-2 py-0.5 text-[11px] font-medium text-muted transition-colors hover:bg-elevated hover:text-highlighted"
+              @click="navigateTo('/usage')"
+            >
+              <span>{{ t('common.view') }}</span>
+              <span aria-hidden="true">→</span>
+            </button>
+          </div>
+        </div>
+      </UPageCard>
+
+      <!-- Today Tokens -->
+      <UPageCard
+        icon="i-kubai-coins"
+        :title="t('dashboard.todayTokens')"
+        variant="subtle"
+        :ui="statCardUi"
+        class="signal-metric signal-metric--tokens"
+        :class="corner('tokens')"
+      >
+        <div class="space-y-1.5">
+          <p class="dashboard-stat-value truncate font-semibold tracking-[-0.025em] tabular-nums text-highlighted">
+            {{ formatTokens(stats?.today_tokens || 0) }}
+          </p>
+          <p
+            class="truncate text-xs tabular-nums text-muted"
+            :title="`${t('dashboard.input')}: ${formatTokens(stats?.today_input_tokens || 0)} / ${t('dashboard.output')}: ${formatTokens(stats?.today_output_tokens || 0)} / ${t('dashboard.cache')}: ${formatTokens((stats?.today_cache_creation_tokens || 0) + (stats?.today_cache_read_tokens || 0))}`"
+          >
+            {{ t('dashboard.input') }}: {{ formatTokens(stats?.today_input_tokens || 0) }} / {{ t('dashboard.output') }}: {{ formatTokens(stats?.today_output_tokens || 0) }} / {{ t('dashboard.cache') }}: {{ formatTokens((stats?.today_cache_creation_tokens || 0) + (stats?.today_cache_read_tokens || 0)) }}
+          </p>
+        </div>
+      </UPageCard>
+
+      <!-- Today Requests -->
+      <UPageCard
+        icon="i-kubai-chart-column-increasing"
+        :title="t('dashboard.todayRequests')"
+        variant="subtle"
+        :ui="statCardUi"
+        class="signal-metric"
+        :class="corner('requests')"
+      >
+        <div class="space-y-1.5">
+          <p class="dashboard-stat-value truncate font-semibold tracking-[-0.025em] tabular-nums text-highlighted">
+            {{ formatNumber(stats?.today_requests || 0) }}
+          </p>
+          <div class="flex items-center justify-between gap-2">
+            <p class="truncate text-xs tabular-nums text-muted">
+              {{ t('common.total') }}: <span class="font-medium text-highlighted">{{ formatNumber(stats?.total_requests || 0) }}</span>
+            </p>
+            <button
+              type="button"
+              class="inline-flex shrink-0 items-center gap-1 rounded-md border border-default bg-elevated/60 px-2 py-0.5 text-[11px] font-medium text-muted transition-colors hover:bg-elevated hover:text-highlighted"
+              @click="navigateTo('/usage')"
+            >
+              <span>{{ t('common.view') }}</span>
+              <span aria-hidden="true">→</span>
+            </button>
+          </div>
+        </div>
+      </UPageCard>
+
+      <!-- Total Tokens -->
+      <UPageCard
+        icon="i-kubai-layers"
+        :title="t('dashboard.totalTokens')"
+        variant="subtle"
+        :ui="statCardUi"
+        class="signal-metric signal-metric--total"
+        :class="corner('total')"
+      >
+        <div class="space-y-1.5">
+          <p class="dashboard-stat-value truncate font-semibold tracking-[-0.025em] tabular-nums text-highlighted">
+            {{ formatTokens(stats?.total_tokens || 0) }}
+          </p>
+          <p
+            class="truncate text-xs tabular-nums text-muted"
+            :title="`${t('dashboard.input')}: ${formatTokens(stats?.total_input_tokens || 0)} / ${t('dashboard.output')}: ${formatTokens(stats?.total_output_tokens || 0)} / ${t('dashboard.cache')}: ${formatTokens((stats?.total_cache_creation_tokens || 0) + (stats?.total_cache_read_tokens || 0))}`"
+          >
+            {{ t('dashboard.input') }}: {{ formatTokens(stats?.total_input_tokens || 0) }} / {{ t('dashboard.output') }}: {{ formatTokens(stats?.total_output_tokens || 0) }} / {{ t('dashboard.cache') }}: {{ formatTokens((stats?.total_cache_creation_tokens || 0) + (stats?.total_cache_read_tokens || 0)) }}
+          </p>
+        </div>
+      </UPageCard>
+
+      <!-- API Keys -->
+      <UPageCard
+        icon="i-kubai-key"
+        :title="t('dashboard.apiKeys')"
+        variant="subtle"
+        :ui="statCardUi"
+        class="signal-metric"
+        :class="corner('keys')"
+      >
+        <div class="space-y-1.5">
+          <div class="flex flex-wrap items-center gap-2">
+            <p class="dashboard-stat-value truncate font-semibold tracking-[-0.025em] tabular-nums text-highlighted">
+              {{ stats?.total_api_keys || 0 }}
+            </p>
+            <UBadge color="success" variant="subtle" size="sm" class="shrink-0 whitespace-nowrap tabular-nums">
+              {{ stats?.active_api_keys || 0 }} {{ t('common.active') }}
+            </UBadge>
+          </div>
+          <div class="flex items-center justify-end">
+            <button
+              type="button"
+              class="inline-flex shrink-0 items-center gap-1 rounded-md border border-default bg-elevated/60 px-2 py-0.5 text-[11px] font-medium text-muted transition-colors hover:bg-elevated hover:text-highlighted"
+              @click="navigateTo('/keys')"
+            >
+              <span>{{ t('common.view') }}</span>
+              <span aria-hidden="true">→</span>
+            </button>
+          </div>
+        </div>
+      </UPageCard>
+
+      <!-- Performance (RPM/TPM) -->
+      <UPageCard
+        icon="i-kubai-zap"
+        :title="t('dashboard.performance')"
+        variant="subtle"
+        :ui="statCardUi"
+        class="signal-reading"
+        :class="corner('performance')"
+      >
+        <div class="space-y-1.5">
+          <p class="dashboard-stat-value truncate font-semibold tracking-[-0.025em] tabular-nums text-highlighted">
+            {{ formatTokens(stats?.rpm || 0) }} <span class="text-xs font-normal text-muted">RPM</span>
+          </p>
+          <p class="truncate text-xs tabular-nums text-muted">
+            <span class="font-medium text-highlighted">{{ formatTokens(stats?.tpm || 0) }}</span> TPM
+          </p>
+        </div>
+      </UPageCard>
+
+      <!-- Avg Response Time -->
+      <UPageCard
+        icon="i-kubai-clock"
+        :title="t('dashboard.avgResponse')"
+        variant="subtle"
+        :ui="statCardUi"
+        class="signal-reading"
+        :class="corner('response')"
+      >
+        <div class="space-y-1.5">
+          <p class="dashboard-stat-value truncate font-semibold tracking-[-0.025em] tabular-nums text-highlighted">
+            {{ formatDuration(stats?.average_duration_ms || 0) }}
+          </p>
+          <p class="truncate text-xs text-muted">{{ t('dashboard.averageTime') }}</p>
+        </div>
+      </UPageCard>
+    </UPageGrid>
+
+    <!-- Row 3: Per-platform breakdown -->
+    <div v-if="!isSimple && platformCards.length > 0" class="rounded-xl border border-default bg-default p-5">
+      <div class="mb-3.5 flex items-center justify-between">
+        <h3 class="text-sm font-semibold text-highlighted">{{ t('dashboard.platformBreakdown') }}</h3>
+        <span class="text-xs tabular-nums text-muted">
+          {{ t('dashboard.platformCount', { count: platformCount }) }}
+        </span>
+      </div>
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div
+          v-for="item in platformCards"
+          :key="item.platform"
+          data-testid="platform-card"
+          :data-platform="item.platform"
+          :class="[
+            'rounded-xl border p-3.5 transition-colors',
+            item.isOther
+              ? 'border-dashed border-default bg-elevated/40'
+              : 'border-default bg-elevated/25'
+          ]"
+        >
+          <div class="flex items-center justify-between gap-2">
+            <span class="truncate text-sm font-semibold text-highlighted">
+              {{ item.isOther ? t('dashboard.platformOther') : platformLabel(item.platform) }}
+            </span>
+            <span class="font-mono text-sm font-medium tabular-nums text-highlighted" :title="t('dashboard.actual')">
+              ${{ formatCost(item.total_actual_cost) }}
+            </span>
+          </div>
+          <div class="mt-2.5 space-y-1 text-xs">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-muted">{{ t('dashboard.todayCost') }}</span>
+              <span class="font-mono tabular-nums text-highlighted">${{ formatCost(item.today_actual_cost) }}</span>
             </div>
-          </template>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-muted">{{ t('dashboard.requests') }}</span>
+              <span class="font-mono tabular-nums text-muted">
+                {{ item.total_requests > 0 ? formatNumber(item.total_requests) : '-' }}
+              </span>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-muted">{{ t('dashboard.tokens') }}</span>
+              <span class="font-mono tabular-nums text-muted">
+                {{ item.total_tokens > 0 ? formatTokens(item.total_tokens) : '-' }}
+              </span>
+            </div>
+          </div>
+
+          <!-- Quota 区：仅当 quota 配置存在、非 __other__ 且至少有一个窗口配了 limit 时显示 -->
+          <div v-if="hasAnyLimit(item.quota) && !item.isOther" class="mt-3 space-y-1.5 border-t border-default pt-2.5">
+            <p class="text-[10px] font-medium uppercase tracking-wider text-muted">
+              {{ t('dashboard.platformQuota.title') }}
+            </p>
+            <template v-for="w in (['daily', 'weekly', 'monthly'] as const)" :key="w">
+              <div v-if="quotaVal(item.quota, `${w}_limit_usd`) != null" class="space-y-1">
+                <!-- limit=0：完全禁用 -->
+                <template v-if="(quotaVal(item.quota, `${w}_limit_usd`) as number) === 0">
+                  <div class="flex items-center justify-between text-xs">
+                    <span class="text-muted">{{ t(`dashboard.platformQuota.${w}`) }}</span>
+                    <span class="font-mono text-error">{{ t('dashboard.platformQuota.disabled') }}</span>
+                  </div>
+                  <div class="h-1.5 w-full overflow-hidden rounded-full bg-accented">
+                    <div class="h-full w-full rounded-full bg-error" />
+                  </div>
+                </template>
+                <!-- limit>0：正常用量进度条 -->
+                <template v-else>
+                  <div class="flex items-center justify-between text-xs">
+                    <span class="text-muted">{{ t(`dashboard.platformQuota.${w}`) }}</span>
+                    <span class="font-mono tabular-nums text-highlighted">
+                      ${{ formatUsd((quotaVal(item.quota, `${w}_usage_usd`) as number) ?? 0) }} / ${{ formatUsd(quotaVal(item.quota, `${w}_limit_usd`) as number) }}
+                    </span>
+                  </div>
+                  <div class="h-1.5 w-full overflow-hidden rounded-full bg-accented">
+                    <div
+                      class="h-full rounded-full transition-all"
+                      :class="quotaBarClass(calcPercent((quotaVal(item.quota, `${w}_usage_usd`) as number) ?? 0, quotaVal(item.quota, `${w}_limit_usd`) as number))"
+                      :style="{ width: calcPercent((quotaVal(item.quota, `${w}_usage_usd`) as number) ?? 0, quotaVal(item.quota, `${w}_limit_usd`) as number) + '%' }"
+                    />
+                  </div>
+                  <p v-if="quotaVal(item.quota, `${w}_window_resets_at`)" class="text-[10px] tabular-nums text-muted">
+                    {{ t('dashboard.platformQuota.resetsAt', { time: formatResetTime(quotaVal(item.quota, `${w}_window_resets_at`) as string) }) }}
+                  </p>
+                </template>
+              </div>
+            </template>
+          </div>
         </div>
       </div>
     </div>
-  </div>
+  </section>
 </template>
 
 <script setup lang="ts">
 import { computed, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { routerKey } from 'vue-router'
-import Icon from '@/components/icons/Icon.vue'
 import type { PlatformDashboardStats, UserDashboardStats as UserStatsType } from '@/api/usage'
 import type { PlatformQuotaItem, TrialCreditStatus } from '@/types'
+
+const statCardUi = {
+  root: 'bg-default transition-colors duration-150 hover:bg-muted/65 dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.035)]',
+  container: 'gap-y-2 p-3.5 sm:p-5 content-start',
+  wrapper: 'flex-none items-start',
+  leading: 'mb-0 inline-flex items-center justify-center rounded-lg bg-elevated/80 p-1.5 text-toned ring-1 ring-inset ring-default',
+  leadingIcon: 'size-4 text-toned',
+  title: 'font-medium tracking-[0.02em] text-muted text-[11px] uppercase',
+}
+
+function statCorners(index: number, count: number, columns = 4): string {
+  const column = index % columns
+  const hasLeft = column > 0
+  const hasRight = column < columns - 1 && index + 1 < count
+  const hasAbove = index >= columns
+  const hasBelow = index + columns < count
+  return [
+    'lg:rounded-none',
+    !hasLeft && !hasAbove && 'lg:rounded-tl-lg',
+    !hasRight && !hasAbove && 'lg:rounded-tr-lg',
+    !hasLeft && !hasBelow && 'lg:rounded-bl-lg',
+    !hasRight && !hasBelow && 'lg:rounded-br-lg',
+  ].filter(Boolean).join(' ')
+}
 
 interface FusedPlatformCard {
   platform: string
@@ -304,6 +359,9 @@ const props = defineProps<{
 }>()
 const { t } = useI18n()
 const router = inject(routerKey, null)
+
+const tiles = computed(() => [...(props.isSimple ? [] : ['balance']), 'cost', 'tokens', 'requests', 'total', 'keys', 'performance', 'response'])
+const corner = (tile: string) => statCorners(tiles.value.indexOf(tile), tiles.value.length)
 
 const remainingTrialCredit = computed(() => {
   const raw = props.trialCreditStatus?.remaining_trial_balance ?? 0
@@ -433,9 +491,9 @@ function calcPercent(usage: number, limit: number): number {
 }
 
 function quotaBarClass(p: number): string {
-  if (p >= 95) return 'bg-red-500'
-  if (p >= 75) return 'bg-amber-500'
-  return 'bg-green-500'
+  if (p >= 95) return 'bg-error'
+  if (p >= 75) return 'bg-warning'
+  return 'bg-primary'
 }
 
 // 与 formatBalance 一致使用 Intl.NumberFormat 做半偶舍入，避免 toFixed 在不同 JS 引擎
@@ -477,3 +535,42 @@ const formatTokens = (t: number) => {
 }
 const formatDuration = (ms: number) => ms >= 1000 ? `${(ms / 1000).toFixed(2)}s` : `${ms.toFixed(0)}ms`
 </script>
+
+<style scoped>
+.signal-summary-grid > * {
+  position: relative;
+  --metric-ink: var(--ui-text-toned);
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.signal-summary-grid > .signal-metric--balance {
+  --metric-ink: var(--ui-primary);
+  background: color-mix(in oklab, var(--ui-primary) 5%, var(--ui-bg));
+}
+.signal-summary-grid > .signal-metric--cost { --metric-ink: var(--ui-warning); }
+.signal-summary-grid > :is(.signal-metric--tokens, .signal-metric--total) { --metric-ink: var(--ui-info); }
+.signal-summary-grid > .signal-reading { --metric-ink: var(--ui-success); }
+.signal-summary-grid :deep([data-slot='wrapper']) {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
+}
+.signal-summary-grid :deep([data-slot='leading']) {
+  flex: none;
+  margin: 0;
+  background: color-mix(in oklab, var(--metric-ink) 9%, transparent);
+  --tw-ring-color: color-mix(in oklab, var(--metric-ink) 14%, transparent);
+}
+.signal-summary-grid :deep([data-slot='leadingIcon']) {
+  color: var(--metric-ink);
+}
+.signal-summary-grid :deep(.dashboard-stat-value) {
+  font-size: clamp(1.25rem, 2vw, 1.625rem);
+}
+.signal-unit {
+  color: var(--ui-text-muted);
+  font-size: 0.6875rem;
+  font-weight: 500;
+}
+</style>

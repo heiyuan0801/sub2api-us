@@ -13,7 +13,7 @@
         :class="['flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-sm transition-colors', article.slug === active ? 'bg-muted font-semibold text-foreground' : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground']"
       >
         <span class="break-words">{{ article.title }}</span>
-        <LockKeyhole v-if="article.visibility === 'authenticated'" class="size-3 shrink-0" />
+        <UIcon v-if="article.visibility === 'authenticated'" name="i-kubai-lock-keyhole" class="size-3 shrink-0" aria-hidden="true" />
       </RouterLink>
     </section>
   </nav>
@@ -22,7 +22,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { LockKeyhole } from '@lucide/vue'
 import type { DocNavigation } from '@/api/docs'
 import { localizedPublicPath } from '@/i18n/localeConfig'
 import { prefetchPath } from '@/composables/useRoutePrefetch'

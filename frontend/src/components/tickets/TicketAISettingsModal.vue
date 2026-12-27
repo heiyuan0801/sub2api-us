@@ -7,7 +7,7 @@
     @close="handleClose"
   >
     <div v-if="loading" class="flex items-center justify-center py-12">
-      <ASpin :size="24" />
+      <LoadingSpinner size="md" />
     </div>
 
     <form
@@ -17,16 +17,20 @@
       data-testid="ticket-ai-settings-form"
       @submit.prevent="handleSave"
     >
-      <p class="text-sm leading-relaxed text-muted-foreground">
+      <p class="text-sm leading-relaxed text-muted">
         {{ t('tickets.ai.settingsDescription') }}
       </p>
 
-      <AAlert v-if="loadError" type="error" :show-icon="true">
-        {{ loadError }}
-      </AAlert>
+      <UAlert
+        v-if="loadError"
+        color="error"
+        variant="subtle"
+        icon="i-kubai-circle-alert"
+        :description="loadError"
+      />
 
       <!-- Auto-reply switches -->
-      <div class="space-y-3 rounded-xl border border-border bg-muted/25 p-4">
+      <div class="space-y-3 rounded-xl border border-default bg-elevated/35 p-4">
         <label class="flex cursor-pointer items-start justify-between gap-3">
           <span class="min-w-0">
             <span class="block text-sm font-medium text-foreground">
@@ -180,12 +184,12 @@
             <label class="input-label mb-0" for="ticket-ai-systemone-key">
               {{ t('tickets.ai.apiKeyLabel') }}
             </label>
-            <ATag v-if="hasSystemOneKey && !clearSystemOneKey" size="small" color="green" bordered>
+            <UBadge v-if="hasSystemOneKey && !clearSystemOneKey" color="success" variant="subtle" size="sm">
               {{ t('tickets.ai.apiKeyConfigured') }}
-            </ATag>
-            <ATag v-else-if="clearSystemOneKey" size="small" color="orange" bordered>
+            </UBadge>
+            <UBadge v-else-if="clearSystemOneKey" color="warning" variant="subtle" size="sm">
               {{ t('tickets.ai.apiKeyWillClear') }}
-            </ATag>
+            </UBadge>
           </div>
 
           <input
@@ -263,12 +267,12 @@
             <label class="input-label mb-0" for="ticket-ai-openai-key">
               {{ t('tickets.ai.apiKeyLabel') }}
             </label>
-            <ATag v-if="hasOpenAIKey && !clearOpenAIKey" size="small" color="green" bordered>
+            <UBadge v-if="hasOpenAIKey && !clearOpenAIKey" color="success" variant="subtle" size="sm">
               {{ t('tickets.ai.apiKeyConfigured') }}
-            </ATag>
-            <ATag v-else-if="clearOpenAIKey" size="small" color="orange" bordered>
+            </UBadge>
+            <UBadge v-else-if="clearOpenAIKey" color="warning" variant="subtle" size="sm">
               {{ t('tickets.ai.apiKeyWillClear') }}
-            </ATag>
+            </UBadge>
           </div>
 
           <input
@@ -321,8 +325,8 @@
         class="space-y-1.5 rounded-xl border p-3 text-xs"
         :class="
           testResult.ok
-            ? 'border-emerald-500/35 bg-emerald-500/8 text-emerald-700 dark:text-emerald-300'
-            : 'border-destructive/35 bg-destructive/8 text-destructive'
+            ? 'border-success/30 bg-success/5 text-success'
+            : 'border-error/30 bg-error/5 text-error'
         "
         data-testid="ticket-ai-test-result"
       >
@@ -350,29 +354,32 @@
 
     <template #footer>
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <button
+        <UButton
           type="button"
-          class="btn btn-secondary"
+          color="neutral"
+          variant="outline"
+          :loading="testing"
           :disabled="loading || saving || testing"
           data-testid="ticket-ai-test-btn"
           @click="handleTest"
         >
           {{ testing ? t('tickets.ai.testing') : t('tickets.ai.testButton') }}
-        </button>
+        </UButton>
 
         <div class="flex items-center gap-2">
-          <button type="button" class="btn btn-secondary" :disabled="saving" @click="handleClose">
+          <UButton type="button" color="neutral" variant="outline" :disabled="saving" @click="handleClose">
             {{ t('common.cancel') }}
-          </button>
-          <button
+          </UButton>
+          <UButton
             type="submit"
             form="ticket-ai-settings-form"
-            class="btn btn-primary"
+            color="primary"
+            :loading="saving"
             :disabled="loading || saving"
             data-testid="ticket-ai-save-btn"
           >
             {{ saving ? t('tickets.ai.saving') : t('common.save') }}
-          </button>
+          </UButton>
         </div>
       </div>
     </template>
@@ -382,13 +389,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import AAlert from '@arco-design/web-vue/es/alert'
-import ASpin from '@arco-design/web-vue/es/spin'
-import ATag from '@arco-design/web-vue/es/tag'
-import '@arco-design/web-vue/es/alert/style/css.js'
-import '@arco-design/web-vue/es/spin/style/css.js'
-import '@arco-design/web-vue/es/tag/style/css.js'
 import BaseDialog from '@/components/common/BaseDialog.vue'
+import LoadingSpinner from '@/components/common/LoadingSpinner.vue'
 import {
   adminTicketsAPI,
   extractTicketErrorMessage,

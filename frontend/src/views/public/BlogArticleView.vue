@@ -58,7 +58,7 @@
             @pointerenter="prefetchPath(blogListPath)"
             @focus="prefetchPath(blogListPath)"
           >
-            <ArrowLeft class="size-3.5" aria-hidden="true" />
+            <UIcon name="i-kubai-arrow-left" class="size-3.5" aria-hidden="true" />
             <span>{{ t('blog.backToList') }}</span>
           </RouterLink>
         </div>
@@ -68,9 +68,9 @@
           role="alert"
         >
           <div class="mx-auto flex size-12 items-center justify-center rounded-full border border-[var(--blog-line)] bg-[var(--blog-bg)] text-[var(--blog-fg)]">
-            <SearchX v-if="resultStatus === '404'" class="size-5" aria-hidden="true" />
-            <ShieldAlert v-else-if="resultStatus === '403'" class="size-5" aria-hidden="true" />
-            <AlertCircle v-else class="size-5" aria-hidden="true" />
+            <UIcon v-if="resultStatus === '404'" name="i-kubai-search-x" class="size-5" aria-hidden="true" />
+            <UIcon v-else-if="resultStatus === '403'" name="i-kubai-shield-alert" class="size-5" aria-hidden="true" />
+            <UIcon v-else name="i-kubai-circle-alert" class="size-5" aria-hidden="true" />
           </div>
           <p class="mt-4 font-mono text-[11.5px] uppercase tracking-[0.08em] text-[var(--blog-muted)]">
             {{ resultStatus === '404' ? '404' : resultStatus === '403' ? '403' : `${siteName} · ${t('blog.title')}` }}
@@ -116,7 +116,7 @@
                 @pointerenter="prefetchPath(blogListPath)"
                 @focus="prefetchPath(blogListPath)"
               >
-                <ArrowLeft class="size-3.5" aria-hidden="true" />
+                <UIcon name="i-kubai-arrow-left" class="size-3.5" aria-hidden="true" />
                 <span>{{ t('blog.backToList') }}</span>
               </RouterLink>
 
@@ -129,7 +129,7 @@
                   class="inline-flex items-center gap-1.5 text-[var(--blog-fg)] hover:underline hover:underline-offset-4 xl:hidden"
                   @click="outlineOpen = true"
                 >
-                  <ListTree class="size-3.5" aria-hidden="true" />
+                  <UIcon name="i-kubai-list-tree" class="size-3.5" aria-hidden="true" />
                   <span>{{ t('blog.onThisPage') }}</span>
                 </button>
               </div>
@@ -231,7 +231,7 @@
 
                 <div class="mt-6 flex flex-wrap items-center gap-2.5 border-t border-[var(--blog-line)] pt-6">
                   <a href="/blog/rss.xml" class="blog-btn blog-btn-primary">
-                    <Rss class="size-3.5 shrink-0" aria-hidden="true" />
+                    <UIcon name="i-kubai-rss" class="size-3.5 shrink-0" aria-hidden="true" />
                     <span>{{ t('blog.editorial.subscribeRss') }}</span>
                   </a>
 
@@ -250,8 +250,8 @@
                     class="blog-btn blog-btn-ghost"
                     @click="copyArticleLink"
                   >
-                    <Check v-if="linkCopied" class="size-3.5 shrink-0" aria-hidden="true" />
-                    <Copy v-else class="size-3.5 shrink-0" aria-hidden="true" />
+                    <UIcon v-if="linkCopied" name="i-kubai-check" class="size-3.5 shrink-0" aria-hidden="true" />
+                    <UIcon v-else name="i-kubai-copy" class="size-3.5 shrink-0" aria-hidden="true" />
                     <span>{{ linkCopied ? t('blog.editorial.copiedLink') : t('blog.editorial.copyLink') }}</span>
                   </button>
                 </div>
@@ -343,13 +343,13 @@
                 {{ t('blog.editorial.backPagesDocsLabel') }}
               </div>
               <div class="mt-8">
-                <BookOpen class="size-6 text-[var(--blog-fg)]" aria-hidden="true" />
+                <UIcon name="i-kubai-book-open" class="size-6 text-[var(--blog-fg)]" aria-hidden="true" />
                 <p class="mt-4 text-[19px] font-semibold leading-[1.25] tracking-[-0.025em] text-[var(--blog-fg)]">
                   {{ t('blog.editorial.backPagesDocsTitle', { siteName }) }}
                 </p>
                 <span class="blog-link-arrow mt-4">
                   <span>{{ t('blog.editorial.backPagesDocsAction') }}</span>
-                  <ArrowRight class="blog-arrow-icon size-3.5" aria-hidden="true" />
+                  <UIcon name="i-kubai-arrow-right" class="blog-arrow-icon size-3.5" aria-hidden="true" />
                 </span>
               </div>
             </RouterLink>
@@ -359,18 +359,18 @@
                 {{ t('blog.editorial.backPagesSupportLabel') }}
               </div>
               <div class="mt-8">
-                <LifeBuoy class="size-6 text-[var(--blog-fg)]" aria-hidden="true" />
+                <UIcon name="i-kubai-lifebuoy" class="size-6 text-[var(--blog-fg)]" aria-hidden="true" />
                 <p class="mt-4 text-[19px] font-semibold leading-[1.25] tracking-[-0.025em] text-[var(--blog-fg)]">
                   {{ t('blog.editorial.backPagesSupportTitle', { siteName }) }}
                 </p>
                 <div class="mt-4 flex flex-wrap gap-x-5 gap-y-2">
                   <RouterLink :to="localizedPublicPath('/support', locale)" class="blog-link-arrow">
                     <span>{{ t('blog.editorial.backPagesSupportAction') }}</span>
-                    <ArrowRight class="blog-arrow-icon size-3.5" aria-hidden="true" />
+                    <UIcon name="i-kubai-arrow-right" class="blog-arrow-icon size-3.5" aria-hidden="true" />
                   </RouterLink>
                   <RouterLink :to="localizedPublicPath('/quickstart', locale)" class="blog-link-arrow">
                     <span>{{ t('blog.editorial.backPagesQuickstartAction') }}</span>
-                    <ArrowRight class="blog-arrow-icon size-3.5" aria-hidden="true" />
+                    <UIcon name="i-kubai-arrow-right" class="blog-arrow-icon size-3.5" aria-hidden="true" />
                   </RouterLink>
                 </div>
               </div>
@@ -380,28 +380,31 @@
       </template>
     </main>
 
-    <ADrawer
-      v-model:visible="outlineOpen"
-      placement="right"
-      :width="280"
+    <USlideover
+      v-model:open="outlineOpen"
+      side="right"
       :title="t('blog.onThisPage')"
-      :footer="false"
-      :unmount-on-close="true"
+      :ui="{
+        overlay: 'bg-elevated/75 dark:bg-black/68 backdrop-blur-none',
+        content: 'max-w-[280px]'
+      }"
     >
-      <nav class="space-y-0.5">
-        <a
-          v-for="heading in headings"
-          :key="heading.id"
-          :href="headingHref(heading.id)"
-          :aria-current="activeHeading === heading.id ? 'location' : undefined"
-          :class="['blog-toc-link', { 'is-active': activeHeading === heading.id }]"
-          :style="{ paddingInlineStart: `${Math.max(0, heading.level - 2) * 12}px` }"
-          @click.prevent="jumpTo(heading.id)"
-        >
-          {{ heading.text }}
-        </a>
-      </nav>
-    </ADrawer>
+      <template #body>
+        <nav class="space-y-0.5">
+          <a
+            v-for="heading in headings"
+            :key="heading.id"
+            :href="headingHref(heading.id)"
+            :aria-current="activeHeading === heading.id ? 'location' : undefined"
+            :class="['blog-toc-link', { 'is-active': activeHeading === heading.id }]"
+            :style="{ paddingInlineStart: `${Math.max(0, heading.level - 2) * 12}px` }"
+            @click.prevent="jumpTo(heading.id)"
+          >
+            {{ heading.text }}
+          </a>
+        </nav>
+      </template>
+    </USlideover>
 
     <PublicSiteFooter />
   </div>
@@ -411,9 +414,6 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import ADrawer from '@arco-design/web-vue/es/drawer'
-import '@arco-design/web-vue/es/drawer/style/css.js'
-import { AlertCircle, ArrowLeft, ArrowRight, BookOpen, Check, Copy, LifeBuoy, ListTree, Rss, SearchX, ShieldAlert } from '@lucide/vue'
 import PublicSiteHeader from '@/components/public/PublicSiteHeader.vue'
 import PublicSiteFooter from '@/components/public/PublicSiteFooter.vue'
 import DocsMarkdown from '@/components/docs/DocsMarkdown.vue'
@@ -766,6 +766,22 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
+.blog-editorial,
+:global(.dark) .blog-editorial {
+  --blog-bg: var(--app-page-bg);
+  --blog-fg: var(--ui-text-highlighted);
+  --blog-body: var(--ui-text);
+  --blog-muted: var(--ui-text-muted);
+  --blog-subtle: var(--ui-text-dimmed);
+  --blog-line: var(--ui-border);
+  --blog-line-strong: var(--ui-border-accented);
+  --blog-surface: var(--ui-bg);
+  --blog-surface-2: var(--ui-bg-muted);
+  --blog-inverse: var(--ui-bg-inverted);
+  --blog-inverse-fg: var(--ui-text-inverted);
+  --blog-focus: var(--ui-primary);
+}
+
 .blog-reading-shell {
   width: 100%;
   padding-inline: 1.25rem;

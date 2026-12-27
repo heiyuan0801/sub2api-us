@@ -3,7 +3,7 @@
     <div class="poster-layout">
       <div class="poster-controls">
         <header class="poster-head">
-          <span class="poster-stamp"><Share2 :size="20" /></span>
+          <span class="poster-stamp"><UIcon name="i-kubai-share-2" class="size-5 shrink-0" aria-hidden="true" /></span>
           <div>
             <h2>{{ t('festival.card.title') }}</h2>
             <p class="poster-desc">{{ t('festival.card.desc') }}</p>
@@ -11,7 +11,7 @@
         </header>
 
         <div class="qr-status" :class="{ personal: !!affCode }">
-          <QrCode :size="15" />
+          <UIcon name="i-kubai-qr-code" class="size-[15px] shrink-0" aria-hidden="true" />
           <span>{{ affCode ? t('festival.card.personalQrActive') : t('festival.card.eventQrActive') }}</span>
         </div>
 
@@ -44,19 +44,19 @@
 
         <div class="poster-actions">
           <button type="button" class="btn-gold" :disabled="rendering" @click="downloadPoster">
-            <Download :size="17" />
+            <UIcon name="i-kubai-download" class="size-[17px] shrink-0" aria-hidden="true" />
             <span>{{ t('festival.card.cta') }}</span>
           </button>
           <button type="button" class="btn-glass" :disabled="rendering" @click="sharePoster">
-            <Share2 :size="16" />
+            <UIcon name="i-kubai-share-2" class="size-4 shrink-0" aria-hidden="true" />
             <span>{{ t('festival.card.shareBtn') }}</span>
           </button>
           <button v-if="signed" type="button" class="btn-glass" @click="copyShareLink">
-            <Copy :size="16" />
+            <UIcon name="i-kubai-copy" class="size-4 shrink-0" aria-hidden="true" />
             <span>{{ t('festival.card.copyLinkBtn') }}</span>
           </button>
           <RouterLink v-else :to="login" class="btn-glass">
-            <Sparkles :size="16" />
+            <UIcon name="i-kubai-sparkles" class="size-4 shrink-0" aria-hidden="true" />
             <span>{{ t('festival.card.signInPersonalQr') }}</span>
           </RouterLink>
         </div>
@@ -83,7 +83,6 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import QRCode from 'qrcode'
-import { Copy, Download, QrCode, Share2, Sparkles } from '@lucide/vue'
 import { formatFestivalTime, money, type FestivalConfig } from '@/api/festival'
 import { getAffiliateDetail } from '@/api/user'
 import { registrationLink } from './promotion'
@@ -529,7 +528,7 @@ async function sharePoster() {
   if (blob) {
     const file = new File([blob], `${props.cfg.key || 'christmas'}-poster.png`, { type: 'image/png' })
     const nav = navigator as Navigator & {
-      canShare?: (data?: ShareData) => boolean
+      canShare?: (data?: { files?: File[]; title?: string; text?: string; url?: string }) => boolean
     }
     if (typeof nav.share === 'function' && (!nav.canShare || nav.canShare({ files: [file] }))) {
       try {

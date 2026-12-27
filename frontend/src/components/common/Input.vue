@@ -1,14 +1,14 @@
 <template>
   <div class="w-full">
-    <label v-if="label" :for="id" class="input-label mb-1.5 block">
+    <label v-if="label" :for="id" class="mb-1.5 block text-sm font-medium text-default">
       {{ label }}
-      <span v-if="required" class="text-red-500">*</span>
+      <span v-if="required" class="text-error">*</span>
     </label>
     <div class="relative">
       <!-- Prefix Icon Slot -->
       <div
         v-if="$slots.prefix"
-        class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-gray-400 dark:text-dark-400"
+        class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-dimmed"
       >
         <slot name="prefix"></slot>
       </div>
@@ -24,11 +24,11 @@
         :autocomplete="autocomplete"
         :readonly="readonly"
         :class="[
-          'input w-full transition-all duration-200',
-          $slots.prefix ? 'pl-11' : '',
-          $slots.suffix ? 'pr-11' : '',
-          error ? 'input-error ring-2 ring-red-500/20' : '',
-          disabled ? 'cursor-not-allowed bg-gray-100 opacity-60 dark:bg-dark-900' : ''
+          'input w-full rounded-lg border border-accented bg-default px-3 py-2 text-sm text-highlighted placeholder:text-dimmed shadow-none transition-colors duration-150 focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/20',
+          $slots.prefix ? 'pl-10' : '',
+          $slots.suffix ? 'pr-10' : '',
+          error ? 'input-error border-error ring-2 ring-error/20' : '',
+          disabled ? 'cursor-not-allowed bg-muted opacity-60' : ''
         ]"
         @input="onInput"
         @change="$emit('change', ($event.target as HTMLInputElement).value)"
@@ -37,19 +37,18 @@
         @keyup.enter="$emit('enter', $event)"
       />
 
-      <!-- Suffix Slot (e.g. Password Toggle or Clear Button) -->
+      <!-- Suffix Slot -->
       <div
         v-if="$slots.suffix"
-        class="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 dark:text-dark-400"
+        class="absolute inset-y-0 right-0 flex items-center pr-3 text-dimmed"
       >
         <slot name="suffix"></slot>
       </div>
     </div>
-    <!-- Hint / Error Text -->
-    <p v-if="error" class="input-error-text mt-1.5">
+    <p v-if="error" class="mt-1.5 text-xs text-error">
       {{ error }}
     </p>
-    <p v-else-if="hint" class="input-hint mt-1.5">
+    <p v-else-if="hint" class="mt-1.5 text-xs text-muted">
       {{ hint }}
     </p>
   </div>
@@ -95,7 +94,6 @@ const onInput = (event: Event) => {
   emit('update:modelValue', value)
 }
 
-// Expose focus method
 defineExpose({
   focus: () => inputRef.value?.focus(),
   select: () => inputRef.value?.select()

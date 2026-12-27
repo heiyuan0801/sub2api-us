@@ -36,7 +36,7 @@
             data-testid="blog-rss-link"
             class="ml-auto inline-flex items-center gap-2 font-mono text-[12.5px] text-[var(--blog-fg)] underline decoration-[var(--blog-line-strong)] underline-offset-4 transition-colors hover:decoration-[var(--blog-fg)]"
           >
-            <Rss class="size-3.5 shrink-0" aria-hidden="true" />
+            <UIcon name="i-kubai-rss" class="size-3.5 shrink-0" aria-hidden="true" />
             <span>{{ t('blog.editorial.subscribeRss') }}</span>
           </a>
         </div>
@@ -91,8 +91,8 @@
           role="alert"
         >
           <div class="mx-auto flex size-12 items-center justify-center rounded-full border border-[var(--blog-line)] bg-[var(--blog-bg)] text-[var(--blog-fg)]">
-            <ShieldAlert v-if="problem === 'unavailable'" class="size-5" aria-hidden="true" />
-            <AlertCircle v-else class="size-5" aria-hidden="true" />
+            <UIcon v-if="problem === 'unavailable'" name="i-kubai-shield-alert" class="size-5" aria-hidden="true" />
+            <UIcon v-else name="i-kubai-circle-alert" class="size-5" aria-hidden="true" />
           </div>
           <p class="mt-4 font-mono text-[11.5px] uppercase tracking-[0.08em] text-[var(--blog-muted)]">
             {{ problem === 'unavailable' ? '403' : `${siteName} · ${t('blog.title')}` }}
@@ -156,7 +156,7 @@
               {{ t('blog.editorial.backPagesDocsAction') }}
             </RouterLink>
             <a href="/blog/rss.xml" class="blog-btn blog-btn-ghost">
-              <Rss class="size-3.5" aria-hidden="true" />
+              <UIcon name="i-kubai-rss" class="size-3.5" aria-hidden="true" />
               <span>{{ t('blog.editorial.rssFeed') }}</span>
             </a>
           </div>
@@ -212,7 +212,7 @@
 
               <span class="mt-5 inline-flex items-center gap-2 text-[15px] font-medium text-[var(--blog-fg)]">
                 <span>{{ t('blog.editorial.readStory') }}</span>
-                <ArrowRight class="size-4 transition-transform duration-200 group-hover:translate-x-1" aria-hidden="true" />
+                <UIcon name="i-kubai-arrow-right" class="size-4 transition-transform duration-200 group-hover:translate-x-1" aria-hidden="true" />
               </span>
             </div>
           </RouterLink>
@@ -279,12 +279,13 @@
               <span class="font-mono text-[12px] uppercase tracking-[0.06em] tabular-nums text-[var(--blog-muted)]">
                 {{ t('blog.pageOf', { page: currentPage, total: totalPages }) }} · {{ t('blog.totalPosts', total) }}
               </span>
-              <APagination
-                :current="currentPage"
+              <UPagination
+                :page="currentPage"
                 :total="total"
-                :page-size="pageSize"
-                :auto-adjust="false"
-                @change="goToPage"
+                :items-per-page="pageSize"
+                :sibling-count="1"
+                show-edges
+                @update:page="goToPage"
               />
             </div>
           </div>
@@ -306,9 +307,9 @@
               {{ t('blog.editorial.backPagesDocsTitle', { siteName }) }}
             </p>
             <RouterLink :to="localizedPublicPath('/docs', locale)" class="blog-link-arrow mt-5">
-              <BookOpen class="size-3.5 shrink-0" aria-hidden="true" />
+              <UIcon name="i-kubai-book-open" class="size-3.5 shrink-0" aria-hidden="true" />
               <span>{{ t('blog.editorial.backPagesDocsAction') }}</span>
-              <ArrowRight class="blog-arrow-icon size-3.5 shrink-0" aria-hidden="true" />
+              <UIcon name="i-kubai-arrow-right" class="blog-arrow-icon size-3.5 shrink-0" aria-hidden="true" />
             </RouterLink>
           </div>
 
@@ -320,9 +321,9 @@
               {{ t('blog.editorial.backPagesSupportTitle', { siteName }) }}
             </p>
             <RouterLink :to="localizedPublicPath('/support', locale)" class="blog-link-arrow mt-5">
-              <LifeBuoy class="size-3.5 shrink-0" aria-hidden="true" />
+              <UIcon name="i-kubai-lifebuoy" class="size-3.5 shrink-0" aria-hidden="true" />
               <span>{{ t('blog.editorial.backPagesSupportAction') }}</span>
-              <ArrowRight class="blog-arrow-icon size-3.5 shrink-0" aria-hidden="true" />
+              <UIcon name="i-kubai-arrow-right" class="blog-arrow-icon size-3.5 shrink-0" aria-hidden="true" />
             </RouterLink>
           </div>
 
@@ -334,7 +335,7 @@
               {{ t('blog.editorial.backPagesSubscribeBody') }}
             </p>
             <a href="/blog/rss.xml" class="blog-btn blog-btn-primary mt-5">
-              <Rss class="size-3.5 shrink-0" aria-hidden="true" />
+              <UIcon name="i-kubai-rss" class="size-3.5 shrink-0" aria-hidden="true" />
               <span>{{ t('blog.editorial.rssFeed') }}</span>
             </a>
             <div class="mt-7 border-t border-[var(--blog-line)] pt-4 text-[14px] text-[var(--blog-muted)]">
@@ -359,9 +360,6 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import APagination from '@arco-design/web-vue/es/pagination'
-import '@arco-design/web-vue/es/pagination/style/css.js'
-import { AlertCircle, ArrowRight, BookOpen, LifeBuoy, Rss, ShieldAlert } from '@lucide/vue'
 import PublicSiteHeader from '@/components/public/PublicSiteHeader.vue'
 import PublicSiteFooter from '@/components/public/PublicSiteFooter.vue'
 import BlogCoverImage from '@/components/blog/BlogCoverImage.vue'
@@ -491,6 +489,22 @@ onMounted(() => {
 </script>
 
 <style scoped>
+.blog-editorial,
+:global(.dark) .blog-editorial {
+  --blog-bg: var(--app-page-bg);
+  --blog-fg: var(--ui-text-highlighted);
+  --blog-body: var(--ui-text);
+  --blog-muted: var(--ui-text-muted);
+  --blog-subtle: var(--ui-text-dimmed);
+  --blog-line: var(--ui-border);
+  --blog-line-strong: var(--ui-border-accented);
+  --blog-surface: var(--ui-bg);
+  --blog-surface-2: var(--ui-bg-muted);
+  --blog-inverse: var(--ui-bg-inverted);
+  --blog-inverse-fg: var(--ui-text-inverted);
+  --blog-focus: var(--ui-primary);
+}
+
 .blog-lead-link:focus-visible :deep(.blog-cover-frame) {
   outline: 2px solid var(--blog-focus);
   outline-offset: 3px;

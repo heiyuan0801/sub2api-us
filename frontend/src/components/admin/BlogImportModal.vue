@@ -7,13 +7,13 @@
     @close="!submitting && emit('close')"
   >
     <div class="space-y-4">
-      <p class="text-xs leading-5 text-[var(--app-text-secondary)]">
+      <p class="text-xs leading-5 text-muted">
         {{ t('blog.import.subtitle') }}
       </p>
 
       <!-- File upload drop zone -->
       <div
-        class="rounded-xl border border-dashed border-[var(--app-border-strong)] bg-[var(--app-surface-subtle)] p-4 text-center"
+        class="rounded-xl border border-dashed border-accented bg-elevated/60 p-4 text-center shadow-none"
         @dragover.prevent
         @drop.prevent="handleDrop"
       >
@@ -27,37 +27,38 @@
           @change="handleFileSelect"
         />
         <div class="flex flex-col items-center gap-2">
-          <Upload class="size-5 text-[var(--app-text-muted)]" aria-hidden="true" />
-          <p class="text-xs text-[var(--app-text-secondary)]">
+          <UIcon name="i-kubai-upload" class="size-5 text-dimmed" aria-hidden="true" />
+          <p class="text-xs text-muted">
             {{ t('blog.import.dropHint') }}
           </p>
-          <AButton
-            html-type="button"
-            size="small"
-            type="outline"
+          <UButton
+            type="button"
+            size="sm"
+            color="neutral"
+            variant="outline"
             :disabled="submitting"
             @click="fileInput?.click()"
           >
             {{ t('blog.import.chooseFiles') }}
-          </AButton>
+          </UButton>
         </div>
 
         <div v-if="selectedFiles.length > 0" class="mt-3 flex flex-wrap justify-center gap-1.5">
           <span
             v-for="(file, idx) in selectedFiles"
             :key="`${file.name}-${idx}`"
-            class="inline-flex items-center gap-1 rounded-full border border-[var(--app-border-subtle)] bg-[var(--app-surface-card)] px-2.5 py-0.5 text-xs text-[var(--app-text-primary)]"
+            class="inline-flex items-center gap-1 rounded-full border border-default bg-default px-2.5 py-0.5 text-xs text-highlighted"
           >
-            <FileText class="size-3 text-[var(--app-text-muted)]" aria-hidden="true" />
+            <UIcon name="i-kubai-file-text" class="size-3 shrink-0 text-dimmed" aria-hidden="true" />
             <span class="max-w-[200px] truncate">{{ file.name }}</span>
             <button
               type="button"
-              class="ml-0.5 text-[var(--app-text-muted)] hover:text-red-500"
+              class="ml-0.5 inline-flex items-center text-dimmed hover:text-error"
               :disabled="submitting"
               :aria-label="t('common.delete')"
               @click="removeFile(idx)"
             >
-              ×
+              <UIcon name="i-kubai-x" class="size-3" aria-hidden="true" />
             </button>
           </span>
         </div>
@@ -65,120 +66,121 @@
 
       <!-- Optional paste textarea -->
       <div class="space-y-1.5">
-        <label for="blog-import-raw" class="block text-xs font-medium text-[var(--app-text-primary)]">
+        <label for="blog-import-raw" class="block text-xs font-medium text-highlighted">
           {{ t('blog.import.pasteLabel') }}
         </label>
-        <textarea
+        <UTextarea
           id="blog-import-raw"
           v-model="rawText"
-          rows="5"
+          :rows="5"
           :disabled="submitting"
           :placeholder="t('blog.import.pastePlaceholder')"
           data-testid="blog-import-textarea"
-          class="w-full rounded-lg border border-[var(--app-border-subtle)] bg-[var(--app-surface-card)] p-2.5 font-mono text-xs text-[var(--app-text-primary)] focus:border-[rgb(var(--primary-6))] focus:outline-none"
+          class="w-full"
+          :ui="{ base: 'font-mono text-xs' }"
         />
       </div>
 
       <!-- Import options -->
-      <div class="grid gap-3 rounded-xl border border-[var(--app-border-subtle)] bg-[var(--app-surface-subtle)] p-3.5 sm:grid-cols-2">
-        <label class="space-y-1">
-          <span class="block text-xs font-medium text-[var(--app-text-primary)]">
+      <div class="grid gap-3 rounded-xl border border-default bg-elevated/60 p-3.5 sm:grid-cols-2">
+        <div class="space-y-1">
+          <label for="blog-import-mode" class="block text-xs font-medium text-highlighted">
             {{ t('blog.import.modeLabel') }}
-          </span>
-          <select
-            v-model="mode"
+          </label>
+          <Select
+            id="blog-import-mode"
+            :model-value="mode"
+            :options="modeOptions"
             :disabled="submitting"
+            :searchable="false"
+            size="sm"
             data-testid="blog-import-mode"
-            class="w-full rounded-lg border border-[var(--app-border-subtle)] bg-[var(--app-surface-card)] px-2.5 py-1.5 text-xs text-[var(--app-text-primary)]"
-          >
-            <option value="upsert">{{ t('blog.import.modeUpsert') }}</option>
-            <option value="skip">{{ t('blog.import.modeSkip') }}</option>
-            <option value="create_only">{{ t('blog.import.modeCreateOnly') }}</option>
-          </select>
-        </label>
+            @update:model-value="onModeChange"
+          />
+        </div>
 
         <div class="flex flex-col justify-center gap-2">
-          <label class="inline-flex items-center gap-2 text-xs text-[var(--app-text-primary)]">
-            <input
-              v-model="publishImmediately"
-              type="checkbox"
-              :disabled="submitting"
-              data-testid="blog-import-publish"
-              class="rounded border-[var(--app-border-strong)]"
-            />
-            <span>{{ t('blog.import.publishOption') }}</span>
-          </label>
-          <label class="inline-flex items-center gap-2 text-xs text-[var(--app-text-primary)]">
-            <input
-              v-model="autoTranslate"
-              type="checkbox"
-              :disabled="submitting"
-              data-testid="blog-import-translate"
-              class="rounded border-[var(--app-border-strong)]"
-            />
-            <span>{{ t('blog.import.autoTranslateOption') }}</span>
-          </label>
+          <UCheckbox
+            v-model="publishImmediately"
+            :disabled="submitting"
+            size="sm"
+            :label="t('blog.import.publishOption')"
+            data-testid="blog-import-publish"
+          />
+          <UCheckbox
+            v-model="autoTranslate"
+            :disabled="submitting"
+            size="sm"
+            :label="t('blog.import.autoTranslateOption')"
+            data-testid="blog-import-translate"
+          />
         </div>
       </div>
 
       <!-- Error alert -->
-      <AAlert v-if="errorMessage" type="error" show-icon data-testid="blog-import-error">
-        {{ errorMessage }}
-      </AAlert>
+      <UAlert
+        v-if="errorMessage"
+        color="error"
+        variant="subtle"
+        icon="i-kubai-circle-alert"
+        :description="errorMessage"
+        data-testid="blog-import-error"
+      />
 
       <!-- Result summary -->
       <div
         v-if="summary"
         data-testid="blog-import-summary"
-        class="space-y-2 rounded-xl border border-[var(--app-border-subtle)] bg-[var(--app-surface-card)] p-3.5"
+        class="space-y-2 rounded-xl border border-default bg-default p-3.5 shadow-none"
       >
         <div class="flex flex-wrap items-center gap-2 text-xs font-medium">
-          <ATag size="small" color="green">{{ t('blog.import.statCreated', { count: summary.created }) }}</ATag>
-          <ATag size="small" color="arcoblue">{{ t('blog.import.statUpdated', { count: summary.updated }) }}</ATag>
-          <ATag v-if="summary.skipped > 0" size="small" color="gray">
+          <UBadge size="sm" color="success" variant="subtle">{{ t('blog.import.statCreated', { count: summary.created }) }}</UBadge>
+          <UBadge size="sm" color="primary" variant="subtle">{{ t('blog.import.statUpdated', { count: summary.updated }) }}</UBadge>
+          <UBadge v-if="summary.skipped > 0" size="sm" color="neutral" variant="subtle">
             {{ t('blog.import.statSkipped', { count: summary.skipped }) }}
-          </ATag>
-          <ATag v-if="summary.failed > 0" size="small" color="red">
+          </UBadge>
+          <UBadge v-if="summary.failed > 0" size="sm" color="error" variant="subtle">
             {{ t('blog.import.statFailed', { count: summary.failed }) }}
-          </ATag>
-          <ATag v-if="summary.published > 0" size="small" color="lime">
+          </UBadge>
+          <UBadge v-if="summary.published > 0" size="sm" color="success" variant="subtle">
             {{ t('blog.import.statPublished', { count: summary.published }) }}
-          </ATag>
-          <ATag v-if="summary.translations_queued > 0" size="small" color="purple">
+          </UBadge>
+          <UBadge v-if="summary.translations_queued > 0" size="sm" color="info" variant="subtle">
             {{ t('blog.import.statTranslated', { count: summary.translations_queued }) }}
-          </ATag>
+          </UBadge>
         </div>
         <ul class="max-h-44 space-y-1.5 overflow-y-auto text-xs">
           <li
             v-for="item in summary.results"
             :key="`${item.index}-${item.slug}`"
-            class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[var(--app-surface-subtle)] px-2.5 py-1.5"
+            class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-elevated px-2.5 py-1.5"
           >
             <div class="min-w-0">
-              <code class="font-mono text-[11px] text-[var(--app-text-primary)]">/blog/{{ item.slug || '—' }}</code>
-              <span v-if="item.error" class="ml-2 text-red-500">{{ item.error }}</span>
-              <span v-else-if="item.translation_error" class="ml-2 text-amber-600">{{ item.translation_error }}</span>
+              <code class="font-mono text-[11px] text-highlighted">/blog/{{ item.slug || '—' }}</code>
+              <span v-if="item.error" class="ml-2 text-error">{{ item.error }}</span>
+              <span v-else-if="item.translation_error" class="ml-2 text-warning">{{ item.translation_error }}</span>
             </div>
-            <ATag size="small" :color="actionColor(item.action)">{{ item.action }}</ATag>
+            <UBadge size="sm" variant="subtle" :color="actionColor(item.action)">{{ item.action }}</UBadge>
           </li>
         </ul>
       </div>
     </div>
 
     <template #footer>
-      <AButton html-type="button" type="outline" :disabled="submitting" @click="emit('close')">
+      <UButton type="button" color="neutral" variant="outline" :disabled="submitting" @click="emit('close')">
         {{ t('common.close') }}
-      </AButton>
-      <AButton
-        html-type="button"
-        type="primary"
+      </UButton>
+      <UButton
+        type="button"
+        color="primary"
+        variant="solid"
         :loading="submitting"
         :disabled="!hasInput"
         data-testid="blog-import-submit"
         @click="submitImport"
       >
         {{ t('blog.import.submit') }}
-      </AButton>
+      </UButton>
     </template>
   </BaseDialog>
 </template>
@@ -186,13 +188,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import AAlert from '@arco-design/web-vue/es/alert'
-import '@arco-design/web-vue/es/alert/style/css.js'
-import AButton from '@arco-design/web-vue/es/button'
-import ATag from '@arco-design/web-vue/es/tag'
-import '@arco-design/web-vue/es/tag/style/css.js'
-import { FileText, Upload } from '@lucide/vue'
 import BaseDialog from '@/components/common/BaseDialog.vue'
+import Select from '@/components/common/Select.vue'
 import {
   blogAPI,
   type BlogImportItem,
@@ -226,13 +223,25 @@ const submitting = ref(false)
 const errorMessage = ref('')
 const summary = ref<BlogImportSummary | null>(null)
 
+const modeOptions = computed(() => [
+  { value: 'upsert', label: t('blog.import.modeUpsert') },
+  { value: 'skip', label: t('blog.import.modeSkip') },
+  { value: 'create_only', label: t('blog.import.modeCreateOnly') },
+])
+
+function onModeChange(value: unknown) {
+  if (value === 'upsert' || value === 'skip' || value === 'create_only') {
+    mode.value = value
+  }
+}
+
 const hasInput = computed(() => selectedFiles.value.length > 0 || rawText.value.trim().length > 0)
 
-function actionColor(action: string): string {
-  if (action === 'created') return 'green'
-  if (action === 'updated') return 'arcoblue'
-  if (action === 'skipped') return 'gray'
-  return 'red'
+function actionColor(action: string): 'success' | 'primary' | 'neutral' | 'error' {
+  if (action === 'created') return 'success'
+  if (action === 'updated') return 'primary'
+  if (action === 'skipped') return 'neutral'
+  return 'error'
 }
 
 async function readFiles(fileList: FileList | null) {

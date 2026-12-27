@@ -1,16 +1,16 @@
 <template>
   <section class="w-full space-y-5">
     <header
-      class="page-header mb-0 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--app-border-subtle)] bg-[var(--app-surface-card)] p-5 shadow-sm sm:p-6"
+      class="page-header mb-0 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-default bg-default p-5 shadow-none sm:p-6"
     >
       <div class="min-w-0">
-        <h2 class="page-title flex items-center gap-2 text-lg font-semibold text-[var(--app-text-primary)]">
-          <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--app-border-subtle)] bg-[var(--app-surface-subtle)] text-[rgb(var(--primary-6))]">
+        <h2 class="page-title flex items-center gap-2 text-lg font-semibold text-highlighted">
+          <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-default bg-muted text-primary">
             <Icon name="chart" size="sm" />
           </span>
           {{ t('channelMonitorV2.settings.title') }}
         </h2>
-        <p class="page-description mt-1.5 text-xs leading-5 text-[var(--app-text-secondary)]">
+        <p class="page-description mt-1.5 text-xs leading-5 text-muted">
           {{ t('channelMonitorV2.settings.description') }}
         </p>
       </div>
@@ -41,17 +41,17 @@
 
     <div
       v-if="loading"
-      class="card flex min-h-[200px] items-center justify-center !rounded-2xl border border-[var(--app-border-subtle)] bg-[var(--app-surface-card)] text-sm text-[var(--app-text-muted)] shadow-sm"
+      class="card flex min-h-[200px] items-center justify-center !rounded-2xl border border-default bg-default text-sm text-muted shadow-none"
     >
       <span class="animate-pulse">{{ t('channelMonitorV2.settings.loading') }}</span>
     </div>
 
     <template v-else-if="draft">
-      <div class="card divide-y divide-[var(--app-border-subtle)] !rounded-2xl border border-[var(--app-border-subtle)] bg-[var(--app-surface-card)] shadow-sm">
+      <div class="card divide-y divide-default !rounded-2xl border border-default bg-default shadow-none">
         <div class="flex flex-wrap items-center justify-between gap-4 px-5 py-4">
           <div>
-            <strong class="text-sm font-semibold text-gray-900 dark:text-white">{{ t('channelMonitorV2.settings.enableTitle') }}</strong>
-            <p class="mt-0.5 text-xs text-gray-500 dark:text-dark-400">
+            <strong class="text-sm font-semibold text-highlighted">{{ t('channelMonitorV2.settings.enableTitle') }}</strong>
+            <p class="mt-0.5 text-xs text-muted">
               {{ t('channelMonitorV2.settings.enableHint') }}
             </p>
           </div>
@@ -59,8 +59,8 @@
         </div>
         <div class="flex flex-wrap items-center justify-between gap-4 px-5 py-4">
           <div>
-            <strong class="text-sm font-semibold text-gray-900 dark:text-white">{{ t('channelMonitorV2.settings.refreshTitle') }}</strong>
-            <p class="mt-0.5 text-xs text-gray-500 dark:text-dark-400">{{ t('channelMonitorV2.settings.refreshHint') }}</p>
+            <strong class="text-sm font-semibold text-highlighted">{{ t('channelMonitorV2.settings.refreshTitle') }}</strong>
+            <p class="mt-0.5 text-xs text-muted">{{ t('channelMonitorV2.settings.refreshHint') }}</p>
           </div>
           <div class="tabs inline-flex w-auto" role="group" :aria-label="t('channelMonitorV2.settings.refreshAria')">
             <button
@@ -83,10 +83,10 @@
         </div>
       </div>
 
-      <div class="card overflow-hidden !rounded-3xl !border-0 shadow-sm ring-1 ring-gray-900/5 dark:!bg-dark-800 dark:ring-dark-700">
-        <div class="card-header !py-3">
-          <h3 class="text-sm font-semibold text-gray-900 dark:text-white">{{ t('channelMonitorV2.settings.platformsTitle') }}</h3>
-          <p class="mt-0.5 text-xs text-gray-500 dark:text-dark-400">
+      <div class="card overflow-hidden !rounded-2xl border border-default bg-default shadow-none">
+        <div class="card-header border-b border-default !py-3">
+          <h3 class="text-sm font-semibold text-highlighted">{{ t('channelMonitorV2.settings.platformsTitle') }}</h3>
+          <p class="mt-0.5 text-xs text-muted">
             {{ t('channelMonitorV2.settings.platformsHint') }}
           </p>
           <div v-if="availablePlatforms.length" class="mt-3 flex flex-wrap items-center gap-2">
@@ -108,14 +108,14 @@
             </button>
           </div>
         </div>
-        <div class="divide-y divide-gray-100 dark:divide-dark-700">
+        <div class="divide-y divide-default">
           <div
             v-for="platform in draft.platforms"
             :key="platform.platform"
             class="grid grid-cols-1 items-center gap-3 px-5 py-3 sm:grid-cols-[auto_7rem_minmax(0,1fr)_auto]"
           >
             <Toggle v-model="platform.enabled" />
-            <strong class="text-sm font-medium text-gray-900 dark:text-white">{{ platformLabel(platform.platform) }}</strong>
+            <strong class="text-sm font-medium text-highlighted">{{ platformLabel(platform.platform) }}</strong>
             <input
               class="input"
               :value="platform.models.join(', ')"
@@ -134,11 +134,11 @@
         </div>
       </div>
 
-      <div class="card overflow-hidden !rounded-3xl !border-0 shadow-sm ring-1 ring-gray-900/5 dark:!bg-dark-800 dark:ring-dark-700">
-        <div class="card-header flex flex-wrap items-center justify-between gap-2 !py-3">
+      <div class="card overflow-hidden !rounded-2xl border border-default bg-default shadow-none">
+        <div class="card-header flex flex-wrap items-center justify-between gap-2 border-b border-default !py-3">
           <div>
-            <h3 class="text-sm font-semibold text-gray-900 dark:text-white">{{ t('channelMonitorV2.settings.groupsTitle') }}</h3>
-            <p class="mt-0.5 text-xs text-gray-500 dark:text-dark-400">
+            <h3 class="text-sm font-semibold text-highlighted">{{ t('channelMonitorV2.settings.groupsTitle') }}</h3>
+            <p class="mt-0.5 text-xs text-muted">
               {{
                 draft.group_ids.length
                   ? t('channelMonitorV2.settings.groupsSelected', { count: draft.group_ids.length })
@@ -160,26 +160,26 @@
             <label
               v-for="group in groups"
               :key="group.id"
-              class="flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition hover:bg-gray-50 dark:hover:bg-dark-800/60"
+              class="flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition hover:bg-elevated"
             >
               <input
                 type="checkbox"
-                class="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500/40"
+                class="h-4 w-4 rounded border-accented text-primary focus:ring-primary/40"
                 :checked="draft.group_ids.includes(group.id)"
                 @change="toggleGroup(group.id)"
               />
-              <span class="min-w-0 flex-1 truncate font-medium text-gray-800 dark:text-gray-100">{{ group.name }}</span>
-              <small class="shrink-0 text-xs text-gray-400">{{ platformLabel(group.platform) }} · #{{ group.id }}</small>
+              <span class="min-w-0 flex-1 truncate font-medium text-highlighted">{{ group.name }}</span>
+              <small class="shrink-0 text-xs tabular-nums text-muted">{{ platformLabel(group.platform) }} · #{{ group.id }}</small>
             </label>
           </div>
-          <p v-if="groups.length === 0" class="empty-state py-8 text-sm text-gray-400">{{ t('channelMonitorV2.settings.groupsEmpty') }}</p>
+          <p v-if="groups.length === 0" class="empty-state py-8 text-sm text-muted">{{ t('channelMonitorV2.settings.groupsEmpty') }}</p>
         </div>
       </div>
 
-      <div class="card overflow-hidden !rounded-3xl !border-0 shadow-sm ring-1 ring-gray-900/5 dark:!bg-dark-800 dark:ring-dark-700">
-        <div class="card-header !py-3">
-          <h3 class="text-sm font-semibold text-gray-900 dark:text-white">{{ t('channelMonitorV2.settings.errorsTitle') }}</h3>
-          <p class="mt-0.5 text-xs text-gray-500 dark:text-dark-400">
+      <div class="card overflow-hidden !rounded-2xl border border-default bg-default shadow-none">
+        <div class="card-header border-b border-default !py-3">
+          <h3 class="text-sm font-semibold text-highlighted">{{ t('channelMonitorV2.settings.errorsTitle') }}</h3>
+          <p class="mt-0.5 text-xs text-muted">
             {{ t('channelMonitorV2.settings.errorsHint') }}
           </p>
         </div>
@@ -188,22 +188,22 @@
             <label
               v-for="category in errorCategories"
               :key="category"
-              class="flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition hover:bg-gray-50 dark:hover:bg-dark-800/60"
+              class="flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition hover:bg-elevated"
             >
               <input
                 type="checkbox"
-                class="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500/40"
+                class="h-4 w-4 rounded border-accented text-primary focus:ring-primary/40"
                 :checked="isCategoryIgnored(category)"
                 @change="toggleIgnoredCategory(category)"
               />
-              <span class="min-w-0 flex-1 truncate font-medium text-gray-800 dark:text-gray-100">
+              <span class="min-w-0 flex-1 truncate font-medium text-highlighted">
                 {{ categoryLabel(category) }}
               </span>
-              <small class="shrink-0 font-mono text-[10px] text-gray-400">{{ category }}</small>
+              <small class="shrink-0 font-mono text-[10px] text-muted">{{ category }}</small>
             </label>
           </div>
         </div>
-        <div class="border-t border-gray-100 px-5 py-3 text-xs text-gray-500 dark:border-dark-700 dark:text-dark-400">
+        <div class="border-t border-default px-5 py-3 text-xs tabular-nums text-muted">
           {{
             t('channelMonitorV2.settings.ignoredSummary', {
               ignored: draft.ignored_error_categories?.length || 0,
@@ -213,70 +213,70 @@
         </div>
       </div>
 
-      <div class="card overflow-hidden !rounded-3xl !border-0 shadow-sm ring-1 ring-gray-900/5 dark:!bg-dark-800 dark:ring-dark-700">
-        <div class="card-header !py-3">
-          <h3 class="text-sm font-semibold text-gray-900 dark:text-white">{{ t('channelMonitorV2.settings.healthTitle') }}</h3>
-          <p class="mt-0.5 text-xs text-gray-500 dark:text-dark-400">
+      <div class="card overflow-hidden !rounded-2xl border border-default bg-default shadow-none">
+        <div class="card-header border-b border-default !py-3">
+          <h3 class="text-sm font-semibold text-highlighted">{{ t('channelMonitorV2.settings.healthTitle') }}</h3>
+          <p class="mt-0.5 text-xs text-muted">
             {{ t('channelMonitorV2.settings.healthHint') }}
           </p>
         </div>
         <div class="grid grid-cols-1 gap-4 px-5 py-4 sm:grid-cols-2 lg:grid-cols-4">
           <label class="block">
             <span class="input-label">{{ t('channelMonitorV2.settings.fields.minimumSample') }}</span>
-            <input v-model.number="draft.health_thresholds.minimum_sample" class="input" type="number" min="1" max="10000" />
+            <input v-model.number="draft.health_thresholds.minimum_sample" class="input tabular-nums" type="number" min="1" max="10000" />
           </label>
           <label class="block">
             <span class="input-label">{{ t('channelMonitorV2.settings.fields.warningError') }}</span>
-            <input v-model.number="warningErrorPercent" class="input" type="number" min="0" max="100" step="0.1" />
+            <input v-model.number="warningErrorPercent" class="input tabular-nums" type="number" min="0" max="100" step="0.1" />
           </label>
           <label class="block">
             <span class="input-label">{{ t('channelMonitorV2.settings.fields.criticalError') }}</span>
-            <input v-model.number="criticalErrorPercent" class="input" type="number" min="0" max="100" step="0.1" />
+            <input v-model.number="criticalErrorPercent" class="input tabular-nums" type="number" min="0" max="100" step="0.1" />
           </label>
           <label class="block">
             <span class="input-label">{{ t('channelMonitorV2.settings.fields.targetTtft') }}</span>
-            <input v-model.number="draft.health_thresholds.target_ttft_ms" class="input" type="number" min="1" step="100" />
+            <input v-model.number="draft.health_thresholds.target_ttft_ms" class="input tabular-nums" type="number" min="1" step="100" />
           </label>
           <label class="block">
             <span class="input-label">{{ t('channelMonitorV2.settings.fields.warningTtft') }}</span>
-            <input v-model.number="draft.health_thresholds.warning_ttft_ms" class="input" type="number" min="1" step="100" />
+            <input v-model.number="draft.health_thresholds.warning_ttft_ms" class="input tabular-nums" type="number" min="1" step="100" />
           </label>
           <label class="block">
             <span class="input-label">{{ t('channelMonitorV2.settings.fields.criticalTtft') }}</span>
-            <input v-model.number="draft.health_thresholds.critical_ttft_ms" class="input" type="number" min="1" step="100" />
+            <input v-model.number="draft.health_thresholds.critical_ttft_ms" class="input tabular-nums" type="number" min="1" step="100" />
           </label>
           <label class="block">
             <span class="input-label">{{ t('channelMonitorV2.settings.fields.warningCache') }}</span>
-            <input v-model.number="warningCachePercent" class="input" type="number" min="0" max="100" step="0.1" />
+            <input v-model.number="warningCachePercent" class="input tabular-nums" type="number" min="0" max="100" step="0.1" />
           </label>
           <label class="block">
             <span class="input-label">{{ t('channelMonitorV2.settings.fields.criticalCache') }}</span>
-            <input v-model.number="criticalCachePercent" class="input" type="number" min="0" max="100" step="0.1" />
+            <input v-model.number="criticalCachePercent" class="input tabular-nums" type="number" min="0" max="100" step="0.1" />
           </label>
           <label class="block">
             <span class="input-label">{{ t('channelMonitorV2.settings.fields.warningGeneration') }}</span>
-            <input v-model.number="draft.health_thresholds.warning_generation_ms" class="input" type="number" min="1" step="1000" />
+            <input v-model.number="draft.health_thresholds.warning_generation_ms" class="input tabular-nums" type="number" min="1" step="1000" />
           </label>
           <label class="block">
             <span class="input-label">{{ t('channelMonitorV2.settings.fields.criticalGeneration') }}</span>
-            <input v-model.number="draft.health_thresholds.critical_generation_ms" class="input" type="number" min="1" step="1000" />
+            <input v-model.number="draft.health_thresholds.critical_generation_ms" class="input tabular-nums" type="number" min="1" step="1000" />
           </label>
         </div>
-        <div class="space-y-4 border-t border-gray-100 px-5 py-4 dark:border-dark-700">
-          <div class="flex flex-wrap items-start justify-between gap-3"><div><h4 class="text-sm font-semibold">{{ t('channelMonitorV2.settings.generationOverrides') }}</h4><p class="mt-1 text-xs leading-6 text-gray-500">{{ t('channelMonitorV2.settings.generationHint') }}</p></div><button type="button" class="btn btn-secondary btn-sm" :disabled="(draft.health_thresholds.generation_overrides?.length || 0) >= 200" @click="addGenerationOverride">{{ t('channelMonitorV2.settings.addOverride') }}</button></div>
-          <div v-for="(rule, index) in draft.health_thresholds.generation_overrides || []" :key="index" class="grid gap-3 rounded-xl border border-gray-200 p-4 dark:border-dark-600 sm:grid-cols-2 lg:grid-cols-3">
+        <div class="space-y-4 border-t border-default px-5 py-4">
+          <div class="flex flex-wrap items-start justify-between gap-3"><div><h4 class="text-sm font-semibold text-highlighted">{{ t('channelMonitorV2.settings.generationOverrides') }}</h4><p class="mt-1 text-xs leading-6 text-muted">{{ t('channelMonitorV2.settings.generationHint') }}</p></div><button type="button" class="btn btn-secondary btn-sm" :disabled="(draft.health_thresholds.generation_overrides?.length || 0) >= 200" @click="addGenerationOverride">{{ t('channelMonitorV2.settings.addOverride') }}</button></div>
+          <div v-for="(rule, index) in draft.health_thresholds.generation_overrides || []" :key="index" class="grid gap-3 rounded-xl border border-default bg-muted/40 p-4 sm:grid-cols-2 lg:grid-cols-3">
             <label><span class="input-label">{{ t('channelMonitorV2.filters.platform') }}</span><select v-model="rule.platform" class="input"><option value="">{{ t('channelMonitorV2.settings.anyPlatform') }}</option><option v-for="option in CONCRETE_PLATFORM_OPTIONS" :key="option.value" :value="option.value">{{ platformLabel(option.value) }}</option></select></label>
             <label><span class="input-label">{{ t('channelMonitorV2.filters.model') }}</span><input v-model.trim="rule.model" class="input" :placeholder="t('channelMonitorV2.settings.exactModel')" maxlength="256" /></label>
             <label><span class="input-label">{{ t('channelMonitorV2.filters.group') }}</span><select v-model.number="rule.group_id" class="input"><option :value="undefined">{{ t('channelMonitorV2.availability.allGroups') }}</option><option v-for="group in groups" :key="group.id" :value="group.id">{{ group.name }}</option></select></label>
-            <label><span class="input-label">{{ t('channelMonitorV2.settings.fields.warningGeneration') }}</span><input v-model.number="rule.warning_generation_ms" class="input" type="number" min="1" step="1000" /></label>
-            <label><span class="input-label">{{ t('channelMonitorV2.settings.fields.criticalGeneration') }}</span><input v-model.number="rule.critical_generation_ms" class="input" type="number" min="1" step="1000" /></label>
+            <label><span class="input-label">{{ t('channelMonitorV2.settings.fields.warningGeneration') }}</span><input v-model.number="rule.warning_generation_ms" class="input tabular-nums" type="number" min="1" step="1000" /></label>
+            <label><span class="input-label">{{ t('channelMonitorV2.settings.fields.criticalGeneration') }}</span><input v-model.number="rule.critical_generation_ms" class="input tabular-nums" type="number" min="1" step="1000" /></label>
             <button type="button" class="btn btn-ghost self-end" @click="draft.health_thresholds.generation_overrides?.splice(index, 1)">{{ t('channelMonitorV2.settings.removeOverride') }}</button>
           </div>
         </div>
       </div>
 
       <div class="space-y-2">
-        <div class="rounded-2xl border border-primary-200 bg-primary-50/80 px-4 py-3 text-sm text-primary-900 dark:border-primary-800/50 dark:bg-primary-900/20 dark:text-primary-100">
+        <div class="rounded-2xl border border-primary/25 bg-primary/8 px-4 py-3 text-sm text-highlighted">
           <template v-if="namedModelCount === 0">
             {{ t('channelMonitorV2.settings.namedModelsEmpty') }}
           </template>
@@ -284,8 +284,8 @@
             {{ t('channelMonitorV2.settings.namedModelsCount', { count: namedModelCount }) }}
           </template>
         </div>
-        <div class="rounded-2xl border border-gray-200 bg-gray-50/80 px-4 py-3 text-xs text-gray-600 dark:border-dark-600 dark:bg-dark-800/50 dark:text-gray-300">
-          <p class="font-medium text-gray-800 dark:text-gray-100">{{ t('channelMonitorV2.settings.userContractTitle') }}</p>
+        <div class="rounded-2xl border border-default bg-muted px-4 py-3 text-xs text-muted">
+          <p class="font-medium text-highlighted">{{ t('channelMonitorV2.settings.userContractTitle') }}</p>
           <ul class="mt-1.5 list-disc space-y-0.5 pl-4">
             <li>{{ t('channelMonitorV2.settings.userContract.health') }}</li>
             <li>{{ t('channelMonitorV2.settings.userContract.trend') }}</li>

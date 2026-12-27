@@ -16,9 +16,9 @@
   <div
     v-else-if="compactHomeEnabled"
     data-testid="compact-home"
-    class="flex min-h-screen flex-col bg-gray-50 text-gray-900 dark:bg-dark-950 dark:text-white"
+    class="flex min-h-screen flex-col bg-(--app-page-bg) text-highlighted"
   >
-    <header class="border-b border-gray-200 px-4 py-4 sm:px-6 dark:border-dark-800">
+    <header class="border-b border-default px-4 py-4 sm:px-6">
       <nav class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 sm:gap-4">
         <div class="flex min-w-0 flex-1 items-center gap-3">
           <img
@@ -26,7 +26,7 @@
             alt="Logo"
             class="h-9 w-9 shrink-0 rounded-lg object-contain"
           />
-          <span class="min-w-0 truncate text-base font-semibold">{{ siteName }}</span>
+          <span class="min-w-0 truncate text-base font-semibold text-highlighted">{{ siteName }}</span>
         </div>
         <div class="flex max-w-full shrink-0 flex-wrap items-center justify-end gap-2">
           <LocaleSwitcher />
@@ -35,7 +35,7 @@
             :href="docUrl"
             target="_blank"
             rel="noopener noreferrer"
-            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 dark:text-dark-400 dark:hover:bg-dark-800"
+            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-elevated hover:text-highlighted"
             :title="t('home.viewDocs')"
           >
             <Icon name="book" size="md" />
@@ -45,7 +45,7 @@
             :to="localizedPublicPath('/docs', locale)"
             :title="t('docs.title')"
             :aria-label="t('docs.title')"
-            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 dark:text-dark-400 dark:hover:bg-dark-800"
+            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-elevated hover:text-highlighted"
             @pointerenter="prefetchPath(localizedPublicPath('/docs', locale))"
             @focus="prefetchPath(localizedPublicPath('/docs', locale))"
           >
@@ -55,17 +55,17 @@
             :to="localizedPublicPath('/blog', locale)"
             :title="t('blog.title')"
             :aria-label="t('blog.title')"
-            class="flex h-10 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:text-dark-400 dark:hover:bg-dark-800 dark:hover:text-white"
+            class="flex h-10 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-muted transition-colors hover:bg-elevated hover:text-highlighted"
             @pointerenter="prefetchPath(localizedPublicPath('/blog', locale))"
             @focus="prefetchPath(localizedPublicPath('/blog', locale))"
           >
-            <Newspaper class="size-4" aria-hidden="true" />
+            <UIcon name="i-kubai-newspaper" class="size-4" aria-hidden="true" />
             <span class="hidden sm:inline">{{ t('blog.title') }}</span>
           </RouterLink>
           <router-link
             v-if="showModelPlazaEntry"
             :to="localizedPublicPath('/model-plaza', locale)"
-            class="flex h-10 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:text-dark-400 dark:hover:bg-dark-800 dark:hover:text-white"
+            class="flex h-10 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-muted transition-colors hover:bg-elevated hover:text-highlighted"
             :title="t('nav.modelPlaza')"
             @pointerenter="prefetchPath(localizedPublicPath('/model-plaza', locale))"
             @focus="prefetchPath(localizedPublicPath('/model-plaza', locale))"
@@ -74,7 +74,7 @@
             <span class="hidden sm:inline">{{ t('nav.modelPlaza') }}</span>
           </router-link>
           <button
-            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 dark:text-dark-400 dark:hover:bg-dark-800"
+            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-elevated hover:text-highlighted"
             :title="isDark ? t('home.switchToLight') : t('home.switchToDark')"
             @click="toggleTheme"
           >
@@ -83,7 +83,7 @@
           </button>
           <router-link
             :to="isAuthenticated ? dashboardPath : '/login'"
-            class="inline-flex min-h-10 shrink-0 items-center justify-center rounded-lg bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-800 dark:bg-white dark:text-gray-900 dark:hover:bg-gray-200"
+            class="inline-flex min-h-10 shrink-0 items-center justify-center rounded-full bg-primary px-4 py-2 text-sm font-medium text-inverted transition-colors hover:bg-primary/90"
           >
             {{ isAuthenticated ? t('home.dashboard') : t('home.login') }}
           </router-link>
@@ -98,35 +98,35 @@
           alt="Logo"
           class="mx-auto mb-6 h-20 w-20 rounded-2xl object-contain"
         />
-        <h1 class="[overflow-wrap:anywhere] text-3xl font-bold md:text-4xl">{{ siteName }}</h1>
-        <p class="mt-4 whitespace-pre-wrap [overflow-wrap:anywhere] text-base text-gray-600 dark:text-dark-300">{{ siteSubtitle }}</p>
+        <h1 class="[overflow-wrap:anywhere] text-3xl font-semibold tracking-tight text-highlighted md:text-4xl">{{ siteName }}</h1>
+        <p class="mt-4 whitespace-pre-wrap [overflow-wrap:anywhere] text-base text-muted">{{ siteSubtitle }}</p>
         <router-link
           :to="isAuthenticated ? dashboardPath : '/login'"
-          class="mt-8 inline-flex min-h-10 items-center justify-center rounded-lg bg-primary-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-primary-700"
+          class="mt-8 inline-flex min-h-10 items-center justify-center rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-inverted transition-colors hover:bg-primary/90"
         >
           {{ isAuthenticated ? t('home.goToDashboard') : t('home.login') }}
         </router-link>
       </div>
     </main>
 
-    <footer class="min-w-0 border-t border-gray-200 px-4 py-5 text-center text-sm text-gray-500 [overflow-wrap:anywhere] sm:px-6 dark:border-dark-800 dark:text-dark-400">
+    <footer class="min-w-0 border-t border-default px-4 py-5 text-center text-sm text-muted [overflow-wrap:anywhere] sm:px-6">
       &copy; {{ currentYear }} {{ siteName }}
     </footer>
   </div>
 
   <!-- Default public home; custom and compact home settings take precedence. -->
-  <div v-else class="public-home min-h-screen bg-white text-zinc-950 dark:bg-[#09090b] dark:text-zinc-50">
+  <div v-else class="public-home min-h-screen bg-(--app-page-bg) text-highlighted">
     <!-- Top Signup Bonus Promo Bar -->
     <div
       v-if="showSignupPromoBanner"
       role="region"
       :aria-label="landing.promoBannerLabel"
       data-testid="home-signup-promo-banner"
-      class="relative border-b border-emerald-500/20 bg-gradient-to-r from-zinc-950 via-emerald-950 to-zinc-950 text-zinc-50 dark:border-emerald-400/20 dark:from-[#081713] dark:via-[#0b271e] dark:to-[#081713]"
+      class="relative border-b border-emerald-500/20 bg-[#0c0c0c] text-zinc-50 dark:border-emerald-400/20"
     >
       <div class="mx-auto flex min-h-10 max-w-[1280px] flex-wrap items-center justify-center gap-x-2.5 gap-y-1.5 px-10 py-2 text-center text-xs sm:text-[13px]">
-        <span class="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-emerald-300 ring-1 ring-inset ring-emerald-400/30">
-          <Gift :size="12" aria-hidden="true" />
+        <span class="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-emerald-300 ring-1 ring-inset ring-emerald-400/30">
+          <UIcon name="i-kubai-gift" class="size-3" aria-hidden="true" />
           <span>{{ landing.promoBadge }}</span>
         </span>
         <span class="font-medium text-zinc-100">
@@ -135,12 +135,12 @@
         <RouterLink
           :to="promoActionPath"
           data-testid="home-signup-promo-cta"
-          class="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-400 px-3 py-0.5 text-xs font-semibold text-zinc-950 transition-colors hover:bg-emerald-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300"
+          class="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-400 px-3 py-0.5 text-xs font-semibold text-[#090909] transition-colors hover:bg-emerald-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300"
           @pointerenter="prefetchPath(promoActionPath)"
           @focus="prefetchPath(promoActionPath)"
         >
           <span>{{ isAuthenticated ? landing.promoCtaAuthenticated : promoBannerCta }}</span>
-          <ArrowRight :size="12" aria-hidden="true" />
+          <UIcon name="i-kubai-arrow-right" class="size-3" aria-hidden="true" />
         </RouterLink>
       </div>
       <button
@@ -150,14 +150,14 @@
         class="absolute right-2.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-zinc-400 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300"
         @click="promoBannerDismissed = true"
       >
-        <X :size="14" aria-hidden="true" />
+        <UIcon name="i-kubai-x" class="size-3.5" aria-hidden="true" />
       </button>
     </div>
 
     <PublicSiteHeader variant="landing" />
 
     <main>
-      <!-- Hero Section: OpenRouter × Vercel × Linear × Resend Aesthetic -->
+      <!-- Hero Section: Matte Carbon Hairline Studio Aesthetic -->
       <section class="hero-surface relative overflow-hidden pb-16 pt-10 sm:pb-20 sm:pt-14" aria-labelledby="hero-heading">
         <div class="hero-grid-bg pointer-events-none absolute inset-0" aria-hidden="true" />
         <div class="hero-spotlight pointer-events-none absolute inset-x-0 top-0 h-[380px]" aria-hidden="true" />
@@ -168,7 +168,7 @@
             <RouterLink
               v-if="showModelPlazaEntry && featuredModel"
               :to="modelLink(featuredModel)"
-              class="featured-model-announcement inline-flex max-w-full items-center gap-2 rounded-full border border-zinc-200/90 bg-zinc-50/90 py-1 pl-3 pr-2.5 text-xs font-medium text-zinc-700 transition-colors hover:border-zinc-300 hover:bg-zinc-100/80 dark:border-white/10 dark:bg-white/[0.03] dark:text-zinc-300 dark:hover:border-white/20 dark:hover:bg-white/[0.06]"
+              class="featured-model-announcement inline-flex max-w-full items-center gap-2 rounded-full border border-default bg-default py-1 pl-3 pr-2.5 text-xs font-medium text-toned transition-colors hover:border-accented hover:bg-elevated"
               :aria-label="t('publicHome.announcement.label', { model: featuredModel })"
               @pointerenter="prefetchPath(modelLink(featuredModel))"
               @focus="prefetchPath(modelLink(featuredModel))"
@@ -179,33 +179,33 @@
               </span>
               <span class="truncate">
                 {{ t('publicHome.announcement.newModel') }} ·
-                <span class="font-mono text-zinc-950 dark:text-white">{{ featuredModel }}</span>
+                <span class="font-mono text-highlighted">{{ featuredModel }}</span>
               </span>
-              <ArrowRight :size="13" class="shrink-0 text-zinc-400" aria-hidden="true" />
+              <UIcon name="i-kubai-arrow-right" class="size-3.5 shrink-0 text-muted" aria-hidden="true" />
             </RouterLink>
             <RouterLink
               v-else
               :to="localizedPublicPath('/quickstart', locale)"
-              class="inline-flex max-w-full items-center gap-2 rounded-full border border-zinc-200/90 bg-zinc-50/90 py-1 pl-3 pr-2.5 text-xs font-medium text-zinc-700 transition-colors hover:border-zinc-300 hover:bg-zinc-100/80 dark:border-white/10 dark:bg-white/[0.03] dark:text-zinc-300 dark:hover:border-white/20 dark:hover:bg-white/[0.06]"
+              class="inline-flex max-w-full items-center gap-2 rounded-full border border-default bg-default py-1 pl-3 pr-2.5 text-xs font-medium text-toned transition-colors hover:border-accented hover:bg-elevated"
               @pointerenter="prefetchPath(localizedPublicPath('/quickstart', locale))"
               @focus="prefetchPath(localizedPublicPath('/quickstart', locale))"
             >
               <span class="h-2 w-2 shrink-0 rounded-full bg-emerald-500" aria-hidden="true" />
               <span class="truncate">{{ landing.guide }}</span>
-              <ArrowRight :size="13" class="shrink-0 text-zinc-400" aria-hidden="true" />
+              <UIcon name="i-kubai-arrow-right" class="size-3.5 shrink-0 text-muted" aria-hidden="true" />
             </RouterLink>
 
             <!-- Display Headline -->
             <h1
               id="hero-heading"
-              class="mt-5 text-[clamp(1.85rem,3.4vw,2.75rem)] font-semibold leading-[1.15] tracking-[-0.03em] text-zinc-950 dark:text-zinc-50"
+              class="mt-5 text-[clamp(1.85rem,3.4vw,2.75rem)] font-semibold leading-[1.15] tracking-[-0.03em] text-highlighted"
             >
               <span class="block">{{ landing.titleLine1 }}</span>
-              <span class="block text-zinc-500 dark:text-zinc-400">{{ landing.titleLine2 }}</span>
+              <span class="block text-muted">{{ landing.titleLine2 }}</span>
             </h1>
 
             <!-- Subheadline -->
-            <p class="mx-auto mt-4 max-w-[640px] text-[15px] leading-[1.65] text-zinc-600 sm:text-[16px] dark:text-zinc-400">
+            <p class="mx-auto mt-4 max-w-[640px] text-[15px] leading-[1.65] text-muted sm:text-[16px]">
               {{ heroSubtitle }}
             </p>
 
@@ -213,18 +213,18 @@
             <div class="mt-6 flex flex-wrap items-center justify-center gap-3">
               <RouterLink
                 :to="startPath"
-                class="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-zinc-950 px-5 text-sm font-medium text-white transition-colors hover:bg-zinc-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 dark:focus-visible:outline-white"
+                class="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-primary px-5 text-sm font-medium text-inverted transition-colors hover:bg-primary/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 @pointerenter="prefetchPath(startPath)"
                 @focus="prefetchPath(startPath)"
               >
                 <span>{{ landing.getKey }}</span>
-                <ArrowRight :size="15" aria-hidden="true" />
+                <UIcon name="i-kubai-arrow-right" class="size-4" aria-hidden="true" />
               </RouterLink>
 
               <RouterLink
                 v-if="showModelPlazaEntry"
                 :to="localizedPublicPath('/model-plaza', locale)"
-                class="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-zinc-200 bg-white px-5 text-sm font-medium text-zinc-900 transition-colors hover:border-zinc-300 hover:bg-zinc-50 dark:border-white/[0.12] dark:bg-white/[0.03] dark:text-zinc-100 dark:hover:border-white/20 dark:hover:bg-white/[0.06]"
+                class="inline-flex h-10 items-center justify-center gap-2 rounded-full border border-default bg-default px-5 text-sm font-medium text-highlighted transition-colors hover:border-accented hover:bg-elevated"
                 @pointerenter="prefetchPath(localizedPublicPath('/model-plaza', locale))"
                 @focus="prefetchPath(localizedPublicPath('/model-plaza', locale))"
               >
@@ -234,7 +234,7 @@
               <RouterLink
                 v-else
                 to="/playground"
-                class="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-zinc-200 bg-white px-5 text-sm font-medium text-zinc-900 transition-colors hover:border-zinc-300 hover:bg-zinc-50 dark:border-white/[0.12] dark:bg-white/[0.03] dark:text-zinc-100 dark:hover:border-white/20 dark:hover:bg-white/[0.06]"
+                class="inline-flex h-10 items-center justify-center gap-2 rounded-full border border-default bg-default px-5 text-sm font-medium text-highlighted transition-colors hover:border-accented hover:bg-elevated"
                 @pointerenter="prefetchPath('/playground')"
                 @focus="prefetchPath('/playground')"
               >
@@ -243,20 +243,20 @@
 
               <button
                 type="button"
-                class="inline-flex h-10 max-w-full items-center gap-2.5 rounded-lg border border-zinc-200/90 bg-zinc-50/90 px-3.5 font-mono text-xs text-zinc-700 transition-colors hover:border-zinc-300 hover:bg-zinc-100 dark:border-white/10 dark:bg-white/[0.03] dark:text-zinc-300 dark:hover:border-white/20 dark:hover:bg-white/[0.06]"
+                class="inline-flex h-10 max-w-full items-center gap-2.5 rounded-full border border-default bg-default px-4 font-mono text-xs text-default transition-colors hover:border-accented hover:bg-elevated"
                 :aria-label="landing.copyBaseUrl"
                 :title="landing.copyBaseUrl"
                 @click="copyToClipboard(baseUrlV1)"
               >
                 <span class="truncate">{{ baseUrlV1 }}</span>
-                <Check v-if="copied" :size="13" class="shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
-                <Copy v-else :size="13" class="shrink-0 text-zinc-400" aria-hidden="true" />
+                <UIcon v-if="copied" name="i-kubai-check" class="size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                <UIcon v-else name="i-kubai-copy" class="size-3.5 shrink-0 text-muted" aria-hidden="true" />
               </button>
             </div>
 
             <!-- Compatibility Micro-Strip -->
-            <p class="mt-5 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-zinc-600 dark:text-zinc-400">
-              <span class="font-medium text-zinc-700 dark:text-zinc-300">{{ landing.worksWith }}</span>
+            <p class="mt-5 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-muted">
+              <span class="font-medium text-default">{{ landing.worksWith }}</span>
               <span>Claude Code</span>
               <span aria-hidden="true">·</span>
               <span>Cursor</span>
@@ -323,7 +323,6 @@
 </template>
 
 <script setup lang="ts">
-import { ArrowRight, Check, Copy, Gift, Newspaper, X } from '@lucide/vue'
 import { ref, computed, defineAsyncComponent, onMounted, onBeforeUnmount, watch } from 'vue'
 import { getActivePinia } from 'pinia'
 import { useI18n } from 'vue-i18n'
@@ -637,8 +636,6 @@ function toggleTheme() {
   }
   fallbackIsDark.value = !fallbackIsDark.value
   document.documentElement.classList.toggle('dark', fallbackIsDark.value)
-  if (fallbackIsDark.value) document.body.setAttribute('arco-theme', 'dark')
-  else document.body.removeAttribute('arco-theme')
   localStorage.setItem('theme', fallbackIsDark.value ? 'dark' : 'light')
 }
 function initTheme() {
@@ -650,7 +647,6 @@ function initTheme() {
   if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
     fallbackIsDark.value = true
     document.documentElement.classList.add('dark')
-    document.body.setAttribute('arco-theme', 'dark')
   }
 }
 onMounted(() => {
@@ -701,24 +697,24 @@ onBeforeUnmount(() => {
 
 .hero-grid-bg {
   background-image:
-    linear-gradient(to right, rgb(9 9 11 / 4.5%) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(9 9 11 / 4.5%) 1px, transparent 1px);
-  background-size: 48px 48px;
+    linear-gradient(to right, rgb(9 9 11 / 4%) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(9 9 11 / 4%) 1px, transparent 1px);
+  background-size: 44px 44px;
   mask-image: radial-gradient(ellipse 75% 65% at 50% 0%, #000 35%, transparent 100%);
   -webkit-mask-image: radial-gradient(ellipse 75% 65% at 50% 0%, #000 35%, transparent 100%);
 }
 
 html.dark .hero-grid-bg {
   background-image:
-    linear-gradient(to right, rgb(255 255 255 / 4.5%) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(255 255 255 / 4.5%) 1px, transparent 1px);
+    linear-gradient(to right, rgb(255 255 255 / 4%) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(255 255 255 / 4%) 1px, transparent 1px);
 }
 
 .hero-spotlight {
-  background: radial-gradient(ellipse 60% 60% at 50% 0%, rgb(16 185 129 / 6%), transparent 75%);
+  background: radial-gradient(ellipse 60% 60% at 50% 0%, color-mix(in srgb, var(--ui-primary) 9%, transparent), transparent 75%);
 }
 
 html.dark .hero-spotlight {
-  background: radial-gradient(ellipse 60% 65% at 50% 0%, rgb(52 211 153 / 9%), transparent 75%);
+  background: radial-gradient(ellipse 60% 65% at 50% 0%, color-mix(in srgb, var(--ui-primary) 13%, transparent), transparent 75%);
 }
 </style>

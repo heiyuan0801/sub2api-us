@@ -1,88 +1,199 @@
 <template>
-  <div class="arco-pagination-bar flex items-center justify-between bg-[var(--app-surface-card)] px-4 py-2.5 sm:px-5">
-    <nav class="flex flex-1 items-center justify-between gap-2 sm:hidden">
-      <AButton size="small" type="outline" :disabled="page <= 1" @click="goToPage(page - 1)">
-        {{ t('pagination.previous') }}
-      </AButton>
-      <span class="text-xs tabular-nums text-[var(--app-text-secondary)]">
-        {{ totalIsLowerBound
-          ? t('pagination.pageOfAtLeast', { page, total: totalPages })
-          : t('pagination.pageOf', { page, total: totalPages }) }}
-      </span>
-      <AButton size="small" type="outline" :disabled="page >= totalPages" @click="goToPage(page + 1)">
-        {{ t('pagination.next') }}
-      </AButton>
-    </nav>
+  <div class="flex items-center justify-between gap-3 border-t border-default px-4 py-3 sm:px-6" data-test="pagination">
+    <div class="flex flex-1 items-center justify-between gap-2 sm:hidden">
+      <!-- Mobile pagination -->
+      <UButton
+        color="neutral"
+        variant="outline"
+        icon="i-kubai-chevron-left"
+        class="min-h-11 shrink-0"
+        :label="t('pagination.previous')"
+        :disabled="disabled || page <= 1"
+        @click="goToPage(page - 1)"
+      />
+      <button
+        type="button"
+        class="flex min-h-11 min-w-0 flex-col items-center justify-center rounded-lg px-2 text-center transition-colors active:bg-elevated disabled:pointer-events-none disabled:opacity-50"
+        data-test="pagination-mobile-sheet-trigger"
+        :disabled="disabled"
+        :aria-label="t('pagination.jumpTo')"
+        @click="openMobileSheet"
+      >
+        <span class="inline-flex items-center gap-1 text-sm font-medium text-highlighted tabular-nums">
+          <span>{{ mobilePageSummary }}</span>
+          <UIcon
+            v-if="showPageSizeSelector || showJump || totalPages > 1"
+            name="i-kubai-chevron-down"
+            class="size-3.5 text-dimmed"
+            aria-hidden="true"
+          />
+        </span>
+        <span class="text-xs text-muted tabular-nums" data-test="pagination-mobile-total">
+          {{ mobileTotalSummary }}
+        </span>
+      </button>
+      <UButton
+        color="neutral"
+        variant="outline"
+        trailing-icon="i-kubai-chevron-right"
+        class="min-h-11 shrink-0"
+        :label="t('pagination.next')"
+        :disabled="disabled || page >= totalPages"
+        @click="goToPage(page + 1)"
+      />
 
-    <div class="hidden sm:flex sm:flex-1 sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
-      <div class="flex flex-wrap items-center gap-3.5">
-        <p class="text-xs tabular-nums text-[var(--app-text-secondary)]">
+      <UDrawer
+        v-model:open="mobileSheetOpen"
+        :title="mobilePageSummary"
+        :description="mobileTotalSummary"
+        :ui="{
+          overlay: 'z-[70]',
+          content: 'z-[70]',
+          body: 'space-y-4 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2'
+        }"
+      >
+        <template #body>
+          <div class="space-y-4" data-test="pagination-mobile-sheet">
+            <div v-if="showJump || totalPages > 1" class="space-y-2">
+              <label class="block text-xs font-medium text-muted">{{ t('pagination.jumpTo') }}</label>
+              <div class="flex items-center gap-2">
+                <UInput
+                  :model-value="mobileJumpPage"
+                  type="number"
+                  min="1"
+                  :max="Math.max(1, totalPages)"
+                  color="neutral"
+                  class="flex-1"
+                  :ui="{ base: 'min-h-11 text-base tabular-nums' }"
+                  :placeholder="t('pagination.jumpPlaceholder')"
+                  data-test="pagination-mobile-jump-input"
+                  @update:model-value="mobileJumpPage = String($event ?? '')"
+                  @keyup.enter="submitMobileJump"
+                />
+                <UButton
+                  color="primary"
+                  variant="solid"
+                  class="min-h-11 shrink-0 px-4"
+                  :label="t('pagination.jumpAction')"
+                  data-test="pagination-mobile-jump-submit"
+                  @click="submitMobileJump"
+                />
+              </div>
+            </div>
+
+            <div v-if="showPageSizeSelector" class="space-y-2">
+              <span class="block text-xs font-medium text-muted">{{ t('pagination.perPage') }}</span>
+              <div class="grid grid-cols-3 gap-2">
+                <UButton
+                  v-for="opt in pageSizeSelectOptions"
+                  :key="opt.value"
+                  :color="opt.value === pageSize ? 'primary' : 'neutral'"
+                  :variant="opt.value === pageSize ? 'solid' : 'outline'"
+                  class="min-h-11 justify-center tabular-nums"
+                  :label="opt.label"
+                  :data-test="`pagination-mobile-size-${opt.value}`"
+                  @click="selectMobilePageSize(opt.value)"
+                />
+              </div>
+            </div>
+          </div>
+        </template>
+      </UDrawer>
+    </div>
+
+    <div class="hidden sm:flex sm:flex-1 sm:items-center sm:justify-between sm:gap-3">
+      <!-- Desktop pagination info -->
+      <div class="flex items-center gap-4">
+        <p class="text-sm text-muted tabular-nums">
           {{ t('pagination.showing') }}
-          <strong class="text-[var(--app-text-primary)]">{{ fromItem }}</strong>
+          <span class="font-medium text-highlighted">{{ fromItem }}</span>
           {{ t('pagination.to') }}
-          <strong class="text-[var(--app-text-primary)]">{{ toItem }}</strong>
+          <span class="font-medium text-highlighted">{{ toItem }}</span>
           {{ totalIsLowerBound ? t('pagination.ofAtLeast') : t('pagination.of') }}
-          <strong class="text-[var(--app-text-primary)]">{{ total }}</strong>
+          <span class="font-medium text-highlighted">{{ total }}</span>
           {{ t('pagination.results') }}
         </p>
 
+        <!-- Page size selector -->
         <div v-if="showPageSizeSelector" class="flex items-center gap-2">
-          <span class="text-xs text-[var(--app-text-muted)]">{{ t('pagination.perPage') }}</span>
-          <ASelect
-            size="small"
-            class="w-20"
-            :aria-label="t('pagination.perPage')"
-            :model-value="pageSize"
-            :options="pageSizeSelectOptions"
-            @change="handlePageSizeChange"
-          />
+          <span class="text-sm text-muted">{{ t('pagination.perPage') }}:</span>
+          <div class="page-size-select w-20">
+            <Select
+              :model-value="pageSize"
+              :options="pageSizeSelectOptions"
+              @update:model-value="handlePageSizeChange"
+            />
+          </div>
         </div>
 
-        <div v-if="showJump" class="flex items-center gap-1.5">
-          <span class="text-xs text-[var(--app-text-muted)]">{{ t('pagination.jumpTo') }}</span>
-          <AInput
-            v-model="jumpPage"
-            size="small"
-            class="!w-16"
-            :input-attrs="{ type: 'number', min: 1, max: totalPages, 'aria-label': t('pagination.jumpTo') }"
+        <div v-if="showJump" class="flex items-center gap-2">
+          <span class="text-sm text-muted">{{ t('pagination.jumpTo') }}</span>
+          <UInput
+            :model-value="jumpPage"
+            type="number"
+            min="1"
+            :max="totalPages"
+            color="neutral"
+            class="w-20"
             :placeholder="t('pagination.jumpPlaceholder')"
+            @update:model-value="jumpPage = String($event ?? '')"
             @keyup.enter="submitJump"
           />
-          <AButton size="small" type="outline" data-test="pagination-jump" @click="submitJump">
-            {{ t('pagination.jumpAction') }}
-          </AButton>
+          <UButton
+            color="neutral"
+            variant="ghost"
+            size="sm"
+            :label="t('pagination.jumpAction')"
+            data-test="pagination-jump"
+            @click="submitJump"
+          />
         </div>
       </div>
 
-      <APagination
-        size="small"
+      <!-- Desktop pagination buttons -->
+      <UPagination
+        class="pagination-desktop"
+        :page="page"
         :total="total"
-        :current="page"
-        :page-size="pageSize"
-        :base-size="7"
-        :buffer-size="2"
-        :auto-adjust="false"
-        @change="goToPage"
+        :items-per-page="pageSize"
+        :disabled="disabled"
+        :sibling-count="1"
+        show-edges
+        :show-controls="false"
+        :aria-label="t('pagination.page')"
+        @update:page="goToPage"
       >
-        <template #page-item="{ page: pageNumber }">
-          <button
-            type="button"
-            class="pagination-item-button"
-            :aria-label="t('pagination.goToPage', { page: pageNumber })"
-            :aria-current="pageNumber === page ? 'page' : undefined"
-          >{{ pageNumber }}</button>
+        <template #prev>
+          <UButton
+            color="neutral"
+            variant="outline"
+            icon="i-kubai-chevron-left"
+            square
+            :aria-label="t('pagination.previous')"
+          />
         </template>
-        <template #page-item-step="{ type }">
-          <button
-            type="button"
-            class="pagination-item-button"
-            :disabled="type === 'next' ? page >= totalPages : page <= 1"
-            :aria-label="t(type === 'next' ? 'pagination.next' : 'pagination.previous')"
-          >
-            <Icon :name="type === 'next' ? 'chevronRight' : 'chevronLeft'" size="sm" aria-hidden="true" />
-          </button>
+        <template #item="{ item }">
+          <UButton
+            :color="pageOf(item) === page ? 'primary' : 'neutral'"
+            :variant="pageOf(item) === page ? 'solid' : 'outline'"
+            :label="String(pageOf(item))"
+            :aria-label="t('pagination.goToPage', { page: pageOf(item) })"
+            class="min-w-8 justify-center tabular-nums"
+          />
         </template>
-      </APagination>
+        <template #ellipsis>
+          <span class="inline-flex min-w-8 items-center justify-center text-sm text-muted" aria-hidden="true">...</span>
+        </template>
+        <template #next>
+          <UButton
+            color="neutral"
+            variant="outline"
+            icon="i-kubai-chevron-right"
+            square
+            :aria-label="t('pagination.next')"
+          />
+        </template>
+      </UPagination>
     </div>
   </div>
 </template>
@@ -90,18 +201,13 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import AButton from '@arco-design/web-vue/es/button'
-import AInput from '@arco-design/web-vue/es/input'
-import APagination from '@arco-design/web-vue/es/pagination'
-import ASelect from '@arco-design/web-vue/es/select'
-import '@arco-design/web-vue/es/pagination/style/css.js'
-import Icon from '@/components/icons/Icon.vue'
+import Select from './Select.vue'
 import { getConfiguredTablePageSizeOptions, normalizeTablePageSize } from '@/utils/tablePreferences'
 import { setPersistedPageSize } from '@/composables/usePersistedPageSize'
 
 const { t } = useI18n()
 
-const props = withDefaults(defineProps<{
+interface Props {
   total: number
   totalIsLowerBound?: boolean
   page: number
@@ -109,78 +215,131 @@ const props = withDefaults(defineProps<{
   pageSizeOptions?: number[]
   showPageSizeSelector?: boolean
   showJump?: boolean
-}>(), {
+  disabled?: boolean
+}
+
+interface Emits {
+  (e: 'update:page', page: number): void
+  (e: 'update:pageSize', pageSize: number): void
+}
+
+const props = withDefaults(defineProps<Props>(), {
   totalIsLowerBound: false,
   pageSizeOptions: () => getConfiguredTablePageSizeOptions(),
   showPageSizeSelector: true,
-  showJump: false
+  showJump: false,
+  disabled: false
 })
 
-const emit = defineEmits<{
-  (e: 'update:page', page: number): void
-  (e: 'update:pageSize', pageSize: number): void
-}>()
+const emit = defineEmits<Emits>()
 
 const totalPages = computed(() => Math.max(1, Math.ceil(props.total / props.pageSize)))
-const fromItem = computed(() => props.total === 0 ? 0 : (props.page - 1) * props.pageSize + 1)
-const toItem = computed(() => Math.min(props.page * props.pageSize, props.total))
-const pageSizeSelectOptions = computed(() =>
-  [...new Set([...props.pageSizeOptions, props.pageSize])]
-    .sort((a, b) => a - b)
-    .map((size) => ({ value: size, label: String(size) }))
+
+const mobilePageSummary = computed(() =>
+  props.totalIsLowerBound
+    ? t('pagination.pageOfAtLeast', { page: props.page, total: totalPages.value })
+    : t('pagination.pageOf', { page: props.page, total: totalPages.value })
 )
 
-const jumpPage = ref('')
+const mobileTotalSummary = computed(() =>
+  props.totalIsLowerBound
+    ? `${t('pagination.ofAtLeast')} ${props.total} ${t('pagination.results')}`
+    : `${props.total} ${t('pagination.results')}`
+)
 
-function goToPage(newPage: number) {
+const fromItem = computed(() => {
+  if (props.total === 0) return 0
+  return (props.page - 1) * props.pageSize + 1
+})
+
+const toItem = computed(() => {
+  const to = props.page * props.pageSize
+  return to > props.total ? props.total : to
+})
+
+const pageSizeSelectOptions = computed(() => {
+  const baseOptions =
+    props.pageSizeOptions && props.pageSizeOptions.length > 0
+      ? props.pageSizeOptions
+      : getConfiguredTablePageSizeOptions()
+  const maxAllowed = Math.max(...baseOptions)
+  const currentSize = normalizeTablePageSize(props.pageSize)
+  const options = Array.from(
+    new Set(
+      currentSize <= maxAllowed ? [...baseOptions, currentSize] : [...baseOptions]
+    )
+  ).sort((a, b) => a - b)
+
+  return options.map((size) => ({
+    value: size,
+    label: String(size)
+  }))
+})
+
+const jumpPage = ref('')
+const mobileSheetOpen = ref(false)
+const mobileJumpPage = ref('')
+
+const openMobileSheet = () => {
+  if (props.disabled) return
+  if (!props.showPageSizeSelector && !props.showJump && totalPages.value <= 1) return
+  mobileJumpPage.value = String(props.page)
+  mobileSheetOpen.value = true
+}
+
+const submitMobileJump = () => {
+  const value = String(mobileJumpPage.value).trim()
+  if (!value) return
+  const pageNum = Number.parseInt(value, 10)
+  if (Number.isNaN(pageNum)) return
+  const nextPage = Math.min(Math.max(pageNum, 1), Math.max(1, totalPages.value))
+  mobileSheetOpen.value = false
+  goToPage(nextPage)
+}
+
+const selectMobilePageSize = (size: number) => {
+  handlePageSizeChange(size)
+  mobileSheetOpen.value = false
+}
+
+// UPagination only renders the item slot for page entries; the slot type also covers ellipses.
+const pageOf = (item: { type: string; value?: number }) => (item.type === 'page' ? item.value ?? 0 : 0)
+
+const goToPage = (newPage: number) => {
+  if (props.disabled) return
   if (newPage >= 1 && newPage <= totalPages.value && newPage !== props.page) {
     emit('update:page', newPage)
   }
 }
 
-function handlePageSizeChange(value: unknown) {
-  if (typeof value !== 'number') return
-  const newPageSize = normalizeTablePageSize(value)
+const handlePageSizeChange = (value: string | number | boolean | null) => {
+  if (value === null || typeof value === 'boolean') return
+  const newPageSize = normalizeTablePageSize(typeof value === 'string' ? parseInt(value, 10) : value)
   setPersistedPageSize(newPageSize)
   emit('update:pageSize', newPageSize)
 }
 
-function submitJump() {
-  const pageNum = Number.parseInt(jumpPage.value.trim(), 10)
+const submitJump = () => {
+  const value = String(jumpPage.value).trim()
+  if (!value) return
+  const pageNum = Number.parseInt(value, 10)
   if (Number.isNaN(pageNum)) return
+  const nextPage = Math.min(Math.max(pageNum, 1), totalPages.value)
   jumpPage.value = ''
-  goToPage(Math.min(Math.max(pageNum, 1), totalPages.value))
+  goToPage(nextPage)
 }
 </script>
 
 <style scoped>
-.arco-pagination-bar {
-  border: 1px solid var(--app-border-subtle);
-  border-radius: var(--app-radius-xl, 12px);
+@reference "../../style.css";
+.page-size-select :deep(.select-menu-trigger) {
+  @apply min-h-8 px-3 py-1.5 text-sm;
 }
 
-.pagination-item-button {
-  display: inline-grid;
-  min-width: 1.5rem;
-  height: 100%;
-  place-items: center;
-  border-radius: var(--app-radius-sm);
-}
-
-.pagination-item-button:focus-visible {
-  outline: 2px solid rgb(var(--primary-6));
-  outline-offset: -2px;
-}
-</style>
-
-<style>
-:where(.table-page-layout, .arco-table-panel, .card, .rounded-2xl) .arco-pagination-bar {
-  border: 0;
-  border-top: 1px solid var(--app-border-subtle);
-  border-radius: 0;
-}
-
-.table-page-layout.mobile-mode .layout-section-pagination .arco-pagination-bar {
-  border-top: 0;
+@media (pointer: coarse) {
+  .pagination-desktop :deep(button) {
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+  }
 }
 </style>

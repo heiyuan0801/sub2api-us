@@ -1,138 +1,414 @@
 <template>
-  <div
-    ref="containerRef"
-    class="s2a-select-root relative"
-    @keydown.capture="handleKeydownCapture"
-  >
-    <ASelect
-      ref="selectRef"
-      class="s2a-select select-trigger w-full"
-      :model-value="arcoModelValue"
-      :input-value="searchQuery"
-      :popup-visible="isOpen"
-      :options="arcoOptions"
-      :placeholder="effectivePlaceholder"
+  <div class="relative">
+    <USelectMenu
+      v-if="!isMobileSheet"
+      :id="id"
+      :open="isOpen"
+      :model-value="(props.multiple ? selectedKeys : selectedKey) as any"
+      :items="menuItems"
+      :multiple="props.multiple"
+      value-key="value"
+      label-key="label"
+      :search-input="searchInputProps"
+      ignore-filter
+      :reset-model-value-on-clear="false"
+      :clear="clearProps as any"
       :disabled="disabled"
-      :error="error"
-      :allow-clear="allowClear"
-      :allow-search="isSearchable"
-      :filter-option="false"
-      :fallback-option="fallbackOption"
-      :default-active-first-option="true"
-      :unmount-on-close="true"
-      :popup-container="popupContainer"
-      :trigger-props="triggerProps"
-      @update:popup-visible="handlePopupVisibleChange"
-      @input-value-change="handleInputValueChange"
-      @change="handleArcoChange"
-      @clear="handleArcoClear"
+      :color="error ? 'error' : 'neutral'"
+      :highlight="error"
+      :size="size === 'sm' ? 'sm' : 'md'"
+      :content="contentProps"
+      :ui="menuUi"
+      :aria-label="ariaLabel ?? 'Select option'"
+      :aria-describedby="ariaDescribedby"
+      v-model:search-term="searchTerm"
+      @update:model-value="onPick"
+      @update:open="onOpenChange"
+      @clear="clearSelection"
     >
-      <template #label="{ data }">
+      <span
+        v-if="!props.multiple"
+        :class="[
+          'select-value',
+          hasSelectedLeadingIcon && !$slots.selected ? 'flex min-w-0 items-center gap-2' : 'truncate',
+          !hasDisplayValue && 'text-dimmed'
+        ]"
+      >
         <slot name="selected" :option="selectedOption">
-          {{ selectedDisplayText || data?.label || '' }}
+          <PlatformIcon
+            v-if="selectedPlatformIcon"
+            :platform="selectedPlatformIcon"
+            size="sm"
+            class="select-value-icon"
+            aria-hidden="true"
+          />
+          <UIcon
+            v-else-if="selectedIcon"
+            :name="selectedIcon"
+            :class="['select-value-icon size-4 shrink-0', selectedIconClass || 'text-muted']"
+            aria-hidden="true"
+          />
+          <span v-if="hasSelectedLeadingIcon" class="truncate">{{ selectedLabel }}</span>
+          <template v-else>{{ selectedLabel }}</template>
         </slot>
-      </template>
+      </span>
+      <span v-else class="select-value flex min-w-0 flex-wrap items-center gap-1">
+        <template v-if="selectedOptions.length > 0">
+          <UBadge
+            v-for="opt in selectedOptions.slice(0, maxTriggerBadges)"
+            :key="keyOf(getOptionValue(opt))"
+            color="neutral"
+            variant="subtle"
+            size="sm"
+            :icon="getOptionIcon(opt) || undefined"
+            :label="getOptionLabel(opt)"
+            class="max-w-full truncate"
+          />
+          <UBadge
+            v-if="selectedOptions.length > maxTriggerBadges"
+            color="neutral"
+            variant="subtle"
+            size="sm"
+            :label="`+${selectedOptions.length - maxTriggerBadges}`"
+          />
+        </template>
+        <span v-else class="truncate text-dimmed">{{ placeholderText }}</span>
+      </span>
 
-      <template #option="{ data }">
-        <div
-          role="option"
-          :aria-selected="!data.groupHeader && !data.creatableOption && isSameValue(data.rawValue, props.modelValue)"
-          :aria-disabled="data.disabled || undefined"
-        >
-          <slot
-            name="option"
-            :option="data.raw"
-            :selected="!data.groupHeader && !data.creatableOption && isSameValue(data.rawValue, props.modelValue)"
-          >
-          <span
-            class="s2a-select-option-inner"
-            :class="[
-              data.groupHeader && 'select-option-group',
-              data.creatableOption && 'select-option-creatable'
-            ]"
-          >
-            <Icon
-              v-if="data.creatableOption"
-              name="search"
-              size="sm"
-              class="flex-shrink-0 text-[var(--app-text-muted)]"
-            />
-            <span
-              class="select-option-label"
-              :class="data.creatableOption && 'italic text-[var(--app-text-muted)]'"
-            >
-              {{ data.label }}
-            </span>
-            <Icon
-              v-if="!data.groupHeader && !data.creatableOption && isSameValue(data.rawValue, props.modelValue)"
-              name="check"
-              size="sm"
-              class="shrink-0 text-[rgb(var(--primary-6))]"
-              :stroke-width="2"
-            />
-          </span>
-          </slot>
+      <template v-if="menuTitle" #content-top>
+        <div class="select-popover-head flex items-center justify-between gap-3 px-2.5 pb-1 pt-2">
+          <span class="text-xs font-semibold text-highlighted">{{ menuTitle }}</span>
+          <span class="select-popover-count text-xs text-dimmed">{{ selectableCount }}</span>
         </div>
       </template>
 
-      <template #arrow-icon>
-        <Icon
-          v-if="loading"
-          name="refresh"
+      <template v-if="$slots.option" #item="{ item }">
+        <slot name="option" :option="optionOf(item)" :selected="isSelected(optionOf(item))"></slot>
+      </template>
+
+      <template v-if="familyKey || hasCreatableItem || hasOptionIcon" #item-leading="{ item }">
+        <UIcon v-if="isCreatable(item)" name="i-kubai-search" class="size-4 shrink-0 text-dimmed" />
+        <PlatformIcon
+          v-else-if="getOptionPlatformIcon(optionOf(item))"
+          :platform="getOptionPlatformIcon(optionOf(item))"
           size="sm"
-          class="animate-spin text-[var(--app-text-muted)]"
+          class="select-option-icon"
+          aria-hidden="true"
         />
-        <Icon
-          v-else
-          name="chevronDown"
+        <UIcon
+          v-else-if="getOptionIcon(optionOf(item))"
+          :name="getOptionIcon(optionOf(item))"
+          :class="[
+            'select-option-icon size-4 shrink-0',
+            getOptionIconClass(optionOf(item)) || (isSelected(optionOf(item)) ? 'text-primary' : 'text-muted')
+          ]"
+          aria-hidden="true"
+        />
+        <UBadge
+          v-else-if="familyKey && getOptionFamily(optionOf(item))"
+          :label="getOptionFamily(optionOf(item))"
+          color="neutral"
+          variant="soft"
           size="sm"
-          :class="['transition-transform duration-200', isOpen && 'rotate-180']"
+          class="select-option-family shrink-0"
         />
       </template>
 
       <template #empty>
-        <div class="select-empty">
-          {{ props.loading ? t('common.loading') : emptyTextDisplay }}
+        <span class="select-empty">{{ props.loading ? t('common.loading') : emptyTextDisplay }}</span>
+      </template>
+
+      <template v-if="showKeyboardHint" #content-bottom>
+        <div class="select-popover-foot border-t border-default px-2.5 py-1.5 text-center text-xs text-dimmed">
+          {{ t('common.selectKeyboardHint') }}
         </div>
       </template>
-    </ASelect>
+    </USelectMenu>
+
+    <!-- Mobile (<=639px) bottom sheet: prevents soft-keyboard clipping and ensures 44px touch rows. -->
+    <template v-else>
+      <div class="relative flex items-center">
+        <button
+          :id="id"
+          type="button"
+          :disabled="disabled"
+          :aria-label="ariaLabel ?? 'Select option'"
+          :aria-describedby="ariaDescribedby"
+          :aria-expanded="isOpen ? 'true' : 'false'"
+          aria-haspopup="listbox"
+          data-test="select-mobile-trigger"
+          :class="[
+            'select-trigger select-menu-trigger inline-flex w-full items-center justify-between gap-2 bg-default px-3 py-2 text-left text-sm text-default ring ring-inset transition-colors max-md:min-h-11',
+            props.size === 'sm' ? 'min-h-8 rounded-[calc(var(--ui-radius)*2)]' : 'min-h-10 rounded-[calc(var(--ui-radius)*2.5)]',
+            error ? 'ring-error' : 'ring-accented',
+            disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer active:bg-elevated',
+            clearProps && 'pe-14'
+          ]"
+          @click="!disabled && onOpenChange(!isOpen)"
+        >
+          <span
+            v-if="!props.multiple"
+            :class="[
+              'select-value min-w-0 flex-1',
+              hasSelectedLeadingIcon && !$slots.selected ? 'flex items-center gap-2' : 'truncate',
+              !hasDisplayValue && 'text-dimmed'
+            ]"
+          >
+            <slot name="selected" :option="selectedOption">
+              <PlatformIcon
+                v-if="selectedPlatformIcon"
+                :platform="selectedPlatformIcon"
+                size="sm"
+                class="select-value-icon"
+                aria-hidden="true"
+              />
+              <UIcon
+                v-else-if="selectedIcon"
+                :name="selectedIcon"
+                :class="['select-value-icon size-4 shrink-0', selectedIconClass || 'text-muted']"
+                aria-hidden="true"
+              />
+              <span v-if="hasSelectedLeadingIcon" class="truncate">{{ selectedLabel }}</span>
+              <template v-else>{{ selectedLabel }}</template>
+            </slot>
+          </span>
+          <span v-else class="select-value flex min-w-0 flex-1 flex-wrap items-center gap-1">
+            <template v-if="selectedOptions.length > 0">
+              <UBadge
+                v-for="opt in selectedOptions.slice(0, maxTriggerBadges)"
+                :key="keyOf(getOptionValue(opt))"
+                color="neutral"
+                variant="subtle"
+                size="sm"
+                :icon="getOptionIcon(opt) || undefined"
+                :label="getOptionLabel(opt)"
+                class="max-w-full truncate"
+              />
+              <UBadge
+                v-if="selectedOptions.length > maxTriggerBadges"
+                color="neutral"
+                variant="subtle"
+                size="sm"
+                :label="`+${selectedOptions.length - maxTriggerBadges}`"
+              />
+            </template>
+            <span v-else class="truncate text-dimmed">{{ placeholderText }}</span>
+          </span>
+          <UIcon
+            name="i-kubai-chevron-down"
+            :class="['size-4 shrink-0 text-dimmed transition-transform duration-200 ease-out', isOpen && 'rotate-180']"
+            aria-hidden="true"
+          />
+        </button>
+        <button
+          v-if="clearProps"
+          type="button"
+          class="select-clear absolute right-8 inline-flex size-8 items-center justify-center rounded-md text-dimmed active:bg-elevated"
+          aria-label="Clear selection"
+          @click.stop="clearSelection"
+        >
+          <UIcon name="i-kubai-x" class="size-4" aria-hidden="true" />
+        </button>
+      </div>
+
+      <UDrawer
+        :open="isOpen"
+        :title="menuTitle || placeholderText"
+        :ui="{
+          overlay: 'z-[70]',
+          content: 'z-[70] max-h-[85dvh]',
+          header: 'flex items-center justify-between gap-2 px-4 pb-2',
+          body: 'flex min-h-0 flex-1 flex-col overflow-hidden p-0',
+          footer: 'border-t border-default bg-default px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]'
+        }"
+        @update:open="onOpenChange"
+      >
+        <template #body>
+          <div class="flex min-h-0 flex-1 flex-col" data-test="select-mobile-sheet">
+            <div v-if="isSearchable" class="sticky top-0 z-10 border-b border-default bg-default px-4 py-2.5">
+              <UInput
+                v-model="searchTerm"
+                icon="i-kubai-search"
+                :placeholder="searchPlaceholderText"
+                :aria-label="searchPlaceholderText"
+                class="w-full"
+                :ui="{ base: 'select-search-input min-h-11 text-base' }"
+              />
+            </div>
+
+            <div class="flex-1 overflow-y-auto overscroll-contain p-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]" role="listbox">
+              <template v-if="menuItems.length > 0">
+                <template v-for="item in menuItems" :key="item.value">
+                  <div
+                    v-if="item.type === 'label'"
+                    class="px-3 pb-1 pt-2.5 text-xs font-semibold text-muted"
+                  >
+                    {{ item.label }}
+                  </div>
+                  <button
+                    v-else
+                    type="button"
+                    role="option"
+                    :aria-selected="isSelected(item.option) ? 'true' : 'false'"
+                    :disabled="item.disabled"
+                    :class="[
+                      'select-option flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm transition-colors',
+                      isSelected(item.option) ? 'bg-elevated font-medium text-highlighted' : 'text-default active:bg-elevated/70',
+                      item.disabled && 'cursor-not-allowed opacity-50',
+                      item.class
+                    ]"
+                    @click="onMobileOptionClick(item)"
+                  >
+                    <UIcon v-if="isCreatable(item)" name="i-kubai-search" class="size-4 shrink-0 text-dimmed" aria-hidden="true" />
+                    <PlatformIcon
+                      v-else-if="getOptionPlatformIcon(item.option)"
+                      :platform="getOptionPlatformIcon(item.option)"
+                      size="sm"
+                      class="select-option-icon"
+                      aria-hidden="true"
+                    />
+                    <UIcon
+                      v-else-if="getOptionIcon(item.option)"
+                      :name="getOptionIcon(item.option)"
+                      :class="[
+                        'select-option-icon size-4 shrink-0',
+                        getOptionIconClass(item.option) || (isSelected(item.option) ? 'text-primary' : 'text-muted')
+                      ]"
+                      aria-hidden="true"
+                    />
+                    <UBadge
+                      v-else-if="familyKey && getOptionFamily(item.option)"
+                      :label="getOptionFamily(item.option)"
+                      color="neutral"
+                      variant="soft"
+                      size="sm"
+                      class="select-option-family shrink-0"
+                    />
+                    <span class="select-option-label min-w-0 flex-1 truncate">
+                      <slot name="option" :option="item.option" :selected="isSelected(item.option)">
+                        {{ item.label }}
+                      </slot>
+                    </span>
+                    <UIcon
+                      v-if="isSelected(item.option)"
+                      name="i-kubai-check"
+                      class="size-4 shrink-0 text-primary"
+                      aria-hidden="true"
+                    />
+                  </button>
+                </template>
+              </template>
+              <div v-else class="select-empty px-3 py-8 text-center text-sm text-muted">
+                {{ props.loading ? t('common.loading') : emptyTextDisplay }}
+              </div>
+            </div>
+          </div>
+        </template>
+
+        <template v-if="props.multiple || props.clearable" #footer>
+          <div class="flex items-center gap-2">
+            <UButton
+              color="neutral"
+              variant="outline"
+              class="min-h-11 flex-1 justify-center"
+              :disabled="!hasValue || disabled"
+              :label="t('common.clear')"
+              data-test="select-mobile-clear"
+              @click="clearSelection"
+            />
+            <UButton
+              color="primary"
+              variant="solid"
+              class="min-h-11 flex-1 justify-center"
+              :label="t('common.confirm')"
+              data-test="select-mobile-done"
+              @click="onOpenChange(false)"
+            />
+          </div>
+        </template>
+      </UDrawer>
+    </template>
   </div>
 </template>
 
-<script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, ref, watch, watchEffect } from 'vue'
-import { useI18n } from 'vue-i18n'
-import ASelect from '@arco-design/web-vue/es/select'
-import type { SelectOptionData } from '@arco-design/web-vue/es/select/interface'
-import '@arco-design/web-vue/es/select/style/css.js'
-import Icon from '@/components/icons/Icon.vue'
+<script lang="ts">
+import { ref as moduleRef } from 'vue'
+import type { GroupPlatform } from '@/types'
 
-const { t } = useI18n()
-
-// Instance ID for distinguishing dropdown popups in tests and DOM queries
-const instanceId = `select-${Math.random().toString(36).substring(2, 9)}`
-
-export type SelectRawValue = string | number | boolean | null
+export type SelectValue = string | number | boolean | null
+/** Backward-compatible type alias preserved for sub2api-us callers. */
+export type SelectRawValue = SelectValue
 
 export interface SelectOption {
-  value: SelectRawValue
+  value: SelectValue
   label: string
+  icon?: string
+  iconClass?: string
+  platformIcon?: GroupPlatform
   disabled?: boolean
   [key: string]: unknown
 }
 
-interface ArcoAdaptedOption extends SelectOptionData {
-  value: string
-  label: string
-  disabled: boolean
-  rawValue: SelectRawValue
-  groupHeader: boolean
-  creatableOption: boolean
-  raw: SelectOption
+const sharedIsMobileSheet = moduleRef(false)
+let mobileSheetSubscribers = 0
+let sharedMaxQuery: MediaQueryList | null = null
+let sharedMinQuery: MediaQueryList | null = null
+let sharedMatchMediaFn: typeof window.matchMedia | null = null
+
+function syncSharedMobileSheet() {
+  sharedIsMobileSheet.value = Boolean(sharedMaxQuery?.matches && !sharedMinQuery?.matches)
 }
 
+function detachSharedMobileSheet() {
+  sharedMaxQuery?.removeEventListener?.('change', syncSharedMobileSheet)
+  sharedMinQuery?.removeEventListener?.('change', syncSharedMobileSheet)
+  sharedMaxQuery = null
+  sharedMinQuery = null
+  sharedMatchMediaFn = null
+}
+
+function subscribeMobileSheet(): () => void {
+  if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+    if (mobileSheetSubscribers === 0 || sharedMatchMediaFn !== window.matchMedia) {
+      detachSharedMobileSheet()
+      sharedMatchMediaFn = window.matchMedia
+      sharedMaxQuery = window.matchMedia('(max-width: 639px)')
+      sharedMinQuery = window.matchMedia('(min-width: 640px)')
+      syncSharedMobileSheet()
+      sharedMaxQuery.addEventListener?.('change', syncSharedMobileSheet)
+      sharedMinQuery.addEventListener?.('change', syncSharedMobileSheet)
+    }
+  }
+  mobileSheetSubscribers++
+  let active = true
+  return () => {
+    if (!active) return
+    active = false
+    mobileSheetSubscribers = Math.max(0, mobileSheetSubscribers - 1)
+    if (mobileSheetSubscribers === 0) {
+      detachSharedMobileSheet()
+    }
+  }
+}
+</script>
+
+<script setup lang="ts" generic="M extends boolean = false">
+import { ref, computed, watch, onUnmounted } from 'vue'
+import { useI18n } from 'vue-i18n'
+import PlatformIcon from './PlatformIcon.vue'
+
+const { t } = useI18n()
+
+type SelectModelValue<Multi extends boolean> = Multi extends true
+  ? readonly SelectValue[] | undefined
+  : SelectValue | undefined
+
+type SelectEmitValue<Multi extends boolean> = Multi extends true ? SelectValue[] : SelectValue
+type SelectChangeOption<Multi extends boolean> = Multi extends true ? SelectOption[] : SelectOption | null
+
 interface Props {
-  modelValue: SelectRawValue | undefined
+  modelValue: SelectModelValue<M>
+  multiple?: M
   options: SelectOption[] | Array<Record<string, unknown>>
   placeholder?: string
   disabled?: boolean
@@ -148,16 +424,27 @@ interface Props {
   id?: string
   ariaLabel?: string
   ariaDescribedby?: string
+  /** Legacy compatibility prop (Nuxt UI manages portal targets automatically via BaseDialog). */
   popupContainer?: string | HTMLElement
   /** 远程搜索模式：输入不在本地过滤 options，而是防抖后 emit('search', query)，由父组件请求数据更新 options */
   remote?: boolean
   /** 远程搜索模式下的加载态：options 为空时下拉显示 loading 文案 */
   loading?: boolean
+  /** 弹层顶部标题，例如「模型库」；留空则不显示 */
+  menuTitle?: string
+  /** 选项对象中用作小标签的字段名，例如 family */
+  familyKey?: string
+  /** 弹层底部是否显示快捷键提示 */
+  showKeyboardHint?: boolean
+  /** 触发器尺寸 */
+  size?: 'sm' | 'md'
+  /** 可选自定义本地搜索匹配函数 */
+  filterOption?: (option: any, query: string) => boolean
 }
 
 interface Emits {
-  (e: 'update:modelValue', value: SelectRawValue): void
-  (e: 'change', value: SelectRawValue, option: SelectOption | null): void
+  (e: 'update:modelValue', value: SelectEmitValue<M>): void
+  (e: 'change', value: SelectEmitValue<M>, option: SelectChangeOption<M>): void
   (e: 'search', query: string): void
 }
 
@@ -171,58 +458,42 @@ const props = withDefaults(defineProps<Props>(), {
   valueKey: 'value',
   labelKey: 'label',
   remote: false,
-  loading: false
+  loading: false,
+  menuTitle: '',
+  familyKey: '',
+  showKeyboardHint: false,
+  size: 'md'
 })
 
 const emit = defineEmits<Emits>()
 
-const NULL_TOKEN = '__s2a_null__'
-const BOOL_PREFIX = '__s2a_bool__:'
-const NUM_PREFIX = '__s2a_num__:'
-const STR_PREFIX = '__s2a_str__:'
-
-function encodeSelectValue(value: SelectRawValue): string {
-  if (value === null) return NULL_TOKEN
-  if (typeof value === 'boolean') return `${BOOL_PREFIX}${value}`
-  if (typeof value === 'number') {
-    return `${NUM_PREFIX}${Object.is(value, -0) ? '-0' : String(value)}`
-  }
-  return `${STR_PREFIX}${value}`
+interface MenuItem {
+  value: string
+  label: string
+  type?: 'label'
+  disabled?: boolean
+  class?: string
+  option: any
+  creatable?: boolean
 }
 
-function decodeSelectValue(encoded: unknown): SelectRawValue {
-  if (encoded === null || encoded === undefined) return null
-  if (typeof encoded === 'string') {
-    if (encoded === NULL_TOKEN) return null
-    if (encoded.startsWith(BOOL_PREFIX)) return encoded.slice(BOOL_PREFIX.length) === 'true'
-    if (encoded.startsWith(NUM_PREFIX)) return Number(encoded.slice(NUM_PREFIX.length))
-    if (encoded.startsWith(STR_PREFIX)) return encoded.slice(STR_PREFIX.length)
-    return encoded
-  }
-  if (typeof encoded === 'number' || typeof encoded === 'boolean') {
-    return encoded
-  }
-  return String(encoded)
-}
-
-const containerRef = ref<HTMLElement | null>(null)
-const selectRef = ref<InstanceType<typeof ASelect> | null>(null)
+const maxTriggerBadges = 3
 const isOpen = ref(false)
-const searchQuery = ref('')
-const restoreFocusOnClose = ref(false)
+const searchTerm = ref('')
+const localSearchQuery = ref('')
 
-const dropdownViewportPadding = 8
-const dropdownMinimumWidth = 200
-const popupViewportStyle = ref<Record<string, string>>({})
+const isMobileSheet = sharedIsMobileSheet
+const unsubscribeMobileSheet = subscribeMobileSheet()
 
-// i18n placeholders
 const placeholderText = computed(() => props.placeholder ?? t('common.selectOption'))
 const searchPlaceholderText = computed(() => props.searchPlaceholder ?? t('common.searchPlaceholder'))
 const emptyTextDisplay = computed(() => props.emptyText ?? t('common.noOptionsFound'))
 
-// 远程搜索防抖间隔（对齐 OpenAIFastPolicyUserSelector 300ms 惯例）
 const REMOTE_SEARCH_DEBOUNCE_MS = 300
+const LOCAL_SEARCH_DEBOUNCE_MS = 100
+const LOCAL_SEARCH_DEBOUNCE_THRESHOLD = 50
 let remoteSearchTimer: ReturnType<typeof setTimeout> | null = null
+let localSearchTimer: ReturnType<typeof setTimeout> | null = null
 
 const isSearchable = computed(() => {
   if (props.remote) return true
@@ -230,224 +501,334 @@ const isSearchable = computed(() => {
   return props.searchable
 })
 
-const getOptionValue = (option: unknown): SelectRawValue => {
+const getOptionValue = (option: any): any => {
   if (typeof option === 'object' && option !== null) {
-    const raw = (option as Record<string, unknown>)[props.valueKey]
-    if (raw === undefined || raw === null) return null
-    if (typeof raw === 'string' || typeof raw === 'number' || typeof raw === 'boolean') return raw
-    return String(raw)
+    return option[props.valueKey]
   }
-  if (option === undefined || option === null) return null
-  if (typeof option === 'string' || typeof option === 'number' || typeof option === 'boolean') return option
-  return String(option)
+  return option
 }
 
-const getOptionLabel = (option: unknown): string => {
+const getOptionLabel = (option: any): string => {
   if (typeof option === 'object' && option !== null) {
-    return String((option as Record<string, unknown>)[props.labelKey] ?? '')
+    return String(option[props.labelKey] ?? '')
   }
   return String(option ?? '')
 }
 
-const isOptionDisabled = (option: unknown): boolean => {
+const getOptionFamily = (option: any): string => {
+  if (!props.familyKey || typeof option !== 'object' || option === null) return ''
+  return String(option[props.familyKey] ?? '')
+}
+
+const getOptionIcon = (option: any): string => {
+  if (typeof option === 'object' && option !== null && typeof option.icon === 'string') {
+    return option.icon
+  }
+  return ''
+}
+
+const getOptionIconClass = (option: any): string => {
+  if (typeof option === 'object' && option !== null && typeof option.iconClass === 'string') {
+    return option.iconClass
+  }
+  return ''
+}
+
+const getOptionPlatformIcon = (option: any): GroupPlatform | undefined => {
+  if (typeof option === 'object' && option !== null && typeof option.platformIcon === 'string' && option.platformIcon) {
+    return option.platformIcon as GroupPlatform
+  }
+  return undefined
+}
+
+const isOptionDisabled = (option: any): boolean => {
   if (typeof option === 'object' && option !== null) {
-    return Boolean((option as Record<string, unknown>).disabled)
+    return !!option.disabled
   }
   return false
 }
 
-const isGroupHeaderOption = (option: unknown): boolean => {
+const isGroupHeaderOption = (option: any): boolean => {
   if (typeof option === 'object' && option !== null) {
-    return (option as Record<string, unknown>).kind === 'group'
+    return option.kind === 'group'
   }
   return false
 }
 
-const isSameValue = (a: SelectRawValue | undefined, b: SelectRawValue | undefined): boolean => {
-  return Object.is(a, b)
+const keyOf = (value: unknown): string => {
+  if (value === undefined) return 'undefined:'
+  if (value === null) return 'null:'
+  return `${typeof value}:${String(value)}`
 }
 
-const selectedOption = computed<SelectOption | null>(() => {
-  if (props.modelValue === undefined) return null
-  const found = (props.options as unknown[]).find((opt) =>
-    isSameValue(getOptionValue(opt), props.modelValue)
-  )
-  return (found as SelectOption | undefined) ?? null
+const optionByKey = computed(() => {
+  const map = new Map<string, any>()
+  for (const option of props.options as any[]) {
+    if (isGroupHeaderOption(option)) continue
+    const key = keyOf(getOptionValue(option))
+    if (!map.has(key)) map.set(key, option)
+  }
+  return map
 })
 
-const hasValue = computed(
-  () => props.modelValue !== null && props.modelValue !== undefined && props.modelValue !== ''
+const selectedValues = computed<SelectValue[]>(() =>
+  props.multiple && Array.isArray(props.modelValue) ? [...props.modelValue] : []
 )
 
-const allowClear = computed(() => props.clearable && hasValue.value && !props.disabled)
+const selectedKeys = computed<string[]>(() => selectedValues.value.map((value) => keyOf(value)))
 
-const selectedDisplayText = computed(() => {
+const selectedKeySet = computed(() => new Set(selectedKeys.value))
+
+const selectedOptions = computed<SelectOption[]>(() =>
+  selectedValues.value
+    .map((value) => {
+      const key = keyOf(value)
+      return optionByKey.value.get(key) ?? selectedOptionCache.value.get(key)
+    })
+    .filter((opt): opt is SelectOption => opt !== undefined)
+)
+
+const selectedOptionCache = ref(new Map<string, SelectOption>())
+
+watch(
+  [() => props.multiple, () => props.options, () => props.modelValue],
+  () => {
+    if (!props.multiple) {
+      if (selectedOptionCache.value.size > 0) {
+        selectedOptionCache.value = new Map()
+      }
+      return
+    }
+    const nextCache = new Map<string, SelectOption>()
+    for (const key of selectedKeys.value) {
+      const resolved = optionByKey.value.get(key) ?? selectedOptionCache.value.get(key)
+      if (resolved !== undefined) {
+        nextCache.set(key, resolved)
+      }
+    }
+    selectedOptionCache.value = nextCache
+  },
+  { immediate: true }
+)
+
+const selectedOption = computed(() => {
+  if (props.multiple) return null
+  return optionByKey.value.get(keyOf(props.modelValue)) ?? null
+})
+
+const selectedLabel = computed(() => {
   if (selectedOption.value) {
     return getOptionLabel(selectedOption.value)
   }
-  if (props.creatable && hasValue.value) {
+  if (props.creatable && props.modelValue) {
     return String(props.modelValue)
-  }
-  return ''
-})
-
-const effectivePlaceholder = computed(() => {
-  if (isOpen.value && isSearchable.value && !selectedDisplayText.value && props.searchPlaceholder) {
-    return searchPlaceholderText.value
   }
   return placeholderText.value
 })
 
-const arcoModelValue = computed<string | undefined>(() => {
-  if (props.modelValue === undefined) return undefined
-  if (selectedOption.value) {
-    return encodeSelectValue(getOptionValue(selectedOption.value))
-  }
-  if (props.creatable && hasValue.value) {
-    return encodeSelectValue(props.modelValue)
-  }
-  return undefined
+const hasDisplayValue = computed(() => {
+  if (props.multiple) return selectedOptions.value.length > 0
+  return !!selectedOption.value || (props.creatable && !!props.modelValue)
 })
 
-const fallbackOption = computed(() => {
-  if (!props.creatable) return false
-  return (value: string | number | boolean | Record<string, unknown>) => ({
-    value,
-    label: String(decodeSelectValue(value) ?? '')
-  })
+const selectedIcon = computed(() =>
+  !props.multiple && hasDisplayValue.value ? getOptionIcon(selectedOption.value) : ''
+)
+
+const selectedIconClass = computed(() =>
+  !props.multiple && hasDisplayValue.value ? getOptionIconClass(selectedOption.value) : ''
+)
+
+const selectedPlatformIcon = computed<GroupPlatform | undefined>(() =>
+  !props.multiple && hasDisplayValue.value ? getOptionPlatformIcon(selectedOption.value) : undefined
+)
+
+const hasSelectedLeadingIcon = computed(() => Boolean(selectedPlatformIcon.value || selectedIcon.value))
+
+const hasOptionIcon = computed(() =>
+  (props.options as any[]).some(
+    (option) => !isGroupHeaderOption(option) && Boolean(getOptionPlatformIcon(option) || getOptionIcon(option))
+  )
+)
+
+const hasValue = computed(() => {
+  if (props.multiple) return selectedValues.value.length > 0
+  return props.modelValue !== null && props.modelValue !== undefined && props.modelValue !== ''
 })
+
+const selectedKey = computed(() => (selectedOption.value ? keyOf(props.modelValue) : '__none__'))
 
 const filteredOptions = computed(() => {
-  let opts = props.options as Record<string, unknown>[]
-  // 远程搜索模式不在本地过滤（选项即服务端搜索结果的一页）
-  if (isSearchable.value && searchQuery.value && !props.remote) {
-    const query = searchQuery.value.toLowerCase()
-    opts = opts.filter((opt) => {
-      if (getOptionLabel(opt).toLowerCase().includes(query)) return true
-      if (opt && typeof opt === 'object' && opt.description && String(opt.description).toLowerCase().includes(query)) {
-        return true
-      }
-      return false
-    })
-    if (props.creatable && searchQuery.value.trim()) {
-      const trimmed = searchQuery.value.trim()
-      const prefix = props.creatablePrefix || t('common.search')
-      opts = [
-        { [props.valueKey]: trimmed, [props.labelKey]: `${prefix} "${trimmed}"`, _creatable: true },
-        ...opts
-      ]
+  if (!isOpen.value) return []
+  let opts = props.options as any[]
+  if (isSearchable.value && localSearchQuery.value && !props.remote) {
+    if (props.filterOption) {
+      const rawQuery = localSearchQuery.value
+      opts = opts.filter((opt) => props.filterOption!(opt, rawQuery))
+    } else {
+      const query = localSearchQuery.value.toLowerCase()
+      opts = opts.filter((opt) => {
+        if (getOptionLabel(opt).toLowerCase().includes(query)) return true
+        if (opt.description && String(opt.description).toLowerCase().includes(query)) return true
+        return false
+      })
     }
   }
   return opts
 })
 
-const arcoOptions = computed<ArcoAdaptedOption[]>(() => {
-  return filteredOptions.value.map((opt, idx) => {
-    const rawValue = getOptionValue(opt)
-    const groupHeader = isGroupHeaderOption(opt)
-    const creatableOption = Boolean(opt && typeof opt === 'object' && opt._creatable)
-    const encodedValue = groupHeader
-      ? `__s2a_group__:${idx}:${encodeSelectValue(rawValue)}`
-      : encodeSelectValue(rawValue)
-    return {
-      value: encodedValue,
-      label: getOptionLabel(opt),
-      disabled: groupHeader || isOptionDisabled(opt),
-      rawValue,
-      groupHeader,
-      creatableOption,
-      raw: opt as SelectOption
-    }
-  })
+const creatableItem = computed<MenuItem | null>(() => {
+  if (props.multiple || !props.creatable || !isSearchable.value || props.remote) return null
+  const trimmed = searchTerm.value.trim()
+  if (!trimmed) return null
+  const prefix = props.creatablePrefix || t('common.search')
+  const option = { [props.valueKey]: trimmed, [props.labelKey]: `${prefix} "${trimmed}"`, _creatable: true }
+  return { value: `create:${trimmed}`, label: getOptionLabel(option), option, creatable: true, class: 'italic' }
 })
 
-const encodedOptionMap = computed(() => {
-  const map = new Map<string, ArcoAdaptedOption>()
-  for (const item of arcoOptions.value) {
-    if (!map.has(item.value)) {
-      map.set(item.value, item)
-    }
+const hasCreatableItem = computed(() => !!creatableItem.value)
+
+const toMenuItem = (option: any): MenuItem => {
+  if (isGroupHeaderOption(option)) {
+    return { value: `group:${getOptionLabel(option)}`, label: getOptionLabel(option), type: 'label', option }
+  }
+  return {
+    value: keyOf(getOptionValue(option)),
+    label: getOptionLabel(option),
+    disabled: isOptionDisabled(option),
+    option
+  }
+}
+
+const menuItems = computed<MenuItem[]>(() => {
+  if (!isOpen.value) {
+    if (props.multiple) return selectedOptions.value.map(toMenuItem)
+    return selectedOption.value ? [toMenuItem(selectedOption.value)] : []
+  }
+  const items: MenuItem[] = filteredOptions.value.map(toMenuItem)
+  return creatableItem.value ? [creatableItem.value, ...items] : items
+})
+
+const itemByKey = computed(() => {
+  const map = new Map<string, MenuItem>()
+  for (const item of menuItems.value) {
+    if (item.type !== 'label' && !map.has(item.value)) map.set(item.value, item)
   }
   return map
 })
 
-const updatePopupViewportBounds = () => {
-  if (typeof window === 'undefined') return
-  const rect = containerRef.value?.getBoundingClientRect()
-  const viewportWidth = window.innerWidth
-  const maxAvailableWidth = Math.max(0, viewportWidth - dropdownViewportPadding * 2)
-  if (!rect) {
-    popupViewportStyle.value = {
-      maxWidth: `${maxAvailableWidth}px`
-    }
-    return
-  }
+const selectableCount = computed(() =>
+  isOpen.value ? filteredOptions.value.filter((option) => !isGroupHeaderOption(option)).length : 0
+)
 
-  const clampedLeft = Math.min(
-    Math.max(dropdownViewportPadding, rect.left),
-    Math.max(dropdownViewportPadding, viewportWidth - dropdownViewportPadding)
-  )
-  const availableFromLeft = Math.max(0, viewportWidth - dropdownViewportPadding - clampedLeft)
-  const preferredMinWidth = Math.max(dropdownMinimumWidth, rect.width)
-  const minWidth = Math.min(preferredMinWidth, availableFromLeft)
+const optionOf = (item: unknown): any =>
+  typeof item === 'object' && item !== null && 'option' in item ? (item as MenuItem).option : null
 
-  popupViewportStyle.value = {
-    minWidth: `${minWidth}px`,
-    maxWidth: `${availableFromLeft}px`
+const isCreatable = (item: unknown): boolean =>
+  typeof item === 'object' && item !== null && !!(item as MenuItem).creatable
+
+const isSelected = (option: any): boolean => {
+  if (option === null) return false
+  if (props.multiple) return selectedKeySet.value.has(keyOf(getOptionValue(option)))
+  return Object.is(getOptionValue(option), props.modelValue)
+}
+
+const guardImeKeydown = (event: KeyboardEvent) => {
+  if (event.isComposing && ['Enter', 'Escape', 'ArrowDown', 'ArrowUp'].includes(event.key)) {
+    event.stopImmediatePropagation()
+    event.stopPropagation()
   }
 }
 
-const triggerProps = computed(() => ({
-  autoFitPopupWidth: false,
-  autoFitPopupMinWidth: false,
-  autoFitPosition: true,
-  updateAtScroll: true,
-  contentClass: ['s2a-select-dropdown', instanceId],
-  contentStyle: popupViewportStyle.value
+const searchInputProps = computed(() =>
+  isSearchable.value
+    ? {
+        placeholder: searchPlaceholderText.value,
+        'aria-label': searchPlaceholderText.value,
+        onKeydownCapture: guardImeKeydown,
+        ui: { base: 'select-search-input' }
+      }
+    : false
+)
+
+const clearProps = computed(() =>
+  props.clearable && hasValue.value && !props.disabled
+    ? { 'aria-label': 'Clear selection', class: 'select-clear' }
+    : undefined
+)
+
+const stopPropagation = (event: Event) => event.stopPropagation()
+const contentProps = computed(() => ({
+  side: 'bottom' as const,
+  sideOffset: 8,
+  collisionPadding: 8,
+  position: 'popper' as const,
+  onClick: stopPropagation,
+  onMousedown: stopPropagation
 }))
 
-const getInnerInput = (): HTMLInputElement | null => {
-  return containerRef.value?.querySelector<HTMLInputElement>('.arco-select-view-input') ?? null
+const menuUi = computed(() => ({
+  base: [
+    'select-trigger select-menu-trigger w-full max-md:min-h-11',
+    props.size === 'sm' ? 'min-h-8 rounded-[calc(var(--ui-radius)*2)]' : 'min-h-10 rounded-[calc(var(--ui-radius)*2.5)]',
+    props.multiple && 'h-auto py-1.5'
+  ]
+    .filter(Boolean)
+    .join(' '),
+  value: 'select-value',
+  content: 'select-dropdown-portal z-[60] w-max min-w-[min(max(200px,var(--reka-combobox-trigger-width)),calc(100vw-16px))] max-w-[calc(100vw-16px)]',
+  itemLabel: 'select-option-label',
+  item: 'select-option',
+  trailingIcon: 'transition-transform duration-200 ease-out group-data-[state=open]:rotate-180'
+}))
+
+const onPick = (picked: unknown) => {
+  if (props.multiple) {
+    const keys = Array.isArray(picked) ? picked.filter((k): k is string => typeof k === 'string') : []
+    const matchedOptions: SelectOption[] = []
+    const values: SelectValue[] = []
+    const nextCache = new Map<string, SelectOption>()
+    for (const k of keys) {
+      const opt = optionByKey.value.get(k) ?? itemByKey.value.get(k)?.option ?? selectedOptionCache.value.get(k)
+      if (!opt) continue
+      nextCache.set(k, opt)
+      matchedOptions.push(opt)
+      values.push((getOptionValue(opt) ?? null) as SelectValue)
+    }
+    selectedOptionCache.value = nextCache
+    emit('update:modelValue', values as SelectEmitValue<M>)
+    emit('change', values as SelectEmitValue<M>, matchedOptions as SelectChangeOption<M>)
+    return
+  }
+  const matchedOption =
+    typeof picked === 'string'
+      ? (itemByKey.value.get(picked)?.option ??
+          (creatableItem.value?.value === picked ? creatableItem.value.option : undefined) ??
+          optionByKey.value.get(picked) ??
+          (props.creatable && picked.startsWith('create:')
+            ? {
+                [props.valueKey]: picked.slice('create:'.length),
+                [props.labelKey]: picked.slice('create:'.length),
+                _creatable: true
+              }
+            : undefined))
+      : undefined
+  if (!matchedOption) return
+  const value = (getOptionValue(matchedOption) ?? null) as SelectValue
+  emit('update:modelValue', value as SelectEmitValue<M>)
+  emit('change', value as SelectEmitValue<M>, matchedOption as SelectChangeOption<M>)
 }
 
-const syncTriggerAccessibility = () => {
-  const input = getInnerInput()
-  if (!input) return
-
-  if (props.id) {
-    input.setAttribute('id', props.id)
-  } else {
-    input.removeAttribute('id')
+const clearSelection = () => {
+  if (props.disabled) return
+  if (props.multiple) {
+    selectedOptionCache.value = new Map()
+    emit('update:modelValue', [] as unknown as SelectEmitValue<M>)
+    emit('change', [] as unknown as SelectEmitValue<M>, [] as unknown as SelectChangeOption<M>)
+    return
   }
-
-  input.setAttribute('role', 'combobox')
-  input.setAttribute('aria-haspopup', 'listbox')
-  input.setAttribute('aria-expanded', String(isOpen.value))
-  if (props.ariaLabel || !props.id) {
-    input.setAttribute('aria-label', props.ariaLabel ?? placeholderText.value)
-  } else {
-    input.removeAttribute('aria-label')
-  }
-
-  if (props.ariaDescribedby) {
-    input.setAttribute('aria-describedby', props.ariaDescribedby)
-  } else {
-    input.removeAttribute('aria-describedby')
-  }
-
-  if (isOpen.value) {
-    const dropdownRoot =
-      containerRef.value?.querySelector<HTMLElement>(`.${instanceId}`) ??
-      document.querySelector<HTMLElement>(`.${instanceId}`)
-    const list = dropdownRoot?.querySelector<HTMLElement>('.arco-select-dropdown-list')
-    if (list) {
-      list.id = `${instanceId}-options`
-      list.setAttribute('role', 'listbox')
-      input.setAttribute('aria-controls', list.id)
-    }
-  } else {
-    input.removeAttribute('aria-controls')
-  }
+  emit('update:modelValue', null as SelectEmitValue<M>)
+  emit('change', null as SelectEmitValue<M>, null as SelectChangeOption<M>)
 }
 
 const cancelRemoteSearch = () => {
@@ -457,295 +838,75 @@ const cancelRemoteSearch = () => {
   }
 }
 
-const handlePopupVisibleChange = (visible: boolean) => {
-  if (props.disabled && visible) return
-  if (visible) {
-    updatePopupViewportBounds()
-  } else {
+const cancelLocalSearch = () => {
+  if (localSearchTimer) {
+    clearTimeout(localSearchTimer)
+    localSearchTimer = null
+  }
+}
+
+const onMobileOptionClick = (item: MenuItem) => {
+  if (item.disabled || item.type === 'label') return
+  if (props.multiple) {
+    const exists = selectedKeySet.value.has(item.value)
+    const nextKeys = exists
+      ? selectedKeys.value.filter((k) => k !== item.value)
+      : [...selectedKeys.value, item.value]
+    onPick(nextKeys)
+    return
+  }
+  onPick(item.value)
+  onOpenChange(false)
+}
+
+const onOpenChange = (open: boolean) => {
+  if (props.disabled && open) return
+  isOpen.value = open
+  if (!open) {
     cancelRemoteSearch()
-    searchQuery.value = ''
-  }
-  isOpen.value = visible
-}
-
-const handleInputValueChange = (val: string) => {
-  if (!isOpen.value && val === '') {
-    searchQuery.value = ''
-    return
-  }
-  searchQuery.value = val
-}
-
-const handleArcoChange = (encoded: string | number | boolean | Record<string, unknown> | Array<unknown>) => {
-  const key = Array.isArray(encoded) ? encoded[0] : encoded
-  // Arco emits change('')/change(undefined) right before @clear when clearing
-  if (key === '' || key === undefined || key === null) {
-    return
-  }
-  const matched = typeof key === 'string' ? encodedOptionMap.value.get(key) : undefined
-  const value: SelectRawValue = matched ? matched.rawValue : decodeSelectValue(key)
-  const option: SelectOption | null = matched ? matched.raw : null
-  emit('update:modelValue', value)
-  emit('change', value, option)
-}
-
-const handleArcoClear = () => {
-  if (props.disabled) return
-  emit('update:modelValue', null)
-  emit('change', null, null)
-}
-
-const handleKeydownCapture = (e: KeyboardEvent) => {
-  // 正在 IME 组合输入时，将按键完整交还给输入法，不触发 Arco 选中/关闭/上下移动
-  if (e.isComposing && ['Enter', 'Escape', 'ArrowDown', 'ArrowUp'].includes(e.key)) {
-    e.stopImmediatePropagation()
-    return
-  }
-
-  if (props.disabled) return
-
-  // 关闭状态下按上下方向键展开下拉，延续原控件的键盘直达体验
-  if (!isOpen.value && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
-    e.preventDefault()
-    e.stopImmediatePropagation()
-    handlePopupVisibleChange(true)
-    return
-  }
-
-  if (isOpen.value && e.key === 'Tab') {
-    handlePopupVisibleChange(false)
-    return
-  }
-
-  if (isOpen.value && e.key === 'Escape') {
-    e.preventDefault()
-    e.stopImmediatePropagation()
-    restoreFocusOnClose.value = true
-    handlePopupVisibleChange(false)
-    return
-  }
-
-  if (isOpen.value && e.key === 'Enter') {
-    restoreFocusOnClose.value = true
+    cancelLocalSearch()
+    if (isMobileSheet.value) {
+      searchTerm.value = ''
+      localSearchQuery.value = ''
+    }
+  } else if (!props.remote) {
+    localSearchQuery.value = searchTerm.value
   }
 }
 
 watch(
   () => props.disabled,
   (disabled) => {
-    if (disabled) {
-      handlePopupVisibleChange(false)
+    if (disabled && isOpen.value) {
+      onOpenChange(false)
     }
   }
 )
 
-watch(
-  isOpen,
-  (open) => {
-    if (open) {
-      updatePopupViewportBounds()
-      window.addEventListener('resize', updatePopupViewportBounds)
-      syncTriggerAccessibility()
-      getInnerInput()?.focus()
-    } else {
-      searchQuery.value = ''
-      cancelRemoteSearch()
-      window.removeEventListener('resize', updatePopupViewportBounds)
-      const shouldRestoreFocus = restoreFocusOnClose.value
-      restoreFocusOnClose.value = false
-      syncTriggerAccessibility()
-      if (shouldRestoreFocus) {
-        nextTick(() => {
-          getInnerInput()?.focus()
-        })
-      }
-    }
-  },
-  { flush: 'post' }
-)
-
-// 远程搜索：输入防抖后交给父组件请求（!isOpen 抑制关闭重置 searchQuery 触发的空 query）
-watch(searchQuery, (query) => {
-  if (!props.remote || !isOpen.value) return
-  cancelRemoteSearch()
-  remoteSearchTimer = setTimeout(() => {
-    remoteSearchTimer = null
-    emit('search', query.trim())
-  }, REMOTE_SEARCH_DEBOUNCE_MS)
-})
-
-onMounted(() => {
-  syncTriggerAccessibility()
-})
-
-watchEffect(() => {
-  void props.id
-  void props.ariaLabel
-  void props.ariaDescribedby
-  void placeholderText.value
-  void isOpen.value
-  nextTick(syncTriggerAccessibility)
+watch(searchTerm, (query) => {
+  if (props.remote) {
+    if (!isOpen.value) return
+    cancelRemoteSearch()
+    remoteSearchTimer = setTimeout(() => {
+      remoteSearchTimer = null
+      emit('search', query.trim())
+    }, REMOTE_SEARCH_DEBOUNCE_MS)
+    return
+  }
+  cancelLocalSearch()
+  if (!query || props.options.length <= LOCAL_SEARCH_DEBOUNCE_THRESHOLD) {
+    localSearchQuery.value = query
+    return
+  }
+  localSearchTimer = setTimeout(() => {
+    localSearchTimer = null
+    localSearchQuery.value = query
+  }, LOCAL_SEARCH_DEBOUNCE_MS)
 })
 
 onUnmounted(() => {
   cancelRemoteSearch()
-  window.removeEventListener('resize', updatePopupViewportBounds)
+  cancelLocalSearch()
+  unsubscribeMobileSheet()
 })
 </script>
-
-<style scoped>
-.s2a-select-root :deep(.arco-select-view-single) {
-  height: var(--app-control-height-md, 34px);
-  min-height: var(--app-control-height-md, 34px);
-  border-radius: var(--app-radius-md, 6px);
-  border: 1px solid var(--app-border-subtle);
-  background-color: var(--app-surface-card);
-  color: var(--app-text-primary);
-  font-size: 13px;
-  padding-left: 10px;
-  padding-right: 10px;
-  transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
-}
-
-.s2a-select-root :deep(.arco-select-view-single:hover:not(.arco-select-view-disabled)) {
-  border-color: var(--app-border-strong);
-  background-color: var(--app-surface-subtle);
-}
-
-.s2a-select-root :deep(.arco-select-view-single.arco-select-view-focus),
-.s2a-select-root :deep(.arco-select-view-single.arco-select-view-opened) {
-  border-color: rgb(var(--primary-6));
-  background-color: var(--app-surface-card);
-  box-shadow: 0 0 0 2px rgb(var(--primary-6) / 14%);
-}
-
-.s2a-select-root :deep(.arco-select-view-single.arco-select-view-error) {
-  border-color: rgb(var(--danger-6));
-}
-
-.s2a-select-root :deep(.arco-select-view-single.arco-select-view-error.arco-select-view-focus) {
-  border-color: rgb(var(--danger-6));
-  box-shadow: 0 0 0 2px rgb(var(--danger-6) / 16%);
-}
-
-.s2a-select-root :deep(.arco-select-view-single.arco-select-view-disabled) {
-  background-color: var(--app-surface-subtle);
-  border-color: var(--app-border-subtle);
-  opacity: 0.6;
-}
-
-.s2a-select-root :deep(.arco-select-view-value),
-.s2a-select-root :deep(.arco-select-view-input) {
-  font-size: 13px;
-  line-height: 20px;
-  color: var(--app-text-primary);
-}
-
-.s2a-select-root :deep(.arco-select-view-input::placeholder) {
-  color: var(--app-text-muted);
-}
-
-.s2a-select-root :deep(.arco-select-view-suffix) {
-  color: var(--app-text-muted);
-}
-</style>
-
-<style>
-/* Forms can fill their column while toolbars can set their own width. */
-:where(.s2a-select-root) {
-  width: 100%;
-  min-width: 0;
-}
-
-.s2a-select-dropdown .arco-select-dropdown {
-  border-radius: var(--app-radius-lg, 8px);
-  border: 1px solid var(--app-border-subtle);
-  background-color: var(--app-surface-elevated);
-  color: var(--app-text-primary);
-  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.12);
-  padding: 4px;
-}
-
-.dark .s2a-select-dropdown .arco-select-dropdown {
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.36);
-}
-
-.s2a-select-dropdown .arco-select-dropdown-list {
-  padding: 0;
-}
-
-.s2a-select-dropdown .arco-select-option {
-  border-radius: var(--app-radius-md, 6px);
-  padding: 6px 10px;
-  font-size: 13px;
-  line-height: 20px;
-  color: var(--app-text-primary);
-  transition: background-color 150ms ease, color 150ms ease;
-}
-
-.s2a-select-dropdown .arco-select-option:not(.arco-select-option-disabled):hover,
-.s2a-select-dropdown .arco-select-option-active:not(.arco-select-option-disabled) {
-  background-color: var(--app-surface-subtle);
-}
-
-.s2a-select-dropdown .arco-select-option-selected {
-  background-color: rgb(var(--primary-6) / 10%);
-  color: rgb(var(--primary-6));
-  font-weight: 500;
-}
-
-.dark .s2a-select-dropdown .arco-select-option-selected {
-  background-color: rgb(var(--primary-6) / 18%);
-}
-
-.s2a-select-dropdown .arco-select-option-selected.arco-select-option-active {
-  background-color: rgb(var(--primary-6) / 14%);
-  color: rgb(var(--primary-6));
-}
-
-.dark .s2a-select-dropdown .arco-select-option-selected.arco-select-option-active {
-  background-color: rgb(var(--primary-6) / 24%);
-}
-
-.s2a-select-dropdown .arco-select-option:has(.select-option-group) {
-  cursor: default;
-  user-select: none;
-  background-color: transparent !important;
-  color: var(--app-text-muted) !important;
-  font-size: 11px;
-  font-weight: 600;
-  padding-top: 6px;
-  padding-bottom: 4px;
-  opacity: 1;
-}
-
-.s2a-select-dropdown .arco-select-option-content {
-  width: 100%;
-  min-width: 0;
-}
-
-.s2a-select-option-inner {
-  display: flex;
-  width: 100%;
-  min-width: 0;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.s2a-select-dropdown .select-option-label {
-  flex: 1 1 0%;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  text-align: left;
-}
-
-.s2a-select-dropdown .select-empty {
-  padding: 20px 12px;
-  text-align: center;
-  font-size: 12px;
-  color: var(--app-text-muted);
-}
-</style>

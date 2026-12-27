@@ -1,11 +1,11 @@
 <template>
   <div
-    :class="isStrip ? 'relative w-full' : 'relative mt-4 border-t border-[var(--app-border-subtle)] pt-3'"
+    :class="isStrip ? 'relative w-full' : 'relative mt-4 border-t border-default pt-3'"
     @mouseleave="hoveredIdx = null"
   >
     <div
       v-if="resolvedShowHeader"
-      class="mb-2 flex justify-between text-[10px] font-semibold uppercase tracking-widest text-[var(--app-text-muted)]"
+      class="mb-2 flex justify-between text-[10px] font-semibold uppercase tracking-widest text-muted"
     >
       <span>{{ t('monitorCommon.history60pts', { n: length }) }}</span>
       <span class="tabular-nums">{{ t('monitorCommon.nextUpdateIn', { n: countdownSeconds }) }}</span>
@@ -13,7 +13,7 @@
 
     <div
       v-if="maintenance"
-      class="flex h-6 w-full items-center justify-center rounded border border-dashed border-[var(--app-border-strong)] text-[10px] uppercase tracking-widest text-[var(--app-text-muted)]"
+      class="flex h-6 w-full items-center justify-center rounded border border-dashed border-accented text-[10px] uppercase tracking-widest text-muted"
     >
       {{ t('monitorCommon.maintenancePaused') }}
     </div>
@@ -29,13 +29,13 @@
         v-if="activeBar"
         role="tooltip"
         data-testid="monitor-timeline-tooltip"
-        class="pointer-events-none absolute bottom-full z-40 mb-2 w-max min-w-[176px] max-w-[240px] rounded-xl border border-[var(--app-border-strong)] bg-[var(--app-surface-card)] px-3 py-2 text-xs shadow-lg"
+        class="pointer-events-none absolute bottom-full z-40 mb-2 w-max min-w-[176px] max-w-[240px] rounded-xl border border-accented bg-default px-3 py-2 text-xs shadow-(--app-shadow-popover)"
         :class="tooltipAlignClass"
         :style="tooltipInlineStyle"
       >
         <template v-if="activeBar.point">
           <div class="flex items-center justify-between gap-3">
-            <span class="inline-flex items-center gap-1.5 font-semibold text-[var(--app-text-primary)]">
+            <span class="inline-flex items-center gap-1.5 font-semibold text-highlighted">
               <span
                 class="h-2 w-2 shrink-0 rounded-full"
                 :class="statusDotClass(activeBar.point.status)"
@@ -43,12 +43,12 @@
               ></span>
               {{ statusLabel(activeBar.point.status) }}
             </span>
-            <span class="font-mono text-[11px] tabular-nums text-[var(--app-text-muted)]">
+            <span class="font-mono text-[11px] tabular-nums text-muted">
               {{ formatShortDateTime(activeBar.point.checked_at) }}
             </span>
           </div>
           <div class="mt-1.5 flex items-center gap-3 font-mono text-[11px] tabular-nums">
-            <span class="text-[var(--app-text-muted)]">
+            <span class="text-muted">
               {{ t('monitorCommon.dialogLatencyShort') }}
               <strong
                 class="ml-1 font-semibold"
@@ -59,7 +59,7 @@
             </span>
             <span
               v-if="activeBar.point.ping_latency_ms != null"
-              class="text-[var(--app-text-muted)]"
+              class="text-muted"
             >
               {{ t('monitorCommon.pingShort') }}
               <strong
@@ -70,13 +70,13 @@
               </strong>
             </span>
           </div>
-          <div class="mt-1 text-[10px] text-[var(--app-text-muted)]">
+          <div class="mt-1 text-[10px] text-muted">
             {{ formatRelativeTime(activeBar.point.checked_at) }}
           </div>
         </template>
         <template v-else>
-          <div class="flex items-center gap-1.5 text-[var(--app-text-muted)]">
-            <span class="h-2 w-2 shrink-0 rounded-full bg-slate-300 dark:bg-dark-500" aria-hidden="true"></span>
+          <div class="flex items-center gap-1.5 text-muted">
+            <span class="h-2 w-2 shrink-0 rounded-full bg-accented" aria-hidden="true"></span>
             <span>{{ t('monitorCommon.noRecord') }}</span>
           </div>
         </template>
@@ -104,7 +104,7 @@
 
     <div
       v-if="resolvedShowAxis"
-      class="mt-1.5 flex justify-between text-[9px] uppercase tracking-widest text-[var(--app-text-muted)]"
+      class="mt-1.5 flex justify-between text-[9px] uppercase tracking-widest text-muted"
     >
       <span>{{ t('monitorCommon.past') }}</span>
       <span>{{ t('monitorCommon.now') }}</span>
@@ -174,7 +174,7 @@ const STATUS_COLOR_STRIP: Record<string, string> = {
   degraded: 'bg-amber-400 dark:bg-amber-400/90',
   failed: 'bg-rose-500 dark:bg-rose-500/90',
   error: 'bg-rose-500 dark:bg-rose-500/90',
-  empty: 'bg-slate-200/85 dark:bg-dark-700/75',
+  empty: 'bg-accented/85',
 }
 
 const STATUS_COLOR_BAR: Record<string, string> = {
@@ -182,7 +182,7 @@ const STATUS_COLOR_BAR: Record<string, string> = {
   degraded: 'bg-amber-500 dark:bg-amber-400/90',
   failed: 'bg-rose-500 dark:bg-rose-500/90',
   error: 'bg-rose-500 dark:bg-rose-500/90',
-  empty: 'bg-slate-200 dark:bg-dark-600',
+  empty: 'bg-accented',
 }
 
 function formatLatencyWithUnit(ms: number | null | undefined): string {

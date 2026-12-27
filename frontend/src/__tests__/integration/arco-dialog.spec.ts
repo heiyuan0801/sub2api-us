@@ -5,7 +5,7 @@ import BaseDialog from '@/components/common/BaseDialog.vue'
 
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 
-describe('stacked Arco dialogs', () => {
+describe('stacked dialogs', () => {
   const dialogs: VueWrapper[] = []
 
   afterEach(async () => {

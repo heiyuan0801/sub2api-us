@@ -1,6 +1,6 @@
 <template>
   <div class="reminders">
-    <h3><BellRing :size="17" /> {{ t('admin.festival.reminders.heading') }}</h3>
+    <h3><UIcon name="i-kubai-bell-ring" class="size-[17px] shrink-0" aria-hidden="true" /> {{ t('admin.festival.reminders.heading') }}</h3>
     <div class="settings">
       <label><input v-model="r.home" type="checkbox" /> {{ t('admin.festival.reminders.homePopup') }}</label>
       <label><input v-model="r.floating" type="checkbox" /> {{ t('admin.festival.reminders.floatingGift') }}</label>
@@ -38,7 +38,7 @@
     </div>
     <p>{{ t('admin.festival.reminders.notifyHint') }}</p>
 
-    <h3><Send :size="17" /> {{ t('admin.festival.reminders.warmupHeading') }}</h3>
+    <h3><UIcon name="i-kubai-send" class="size-[17px] shrink-0" aria-hidden="true" /> {{ t('admin.festival.reminders.warmupHeading') }}</h3>
     <label><input v-model="r.warmup_invite" type="checkbox" /> {{ t('admin.festival.reminders.warmupEnable') }}</label>
     <p v-if="!cfg.invite" class="warn">{{ t('admin.festival.reminders.warmupNeedInvite') }}</p>
     <p v-else>
@@ -74,7 +74,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { BellRing, Send } from '@lucide/vue'
 import type { FestivalConfig, FestivalReminders } from '@/api/festival'
 import { inviteMessage, phases } from './promotion'
 
@@ -110,22 +109,22 @@ function add(token: string) {
 </script>
 
 <style scoped>
-.reminders {margin:22px 0; border-block:1px solid var(--line);padding-bottom:20px}
+.reminders {margin:22px 0; border-block:1px solid var(--ui-border);padding-bottom:20px}
 h3,.controls,.tokens {display:flex;flex-wrap:wrap;align-items:center;gap:10px}
-h3 {font-size:17px;font-weight:650;margin:24px 0 16px}
+h3 {font-size:16px;font-weight:650;margin:24px 0 16px;color:var(--ui-text-highlighted)}
 .settings {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(235px,100%),1fr));gap:15px}
-p,.sample {font-size:13px;line-height:1.7;color:var(--app-text-secondary);margin:12px 0}
-.phase,.sample {border:1px solid var(--line);padding:14px;border-radius:13px;margin-top:12px}
+p,.sample {font-size:13px;line-height:1.7;color:var(--ui-text-muted);margin:12px 0}
+.phase,.sample {border:1px solid var(--ui-border);padding:14px;border-radius:10px;margin-top:12px}
 .controls {gap:12px 18px;font-size:14px}
-input[type=checkbox] {accent-color:#157452;vertical-align:-2px;width:15px;height:15px}
-textarea,select {background:transparent;border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:inherit;font-size:14px}
+input[type=checkbox] {accent-color:var(--ui-primary);vertical-align:-2px;width:15px;height:15px}
+textarea,select {background:var(--ui-bg);border:1px solid var(--ui-border-accented);border-radius:8px;padding:8px 10px;color:var(--ui-text-highlighted);font-size:14px}
 textarea {width:100%;resize:vertical;display:block;margin-top:10px;line-height:1.6}
 select {margin-left:auto}
 .tokens {margin-top:10px;gap:7px}
-.tokens button {border:1px solid var(--line);padding:5px 9px;font-size:12px;border-radius:8px}
-.tokens button:hover,.sample {background:#1897650d}
+.tokens button {border:1px solid var(--ui-border-accented);background:var(--ui-bg);color:var(--ui-text);padding:5px 9px;font-size:12px;border-radius:8px}
+.tokens button:hover,.sample {background:var(--ui-bg-elevated)}
 .sample {white-space:pre-wrap;overflow-wrap:anywhere;margin-bottom:0}
-.sample b {display:block;color:var(--app-text-primary);margin-bottom:5px}
-.warn {color:#c5721d}
+.sample b {display:block;color:var(--ui-text-highlighted);margin-bottom:5px}
+.warn {color:var(--ui-warning)}
 @media(max-width:580px){select{width:100%}.controls strong{width:100%}}
 </style>

@@ -48,9 +48,9 @@ const savingsBadgeText = computed(() =>
 </script>
 
 <style scoped>
-.plaza-price-quote { display: inline-block; max-width: 100%; vertical-align: baseline; }
+.plaza-price-quote { display: inline-block; max-width: 100%; vertical-align: baseline; font-variant-numeric: tabular-nums; }
 .quote-original, .quote-label {
-  color: var(--detail-muted, var(--muted));
+  color: var(--detail-muted, var(--muted, var(--ui-text-muted)));
   font-family: var(--font-sans, inherit);
   font-size: 11px;
   font-weight: 500;
@@ -60,23 +60,20 @@ const savingsBadgeText = computed(() =>
 .quote-original { display: block; margin-bottom: 3px; }
 .quote-discounted-original { text-decoration: line-through; }
 .quote-current { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 3px 5px; }
-.quote-value { font-weight: inherit; }
+.quote-value { font-weight: inherit; font-variant-numeric: tabular-nums; }
 .quote-savings {
   display: inline-flex;
   align-items: center;
   padding: 1px 6px;
   border-radius: 999px;
-  background: rgb(22 163 74 / 12%);
-  color: var(--detail-success, #15803d);
+  background: color-mix(in oklab, var(--detail-success, var(--ui-success)) 13%, transparent);
+  color: var(--detail-success, var(--ui-success));
   font-family: var(--font-sans, inherit);
   font-size: 10.5px;
   font-weight: 600;
   letter-spacing: normal;
   line-height: 1.45;
   white-space: nowrap;
-}
-:global(.dark) .quote-savings {
-  background: rgb(52 211 153 / 16%);
-  color: var(--detail-success, #34d399);
+  font-variant-numeric: tabular-nums;
 }
 </style>

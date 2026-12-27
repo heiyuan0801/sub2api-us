@@ -54,7 +54,11 @@ FRONTEND_CRITICAL_VITEST := \
 	src/components/admin/cluster/__tests__/clusterText.spec.ts \
 	src/views/admin/__tests__/ClusterView.spec.ts \
 	src/components/common/__tests__/UiDialog.spec.ts \
-	src/components/modelPlaza/__tests__/PlazaCatalog.spec.ts \
+	src/components/modelPlaza/__tests__/ModelPlazaContent.spec.ts \
+	src/components/modelPlaza/__tests__/PlazaFilterBar.spec.ts \
+	src/components/modelPlaza/__tests__/PlazaGroupSection.spec.ts \
+	src/components/modelPlaza/__tests__/PlazaModelPricingTable.spec.ts \
+	src/views/__tests__/ModelPlazaView.spec.ts \
 	src/views/__tests__/HomeView.compact.spec.ts \
 	src/views/auth/__tests__/TencentCaptchaActionGate.spec.ts
 

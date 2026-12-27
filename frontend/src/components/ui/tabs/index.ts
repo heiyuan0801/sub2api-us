@@ -7,7 +7,7 @@ export interface TabsContext {
   baseId: string
 }
 
-export const TABS_CONTEXT_KEY: InjectionKey<TabsContext> = Symbol('arco-ui-tabs')
+export const TABS_CONTEXT_KEY: InjectionKey<TabsContext> = Symbol('ui-tabs')
 
 export { default as Tabs } from './Tabs.vue'
 export { default as TabsContent } from './TabsContent.vue'

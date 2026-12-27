@@ -35,30 +35,32 @@
       </PageHeader>
 
       <!-- Plans Table -->
-      <div class="lg:overflow-hidden lg:rounded-2xl lg:border lg:border-border/80 lg:bg-card lg:shadow-sm">
+      <div class="lg:overflow-hidden lg:rounded-xl lg:border lg:border-default lg:bg-default lg:shadow-none">
         <DataTable :columns="planColumns" :data="plans" :loading="plansLoading">
           <template #cell-id="{ value }">
-            <span class="font-mono text-xs tabular-nums text-muted-foreground">#{{ value }}</span>
+            <span class="font-mono text-xs tabular-nums text-muted">#{{ value }}</span>
           </template>
           <template #cell-name="{ value, row }">
             <span class="text-sm font-medium" :class="getPlanNameClass(row.group_id)">{{ value }}</span>
             <div v-if="row.display_tags?.length" class="mt-1 flex flex-wrap gap-1">
-              <span
+              <UBadge
                 v-for="tag in row.display_tags"
                 :key="tag"
-                class="badge border border-blue-500/20 bg-blue-500/10 text-blue-700 dark:text-blue-400"
+                color="info"
+                variant="subtle"
+                size="xs"
               >
                 {{ t('planOps.tags.' + tag) }}
-              </span>
+              </UBadge>
             </div>
           </template>
           <template #cell-visibility_scope="{ row }">
-            <span class="text-sm text-foreground">{{ t('planOps.visibilityModes.' + (row.visibility_scope || 'all')) }}</span>
+            <span class="text-sm text-default">{{ t('planOps.visibilityModes.' + (row.visibility_scope || 'all')) }}</span>
           </template>
           <template #cell-group_id="{ value }">
             <span v-if="isGroupMissing(value)" class="inline-flex items-center gap-1.5 text-sm">
-              <span class="font-mono text-xs tabular-nums text-muted-foreground">#{{ value }}</span>
-              <span class="badge badge-danger">{{ t('payment.admin.groupMissing') }}</span>
+              <span class="font-mono text-xs tabular-nums text-muted">#{{ value }}</span>
+              <UBadge color="error" variant="subtle" size="xs">{{ t('payment.admin.groupMissing') }}</UBadge>
             </span>
             <GroupBadge
               v-else-if="getGroup(value)"

@@ -6,6 +6,9 @@ import type { ApiKey } from '@/types'
 import { keysAPI } from '@/api'
 import KeysView from '../KeysView.vue'
 
+afterEach(() => {
+  document.body.innerHTML = ''
+})
 enableAutoUnmount(afterEach)
 
 const {
@@ -536,7 +539,8 @@ describe('user KeysView column settings', () => {
     const wrapper = await mountView(document.body)
 
     await wrapper.get('button[title="Column Settings"]').trigger('click')
-    await new DOMWrapper(document.body).get('[data-testid="keys-column-toggle-rate_limit"] input').setValue(true)
+    await nextTick()
+    await new DOMWrapper(document.body).get('[data-testid="keys-column-toggle-rate_limit"]').trigger('click')
     await nextTick()
 
     expect(visibleColumnKeys(wrapper)).toContain('rate_limit')
@@ -550,7 +554,8 @@ describe('user KeysView column settings', () => {
     const wrapper = await mountView(document.body)
 
     await wrapper.get('button[title="Column Settings"]').trigger('click')
-    await new DOMWrapper(document.body).get('[data-testid="keys-column-toggle-id"] input').setValue(true)
+    await nextTick()
+    await new DOMWrapper(document.body).get('[data-testid="keys-column-toggle-id"]').trigger('click')
     await nextTick()
 
     expect(visibleColumnKeys(wrapper)).toContain('id')
@@ -569,7 +574,8 @@ describe('user KeysView column settings', () => {
     const wrapper = await mountView(document.body)
 
     await wrapper.get('button[title="Column Settings"]').trigger('click')
-    await new DOMWrapper(document.body).get('[data-testid="keys-column-toggle-last_used_ip"] input').setValue(true)
+    await nextTick()
+    await new DOMWrapper(document.body).get('[data-testid="keys-column-toggle-last_used_ip"]').trigger('click')
     await nextTick()
 
     expect(visibleColumnKeys(wrapper)).toContain('last_used_ip')
@@ -605,7 +611,7 @@ describe('user KeysView column settings', () => {
     await wrapper.get('button[title="Column Settings"]').trigger('click')
     await nextTick()
 
-    const columnMenuText = new DOMWrapper(document.body).get('.arco-popover').text()
+    const columnMenuText = new DOMWrapper(document.body).get('[data-testid="keys-column-menu"]').text()
     expect(columnMenuText).toContain('API Key')
     expect(columnMenuText).toContain('ID')
     expect(columnMenuText).toContain('Current Concurrency')

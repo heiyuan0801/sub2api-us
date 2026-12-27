@@ -78,10 +78,11 @@ describe('channel-monitor-v2 design system structure', () => {
     expect(src).toContain('min-h-[360px]')
   })
 
-  it('FilterMultiSelect delegates popup positioning and checkbox controls to Arco', () => {
+  it('FilterMultiSelect delegates popup positioning and checkbox controls to Nuxt UI', () => {
     const src = read('features/channel-monitor-v2/FilterMultiSelect.vue')
-    expect(src).toContain('<APopover')
-    expect(src).toContain('<ACheckbox')
+    expect(src).toContain('<UPopover')
+    expect(src).toContain('<UCheckbox')
+    expect(src).not.toContain('@arco-design/web-vue')
   })
 
   it('MonitorSettingsPanel uses page-header, card, btn-primary, tabs', () => {

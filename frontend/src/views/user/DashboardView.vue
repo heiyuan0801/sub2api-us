@@ -3,94 +3,81 @@
     <div class="space-y-6">
       <!-- Greeting Header -->
       <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div class="min-w-0 space-y-1.5">
+        <div class="min-w-0 space-y-1">
           <div class="flex flex-wrap items-center gap-2">
-            <span class="text-xl leading-none" aria-hidden="true">👋</span>
-            <h1 class="truncate text-xl font-semibold tracking-tight text-foreground">
+            <h1 class="truncate text-xl font-semibold tracking-tight text-highlighted">
               {{ user?.username ? `${t('auth.welcomeBack')}, ${user.username}` : t('dashboard.title') }}
             </h1>
-            <ATag
+            <UBadge
               v-if="user?.id != null"
-              size="small"
-              color="arcoblue"
-              bordered
+              color="primary"
+              variant="subtle"
+              size="sm"
               class="tabular-nums"
             >
               ID: {{ user.id }}
-            </ATag>
-            <ATag
+            </UBadge>
+            <UBadge
               v-if="user?.email"
-              size="small"
-              bordered
+              color="neutral"
+              variant="subtle"
+              size="sm"
               class="max-w-[240px] truncate tabular-nums"
               :title="user.email"
             >
               {{ user.email }}
-            </ATag>
+            </UBadge>
           </div>
-          <p class="text-sm text-muted-foreground">
+          <p class="text-sm text-muted">
             {{ t('dashboard.welcomeMessage') }}
           </p>
         </div>
         <div class="flex shrink-0 flex-wrap items-center gap-2">
-          <Button as-child variant="outline" size="sm">
-            <router-link to="/keys">
-              <Icon name="key" size="xs" :stroke-width="1.75" />
-              <span>{{ t('dashboard.apiKeys') }}</span>
-            </router-link>
-          </Button>
-          <Button
-            type="button"
+          <UButton
+            to="/keys"
+            color="neutral"
             variant="outline"
             size="sm"
+            icon="i-kubai-key"
+          >
+            {{ t('dashboard.apiKeys') }}
+          </UButton>
+          <UButton
+            type="button"
+            color="neutral"
+            variant="outline"
+            size="sm"
+            icon="i-kubai-rotate-cw"
+            :loading="loading || loadingCharts"
             :disabled="loading || loadingCharts"
             @click="refreshAll"
           >
-            <Icon name="refresh" size="xs" :stroke-width="1.75" :class="loading || loadingCharts ? 'animate-spin' : ''" />
-            <span>{{ t('common.refresh') }}</span>
-          </Button>
+            {{ t('common.refresh') }}
+          </UButton>
         </div>
       </div>
 
       <div v-if="loading && !stats" class="space-y-6">
-        <!-- Row 1 KPI Skeletons -->
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <!-- Joined 4-col Hairline KPI Skeletons -->
+        <div class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 lg:gap-px lg:overflow-hidden lg:rounded-lg lg:bg-default lg:ring-1 lg:ring-default">
           <div
-            v-for="i in 4"
-            :key="`kpi-r1-${i}`"
-            class="flex flex-col justify-between rounded-2xl border border-border/80 bg-card p-5"
+            v-for="i in 8"
+            :key="`kpi-sk-${i}`"
+            class="flex flex-col gap-2.5 rounded-lg bg-default p-4 ring-1 ring-default lg:rounded-none lg:ring-0"
           >
-            <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <Skeleton class="size-7 rounded-lg" />
               <Skeleton class="h-3.5 w-20" />
-              <Skeleton class="size-9 rounded-full" />
             </div>
-            <Skeleton class="mt-3 h-7 w-28" />
-            <div class="mt-3 flex items-center justify-between gap-2">
-              <Skeleton class="h-3.5 w-24" />
-              <Skeleton class="h-5 w-14 rounded-full" />
-            </div>
-          </div>
-        </div>
-        <!-- Row 2 Compact Horizontal Skeletons -->
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div
-            v-for="i in 4"
-            :key="`kpi-r2-${i}`"
-            class="flex items-center gap-3.5 rounded-2xl border border-border/80 bg-card p-4"
-          >
-            <Skeleton class="size-10 shrink-0 rounded-full" />
-            <div class="min-w-0 flex-1 space-y-1.5">
-              <Skeleton class="h-3 w-20" />
-              <Skeleton class="h-5 w-24" />
-              <Skeleton class="h-3 w-32" />
-            </div>
+            <Skeleton class="h-7 w-28" />
+            <Skeleton class="h-3.5 w-24" />
           </div>
         </div>
         <!-- Charts Skeleton -->
         <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <div v-for="i in 2" :key="`chart-sk-${i}`" class="rounded-2xl border border-border/80 bg-card p-5">
+          <div v-for="i in 2" :key="`chart-sk-${i}`" class="rounded-xl border border-default bg-default p-5">
             <Skeleton class="mb-4 h-4 w-36" />
-            <Skeleton class="h-48 w-full rounded-xl" />
+            <Skeleton class="h-48 w-full rounded-lg" />
           </div>
         </div>
       </div>
@@ -112,11 +99,7 @@ import { ref, computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/stores/auth'
 import { usageAPI, type UserDashboardStats as UserStatsType } from '@/api/usage'
-import ATag from '@arco-design/web-vue/es/tag'
-import '@arco-design/web-vue/es/tag/style/css.js'
 import AppLayout from '@/components/layout/AppLayout.vue'
-import Icon from '@/components/icons/Icon.vue'
-import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import UserDashboardStats from '@/components/user/dashboard/UserDashboardStats.vue'
 import UserDashboardCharts from '@/components/user/dashboard/UserDashboardCharts.vue'

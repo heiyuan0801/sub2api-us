@@ -7,7 +7,7 @@
     :close-on-click-outside="closeOnClickOutside"
     :close-label="t('common.close')"
     :width="width"
-    :panel-class="width === 'wide' ? 'arco-ui-modal-wide' : 'arco-ui-modal'"
+    :panel-class="width === 'wide' ? 'sm:max-w-[768px]' : 'sm:max-w-[520px]'"
     @close="emit('close')"
   >
     <slot />
@@ -36,8 +36,3 @@ withDefaults(defineProps<{
 const emit = defineEmits<{ close: [] }>()
 const { t } = useI18n()
 </script>
-
-<style>
-.shared-arco-dialog.arco-ui-modal { max-width: 520px; }
-.shared-arco-dialog.arco-ui-modal-wide { max-width: 768px; }
-</style>

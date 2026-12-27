@@ -16,10 +16,15 @@ export default {
     filters: {
       platformLabel: 'Platform',
       groupLabel: 'Group',
+      allGroups: 'All groups',
       rateLabel: 'Rate',
+      allRates: 'All rates',
       modelLabel: 'Model',
       searchPlaceholder: 'Search models',
-      all: 'All'
+      all: 'All',
+      resetFilters: 'Reset filters',
+      clearFilters: 'Clear filters',
+      autoRelaxedHint: 'Conflicting filter automatically reset to All'
     },
     badges: {
       exclusive: 'Exclusive',
@@ -29,6 +34,9 @@ export default {
       noModels: 'No models configured for this group',
       noPricing: 'Pricing not configured',
       peakNote: 'Peak hours {window}: billing rate ×{multiplier}',
+      independentRateItemImage: 'Image ×{multiplier}',
+      independentRateItemVideo: 'Video ×{multiplier}',
+      independentRateNote: 'Independent billing rate: {items} (fixed multiplier; does not inherit group or personal rate)',
       longContextDisabledNote: 'Long-context tier pricing is disabled for this group: requests above the threshold are billed at the base tier; official tiers are for reference only'
     },
     table: {
@@ -46,6 +54,11 @@ export default {
       reasoningMultiplierBadge: '{effort} ×{multiplier}',
       reasoningMultiplierHint: 'When the forwarded reasoning effort is {effort}, billing and quota usage for the request are multiplied by {multiplier}. Unconfigured levels use 1×',
       marginalBadge: 'excess-only tiers',
+      timePricingHint: 'Requests made in this period ({timezone} time) are billed at {rate}x (rate {base} × period multiplier {multiplier})',
+      timePricingHintWeekdays:
+        'On weekdays (Mon–Fri) only, requests made in this period ({timezone} time) are billed at {rate}x (rate {base} × period multiplier {multiplier}); weekends use the standard price',
+      timePricingHintPeak:
+        '; this rate excludes the peak-hour rate — where the period overlaps the peak hours {window}, the overlapping portion is additionally multiplied by ×{multiplier}',
       timePricingRowHint: 'Requests made within this period ({timezone} time) are billed at the prices in this row',
       timePricingRowHintWeekdays:
         'On weekdays (Mon–Fri) only, requests made within this period ({timezone} time) are billed at the prices in this row; weekends use the standard prices',

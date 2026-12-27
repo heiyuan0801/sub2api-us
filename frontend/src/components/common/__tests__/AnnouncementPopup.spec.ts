@@ -90,6 +90,7 @@ describe('AnnouncementPopup', () => {
         preview: true,
       },
     })
+    await wrapper.vm.$nextTick()
 
     expect(document.body.textContent).toContain('Preview announcement')
     expect(document.body.querySelector('.markdown-body h2')?.textContent).toBe('Preview heading')
@@ -115,6 +116,7 @@ describe('AnnouncementPopup', () => {
     store.currentPopup = announcement
     const dismissPopup = vi.spyOn(store, 'dismissPopup').mockResolvedValue()
     const wrapper = mount(AnnouncementPopup)
+    await wrapper.vm.$nextTick()
 
     const dismissButton = document.body.querySelector<HTMLButtonElement>(
       '[data-testid="announcement-popup-dismiss"]',

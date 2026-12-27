@@ -1,0 +1,315 @@
+/*
+  Console colour tokens (--signal-*), used by legacy page classes and console components.
+  By day they follow Nuxt UI's semantic tokens so Appearance settings reach every page;
+  at night they align with the Obsidian Graphite + Studio Blue palette.
+*/
+:is(.console-signal, body.has-console-signal > .modal-overlay, body.has-console-signal > .dialog-overlay, body.has-console-signal > .select-dropdown-portal, body.has-console-signal > .account-popover) {
+  --signal-bg: var(--app-page-bg);
+  --signal-surface: var(--ui-bg);
+  --signal-page-surface: var(--ui-bg);
+  --signal-raised: var(--ui-bg-muted);
+  --signal-line: var(--ui-border);
+  --signal-text: var(--ui-text);
+  --signal-muted: var(--ui-text-muted);
+  --signal-accent: var(--ui-primary);
+  --signal-sakura: #3c7be6;
+  --signal-amber: #995a19;
+  --signal-hover: color-mix(in oklab, var(--ui-bg-elevated) 55%, var(--ui-bg));
+  --signal-selected: color-mix(in oklab, var(--ui-primary) 9%, var(--ui-bg));
+  --signal-accent-soft: color-mix(in oklab, var(--ui-primary) 10%, transparent);
+  --signal-on-accent: var(--ui-text-inverted);
+  --signal-control-line: var(--ui-border-accented);
+  --signal-inset: var(--ui-bg);
+  --signal-divider: var(--ui-border);
+  --signal-table-head: var(--ui-bg-muted);
+  --signal-shadow: var(--app-shadow-card);
+  --signal-popover-shadow: var(--app-shadow-popover);
+  --signal-command: var(--ui-primary);
+  --signal-command-text: var(--ui-text-inverted);
+  --signal-command-hover: color-mix(in oklab, var(--ui-primary) 85%, #000000);
+  --signal-nav-hover: color-mix(in oklab, var(--ui-color-neutral-200) 70%, transparent);
+  --signal-nav-active: #ffffff;
+  --signal-nav-active-text: var(--ui-text-highlighted);
+  --signal-nav-brand: var(--ui-text-highlighted);
+  --signal-hero-mark: var(--ui-primary);
+  --motion-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --motion-dur-fast: 140ms;
+}
+
+.dark :is(.console-signal, body.has-console-signal > .modal-overlay, body.has-console-signal > .dialog-overlay, body.has-console-signal > .select-dropdown-portal, body.has-console-signal > .account-popover) {
+  --signal-bg: var(--app-page-bg);
+  --signal-surface: var(--ui-bg);
+  --signal-page-surface: var(--ui-bg);
+  --signal-raised: var(--ui-bg-muted);
+  --signal-line: var(--ui-border);
+  --signal-text: var(--ui-text);
+  --signal-muted: var(--ui-text-muted);
+  --signal-accent: var(--ui-primary);
+  --signal-sakura: var(--ui-text-highlighted);
+  --signal-amber: #e0b35c;
+  --signal-hover: color-mix(in oklab, var(--ui-bg-elevated) 72%, var(--ui-bg));
+  --signal-selected: color-mix(in oklab, var(--ui-primary) 13%, var(--signal-surface));
+  --signal-accent-soft: rgb(255 255 255 / 0.08);
+  --signal-on-accent: var(--ui-text-inverted);
+  --signal-control-line: var(--ui-border-accented);
+  --signal-inset: color-mix(in oklab, var(--app-page-bg) 56%, var(--ui-bg));
+  --signal-divider: var(--ui-border-muted);
+  --signal-table-head: color-mix(in oklab, var(--ui-bg-muted) 42%, var(--ui-bg));
+  --signal-shadow: var(--app-shadow-card);
+  --signal-popover-shadow: var(--app-shadow-popover);
+  --signal-command: var(--ui-bg-inverted);
+  --signal-command-text: var(--ui-text-inverted);
+  --signal-command-hover: #ffffff;
+  --signal-nav-hover: var(--ui-bg-muted);
+  --signal-nav-active: var(--ui-bg-elevated);
+  --signal-nav-active-text: var(--ui-text-highlighted);
+  --signal-nav-brand: var(--ui-text-highlighted);
+  --signal-hero-mark: var(--ui-text-highlighted);
+}
+
+.console-signal {
+  position: relative;
+  isolation: isolate;
+}
+
+.console-signal .signal-main {
+  max-width: 1680px;
+}
+
+.console-signal .signal-main:has(> .signal-usage, > .admin-usage-workbench, > .accounts-workspace) {
+  max-width: none;
+}
+
+.console-signal .signal-main:has(.accounts-workspace) {
+  width: 100%;
+  max-width: none;
+}
+
+.console-signal :is(h1, h2, h3) {
+  letter-spacing: 0;
+}
+
+/* Floating controls get one soft shadow; page sections stay flat. */
+:is(.console-signal, body.has-console-signal > .modal-overlay, body.has-console-signal > .dialog-overlay) :is(.dropdown, .modal-content),
+body.has-console-signal > .select-dropdown-portal {
+  box-shadow: var(--signal-popover-shadow);
+}
+
+:is(.console-signal, body.has-console-signal > .modal-overlay, body.has-console-signal > .dialog-overlay) .dialog-footer {
+  background: var(--signal-inset);
+}
+
+.console-signal :is(.signal-value, .table-pagination) {
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.console-signal .signal-payment :is(.payment-method-selector__option, .payment-amount-input__option):not([aria-pressed='true']) {
+  background: var(--signal-surface);
+  border-color: var(--signal-line);
+  box-shadow: none;
+}
+
+.console-signal .signal-payment :is(.payment-method-selector__option, .payment-amount-input__option)[aria-pressed='true'] {
+  color: var(--signal-text);
+  border-color: var(--signal-accent);
+  background: color-mix(in oklab, var(--signal-accent) 7%, var(--signal-surface));
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--signal-accent) 45%, transparent), 0 2px 8px -4px color-mix(in oklab, var(--signal-accent) 22%, transparent);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .console-signal .signal-payment :is(.payment-method-selector__option, .payment-amount-input__option):hover:not(:disabled):not([aria-pressed='true']) {
+    border-color: var(--signal-control-line);
+    background: var(--signal-hover);
+  }
+}
+
+/* Touch and mouse both get a press state; the selected option is styled separately by [aria-pressed]. */
+.console-signal .signal-payment :is(.payment-method-selector__option, .payment-amount-input__option):active:not(:disabled):not([aria-pressed='true']) {
+  border-color: var(--signal-control-line);
+}
+
+.console-signal .signal-payment [data-testid='payment-method-label'] {
+  overflow: visible;
+  white-space: normal;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.console-signal.signal-admin .table-page-layout {
+  min-width: 0;
+}
+
+/* Admin tables sit in a crisp matte-carbon hairline box (user pages keep them flush). */
+.console-signal.signal-admin .signal-main .table-page-layout .table-scroll-container {
+  border: 1px solid var(--signal-line);
+  border-radius: calc(var(--ui-radius) * 3.5);
+  background: var(--signal-surface);
+  box-shadow: var(--app-shadow-card);
+}
+
+.console-signal.signal-admin .table-scroll-container :is(th, td) {
+  padding: 12px;
+  font-size: 13px;
+}
+
+.console-signal.signal-admin [data-data-table] > table > thead > tr > th,
+.console-signal.signal-admin .table-scroll-container thead th {
+  background-color: var(--signal-table-head);
+  color: var(--signal-muted);
+  font-size: 12px;
+  font-weight: 500;
+  border-bottom: 1px solid var(--signal-line);
+}
+
+.console-signal.signal-admin [data-data-table] > table > tbody > tr > td,
+.console-signal.signal-admin .table-scroll-container tbody td {
+  border-color: var(--signal-divider);
+  transition: background-color var(--motion-dur-fast) ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .console-signal.signal-admin [data-data-table] > table > tbody > tr:hover > td,
+  .console-signal.signal-admin [data-data-table] > table > tbody > tr:hover > td.data-table-pin,
+  .console-signal.signal-admin .table-scroll-container tbody tr:hover td {
+    background-color: var(--signal-hover);
+  }
+}
+
+.console-signal.signal-admin [data-data-table] > table > tbody > tr[data-selected='true'] > td,
+.console-signal.signal-admin [data-data-table] > table > tbody > tr[data-selected='true'] > td.data-table-pin {
+  background-color: var(--signal-selected);
+}
+
+.console-signal .accounts-table-stage [data-mobile-card],
+.console-signal .accounts-table-stage > .space-y-3 > .rounded-lg {
+  background: var(--signal-surface);
+  border-color: var(--signal-line);
+}
+
+.console-signal .accounts-table-stage [data-mobile-card][data-selected='true'] {
+  background: var(--signal-selected);
+  border-color: var(--signal-accent);
+}
+
+.console-signal .signal-main .table-wrapper :is(.sticky-col-left, .sticky-col-left-second)::after,
+.console-signal .signal-main .table-wrapper .sticky-col-right::before {
+  width: 6px;
+  opacity: 0.6;
+}
+
+.console-signal .table-pagination {
+  border-color: var(--signal-line);
+  background: transparent;
+  padding-inline: 0;
+}
+
+.console-signal .table-pagination nav {
+  gap: 4px;
+  box-shadow: none;
+}
+
+.console-signal .table-pagination button:not(.btn) {
+  min-width: 36px;
+  min-height: 36px;
+  margin-left: 0;
+  border: 1px solid var(--signal-line);
+  border-radius: calc(var(--ui-radius) * 2.5);
+  background: var(--signal-surface);
+  color: var(--signal-muted);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .console-signal .table-pagination button:hover:not(:disabled) {
+    background: var(--signal-hover);
+    color: var(--signal-text);
+  }
+}
+
+.console-signal .table-pagination button:active:not(:disabled) {
+  background: var(--signal-hover);
+  color: var(--signal-text);
+}
+
+.console-signal .table-pagination button[aria-current='page'] {
+  background: var(--signal-accent-soft);
+  border-color: var(--signal-accent);
+  color: var(--signal-accent);
+}
+
+.console-signal.signal-admin :is(.text-gray-900, .text-gray-800, .text-gray-700) {
+  color: var(--signal-text);
+}
+
+.console-signal.signal-admin :is(.text-gray-500, .text-gray-400, .text-gray-600) {
+  color: var(--signal-muted);
+}
+
+.console-signal.signal-admin :is(.card, .surface-card) {
+  border-color: var(--signal-line);
+  background-color: var(--signal-surface);
+}
+
+.console-signal.signal-admin .table-page-layout [data-test='pagination'] {
+  border-color: var(--signal-line);
+  padding-inline: 0;
+}
+
+@media (max-width: 639px) {
+  .console-signal .table-pagination button:not(.btn) { min-height: 44px; }
+  .console-signal.signal-admin .signal-main .table-page-layout .layout-section-fixed { min-width: 0; max-width: 100%; }
+  .console-signal.signal-admin [data-test='pagination'] { padding-inline: 0; }
+  .console-signal.signal-admin .signal-main .table-page-layout.mobile-mode .table-scroll-container { border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+}
+
+.console-signal.model-plaza-public {
+  background: var(--signal-bg);
+  color: var(--signal-text);
+}
+
+.console-signal .plaza-pricing-table :is(th, td) {
+  border-color: var(--signal-line);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .console-signal .plaza-pricing-table tbody tr:hover {
+    background: var(--signal-hover);
+  }
+}
+
+.console-signal .plaza-pricing-table :is(.text-gray-400, .text-gray-500, .pz-unit) {
+  color: var(--signal-muted);
+}
+
+.console-signal .custom-page-layout > .card,
+.console-signal .canvas-page-layout > .card {
+  border: 1px solid var(--signal-line);
+  border-radius: calc(var(--ui-radius) * 3.5);
+  background: var(--signal-surface);
+  box-shadow: none;
+}
+
+.console-signal .plaza-group {
+  box-shadow: none;
+}
+
+.console-signal .plaza-group-header {
+  background: var(--signal-surface);
+  border-top: 2px solid var(--signal-control-line);
+}
+
+/* One elevation per surface. Keep charts, table rows and nested field groups flat. */
+.console-signal .card,
+.console-signal [data-slot='root']:is(.rounded-lg, .rounded-xl).ring.bg-default,
+.console-signal .signal-reading[data-slot='root'],
+.console-signal .custom-page-layout > .card,
+.console-signal .canvas-page-layout > .card {
+  box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--app-shadow-card);
+}
+
+body.has-console-signal :is(.base-dialog-panel, [role='dialog'][data-slot='content']) {
+  box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--app-shadow-dialog);
+}
+
+body.has-console-signal :is(.select-dropdown-portal, [role='menu'][data-slot='content'], [role='listbox'][data-slot='content']) {
+  box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--app-shadow-popover);
+}

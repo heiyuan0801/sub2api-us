@@ -1,7 +1,7 @@
 <template>
   <BaseDialog :show="open" :title="t('docs.search')" width="wide" close-on-click-outside @close="$emit('close')">
     <div class="relative">
-      <Search class="absolute left-3 top-3 size-4 text-muted-foreground" />
+      <UIcon name="i-kubai-search" class="absolute left-3 top-3 size-4 text-muted-foreground" aria-hidden="true" />
       <input ref="field" v-model="query" type="search" maxlength="120" class="input w-full !pl-9" :placeholder="t('docs.searchPlaceholder')" :aria-label="t('docs.search')" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)" @keydown.enter.prevent="select()" />
     </div>
     <div class="mt-3 min-h-32" aria-live="polite">
@@ -25,7 +25,6 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { Search } from '@lucide/vue'
 import BaseDialog from '@/components/common/BaseDialog.vue'
 import { docsAPI, type DocSearchResult } from '@/api/docs'
 import { localizedPublicPath } from '@/i18n/localeConfig'

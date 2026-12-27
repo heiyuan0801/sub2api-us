@@ -18,7 +18,7 @@
                 @focus="prefetchPath(homePath)"
               >{{ t('publicSite.market.home') }}</RouterLink>
             </li>
-            <li aria-hidden="true" class="crumb-sep"><ChevronRight :size="14" /></li>
+            <li aria-hidden="true" class="crumb-sep"><UIcon name="i-kubai-chevron-right" class="size-3.5" aria-hidden="true" /></li>
             <li>
               <RouterLink
                 :to="catalogPath"
@@ -26,7 +26,7 @@
                 @focus="prefetchPath(catalogPath)"
               >{{ t('publicSite.modelPage.breadcrumbPricing') }}</RouterLink>
             </li>
-            <li aria-hidden="true" class="crumb-sep"><ChevronRight :size="14" /></li>
+            <li aria-hidden="true" class="crumb-sep"><UIcon name="i-kubai-chevron-right" class="size-3.5" aria-hidden="true" /></li>
             <li aria-current="page" class="crumb-current">
               {{ providerDisplayName || requestedSlug }}
             </li>
@@ -60,7 +60,7 @@
           class="provider-state-card"
           role="alert"
         >
-          <AlertCircle :size="28" class="state-icon" aria-hidden="true" />
+          <UIcon name="i-kubai-circle-alert" class="state-icon size-7" aria-hidden="true" />
           <h1>{{ t('publicSite.modelPage.loadErrorTitle') }}</h1>
           <p>{{ t('publicSite.modelPage.loadErrorDescription') }}</p>
           <div class="state-actions">
@@ -79,7 +79,7 @@
           data-testid="provider-pricing-not-found"
           class="provider-state-card"
         >
-          <SearchX :size="28" class="state-icon" aria-hidden="true" />
+          <UIcon name="i-kubai-search-x" class="state-icon size-7" aria-hidden="true" />
           <h1>{{ copy.notFoundTitle }}</h1>
           <p>{{ copy.notFoundDesc(requestedSlug) }}</p>
           <div class="state-actions">
@@ -199,7 +199,7 @@
                         @focus="prefetchPath(modelDetailPath(row.name))"
                       >
                         <span class="mono">{{ row.name }}</span>
-                        <ArrowUpRight :size="14" aria-hidden="true" />
+                        <UIcon name="i-kubai-arrow-up-right" class="size-3.5 shrink-0" aria-hidden="true" />
                       </RouterLink>
                       <span class="group-sub">{{ row.groupName }} · {{ row.rate }}x</span>
                     </td>
@@ -351,8 +351,8 @@
               <div class="code-box-head">
                 <span class="mono text-xs">{{ setupSnippetLabel }}</span>
                 <button type="button" class="copy-btn" @click="copyCode(activeSnippet)">
-                  <Check v-if="copied" :size="14" aria-hidden="true" />
-                  <Copy v-else :size="14" aria-hidden="true" />
+                  <UIcon v-if="copied" name="i-kubai-check" class="size-3.5" aria-hidden="true" />
+                  <UIcon v-else name="i-kubai-copy" class="size-3.5" aria-hidden="true" />
                   {{ copied ? copy.copied : copy.copySnippet }}
                 </button>
               </div>
@@ -463,7 +463,6 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
-import { AlertCircle, ArrowUpRight, Check, ChevronRight, Copy, SearchX } from '@lucide/vue'
 import PublicSiteHeader from '@/components/public/PublicSiteHeader.vue'
 import PublicSiteFooter from '@/components/public/PublicSiteFooter.vue'
 import PlatformIcon from '@/components/common/PlatformIcon.vue'
@@ -963,29 +962,22 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .provider-pricing-page {
-  --detail-bg: var(--app-surface-canvas, #f2f5fa);
-  --detail-card: var(--app-surface-card, #ffffff);
-  --detail-ink: var(--app-text-primary, #1d2129);
-  --detail-muted: var(--app-text-secondary, #4e5969);
-  --detail-border: var(--app-border-subtle, #e5e8ef);
-  --detail-subtle: var(--app-surface-subtle, #f7f8fa);
-  --detail-accent: #165dff;
-  --detail-accent-soft: #e8f3ff;
-  --detail-success: #15803d;
+  --detail-bg: var(--app-page-bg);
+  --detail-card: var(--ui-bg);
+  --detail-ink: var(--ui-text-highlighted);
+  --detail-text: var(--ui-text);
+  --detail-muted: var(--ui-text-muted);
+  --detail-border: var(--ui-border);
+  --detail-border-muted: var(--ui-border-muted);
+  --detail-border-accented: var(--ui-border-accented);
+  --detail-subtle: var(--ui-bg-muted);
+  --detail-elevated: var(--ui-bg-elevated);
+  --detail-accent: var(--ui-primary);
+  --detail-accent-soft: color-mix(in oklab, var(--ui-primary) 10%, var(--ui-bg));
+  --detail-success: var(--ui-success);
+  --detail-success-soft: color-mix(in oklab, var(--ui-success) 12%, transparent);
   background: var(--detail-bg);
   color: var(--detail-ink);
-}
-
-:global(.dark) .provider-pricing-page {
-  --detail-bg: #101520;
-  --detail-card: #171f2e;
-  --detail-ink: #edf2fa;
-  --detail-muted: #9aa7bd;
-  --detail-border: #253147;
-  --detail-subtle: #1e283a;
-  --detail-accent: #4080ff;
-  --detail-accent-soft: #182a4a;
-  --detail-success: #34d399;
 }
 
 .provider-pricing-shell {
@@ -1012,10 +1004,17 @@ onBeforeUnmount(() => {
 .provider-breadcrumb a {
   color: var(--detail-muted);
   text-decoration: none;
+  transition: color 0.15s ease;
 }
 
 .provider-breadcrumb a:hover {
   color: var(--detail-accent);
+}
+
+.crumb-sep {
+  display: inline-flex;
+  align-items: center;
+  opacity: 0.6;
 }
 
 .crumb-current {
@@ -1026,8 +1025,9 @@ onBeforeUnmount(() => {
 .provider-card,
 .provider-state-card {
   border: 1px solid var(--detail-border);
-  border-radius: 20px;
+  border-radius: var(--radius-card, 18px);
   background: var(--detail-card);
+  box-shadow: none;
   padding: clamp(20px, 3vw, 32px);
 }
 
@@ -1064,7 +1064,7 @@ onBeforeUnmount(() => {
   display: grid;
   place-items: center;
   border: 1px solid var(--detail-border);
-  border-radius: 18px;
+  border-radius: 16px;
   background: var(--detail-subtle);
 }
 
@@ -1087,6 +1087,7 @@ onBeforeUnmount(() => {
   border-radius: 999px;
   font-size: 12px;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .badge-provider {
@@ -1095,12 +1096,13 @@ onBeforeUnmount(() => {
 }
 
 .badge-neutral {
+  border: 1px solid var(--detail-border);
   background: var(--detail-subtle);
   color: var(--detail-muted);
 }
 
 .badge-savings {
-  background: rgb(22 163 74 / 14%);
+  background: var(--detail-success-soft);
   color: var(--detail-success);
 }
 
@@ -1136,28 +1138,43 @@ onBeforeUnmount(() => {
   min-height: 42px;
   padding: 9px 18px;
   border: 1px solid transparent;
-  border-radius: 10px;
+  border-radius: var(--radius-control, 10px);
   font-size: 14px;
   font-weight: 600;
   text-decoration: none;
+  box-shadow: none;
   cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
 }
 
 .cta-primary {
   background: var(--detail-accent);
-  color: #ffffff;
+  color: var(--ui-text-inverted);
+}
+
+.cta-primary:hover {
+  opacity: 0.9;
 }
 
 .cta-secondary {
-  border-color: var(--detail-accent);
+  border-color: color-mix(in oklab, var(--detail-accent) 36%, var(--detail-border));
   background: var(--detail-accent-soft);
   color: var(--detail-accent);
 }
 
+.cta-secondary:hover {
+  border-color: var(--detail-accent);
+  background: color-mix(in oklab, var(--ui-primary) 16%, var(--ui-bg));
+}
+
 .cta-outline {
-  border-color: var(--detail-border);
+  border-color: var(--detail-border-accented);
   background: var(--detail-card);
   color: var(--detail-ink);
+}
+
+.cta-outline:hover {
+  background: var(--detail-elevated);
 }
 
 .section-header {
@@ -1179,7 +1196,7 @@ onBeforeUnmount(() => {
 
 .pricing-table-scroll {
   border: 1px solid var(--detail-border);
-  border-radius: 14px;
+  border-radius: var(--radius-control, 12px);
 }
 
 .pricing-table {
@@ -1198,17 +1215,27 @@ onBeforeUnmount(() => {
 .pricing-table th,
 .pricing-table td {
   padding: 12px 14px;
-  border-top: 1px solid var(--detail-border);
+  border-top: 1px solid var(--detail-border-muted);
 }
 
 .pricing-table thead th {
   border-top: 0;
+  border-bottom: 1px solid var(--detail-border);
   font-weight: 600;
+}
+
+.pricing-table tbody tr:first-child td {
+  border-top: 0;
+}
+
+.pricing-table tbody tr:hover {
+  background: color-mix(in oklab, var(--detail-elevated) 50%, transparent);
 }
 
 .pricing-table .num {
   text-align: right;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .pricing-table .muted {
@@ -1242,6 +1269,7 @@ onBeforeUnmount(() => {
 .group-sub {
   font-size: 12px;
   color: var(--detail-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .mono {
@@ -1255,7 +1283,8 @@ onBeforeUnmount(() => {
   border-radius: 999px;
   font-size: 12px;
   font-weight: 600;
-  background: rgb(22 163 74 / 14%);
+  font-variant-numeric: tabular-nums;
+  background: var(--detail-success-soft);
   color: var(--detail-success);
 }
 
@@ -1287,16 +1316,18 @@ onBeforeUnmount(() => {
 
 .calc-field strong {
   color: var(--detail-ink);
+  font-variant-numeric: tabular-nums;
 }
 
 .calc-select {
   width: 100%;
   padding: 9px 12px;
-  border: 1px solid var(--detail-border);
-  border-radius: 10px;
-  background: var(--detail-subtle);
+  border: 1px solid var(--app-control-border, var(--detail-border-accented));
+  border-radius: var(--radius-control, 10px);
+  background: var(--detail-card);
   color: var(--detail-ink);
   font-size: 13.5px;
+  box-shadow: none;
 }
 
 .calc-range {
@@ -1312,21 +1343,22 @@ onBeforeUnmount(() => {
 .calc-tile {
   padding: 14px 16px;
   border: 1px solid var(--detail-border);
-  border-radius: 14px;
+  border-radius: var(--radius-control, 12px);
   background: var(--detail-subtle);
+  box-shadow: none;
   display: flex;
   flex-direction: column;
   gap: 4px;
 }
 
 .calc-tile-accent {
-  border-color: var(--detail-accent);
+  border-color: color-mix(in oklab, var(--detail-accent) 42%, var(--detail-border));
   background: var(--detail-accent-soft);
 }
 
 .calc-tile-savings {
-  border-color: rgb(22 163 74 / 30%);
-  background: rgb(22 163 74 / 10%);
+  border-color: color-mix(in oklab, var(--detail-success) 32%, var(--detail-border));
+  background: var(--detail-success-soft);
 }
 
 .calc-tile-label {
@@ -1337,6 +1369,7 @@ onBeforeUnmount(() => {
 .calc-tile-value {
   font-size: 1.35rem;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
   color: var(--detail-ink);
 }
 
@@ -1356,6 +1389,7 @@ onBeforeUnmount(() => {
 
 .snippet-tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 12px;
 }
@@ -1369,18 +1403,25 @@ onBeforeUnmount(() => {
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.snippet-tab:hover {
+  background: var(--detail-elevated);
+  color: var(--detail-ink);
 }
 
 .snippet-tab.active {
-  border-color: var(--detail-accent);
+  border-color: color-mix(in oklab, var(--detail-accent) 45%, var(--detail-border));
   background: var(--detail-accent-soft);
   color: var(--detail-accent);
 }
 
 .code-box {
-  border-radius: 14px;
-  background: #0f1624;
-  color: #e2e8f0;
+  border: 1px solid var(--detail-border);
+  border-radius: var(--radius-control, 12px);
+  background: var(--detail-subtle);
+  color: var(--detail-ink);
   overflow: hidden;
 }
 
@@ -1388,9 +1429,11 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   padding: 10px 14px;
-  border-bottom: 1px solid rgb(255 255 255 / 10%);
-  color: #94a3b8;
+  border-bottom: 1px solid var(--detail-border);
+  background: var(--detail-elevated);
+  color: var(--detail-muted);
 }
 
 .copy-btn {
@@ -1399,11 +1442,18 @@ onBeforeUnmount(() => {
   gap: 6px;
   padding: 4px 10px;
   border-radius: 8px;
-  border: 1px solid rgb(255 255 255 / 14%);
-  background: rgb(255 255 255 / 6%);
-  color: #e2e8f0;
+  border: 1px solid var(--detail-border-accented);
+  background: var(--detail-card);
+  color: var(--detail-text);
   font-size: 12px;
+  font-weight: 500;
   cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.copy-btn:hover {
+  background: var(--detail-elevated);
+  color: var(--detail-ink);
 }
 
 .code-pre {
@@ -1427,15 +1477,16 @@ onBeforeUnmount(() => {
   gap: 8px;
   padding: 14px 16px;
   border: 1px solid var(--detail-border);
-  border-radius: 14px;
+  border-radius: var(--radius-control, 12px);
   background: var(--detail-subtle);
   color: var(--detail-ink);
   text-decoration: none;
-  transition: border-color 0.15s ease;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
 .hub-card:hover {
-  border-color: var(--detail-accent);
+  border-color: var(--detail-border-accented);
+  background: var(--detail-elevated);
 }
 
 .hub-card-top {
@@ -1451,11 +1502,12 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   gap: 8px;
   font-size: 12px;
+  font-variant-numeric: tabular-nums;
   color: var(--detail-muted);
 }
 
 .provider-skeleton-bar {
-  background: var(--detail-subtle);
+  background: var(--detail-elevated);
 }
 
 .claude-highlight-row {
@@ -1465,7 +1517,7 @@ onBeforeUnmount(() => {
 .claude-verdict-note {
   margin: 0;
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: var(--radius-control, 10px);
   border: 1px solid var(--detail-border);
   background: var(--detail-subtle);
   font-size: 12.5px;
@@ -1481,7 +1533,7 @@ onBeforeUnmount(() => {
 .faq-item {
   padding: 14px 16px;
   border: 1px solid var(--detail-border);
-  border-radius: 12px;
+  border-radius: var(--radius-control, 12px);
   background: var(--detail-subtle);
 }
 
@@ -1519,7 +1571,7 @@ onBeforeUnmount(() => {
 }
 
 .crosslink-pill:hover {
-  border-color: var(--detail-accent);
+  border-color: color-mix(in oklab, var(--detail-accent) 45%, var(--detail-border));
   background: var(--detail-accent-soft);
 }
 

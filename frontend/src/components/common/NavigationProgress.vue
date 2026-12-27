@@ -4,12 +4,22 @@
  * 在页面顶部显示加载进度，提供导航反馈
  */
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useNavigationLoadingState } from '@/composables/useNavigationLoading'
 
+function tryUseI18nT(): ((key: string) => string) | null {
+  try {
+    return useI18n().t
+  } catch {
+    return null
+  }
+}
+
+const safeT = tryUseI18nT()
 const { isLoading } = useNavigationLoadingState()
 
-// 进度条可见性
 const isVisible = computed(() => isLoading.value)
+const loadingAriaLabel = computed(() => (safeT ? safeT('common.loading') : 'Loading'))
 </script>
 
 <template>
@@ -18,7 +28,7 @@ const isVisible = computed(() => isLoading.value)
       v-show="isVisible"
       class="navigation-progress"
       role="progressbar"
-      aria-label="Loading"
+      :aria-label="loadingAriaLabel"
       aria-valuenow="0"
       aria-valuemin="0"
       aria-valuemax="100"
@@ -29,15 +39,17 @@ const isVisible = computed(() => isLoading.value)
 </template>
 
 <style scoped>
+@reference "../../style.css";
 .navigation-progress {
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
-  height: 3px;
-  z-index: 9999;
+  height: 2px;
+  z-index: 100;
   overflow: hidden;
   background: transparent;
+  pointer-events: none;
 }
 
 .navigation-progress-bar {
@@ -54,7 +66,6 @@ const isVisible = computed(() => isLoading.value)
   animation: progress-slide 1.5s ease-in-out infinite;
 }
 
-/* 暗色模式下的进度条颜色 */
 :root.dark .navigation-progress-bar {
   background: linear-gradient(
     90deg,
@@ -66,7 +77,6 @@ const isVisible = computed(() => isLoading.value)
   );
 }
 
-/* 进度条滑动动画 */
 @keyframes progress-slide {
   0% {
     transform: translateX(-100%);
@@ -76,13 +86,12 @@ const isVisible = computed(() => isLoading.value)
   }
 }
 
-/* 淡入淡出过渡 */
 .progress-fade-enter-active {
-  transition: opacity 0.15s ease-out;
+  transition: opacity 180ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
 }
 
 .progress-fade-leave-active {
-  transition: opacity 0.3s ease-out;
+  transition: opacity 120ms var(--ease-in, cubic-bezier(0.4, 0, 1, 1));
 }
 
 .progress-fade-enter-from,
@@ -90,7 +99,6 @@ const isVisible = computed(() => isLoading.value)
   opacity: 0;
 }
 
-/* 减少动画模式 */
 @media (prefers-reduced-motion: reduce) {
   .navigation-progress-bar {
     animation: progress-pulse 2s ease-in-out infinite;

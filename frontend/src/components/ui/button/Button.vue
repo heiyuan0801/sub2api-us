@@ -1,6 +1,16 @@
 <script lang="ts">
-import { cloneVNode, Comment, computed, defineComponent, h, isVNode, mergeProps, type HTMLAttributes, type PropType } from 'vue'
-import AButton from '@arco-design/web-vue/es/button'
+import {
+  cloneVNode,
+  Comment,
+  computed,
+  defineComponent,
+  h,
+  isVNode,
+  mergeProps,
+  type HTMLAttributes,
+  type PropType,
+} from 'vue'
+import UButton from '@nuxt/ui/components/Button.vue'
 import { cn } from '@/lib/utils'
 import { buttonVariants, type ButtonSize, type ButtonVariant } from '.'
 
@@ -16,6 +26,18 @@ export default defineComponent({
       type: String as PropType<ButtonSize>,
       default: 'default',
     },
+    type: {
+      type: String as PropType<'button' | 'submit' | 'reset'>,
+      default: undefined,
+    },
+    disabled: {
+      type: Boolean,
+      default: false,
+    },
+    loading: {
+      type: Boolean,
+      default: false,
+    },
     as: {
       type: [String, Object] as PropType<string | Record<string, unknown>>,
       default: 'button',
@@ -30,41 +52,59 @@ export default defineComponent({
     },
   },
   setup(props, { attrs, slots }) {
-    const arcoType = computed<'primary' | 'secondary' | 'outline' | 'text'>(() => {
+    const nuxtColor = computed<'primary' | 'error' | 'neutral'>(() => {
       switch (props.variant) {
+        case 'destructive':
+          return 'error'
         case 'outline':
-          return 'outline'
         case 'secondary':
-          return 'secondary'
         case 'ghost':
-        case 'link':
-          return 'text'
+          return 'neutral'
         default:
           return 'primary'
       }
     })
 
-    const arcoStatus = computed<'normal' | 'danger'>(() =>
-      props.variant === 'destructive' ? 'danger' : 'normal',
-    )
-
-    const arcoSize = computed<'mini' | 'small' | 'medium' | 'large'>(() => {
-      if (props.size === 'icon-xs') return 'mini'
-      if (props.size === 'sm' || props.size === 'icon-sm') return 'small'
-      if (props.size === 'lg' || props.size === 'icon-lg') return 'large'
-      return 'medium'
+    const nuxtVariant = computed<'solid' | 'outline' | 'subtle' | 'ghost' | 'link'>(() => {
+      switch (props.variant) {
+        case 'outline':
+          return 'outline'
+        case 'secondary':
+          return 'subtle'
+        case 'ghost':
+          return 'ghost'
+        case 'link':
+          return 'link'
+        default:
+          return 'solid'
+      }
     })
 
-    const extraSizeClass = computed(() => {
+    const nuxtSize = computed<'xs' | 'sm' | 'md' | 'lg'>(() => {
+      if (props.size === 'icon-xs') return 'xs'
+      if (props.size === 'sm' || props.size === 'icon-sm') return 'sm'
+      if (props.size === 'lg' || props.size === 'icon-lg') return 'lg'
+      return 'md'
+    })
+
+    const isIconSize = computed(
+      () =>
+        props.size === 'icon' ||
+        props.size === 'icon-xs' ||
+        props.size === 'icon-sm' ||
+        props.size === 'icon-lg',
+    )
+
+    const sizeClass = computed(() => {
       switch (props.size) {
         case 'icon':
-          return '!w-9 !h-9 !p-0'
+          return 'size-9 p-0'
         case 'icon-xs':
-          return '!w-6 !h-6 !p-0 [&_svg:not([class*="size-"])]:size-3'
+          return 'size-6 p-0 [&_svg:not([class*="size-"])]:size-3'
         case 'icon-sm':
-          return '!w-8 !h-8 !p-0'
+          return 'size-8 p-0'
         case 'icon-lg':
-          return '!w-10 !h-10 !p-0'
+          return 'size-10 p-0'
         case 'sm':
           return 'h-8 px-3 text-xs'
         case 'lg':
@@ -81,15 +121,17 @@ export default defineComponent({
         'data-size': props.size,
       }
 
+      const disabledAttrs = props.disabled
+        ? { disabled: true, 'aria-disabled': 'true' }
+        : {}
+
       if (props.asChild) {
         const children = slots.default?.() ?? []
         const target = children.find((node) => isVNode(node) && node.type !== Comment)
         if (target && isVNode(target)) {
-          const merged = mergeProps(
-            attrs,
-            dataAttrs,
-            { class: cn(buttonVariants({ variant: props.variant, size: props.size }), props.class) },
-          )
+          const merged = mergeProps(attrs, dataAttrs, disabledAttrs, {
+            class: cn(buttonVariants({ variant: props.variant, size: props.size }), props.class),
+          })
           return cloneVNode(target, merged, true)
         }
       }
@@ -97,36 +139,36 @@ export default defineComponent({
       if (props.as !== 'button') {
         return h(
           props.as as any,
-          mergeProps(attrs, dataAttrs, {
+          mergeProps(attrs, dataAttrs, disabledAttrs, {
             class: cn(buttonVariants({ variant: props.variant, size: props.size }), props.class),
           }),
           slots.default?.(),
         )
       }
 
-      const { type: nativeType, disabled, loading, ...restAttrs } = attrs as Record<string, any>
       const htmlType =
-        nativeType === 'submit' || nativeType === 'reset' || nativeType === 'button'
-          ? nativeType
+        props.type === 'submit' || props.type === 'reset' || props.type === 'button'
+          ? props.type
           : 'button'
 
       return h(
-        AButton,
-        mergeProps(restAttrs, dataAttrs, {
-          type: arcoType.value,
-          status: arcoStatus.value,
-          size: arcoSize.value,
-          htmlType,
-          disabled: Boolean(disabled),
-          loading: Boolean(loading),
+        UButton,
+        mergeProps(attrs, dataAttrs, {
+          color: nuxtColor.value,
+          variant: nuxtVariant.value,
+          size: nuxtSize.value,
+          square: isIconSize.value,
+          type: htmlType,
+          disabled: props.disabled,
+          loading: props.loading,
           class: cn(
-            'inline-flex items-center justify-center gap-2 font-medium',
+            'justify-center gap-2 rounded-lg font-medium shadow-none [&_svg]:pointer-events-none [&_svg]:shrink-0',
             props.variant === 'link' && 'underline-offset-4 hover:underline',
-            extraSizeClass.value,
+            sizeClass.value,
             props.class,
           ),
         }),
-        { default: () => slots.default?.() },
+        slots,
       )
     }
   },

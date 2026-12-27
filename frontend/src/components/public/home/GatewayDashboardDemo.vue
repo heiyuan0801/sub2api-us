@@ -5,10 +5,10 @@
     :aria-label="copy.title"
   >
     <div
-      class="overflow-hidden rounded-2xl border border-zinc-800/90 bg-[#0c0c0f] text-zinc-100 shadow-[0_24px_80px_-24px_rgba(0,0,0,0.45)] ring-1 ring-white/[0.06]"
+      class="overflow-hidden rounded-2xl border border-[#2a2a2e] bg-[#0c0c0c] text-zinc-100 shadow-[0_20px_60px_-24px_rgba(0,0,0,0.45)]"
     >
       <!-- macOS Window Chrome & Interactive Tabs -->
-      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 bg-[#121216] px-4 py-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#2a2a2e] bg-[#121213] px-4 py-2.5">
         <div class="flex min-w-0 items-center gap-3.5">
           <span class="flex shrink-0 items-center gap-1.5" aria-hidden="true">
             <span class="h-2.5 w-2.5 rounded-full bg-[#ff5f56]/90" />
@@ -52,15 +52,15 @@
             :aria-label="copy.copySnippet"
             @click="copyToClipboard(currentTab.code)"
           >
-            <Check v-if="copied" :size="12" class="text-emerald-400" aria-hidden="true" />
-            <Copy v-else :size="12" aria-hidden="true" />
+            <UIcon v-if="copied" name="i-kubai-check" class="size-3 text-emerald-400" aria-hidden="true" />
+            <UIcon v-else name="i-kubai-copy" class="size-3" aria-hidden="true" />
             <span>{{ copied ? copy.copied : copy.copySnippet }}</span>
           </button>
         </div>
       </div>
 
       <!-- Syntax-Colored Code Area -->
-      <div class="overflow-x-auto bg-[#0c0c0f] px-4 py-5 sm:px-6 sm:py-6">
+      <div class="overflow-x-auto bg-[#0c0c0c] px-4 py-5 sm:px-6 sm:py-6">
         <pre
           class="m-0 font-mono text-[12.5px] leading-[1.75] text-zinc-200 sm:text-[13px]"
           tabindex="0"
@@ -72,7 +72,7 @@
       </div>
 
       <!-- Live Gateway Metrics Footer Strip -->
-      <div class="flex min-h-[54px] flex-col justify-between gap-4 border-t border-white/10 bg-white/[0.02] px-4 py-3.5 sm:flex-row sm:items-center sm:px-6">
+      <div class="flex min-h-[54px] flex-col justify-between gap-4 border-t border-[#2a2a2e] bg-[#121213] px-4 py-3.5 sm:flex-row sm:items-center sm:px-6">
         <dl
           v-if="stats && stats.length"
           class="grid min-h-[24px] grid-cols-2 gap-x-6 gap-y-2 sm:flex sm:flex-wrap sm:items-center sm:gap-x-7"
@@ -107,13 +107,13 @@
             class="inline-flex items-center gap-1 text-zinc-300 transition-colors hover:text-white"
           >
             <span>{{ copy.exploreCatalog }}</span>
-            <ArrowRight :size="13" aria-hidden="true" />
+            <UIcon name="i-kubai-arrow-right" class="size-3.5" aria-hidden="true" />
           </RouterLink>
           <RouterLink
             to="/playground"
-            class="inline-flex items-center gap-1 rounded-md border border-white/10 bg-white/[0.04] px-2.5 py-1 text-zinc-200 transition-colors hover:border-white/20 hover:bg-white/10 hover:text-white"
+            class="inline-flex items-center gap-1 rounded-full border border-white/12 bg-white/[0.04] px-3 py-1 text-zinc-200 transition-colors hover:border-white/24 hover:bg-white/10 hover:text-white"
           >
-            <Terminal :size="12" aria-hidden="true" />
+            <UIcon name="i-kubai-terminal" class="size-3" aria-hidden="true" />
             <span>{{ copy.openPlayground }}</span>
           </RouterLink>
         </div>
@@ -126,7 +126,6 @@
 import { computed, ref } from 'vue'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { ArrowRight, Check, Copy, Terminal } from '@lucide/vue'
 import { useClipboard } from '@/composables/useClipboard'
 import { isLocaleCode, localizedPublicPath } from '@/i18n/localeConfig'
 import { gatewayDemoCopy } from './gatewayDemoCopy'

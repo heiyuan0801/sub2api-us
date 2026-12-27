@@ -475,10 +475,15 @@ export default {
     "filters": {
       "platformLabel": "平台",
       "groupLabel": "群組",
+      "allGroups": "全部群組",
       "rateLabel": "倍率",
+      "allRates": "全部倍率",
       "modelLabel": "模型",
       "searchPlaceholder": "搜尋模型名稱",
-      "all": "全部"
+      "all": "全部",
+      "resetFilters": "重設篩選",
+      "clearFilters": "清除篩選",
+      "autoRelaxedHint": "已自動放寬衝突篩選項"
     },
     "badges": {
       "exclusive": "專屬群組",
@@ -488,6 +493,9 @@ export default {
       "noModels": "該群組暫未設定模型",
       "noPricing": "未設定定價",
       "peakNote": "高峰時段 {window} 計費倍率 ×{multiplier}",
+      "independentRateItemImage": "生圖 ×{multiplier}",
+      "independentRateItemVideo": "影片 ×{multiplier}",
+      "independentRateNote": "獨立計費倍率：{items}（按固定倍率計費，不隨群組或個人倍率變動）",
       "longContextDisabledNote": "此群組未啟用長上下文級距計費，超過門檻的請求仍按基本級距計費，官方級距價格僅供參考"
     },
     "table": {
@@ -504,6 +512,9 @@ export default {
       "reasoningMultiplierBadge": "{effort} ×{multiplier}",
       "reasoningMultiplierHint": "最終轉發的思考等級為 {effort} 時，整次請求的計費與額度消耗乘以 {multiplier}；未設定的等級按 1 倍計費",
       "marginalBadge": "超出部分計價",
+      "timePricingHint": "按 {timezone} 時間，該時段內發起的請求按 {rate}x 計費（折扣倍率 {base} × 時段倍率 {multiplier}）",
+      "timePricingHintWeekdays": "按 {timezone} 時間，僅工作日（週一至週五）該時段內發起的請求按 {rate}x 計費（折扣倍率 {base} × 時段倍率 {multiplier}），週末全天按標準價",
+      "timePricingHintPeak": "；該倍率未含高峰倍率，與高峰時段 {window} 重疊的部分實付再乘 ×{multiplier}",
       "timePricingRowHint": "按 {timezone} 時間，在該時段內發起的請求按本行價格計費",
       "timePricingRowHintWeekdays": "按 {timezone} 時間，僅工作日（週一至週五）在該時段內發起的請求按本行價格計費，週末全天按標準價",
       "timePricingRowHintPeak": "；本行價格未含高峰倍率，與高峰時段 {window} 重疊的部分實付再乘 ×{multiplier}",
@@ -597,6 +608,16 @@ export default {
     "invalidEmail": "請輸入有效的電子郵件位址",
     "optional": "可選",
     "selectOption": "請選擇",
+    "selectKeyboardHint": "↑↓ 選擇 · Enter 確認 · Esc 關閉",
+    "sortAscending": "升序",
+    "sortDescending": "降序",
+    "todayUsed": "今日已用",
+    "quickRecharge": {
+      "heading": "快捷入口",
+      "online": "線上儲值",
+      "redeemCode": "兌換碼",
+      "billing": "我的訂單",
+    },
     "searchPlaceholder": "搜尋...",
     "noOptionsFound": "無符合條件的選項",
     "noGroupsAvailable": "無可用群組",
@@ -783,6 +804,7 @@ export default {
     "profile": "個人資料",
     "modelPlaza": "模型廣場",
     "lightMode": "淺色模式",
+    "language": "語言",
     "darkMode": "深色模式",
     "collapse": "收起",
     "expand": "展開",
@@ -900,6 +922,35 @@ export default {
       "sidebar": "經典式"
     },
     "reset": "恢復預設"
+  },
+  "auth": {
+    "defaultSubtitle": "統一 AI API 閘道",
+  },
+  "commandPalette": {
+    "placeholder": "搜尋頁面、功能或路徑…",
+    "currentPage": "目前頁面",
+    "groups": {
+      "recent": "最近造訪",
+      "navigation": "頁面導覽",
+      "admin": "管理主控台",
+      "quickActions": "快捷操作",
+    },
+    "actions": {
+      "toggleTheme": "切換明暗主題",
+      "toggleThemeDesc": "在淺色與深色外觀間快速切換",
+      "focusSearch": "聚焦目前頁面搜尋框",
+      "focusSearchDesc": "定位到目前頁面中的搜尋輸入框",
+    },
+    "emptyHint": "可輸入頁面名稱、路由路徑或關鍵詞（如 金鑰、帳單、主題）",
+    "clearSearch": "清除搜尋",
+    "shortcuts": {
+      "palette": "命令面板",
+      "theme": "切換主題",
+      "pageSearch": "頁內搜尋",
+      "navigate": "移動",
+      "select": "確認",
+      "close": "關閉",
+    },
   },
   "commandMenu": {
     "title": "快捷命令",

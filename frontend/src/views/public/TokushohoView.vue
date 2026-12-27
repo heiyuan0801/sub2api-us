@@ -261,12 +261,12 @@ onMounted(async () => {
 }
 .tokushoho-markdown :deep(th),
 .tokushoho-markdown :deep(td) {
-  border: 1px solid hsl(var(--border));
+  border: 1px solid var(--ui-border);
   padding: 0.625rem 0.75rem;
   text-align: left;
 }
 .tokushoho-markdown :deep(th) {
-  background: hsl(var(--muted) / 0.5);
+  background: var(--ui-bg-muted);
   font-weight: 600;
 }
 </style>

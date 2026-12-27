@@ -1,15 +1,15 @@
 <template>
-  <div :class="flat ? '' : 'arco-table-panel overflow-hidden rounded-xl border border-[var(--app-border-subtle)] bg-[var(--app-surface-card)]'">
+  <div :class="flat ? '' : 'overflow-hidden rounded-xl border border-default bg-default'">
     <div
       v-if="showIpGeoToolbar"
-      class="flex items-center justify-end gap-2 border-b border-[var(--app-border-subtle)] bg-[var(--app-surface-card)] px-4 py-2"
+      class="flex items-center justify-end gap-2 border-b border-default bg-default px-4 py-2"
     >
-      <span v-if="pendingIpCount > 0" class="text-xs text-[var(--app-text-secondary)]">
+      <span v-if="pendingIpCount > 0" class="text-xs text-muted">
         {{ t('usage.ipGeo.pending', { count: pendingIpCount }) }}
       </span>
       <button
         type="button"
-        class="inline-flex items-center gap-1 rounded-[var(--app-radius-md,6px)] px-2.5 py-1 text-xs font-medium text-[rgb(var(--primary-6))] transition-colors hover:bg-[rgb(var(--primary-6))]/10 disabled:cursor-not-allowed disabled:opacity-50"
+        class="inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium text-primary transition-colors hover:bg-primary/10 disabled:cursor-not-allowed disabled:opacity-50"
         :disabled="ipGeoBatchLoading || pendingIpCount === 0"
         @click="handleBatchFetchIpGeo"
       >

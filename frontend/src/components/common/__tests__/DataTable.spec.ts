@@ -47,7 +47,7 @@ describe('DataTable', () => {
     localStorage.clear()
   })
 
-  it('renders paired sort arrows and highlights the active direction', async () => {
+  it('renders sort triggers and highlights the active direction', async () => {
     const wrapper = mount(DataTable, {
       props: {
         columns: [
@@ -68,19 +68,22 @@ describe('DataTable', () => {
 
     await wrapper.vm.$nextTick()
 
-    const nameHeader = wrapper.findAll('th')[0]
+    const [nameHeader, createdHeader] = wrapper.findAll('th')
     expect(nameHeader.find('[data-test="custom-name-header"]').exists()).toBe(true)
     expect(nameHeader.attributes('aria-sort')).toBe('ascending')
-    expect(nameHeader.findAll('svg')).toHaveLength(2)
-    expect(nameHeader.findAll('svg')[0].classes()).toContain('text-primary-600')
-    expect(nameHeader.findAll('svg')[1].classes()).toContain('text-gray-300')
+    const nameSort = nameHeader.get('button.data-table-sort')
+    expect(nameSort.attributes('data-sort')).toBe('ascending')
+    expect(nameHeader.findComponent({ name: 'Button' }).props('icon')).toBe('i-kubai-arrow-up')
+    expect(createdHeader.attributes('aria-sort')).toBe('none')
+    expect(createdHeader.findComponent({ name: 'Button' }).props('icon')).toBe('i-kubai-arrow-up-down')
 
-    await nameHeader.trigger('click')
+    await nameSort.trigger('click')
     await wrapper.vm.$nextTick()
 
     expect(nameHeader.attributes('aria-sort')).toBe('descending')
-    expect(nameHeader.findAll('svg')[0].classes()).toContain('text-gray-300')
-    expect(nameHeader.findAll('svg')[1].classes()).toContain('text-primary-600')
+    expect(nameSort.attributes('data-sort')).toBe('descending')
+    expect(nameHeader.findComponent({ name: 'Button' }).props('icon')).toBe('i-kubai-arrow-down')
+    expect(createdHeader.findComponent({ name: 'Button' }).props('icon')).toBe('i-kubai-arrow-up-down')
   })
 
   it('renders every row with no virtual padding spacer for small datasets (virtualization off)', async () => {
@@ -94,11 +97,8 @@ describe('DataTable', () => {
 
     await wrapper.vm.$nextTick()
 
-    // Virtualization is OFF for a small list…
     expect((wrapper.vm as any).shouldVirtualize).toBe(false)
-    // …every row is in the DOM…
     expect(wrapper.findAll('tbody tr[data-index]')).toHaveLength(data.length)
-    // …and there are no aria-hidden virtual padding spacer rows.
     expect(wrapper.findAll('tbody tr[aria-hidden="true"]')).toHaveLength(0)
   })
 
@@ -114,9 +114,7 @@ describe('DataTable', () => {
 
     await wrapper.vm.$nextTick()
 
-    // Virtualization is ON: the mode-switch decision flipped…
     expect((wrapper.vm as any).shouldVirtualize).toBe(true)
-    // …and the virtualizer drives off the full row count.
     const exposed = (wrapper.vm as any).virtualizer
     const instance = exposed?.value ?? exposed
     expect(instance.options.count).toBe(data.length)
@@ -137,7 +135,6 @@ describe('DataTable', () => {
 
     const exposed = (wrapper.vm as any).virtualizer
     const instance = exposed?.value ?? exposed
-    // getItemKey must resolve to the row's stable key (id), not the positional index.
     expect(instance.options.getItemKey(0)).toBe(100)
     expect(instance.options.getItemKey(5)).toBe(105)
   })
@@ -294,16 +291,16 @@ describe('DataTable', () => {
       }
     })
 
-    await wrapper.get('[data-test="select-all"]').setValue(true)
+    await wrapper.get('[data-test="select-all"]').trigger('click')
 
     const selectedAll = wrapper.emitted('update:selectedKeys')?.at(-1)?.[0]
     expect(selectedAll).toEqual([99, 1, 2])
 
     await wrapper.setProps({ selectedKeys: selectedAll as number[] })
-    const rowCheckboxes = wrapper.findAll<HTMLInputElement>('[data-test="select-row"]')
-    expect(rowCheckboxes.every((checkbox) => checkbox.element.checked)).toBe(true)
+    const rowCheckboxes = wrapper.findAll('[data-test="select-row"]')
+    expect(rowCheckboxes.every((checkbox) => checkbox.attributes('aria-checked') === 'true')).toBe(true)
 
-    await rowCheckboxes[0].setValue(false)
+    await rowCheckboxes[0].trigger('click')
 
     expect(wrapper.emitted('update:selectedKeys')?.at(-1)?.[0]).toEqual([99, 2])
     expect(wrapper.emitted('selectionChange')?.at(-1)?.[0]).toEqual([99, 2])
@@ -353,7 +350,7 @@ describe('DataTable', () => {
       }
     })
 
-    await wrapper.get('[data-test="select-all-mobile"]').setValue(true)
+    await wrapper.get('[data-test="select-all-mobile"]').trigger('click')
 
     expect(wrapper.emitted('update:selectedKeys')?.at(-1)?.[0]).toEqual([99, 1, 2])
   })

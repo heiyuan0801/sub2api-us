@@ -1,9 +1,15 @@
 <template>
   <div class="min-w-0" :class="compact ? 'w-32' : 'w-44'">
-    <APopover v-model:popup-visible="isOpen" trigger="click" position="bl">
-      <AButton
+    <UPopover
+      v-model:open="isOpen"
+      :content="{ align: 'start', collisionPadding: 8 }"
+      :ui="{ content: 'z-50 p-1.5 rounded-xl border border-default bg-default shadow-(--app-shadow-popover)' }"
+    >
+      <UButton
         ref="triggerRef"
-        type="outline"
+        color="neutral"
+        variant="outline"
+        size="sm"
         class="monitor-dimension-trigger w-full"
         :aria-label="label"
         :aria-expanded="isOpen"
@@ -13,8 +19,10 @@
         <span class="min-w-0 truncate">
           {{ t('channelMonitorV2.filters.labelValue', { label, value: selectionLabel }) }}
         </span>
-        <Icon name="chevronDown" size="sm" class="shrink-0 text-[var(--app-text-muted)]" aria-hidden="true" />
-      </AButton>
+        <template #trailing>
+          <Icon name="chevronDown" size="sm" class="shrink-0 text-muted" aria-hidden="true" />
+        </template>
+      </UButton>
 
       <template #content>
         <fieldset
@@ -24,49 +32,47 @@
           @keydown.esc.stop.prevent="closeAndRestoreFocus"
         >
           <legend class="sr-only">{{ label }}</legend>
-          <AButton
-            type="text"
-            size="small"
-            class="w-full !justify-between"
+          <UButton
+            color="neutral"
+            variant="ghost"
+            size="xs"
+            class="w-full justify-between"
             :aria-pressed="modelValue.length === 0"
             @click="emit('update:modelValue', [])"
           >
             <span class="truncate">{{ allLabel }}</span>
-            <Icon v-if="modelValue.length === 0" name="check" size="sm" aria-hidden="true" />
-          </AButton>
+            <Icon v-if="modelValue.length === 0" name="check" size="sm" class="text-primary" aria-hidden="true" />
+          </UButton>
 
-          <ACheckbox
+          <UCheckbox
             v-for="option in options"
             :key="option.value"
             :model-value="modelValue.includes(option.value)"
-            class="w-full !m-0 px-2 py-1.5"
-            @change="toggle(option.value)"
+            class="w-full rounded-lg px-2 py-1.5 transition-colors hover:bg-elevated"
+            :ui="{ wrapper: 'min-w-0 flex-1', label: 'w-full cursor-pointer' }"
+            @update:model-value="toggle(option.value)"
           >
-            <span class="flex items-center justify-between gap-3">
-              <span class="min-w-0 truncate">{{ option.label }}</span>
-              <small v-if="option.count != null" class="shrink-0 text-[var(--app-text-muted)]">
-                {{ formatCount(option.count) }}
-              </small>
-            </span>
-          </ACheckbox>
-          <p v-if="options.length === 0" class="px-2 py-3 text-center text-xs text-[var(--app-text-muted)]">
+            <template #label>
+              <span class="flex items-center justify-between gap-3">
+                <span class="min-w-0 truncate">{{ option.label }}</span>
+                <small v-if="option.count != null" class="shrink-0 tabular-nums text-muted">
+                  {{ formatCount(option.count) }}
+                </small>
+              </span>
+            </template>
+          </UCheckbox>
+          <p v-if="options.length === 0" class="px-2 py-3 text-center text-xs text-muted">
             {{ t('channelMonitorV2.filters.empty') }}
           </p>
         </fieldset>
       </template>
-    </APopover>
+    </UPopover>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, nextTick, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import AButton from '@arco-design/web-vue/es/button'
-import ACheckbox from '@arco-design/web-vue/es/checkbox'
-import APopover from '@arco-design/web-vue/es/popover'
-import '@arco-design/web-vue/es/button/style/css.js'
-import '@arco-design/web-vue/es/checkbox/style/css.js'
-import '@arco-design/web-vue/es/popover/style/css.js'
 import Icon from '@/components/icons/Icon.vue'
 import { monitorIntlLocale } from '@/features/channel-monitor-v2/monitorFormat'
 
@@ -88,7 +94,7 @@ const { t, locale } = useI18n()
 
 const panelId = useId()
 const panelRef = ref<HTMLElement | null>(null)
-const triggerRef = ref<InstanceType<typeof AButton> | null>(null)
+const triggerRef = ref<{ $el?: HTMLElement } | null>(null)
 const isOpen = ref(false)
 
 const selectionLabel = computed(() => {
@@ -109,7 +115,7 @@ function toggle(value: string) {
 function closeAndRestoreFocus() {
   if (!isOpen.value) return
   isOpen.value = false
-  triggerRef.value?.$el.focus()
+  triggerRef.value?.$el?.focus()
 }
 
 function formatCount(value: number) {
@@ -136,10 +142,5 @@ watch(isOpen, async (open) => {
   width: min(15rem, calc(100vw - 3rem));
   max-height: min(45dvh, 22rem);
   overflow-y: auto;
-}
-
-.monitor-dimension-options :deep(.arco-checkbox-label) {
-  flex: 1;
-  min-width: 0;
 }
 </style>

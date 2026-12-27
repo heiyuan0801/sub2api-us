@@ -1,15 +1,15 @@
 <template>
   <AppLayout>
     <div class="mx-auto max-w-xl py-8" data-testid="team-invite-accept-view">
-      <div class="rounded-2xl border border-border/80 bg-card p-6 shadow-sm sm:p-8 space-y-6">
+      <div class="rounded-xl border border-default bg-default p-6 sm:p-8 space-y-6">
         <div class="space-y-2 text-center">
-          <div class="mx-auto flex size-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-            <Users class="size-6" aria-hidden="true" />
+          <div class="mx-auto flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-inset ring-primary/20">
+            <UIcon name="i-kubai-users" class="size-5" aria-hidden="true" />
           </div>
-          <h1 class="text-2xl font-bold tracking-tight text-foreground">
+          <h1 class="text-2xl font-semibold tracking-tight text-highlighted">
             {{ t('teams.invitePage.title') }}
           </h1>
-          <p class="text-sm text-muted-foreground">
+          <p class="text-sm text-muted">
             {{ t('teams.invitePage.subtitle') }}
           </p>
         </div>
@@ -109,7 +109,6 @@
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { Users } from '@lucide/vue'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import { teamsAPI, type TeamInvitePreview, type TeamRole } from '@/api/teams'
 import { useAppStore } from '@/stores/app'

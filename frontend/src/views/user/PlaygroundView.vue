@@ -20,7 +20,7 @@
           data-testid="playground-go-keys"
           class="btn btn-primary inline-flex shrink-0 items-center gap-1.5 text-xs"
         >
-          <KeyRound :size="14" aria-hidden="true" />
+          <UIcon name="i-kubai-key" class="size-3.5" aria-hidden="true" />
           <span>{{ copy.goToKeys }}</span>
         </RouterLink>
       </div>
@@ -104,7 +104,7 @@
           <div class="flex flex-wrap items-center gap-2.5">
             <!-- Mode Switcher -->
             <div
-              class="inline-flex rounded-lg bg-muted p-1"
+              class="inline-flex rounded-xl bg-elevated/95 p-1 ring-1 ring-default"
               role="tablist"
               aria-label="Playground Mode"
             >
@@ -114,15 +114,15 @@
                 data-testid="playground-mode-chat"
                 :aria-selected="mode === 'chat'"
                 :disabled="isBusy"
-                class="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors"
+                class="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors"
                 :class="
                   mode === 'chat'
-                    ? 'bg-background text-foreground shadow-sm'
-                    : 'text-muted-foreground hover:text-foreground'
+                    ? 'bg-default text-highlighted ring-1 ring-accented/70'
+                    : 'text-muted hover:text-highlighted'
                 "
                 @click="switchMode('chat')"
               >
-                <MessageSquare :size="13" aria-hidden="true" />
+                <UIcon name="i-kubai-message-square" class="size-3.5" aria-hidden="true" />
                 <span>{{ studioCopy.modeChat }}</span>
               </button>
               <button
@@ -131,15 +131,15 @@
                 data-testid="playground-mode-image"
                 :aria-selected="mode === 'image'"
                 :disabled="isBusy"
-                class="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors"
+                class="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors"
                 :class="
                   mode === 'image'
-                    ? 'bg-background text-foreground shadow-sm'
-                    : 'text-muted-foreground hover:text-foreground'
+                    ? 'bg-default text-highlighted ring-1 ring-accented/70'
+                    : 'text-muted hover:text-highlighted'
                 "
                 @click="switchMode('image')"
               >
-                <ImageIcon :size="13" aria-hidden="true" />
+                <UIcon name="i-kubai-image" class="size-3.5" aria-hidden="true" />
                 <span>{{ studioCopy.modeImage }}</span>
               </button>
             </div>
@@ -193,8 +193,9 @@
                 :title="studioCopy.refreshModels"
                 @click="refreshSelectedKeyModels"
               >
-                <RefreshCw
-                  :size="14"
+                <UIcon
+                  name="i-kubai-rotate-cw"
+                  class="size-3.5"
                   :class="{ 'animate-spin': loadingModels }"
                   aria-hidden="true"
                 />
@@ -206,15 +207,15 @@
               <span
                 v-if="selectedModelEntry?.isImageModel"
                 data-testid="playground-image-model-badge"
-                class="inline-flex items-center gap-1 rounded-full bg-violet-500/15 px-2 py-0.5 text-[11px] font-semibold text-violet-700 dark:text-violet-300"
+                class="inline-flex items-center gap-1 rounded-full bg-primary/12 px-2 py-0.5 text-[11px] font-semibold text-primary"
               >
-                <ImageIcon :size="11" aria-hidden="true" />
+                <UIcon name="i-kubai-image" class="size-3" aria-hidden="true" />
                 {{ studioCopy.imageModelBadge }}
               </span>
               <span
                 v-if="selectedModelSavingsPercent != null"
                 data-testid="playground-model-save-badge"
-                class="inline-flex items-center rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300"
+                class="inline-flex items-center rounded-full bg-success/12 px-2 py-0.5 text-[11px] font-semibold text-success"
               >
                 {{ formatTemplatePercent(copy.saveBadgeTemplate, selectedModelSavingsPercent) }}
               </span>
@@ -229,7 +230,7 @@
               class="btn btn-secondary inline-flex h-9 items-center gap-1.5 px-3 text-xs"
               @click="codeModalOpen = true"
             >
-              <Code2 :size="14" aria-hidden="true" />
+              <UIcon name="i-kubai-code" class="size-3.5" aria-hidden="true" />
               <span>{{ studioCopy.viewCode }}</span>
             </button>
             <button
@@ -239,7 +240,7 @@
               :disabled="isBusy && mode === 'image'"
               @click="handleClearCurrentMode"
             >
-              <Trash2 :size="14" aria-hidden="true" />
+              <UIcon name="i-kubai-trash" class="size-3.5" aria-hidden="true" />
               <span>{{ mode === 'chat' ? studioCopy.clearChat : studioCopy.clearGallery }}</span>
             </button>
             <button
@@ -249,7 +250,7 @@
               :aria-expanded="inspectorOpen"
               @click="inspectorOpen = !inspectorOpen"
             >
-              <SlidersHorizontal :size="14" aria-hidden="true" />
+              <UIcon name="i-kubai-sliders" class="size-3.5" aria-hidden="true" />
               <span>{{ studioCopy.inspectorToggle }}</span>
             </button>
           </div>
@@ -358,8 +359,8 @@
                   data-testid="playground-chat-empty"
                   class="flex h-full min-h-[300px] flex-col items-center justify-center gap-4 text-center"
                 >
-                  <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-                    <Sparkles :size="22" aria-hidden="true" />
+                  <div class="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-inset ring-primary/20">
+                    <UIcon name="i-kubai-sparkles" class="size-5" aria-hidden="true" />
                   </div>
                   <div class="max-w-md space-y-1">
                     <p class="text-sm font-semibold text-foreground">{{ studioCopy.chatEmptyTitle }}</p>
@@ -418,7 +419,7 @@
                       :title="studioCopy.removeAttachment"
                       @click="removePendingAttachment(att.id)"
                     >
-                      <X :size="11" aria-hidden="true" />
+                      <UIcon name="i-kubai-x" class="size-3" aria-hidden="true" />
                     </button>
                   </div>
                 </div>
@@ -464,10 +465,10 @@
                         :disabled="streaming"
                         @click="visionFileInput?.click()"
                       >
-                        <ImagePlus :size="14" aria-hidden="true" />
+                        <UIcon name="i-kubai-image" class="size-3.5" aria-hidden="true" />
                         <span>{{ studioCopy.attachImage }}</span>
                       </button>
-                      <span class="hidden text-[11px] text-muted-foreground sm:inline">
+                      <span class="hidden text-[11px] text-muted sm:inline">
                         {{ studioCopy.composerHint }}
                       </span>
                     </div>
@@ -481,7 +482,7 @@
                         :disabled="activeKeys.length === 0"
                         @click="handleSendChat"
                       >
-                        <Send :size="14" aria-hidden="true" />
+                        <UIcon name="i-kubai-arrow-up" class="size-3.5" aria-hidden="true" />
                         <span>{{ copy.sendButton }}</span>
                       </button>
                       <button
@@ -491,7 +492,7 @@
                         class="btn btn-danger inline-flex items-center gap-1.5 px-4 py-1.5 text-xs sm:text-sm"
                         @click="handleStop"
                       >
-                        <Square :size="13" aria-hidden="true" />
+                        <UIcon name="i-kubai-square" class="size-3.5" aria-hidden="true" />
                         <span>{{ copy.stopButton }}</span>
                       </button>
                     </div>
@@ -544,9 +545,9 @@
 
             <!-- Model Search / Filter -->
             <div class="relative">
-              <Search
-                :size="13"
-                class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground"
+              <UIcon
+                name="i-kubai-search"
+                class="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted"
                 aria-hidden="true"
               />
               <input
@@ -826,26 +827,27 @@
         data-testid="playground-chat-lightbox"
         role="dialog"
         aria-modal="true"
-        class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
         @click.self="chatLightboxSrc = null"
       >
-        <div class="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl">
-          <div class="flex items-center justify-end gap-2 border-b border-border px-4 py-3">
-            <button
+        <div class="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-default bg-default">
+          <div class="flex items-center justify-end gap-2 border-b border-default px-4 py-3">
+            <UButton
               type="button"
-              class="btn btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
+              color="primary"
+              size="xs"
+              icon="i-kubai-download"
               @click="downloadImageAsset(chatLightboxSrc, 'playground-chat-image')"
             >
-              <Download :size="13" aria-hidden="true" />
-              <span>{{ studioCopy.downloadPng }}</span>
-            </button>
+              {{ studioCopy.downloadPng }}
+            </UButton>
             <button
               type="button"
-              class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
+              class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted hover:bg-elevated hover:text-highlighted"
               :aria-label="studioCopy.close"
               @click="chatLightboxSrc = null"
             >
-              <X :size="16" aria-hidden="true" />
+              <UIcon name="i-kubai-x" class="size-4" aria-hidden="true" />
             </button>
           </div>
           <div class="flex flex-1 items-center justify-center overflow-auto bg-black/15 p-4">
@@ -867,22 +869,6 @@ import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } 
 import { getActivePinia } from 'pinia'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import {
-  Code2,
-  Download,
-  Image as ImageIcon,
-  ImagePlus,
-  KeyRound,
-  MessageSquare,
-  RefreshCw,
-  Search,
-  Send,
-  SlidersHorizontal,
-  Sparkles,
-  Square,
-  Trash2,
-  X,
-} from '@lucide/vue'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import PlaygroundMessageBubble from '@/components/playground/PlaygroundMessageBubble.vue'
 import PlaygroundImageStudio from '@/components/playground/PlaygroundImageStudio.vue'

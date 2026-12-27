@@ -17,7 +17,7 @@
       <Card class="mt-8 border-emerald-500/30 bg-emerald-500/5" data-testid="privacy-zdr-highlight">
         <CardHeader class="pb-2">
           <CardTitle class="flex items-center gap-2 text-base text-emerald-700 dark:text-emerald-400">
-            <ShieldCheck class="size-5 shrink-0" aria-hidden="true" />
+            <UIcon name="i-kubai-shield-check" class="size-5 shrink-0" aria-hidden="true" />
             {{ t('publicPortal.privacy.zdrHighlightTitle') }}
           </CardTitle>
         </CardHeader>
@@ -33,7 +33,7 @@
         <Card>
           <CardHeader class="pb-2">
             <CardTitle class="flex items-center gap-2 text-base">
-              <EyeOff class="size-4 text-primary" aria-hidden="true" />
+              <UIcon name="i-kubai-eye-off" class="size-4 text-primary" aria-hidden="true" />
               {{ t('publicPortal.privacy.sections.noStorage.title') }}
             </CardTitle>
           </CardHeader>
@@ -50,7 +50,7 @@
         <Card>
           <CardHeader class="pb-2">
             <CardTitle class="flex items-center gap-2 text-base">
-              <Database class="size-4 text-primary" aria-hidden="true" />
+              <UIcon name="i-kubai-database" class="size-4 text-primary" aria-hidden="true" />
               {{ t('publicPortal.privacy.sections.metadataLogged.title') }}
             </CardTitle>
           </CardHeader>
@@ -67,7 +67,7 @@
         <Card>
           <CardHeader class="pb-2">
             <CardTitle class="flex items-center gap-2 text-base">
-              <CreditCard class="size-4 text-primary" aria-hidden="true" />
+              <UIcon name="i-kubai-credit-card" class="size-4 text-primary" aria-hidden="true" />
               {{ t('publicPortal.privacy.sections.accountBilling.title') }}
             </CardTitle>
           </CardHeader>
@@ -83,7 +83,7 @@
         <Card>
           <CardHeader class="pb-2">
             <CardTitle class="flex items-center gap-2 text-base">
-              <Lock class="size-4 text-primary" aria-hidden="true" />
+              <UIcon name="i-kubai-lock" class="size-4 text-primary" aria-hidden="true" />
               {{ t('publicPortal.privacy.sections.upstreamSecurity.title') }}
             </CardTitle>
           </CardHeader>
@@ -97,7 +97,7 @@
         <Card>
           <CardHeader class="pb-2">
             <CardTitle class="flex items-center gap-2 text-base">
-              <Cookie class="size-4 text-primary" aria-hidden="true" />
+              <UIcon name="i-kubai-cookie" class="size-4 text-primary" aria-hidden="true" />
               {{ t('publicPortal.privacy.sections.cookies.title') }}
             </CardTitle>
           </CardHeader>
@@ -111,7 +111,7 @@
         <Card>
           <CardHeader class="pb-2">
             <CardTitle class="flex items-center gap-2 text-base">
-              <UserCheck class="size-4 text-primary" aria-hidden="true" />
+              <UIcon name="i-kubai-user-check" class="size-4 text-primary" aria-hidden="true" />
               {{ t('publicPortal.privacy.sections.dataRights.title') }}
             </CardTitle>
           </CardHeader>
@@ -148,7 +148,7 @@
               :href="`mailto:${supportEmail}`"
               class="inline-flex items-center gap-1.5 font-medium text-primary hover:underline"
             >
-              <Mail class="size-4" aria-hidden="true" />
+              <UIcon name="i-kubai-mail" class="size-4" aria-hidden="true" />
               {{ supportEmail }}
             </a>
             <a
@@ -158,7 +158,7 @@
               rel="noopener noreferrer"
               class="inline-flex items-center gap-1.5 font-medium text-primary hover:underline"
             >
-              <MessageCircle class="size-4" aria-hidden="true" />
+              <UIcon name="i-kubai-message-circle" class="size-4" aria-hidden="true" />
               {{ t('publicPortal.privacy.discordSupport') }}
             </a>
           </div>
@@ -215,17 +215,6 @@
 import { computed, onMounted, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import {
-  Cookie,
-  CreditCard,
-  Database,
-  EyeOff,
-  Lock,
-  Mail,
-  MessageCircle,
-  ShieldCheck,
-  UserCheck,
-} from '@lucide/vue'
 import PublicSiteHeader from '@/components/public/PublicSiteHeader.vue'
 import PublicSiteFooter from '@/components/public/PublicSiteFooter.vue'
 import { Badge } from '@/components/ui/badge'

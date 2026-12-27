@@ -2,28 +2,28 @@
   <AuthLayout variant="recovery">
     <div class="space-y-6">
       <!-- Title -->
-      <div class="auth-heading">
-        <span class="auth-eyebrow">{{ t('publicSite.auth.recoveryEyebrow') }}</span>
-        <h2 class="text-2xl font-bold text-gray-900 dark:text-white">
+      <div>
+        <span class="mb-1 inline-block text-xs font-medium text-primary">{{ t('publicSite.auth.recoveryEyebrow') }}</span>
+        <h2 class="auth-heading">
           {{ pageCopy.heading }}
         </h2>
-        <p class="mt-2 text-sm text-gray-500 dark:text-dark-400">
+        <p class="auth-sub">
           {{ pageCopy.subtitle }}
         </p>
       </div>
 
       <!-- Success State -->
-      <div v-if="isSubmitted" class="space-y-6">
-        <div class="rounded-xl border border-green-200 bg-green-50 p-6 dark:border-green-800/50 dark:bg-green-900/20">
-          <div class="flex flex-col items-center gap-4 text-center">
-            <div class="flex h-12 w-12 items-center justify-center rounded-full bg-green-100 dark:bg-green-800/50">
-              <Icon name="checkCircle" size="lg" class="text-green-600 dark:text-green-400" />
+      <div v-if="isSubmitted" class="space-y-5">
+        <div class="rounded-xl border border-emerald-500/25 bg-emerald-500/8 p-5">
+          <div class="flex flex-col items-center gap-3 text-center">
+            <div class="auth-success-badge flex size-12 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 ring-1 ring-inset ring-emerald-500/25 dark:text-emerald-400">
+              <Icon name="checkCircle" size="lg" />
             </div>
-            <div>
-              <h3 class="text-lg font-semibold text-green-800 dark:text-green-200">
+            <div class="space-y-1.5">
+              <h3 class="text-base font-semibold text-highlighted">
                 {{ t('auth.resetEmailSent') }}
               </h3>
-              <p class="mt-2 text-sm text-green-700 dark:text-green-300">
+              <p class="text-xs leading-5 text-muted">
                 {{ t('auth.resetEmailSentHint') }}
               </p>
             </div>
@@ -33,7 +33,7 @@
         <div class="text-center">
           <router-link
             to="/login"
-            class="inline-flex items-center gap-2 font-medium text-primary-600 transition-colors hover:text-primary-500 dark:text-primary-400 dark:hover:text-primary-300"
+            class="btn btn-primary inline-flex w-full items-center justify-center gap-2"
           >
             <Icon name="arrowLeft" size="sm" />
             {{ t('auth.backToLogin') }}
@@ -48,21 +48,22 @@
           <label for="email" class="input-label">
             {{ t('auth.emailLabel') }}
           </label>
-          <div class="relative auth-field">
-            <Mail class="auth-field-icon" aria-hidden="true" />
-            <UiInput
-              id="email"
-              v-model="formData.email"
-              type="email"
-              required
-              autofocus
-              autocomplete="email"
-              :disabled="isLoading"
-              class="input"
-              :class="{ 'input-error': errors.email }"
-              :placeholder="t('auth.emailPlaceholder')"
-            />
-          </div>
+          <UiInput
+            id="email"
+            v-model="formData.email"
+            type="email"
+            required
+            autofocus
+            autocomplete="email"
+            :disabled="isLoading"
+            class="h-10 rounded-[10px] text-base"
+            :class="{ 'input-error': errors.email }"
+            :placeholder="t('auth.emailPlaceholder')"
+          >
+            <template #leading>
+              <UIcon name="i-kubai-mail" class="size-4 text-muted" aria-hidden="true" />
+            </template>
+          </UiInput>
         </div>
 
         <!-- Turnstile Widget -->
@@ -85,32 +86,14 @@
         </div>
 
         <!-- Submit Button -->
-        <Button variant="default"
+        <Button
+          variant="default"
           type="submit"
           :disabled="isLoading || (turnstileEnabled && !turnstileToken)"
-          class=" w-full"
+          class="h-10 w-full rounded-full"
         >
-          <svg
-            v-if="isLoading"
-            class="-ml-1 mr-2 h-4 w-4 animate-spin text-white"
-            fill="none"
-            viewBox="0 0 24 24"
-          >
-            <circle
-              class="opacity-25"
-              cx="12"
-              cy="12"
-              r="10"
-              stroke="currentColor"
-              stroke-width="4"
-            ></circle>
-            <path
-              class="opacity-75"
-              fill="currentColor"
-              d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-            ></path>
-          </svg>
-          <Icon v-else name="mail" size="md" class="mr-2" />
+          <UIcon v-if="isLoading" name="i-kubai-loader-circle" class="size-4 animate-spin" aria-hidden="true" />
+          <Icon v-else name="mail" size="md" />
           {{ isLoading ? t('auth.sendingResetLink') : pageCopy.submit }}
         </Button>
       </form>
@@ -118,19 +101,28 @@
 
     <!-- Footer -->
     <template #footer>
-      <div class="auth-footer-row">
+      <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-muted">
         <p v-if="registrationEnabled">
           {{ t('auth.dontHaveAccount') }}
-          <router-link to="/register">{{ t('auth.signUp') }}</router-link>
+          <router-link
+            to="/register"
+            class="rounded-sm font-medium text-primary transition-colors hover:text-primary/80"
+          >
+            {{ t('auth.signUp') }}
+          </router-link>
         </p>
-        <router-link to="/login">{{ t('auth.backToLogin') }}</router-link>
+        <router-link
+          to="/login"
+          class="rounded-sm font-medium text-primary transition-colors hover:text-primary/80"
+        >
+          {{ t('auth.backToLogin') }}
+        </router-link>
       </div>
     </template>
   </AuthLayout>
 </template>
 
 <script setup lang="ts">
-import { Mail } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 import { Input as UiInput } from '@/components/ui/input'
 

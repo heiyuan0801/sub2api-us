@@ -28,74 +28,95 @@
     />
 
     <!-- Create Ticket Modal -->
-    <AModal
-      v-model:visible="createModalVisible"
+    <BaseDialog
+      :show="createModalVisible"
       :title="t('tickets.createModalTitle')"
-      :width="modalWidth"
-      :footer="false"
-      unmount-on-close
-      @cancel="closeCreateModal"
+      width="normal"
+      @close="closeCreateModal"
     >
-      <form class="space-y-4" data-testid="ticket-create-form" @submit.prevent="submitCreateTicket">
-        <AAlert v-if="createError" type="error" :show-icon="true" data-testid="ticket-create-error">
-          {{ createError }}
-        </AAlert>
+      <form id="ticket-create-form" class="space-y-4" data-testid="ticket-create-form" @submit.prevent="submitCreateTicket">
+        <UAlert
+          v-if="createError"
+          color="error"
+          variant="subtle"
+          icon="i-kubai-circle-alert"
+          :description="createError"
+          data-testid="ticket-create-error"
+        />
 
         <div class="space-y-1.5">
-          <label for="ticket-subject-input" class="block text-sm font-medium text-foreground">
-            {{ t('tickets.fields.subject') }} <span class="text-destructive">*</span>
-          </label>
-          <AInput
-            :input-attrs="{ id: 'ticket-subject-input' }"
-            v-model="createForm.subject"
-            :max-length="TICKET_LIMITS.subjectMax"
-            show-word-limit
-            :placeholder="t('tickets.placeholders.subject')"
-            :disabled="creating"
-            data-testid="ticket-subject-input"
-          />
-          <p v-if="createFieldErrors.subject" class="text-xs text-destructive" data-testid="ticket-subject-error">
+          <div class="flex items-center justify-between gap-2">
+            <label for="ticket-subject-input" class="block text-sm font-medium text-highlighted">
+              {{ t('tickets.fields.subject') }} <span class="text-error">*</span>
+            </label>
+            <span class="text-[11px] tabular-nums text-muted">
+              {{ createForm.subject.length }} / {{ TICKET_LIMITS.subjectMax }}
+            </span>
+          </div>
+          <div data-testid="ticket-subject-input">
+            <UInput
+              id="ticket-subject-input"
+              v-model="createForm.subject"
+              :maxlength="TICKET_LIMITS.subjectMax"
+              :placeholder="t('tickets.placeholders.subject')"
+              :disabled="creating"
+              class="w-full"
+            />
+          </div>
+          <p v-if="createFieldErrors.subject" class="text-xs text-error" data-testid="ticket-subject-error">
             {{ createFieldErrors.subject }}
           </p>
         </div>
 
         <div class="space-y-1.5">
-          <label for="ticket-request-id-input" class="block text-sm font-medium text-foreground">
-            {{ t('tickets.fields.requestId') }}
-            <span class="text-xs font-normal text-muted-foreground">({{ t('common.optional') }})</span>
-          </label>
-          <AInput
-            :input-attrs="{ id: 'ticket-request-id-input' }"
-            v-model="createForm.request_id"
-            :max-length="TICKET_LIMITS.requestIdMax"
-            show-word-limit
-            :placeholder="t('tickets.placeholders.requestId')"
-            :disabled="creating"
-            data-testid="ticket-request-id-input"
-          />
-          <p v-if="createFieldErrors.request_id" class="text-xs text-destructive" data-testid="ticket-request-id-error">
+          <div class="flex items-center justify-between gap-2">
+            <label for="ticket-request-id-input" class="block text-sm font-medium text-highlighted">
+              {{ t('tickets.fields.requestId') }}
+              <span class="text-xs font-normal text-muted">({{ t('common.optional') }})</span>
+            </label>
+            <span class="text-[11px] tabular-nums text-muted">
+              {{ createForm.request_id.length }} / {{ TICKET_LIMITS.requestIdMax }}
+            </span>
+          </div>
+          <div data-testid="ticket-request-id-input">
+            <UInput
+              id="ticket-request-id-input"
+              v-model="createForm.request_id"
+              :maxlength="TICKET_LIMITS.requestIdMax"
+              :placeholder="t('tickets.placeholders.requestId')"
+              :disabled="creating"
+              class="w-full"
+            />
+          </div>
+          <p v-if="createFieldErrors.request_id" class="text-xs text-error" data-testid="ticket-request-id-error">
             {{ createFieldErrors.request_id }}
           </p>
         </div>
 
         <div class="space-y-1.5">
-          <label for="ticket-body-input" class="block text-sm font-medium text-foreground">
-            {{ t('tickets.fields.body') }}
-            <span class="text-xs font-normal text-muted-foreground">({{ t('tickets.bodyOrImagesHint') }})</span>
-          </label>
-          <div @paste="handleCreatePaste">
-            <ATextarea
-              :textarea-attrs="{ id: 'ticket-body-input' }"
+          <div class="flex items-center justify-between gap-2">
+            <label for="ticket-body-input" class="block text-sm font-medium text-highlighted">
+              {{ t('tickets.fields.body') }}
+              <span class="text-xs font-normal text-muted">({{ t('tickets.bodyOrImagesHint') }})</span>
+            </label>
+            <span class="text-[11px] tabular-nums text-muted">
+              {{ createForm.body.length }} / {{ TICKET_LIMITS.bodyMax }}
+            </span>
+          </div>
+          <div data-testid="ticket-body-input" @paste="handleCreatePaste">
+            <UTextarea
+              id="ticket-body-input"
               v-model="createForm.body"
-              :max-length="TICKET_LIMITS.bodyMax"
-              show-word-limit
-              :auto-size="{ minRows: 5, maxRows: 10 }"
+              :maxlength="TICKET_LIMITS.bodyMax"
+              :rows="5"
+              :maxrows="10"
+              autoresize
               :placeholder="t('tickets.placeholders.body')"
               :disabled="creating"
-              data-testid="ticket-body-input"
+              class="w-full"
             />
           </div>
-          <p v-if="createFieldErrors.body" class="text-xs text-destructive" data-testid="ticket-body-error">
+          <p v-if="createFieldErrors.body" class="text-xs text-error" data-testid="ticket-body-error">
             {{ createFieldErrors.body }}
           </p>
         </div>
@@ -103,9 +124,9 @@
         <!-- Optional initial images upload / paste -->
         <div class="space-y-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="text-sm font-medium text-foreground">
+            <span class="text-sm font-medium text-highlighted">
               {{ t('tickets.fields.images') }}
-              <span class="text-xs font-normal text-muted-foreground">
+              <span class="text-xs font-normal text-muted">
                 ({{ t('tickets.imagesCount', { count: createImageDraft.count.value, max: TICKET_LIMITS.maxImages }) }})
               </span>
             </span>
@@ -122,23 +143,22 @@
               @change="handleCreateFileInputChange"
             />
 
-            <AButton
-              type="outline"
-              size="small"
-              class="min-h-[34px]"
+            <UButton
+              type="button"
+              color="neutral"
+              variant="outline"
+              size="sm"
+              icon="i-kubai-image"
               :disabled="creating || createImageDraft.isFull.value"
               :aria-label="t('tickets.attachImagesAria', { max: TICKET_LIMITS.maxImages })"
               data-testid="ticket-create-upload-btn"
               @click="triggerCreateFilePicker"
             >
-              <template #icon>
-                <ImagePlus :size="15" aria-hidden="true" />
-              </template>
               {{ t('tickets.attachImages') }}
-            </AButton>
+            </UButton>
           </div>
 
-          <p class="text-xs text-muted-foreground">
+          <p class="text-xs text-muted">
             {{ t('tickets.pasteOrUploadHint', { max: TICKET_LIMITS.maxImages, size: maxImageSizeMb }) }}
           </p>
 
@@ -152,7 +172,7 @@
 
           <p
             v-if="createImageDraft.error.value"
-            class="text-xs text-destructive"
+            class="text-xs text-error"
             data-testid="ticket-create-image-error"
           >
             {{ createImageDraft.error.value }}
@@ -160,20 +180,20 @@
         </div>
 
         <div class="flex flex-wrap items-center justify-end gap-2 pt-2">
-          <AButton type="outline" :disabled="creating" @click="closeCreateModal">
+          <UButton type="button" color="neutral" variant="outline" :disabled="creating" @click="closeCreateModal">
             {{ t('common.cancel') }}
-          </AButton>
-          <AButton
-            type="primary"
-            html-type="submit"
+          </UButton>
+          <UButton
+            type="submit"
+            color="primary"
             :loading="creating"
             data-testid="ticket-create-submit-btn"
           >
             {{ t('tickets.submitTicket') }}
-          </AButton>
+          </UButton>
         </div>
       </form>
-    </AModal>
+    </BaseDialog>
 
     <!-- Preview modal for pending images inside create dialog -->
     <TicketImagePreviewModal
@@ -185,27 +205,16 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { useWindowSize } from '@vueuse/core'
 import { useI18n } from 'vue-i18n'
-import { ImagePlus } from '@lucide/vue'
-import AAlert from '@arco-design/web-vue/es/alert'
-import AButton from '@arco-design/web-vue/es/button'
-import AInput from '@arco-design/web-vue/es/input'
-import AModal from '@arco-design/web-vue/es/modal'
-import ATextarea from '@arco-design/web-vue/es/textarea'
-import '@arco-design/web-vue/es/alert/style/css.js'
-import '@arco-design/web-vue/es/button/style/css.js'
-import '@arco-design/web-vue/es/input/style/css.js'
-import '@arco-design/web-vue/es/modal/style/css.js'
-import '@arco-design/web-vue/es/textarea/style/css.js'
 import {
   TICKET_IMAGE_ACCEPT,
   TICKET_LIMITS,
   extractTicketErrorMessage,
   userTicketsAPI,
 } from '@/api/supportTickets'
+import BaseDialog from '@/components/common/BaseDialog.vue'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import TicketChatWorkspace from '@/components/tickets/TicketChatWorkspace.vue'
 import TicketImagePreviewModal, {
@@ -223,9 +232,6 @@ import {
 const { t } = useI18n()
 const route = useRoute()
 const appStore = useAppStore()
-const { width: viewportWidth } = useWindowSize()
-
-const modalWidth = computed(() => (viewportWidth.value < 640 ? 'calc(100vw - 24px)' : 580))
 const maxImageSizeMb = Math.round(TICKET_LIMITS.maxImageBytes / (1024 * 1024))
 
 const {

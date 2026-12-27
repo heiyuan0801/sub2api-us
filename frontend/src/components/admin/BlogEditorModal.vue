@@ -9,95 +9,113 @@
   >
     <form class="space-y-4" @submit.prevent="saveDraft">
       <!-- Status & revision summary bar -->
-      <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--app-border-subtle)] bg-[var(--app-surface-subtle)] px-3.5 py-2.5 text-xs">
+      <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-default bg-elevated/60 px-3.5 py-2.5 text-xs shadow-none">
         <div class="flex flex-wrap items-center gap-2">
-          <ATag size="small" :color="statusTagColor">
+          <UBadge size="sm" variant="subtle" :color="statusTagColor">
             {{ statusLabel }}
-          </ATag>
-          <ATag v-if="form.id > 0" size="small" color="arcoblue">
+          </UBadge>
+          <UBadge v-if="form.id > 0" size="sm" color="primary" variant="subtle" class="tabular-nums">
             {{ t('blog.revisionBadge', { revision: form.revision }) }}
-          </ATag>
-          <ATag v-if="hasUnpublishedChanges" size="small" color="gold">
+          </UBadge>
+          <UBadge v-if="hasUnpublishedChanges" size="sm" color="warning" variant="subtle">
             {{ t('blog.unpublishedChanges') }}
-          </ATag>
-          <span v-if="dirty" class="font-medium text-[var(--app-text-secondary)]">
+          </UBadge>
+          <span v-if="dirty" class="font-medium text-muted">
             {{ t('blog.unsaved') }}
           </span>
         </div>
-        <span class="text-[var(--app-text-muted)]">
+        <span class="text-dimmed">
           {{ t('blog.draftIsolationHint') }}
         </span>
       </div>
 
       <!-- Error / conflict banner -->
-      <AAlert
+      <UAlert
         v-if="error"
-        :type="conflict ? 'warning' : 'error'"
+        :color="conflict ? 'warning' : 'error'"
+        variant="subtle"
+        :icon="conflict ? 'i-kubai-triangle-alert' : 'i-kubai-circle-alert'"
+        orientation="horizontal"
         data-testid="blog-editor-alert"
-        show-icon
       >
-        <div class="flex flex-wrap items-center justify-between gap-2">
+        <template #description>
           <span>{{ error }}</span>
-          <AButton
-            v-if="conflict && form.id > 0"
-            size="mini"
-            type="outline"
+        </template>
+        <template v-if="conflict && form.id > 0" #actions>
+          <UButton
+            size="xs"
+            color="neutral"
+            variant="outline"
             :loading="busyAction === 'reload'"
             :disabled="busy"
             data-testid="blog-editor-reload-latest"
             @click="reloadLatest"
           >
             {{ t('blog.reloadLatest') }}
-          </AButton>
-        </div>
-      </AAlert>
+          </UButton>
+        </template>
+      </UAlert>
 
       <!-- Metadata fields -->
       <div class="grid gap-4 md:grid-cols-2">
-        <div class="space-y-1.5">
-          <label for="blog-editor-title" class="block text-sm font-medium text-[var(--app-text-primary)]">
-            {{ t('blog.fieldTitle') }} <span class="text-red-500">*</span>
-          </label>
-          <AInput
+        <div class="space-y-1.5" data-testid="blog-editor-title">
+          <div class="flex items-center justify-between gap-2">
+            <label for="blog-editor-title" class="block text-sm font-medium text-highlighted">
+              {{ t('blog.fieldTitle') }} <span class="text-error">*</span>
+            </label>
+            <span class="text-[11px] tabular-nums text-dimmed">
+              {{ [...form.title].length }}/{{ MAX_BLOG_TITLE_LENGTH }}
+            </span>
+          </div>
+          <UInput
             id="blog-editor-title"
             v-model="form.title"
-            data-testid="blog-editor-title"
+            class="w-full"
             :disabled="isMutating"
-            :max-length="MAX_BLOG_TITLE_LENGTH"
-            show-word-limit
+            :maxlength="MAX_BLOG_TITLE_LENGTH"
             :placeholder="t('blog.fieldTitlePlaceholder')"
           />
         </div>
 
-        <div class="space-y-1.5">
-          <label for="blog-editor-slug" class="block text-sm font-medium text-[var(--app-text-primary)]">
-            {{ t('blog.fieldSlug') }} <span class="text-red-500">*</span>
+        <div class="space-y-1.5" data-testid="blog-editor-slug">
+          <label for="blog-editor-slug" class="block text-sm font-medium text-highlighted">
+            {{ t('blog.fieldSlug') }} <span class="text-error">*</span>
           </label>
-          <AInput
-            id="blog-editor-slug"
-            v-model="form.slug"
-            data-testid="blog-editor-slug"
-            :disabled="isMutating"
-            :max-length="MAX_BLOG_SLUG_LENGTH"
-            :placeholder="t('blog.fieldSlugPlaceholder')"
-          >
-            <template #prepend>/blog/</template>
-          </AInput>
-          <p class="text-xs text-[var(--app-text-muted)]">{{ t('blog.fieldSlugHint') }}</p>
+          <div class="flex items-stretch">
+            <span class="inline-flex shrink-0 items-center rounded-l-lg border border-r-0 border-accented bg-elevated px-2.5 font-mono text-xs text-muted">
+              /blog/
+            </span>
+            <UInput
+              id="blog-editor-slug"
+              v-model="form.slug"
+              class="min-w-0 flex-1"
+              :ui="{ base: 'rounded-l-none' }"
+              :disabled="isMutating"
+              :maxlength="MAX_BLOG_SLUG_LENGTH"
+              :placeholder="t('blog.fieldSlugPlaceholder')"
+            />
+          </div>
+          <p class="text-xs text-dimmed">{{ t('blog.fieldSlugHint') }}</p>
         </div>
 
-        <div class="space-y-1.5 md:col-span-2">
-          <label for="blog-editor-description" class="block text-sm font-medium text-[var(--app-text-primary)]">
-            {{ t('blog.fieldDescription') }}
-          </label>
-          <ATextarea
+        <div class="space-y-1.5 md:col-span-2" data-testid="blog-editor-description">
+          <div class="flex items-center justify-between gap-2">
+            <label for="blog-editor-description" class="block text-sm font-medium text-highlighted">
+              {{ t('blog.fieldDescription') }}
+            </label>
+            <span class="text-[11px] tabular-nums text-dimmed">
+              {{ [...form.description].length }}/{{ MAX_BLOG_DESCRIPTION_LENGTH }}
+            </span>
+          </div>
+          <UTextarea
             id="blog-editor-description"
             v-model="form.description"
-            data-testid="blog-editor-description"
+            class="w-full"
             :disabled="isMutating"
-            :max-length="MAX_BLOG_DESCRIPTION_LENGTH"
-            :auto-size="{ minRows: 2, maxRows: 3 }"
-            show-word-limit
+            :maxlength="MAX_BLOG_DESCRIPTION_LENGTH"
+            :rows="2"
+            :maxrows="3"
+            autoresize
             :placeholder="t('blog.fieldDescriptionPlaceholder')"
           />
         </div>
@@ -116,30 +134,32 @@
       />
 
       <!-- Split Markdown editor + sanitized live preview -->
-      <div class="overflow-hidden rounded-xl border border-[var(--app-border-subtle)] bg-[var(--app-surface-card)]">
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--app-border-subtle)] bg-[var(--app-surface-subtle)] px-3.5 py-2">
+      <div class="overflow-hidden rounded-xl border border-default bg-default shadow-none">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-default bg-elevated/60 px-3.5 py-2">
           <div class="flex items-center gap-1.5">
-            <AButton
-              html-type="button"
-              size="mini"
+            <UButton
+              type="button"
+              size="xs"
               class="lg:!hidden"
-              :type="!mobilePreview ? 'primary' : 'text'"
+              :color="!mobilePreview ? 'primary' : 'neutral'"
+              :variant="!mobilePreview ? 'solid' : 'ghost'"
               data-testid="blog-editor-write-tab"
               @click="mobilePreview = false"
             >
               {{ t('blog.writeTab') }}
-            </AButton>
-            <AButton
-              html-type="button"
-              size="mini"
+            </UButton>
+            <UButton
+              type="button"
+              size="xs"
               class="lg:!hidden"
-              :type="mobilePreview ? 'primary' : 'text'"
+              :color="mobilePreview ? 'primary' : 'neutral'"
+              :variant="mobilePreview ? 'solid' : 'ghost'"
               data-testid="blog-editor-preview-tab"
               @click="mobilePreview = true"
             >
               {{ t('blog.previewTab') }}
-            </AButton>
-            <span class="hidden text-xs font-semibold text-[var(--app-text-primary)] lg:inline">
+            </UButton>
+            <span class="hidden text-xs font-semibold text-highlighted lg:inline">
               {{ t('blog.fieldMarkdown') }}
             </span>
           </div>
@@ -149,7 +169,7 @@
               v-if="uploadingInline"
               aria-live="polite"
               data-testid="blog-editor-inline-uploading"
-              class="text-xs font-medium text-[rgb(var(--primary-6))]"
+              class="text-xs font-medium text-primary"
             >
               {{
                 uploadingInlineFiles > 1
@@ -157,21 +177,20 @@
                   : t('blog.media.uploadingImage')
               }}
             </span>
-            <AButton
-              html-type="button"
-              size="mini"
-              type="outline"
+            <UButton
+              type="button"
+              size="xs"
+              color="neutral"
+              variant="outline"
+              icon="i-kubai-image-plus"
               :loading="uploadingInline"
               :disabled="isMutating"
               :title="t('blog.media.insertImageHint')"
               data-testid="blog-editor-insert-image"
               @click="openInlineImagePicker"
             >
-              <template #icon>
-                <ImagePlus class="size-3.5" aria-hidden="true" />
-              </template>
               {{ t('blog.media.insertImage') }}
-            </AButton>
+            </UButton>
             <input
               ref="inlineImageInput"
               type="file"
@@ -183,7 +202,7 @@
               data-testid="blog-editor-image-input"
               @change="onInlineFileChange"
             />
-            <span class="hidden text-xs font-semibold text-[var(--app-text-secondary)] lg:inline">
+            <span class="hidden text-xs font-semibold text-muted lg:inline">
               {{ t('blog.previewTab') }}
             </span>
           </div>
@@ -193,7 +212,7 @@
           v-if="inlineMediaError"
           role="alert"
           data-testid="blog-editor-media-error"
-          class="border-b border-red-500/20 bg-red-500/10 px-3.5 py-2 text-xs font-medium text-red-600 dark:text-red-400"
+          class="border-b border-error/20 bg-error/10 px-3.5 py-2 text-xs font-medium text-error"
         >
           {{ inlineMediaError }}
         </div>
@@ -204,7 +223,7 @@
             :class="[
               'relative min-w-0 transition-colors',
               mobilePreview && 'hidden lg:block',
-              markdownDragging && 'bg-[rgb(var(--primary-1))]/15',
+              markdownDragging && 'bg-primary/10',
             ]"
             @dragenter="onMarkdownDragEnter"
             @dragover="onMarkdownDragOver"
@@ -219,7 +238,7 @@
               :aria-label="t('blog.fieldMarkdown')"
               :placeholder="t('blog.fieldMarkdownPlaceholder')"
               spellcheck="false"
-              class="min-h-[340px] w-full resize-y bg-transparent p-4 font-mono text-sm leading-6 text-[var(--app-text-primary)] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[rgb(var(--primary-6))]"
+              class="min-h-[340px] w-full resize-y bg-transparent p-4 font-mono text-sm leading-6 text-highlighted placeholder:text-dimmed outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
               @focus="syncTextareaSelection"
               @click="syncTextareaSelection"
               @keyup="syncTextareaSelection"
@@ -231,7 +250,7 @@
             <div
               v-if="markdownDragging"
               data-testid="blog-editor-drop-overlay"
-              class="pointer-events-none absolute inset-2 flex items-center justify-center rounded-lg border-2 border-dashed border-[rgb(var(--primary-6))] bg-[var(--app-surface-card)]/90 px-4 text-center text-sm font-medium text-[rgb(var(--primary-6))]"
+              class="pointer-events-none absolute inset-2 flex items-center justify-center rounded-lg border-2 border-dashed border-primary bg-default/90 px-4 text-center text-sm font-medium text-primary"
             >
               {{ t('blog.media.dropImagesHint') }}
             </div>
@@ -240,7 +259,7 @@
           <section
             data-testid="blog-editor-preview"
             :class="[
-              'min-h-[340px] min-w-0 border-[var(--app-border-subtle)] p-4 lg:max-h-[520px] lg:overflow-y-auto lg:border-l',
+              'min-h-[340px] min-w-0 border-default p-4 lg:max-h-[520px] lg:overflow-y-auto lg:border-l',
               !mobilePreview && 'hidden lg:block',
             ]"
           >
@@ -251,13 +270,13 @@
               :preview-article="form.id"
               :markdown="previewMarkdown"
             />
-            <p v-else class="py-10 text-center text-sm text-[var(--app-text-muted)]">
+            <p v-else class="py-10 text-center text-sm text-dimmed">
               {{ t('blog.previewEmpty') }}
             </p>
           </section>
         </div>
 
-        <div class="border-t border-[var(--app-border-subtle)] bg-[var(--app-surface-subtle)] px-3.5 py-1.5 text-xs text-[var(--app-text-muted)]">
+        <div class="border-t border-default bg-elevated/60 px-3.5 py-1.5 text-xs text-dimmed">
           {{ t('blog.media.insertImageHint') }}
         </div>
       </div>
@@ -280,51 +299,53 @@
             :to="{ name: 'BlogArticle', params: { slug: liveSlug } }"
             target="_blank"
             data-testid="blog-editor-open-live"
-            class="inline-flex items-center gap-1 text-xs font-medium text-[rgb(var(--primary-6))] hover:underline"
+            class="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
           >
             <span>{{ t('blog.openLive') }}</span>
-            <ArrowUpRight class="size-3.5" aria-hidden="true" />
+            <UIcon name="i-kubai-arrow-up-right" class="size-3.5 shrink-0" aria-hidden="true" />
           </RouterLink>
 
-          <AButton
+          <UButton
             v-if="form.id > 0 && form.status === 'published'"
-            html-type="button"
-            type="outline"
-            status="warning"
-            size="small"
+            type="button"
+            color="warning"
+            variant="outline"
+            size="sm"
             :disabled="busy"
             data-testid="blog-editor-withdraw"
             @click="confirmAction = 'withdraw'"
           >
             {{ t('blog.withdraw') }}
-          </AButton>
+          </UButton>
         </div>
 
-        <AButton html-type="button" type="outline" :disabled="busy" @click="requestClose">
+        <UButton type="button" color="neutral" variant="outline" :disabled="busy" @click="requestClose">
           {{ t('common.cancel') }}
-        </AButton>
+        </UButton>
 
-        <AButton
-          html-type="button"
-          type="outline"
+        <UButton
+          type="button"
+          color="neutral"
+          variant="outline"
           :loading="busyAction === 'draft'"
           :disabled="busy"
           data-testid="blog-editor-save-draft"
           @click="saveDraft"
         >
           {{ t('blog.saveDraft') }}
-        </AButton>
+        </UButton>
 
-        <AButton
-          html-type="button"
-          type="primary"
+        <UButton
+          type="button"
+          color="primary"
+          variant="solid"
           :loading="busyAction === 'publish'"
           :disabled="busy || !form.markdown.trim()"
           data-testid="blog-editor-publish"
           @click="publishPost"
         >
           {{ t(form.status === 'published' ? 'blog.publishUpdate' : 'blog.publish') }}
-        </AButton>
+        </UButton>
       </div>
     </template>
   </BaseDialog>
@@ -337,7 +358,7 @@
     :close-on-escape="!busy"
     @close="!busy && (confirmAction = null)"
   >
-    <p class="text-sm leading-6 text-[var(--app-text-primary)]">
+    <p class="text-sm leading-6 text-default">
       {{
         confirmAction === 'discard'
           ? t('blog.discardChanges')
@@ -345,32 +366,32 @@
       }}
     </p>
     <template #footer>
-      <AButton html-type="button" type="outline" :disabled="busy" @click="confirmAction = null">
+      <UButton type="button" color="neutral" variant="outline" :disabled="busy" @click="confirmAction = null">
         {{ t('common.cancel') }}
-      </AButton>
-      <AButton
+      </UButton>
+      <UButton
         v-if="confirmAction === 'discard'"
-        html-type="button"
-        type="primary"
-        status="danger"
+        type="button"
+        color="error"
+        variant="solid"
         :disabled="busy"
         data-testid="blog-editor-confirm-discard"
         @click="confirmDiscard"
       >
         {{ t('blog.discardAction') }}
-      </AButton>
-      <AButton
+      </UButton>
+      <UButton
         v-else
-        html-type="button"
-        type="primary"
-        status="warning"
+        type="button"
+        color="warning"
+        variant="solid"
         :loading="busyAction === 'withdraw'"
         :disabled="busy"
         data-testid="blog-editor-confirm-withdraw"
         @click="withdrawPost"
       >
         {{ t('blog.withdraw') }}
-      </AButton>
+      </UButton>
     </template>
   </BaseDialog>
 </template>
@@ -379,15 +400,6 @@
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import AAlert from '@arco-design/web-vue/es/alert'
-import '@arco-design/web-vue/es/alert/style/css.js'
-import AButton from '@arco-design/web-vue/es/button'
-import AInput from '@arco-design/web-vue/es/input'
-import ATag from '@arco-design/web-vue/es/tag'
-import '@arco-design/web-vue/es/tag/style/css.js'
-import ATextarea from '@arco-design/web-vue/es/textarea'
-import '@arco-design/web-vue/es/textarea/style/css.js'
-import { ArrowUpRight, ImagePlus } from '@lucide/vue'
 import BaseDialog from '@/components/common/BaseDialog.vue'
 import DocsMarkdown from '@/components/docs/DocsMarkdown.vue'
 import BlogCoverField from '@/components/admin/BlogCoverField.vue'
@@ -524,10 +536,10 @@ const hasUnpublishedChanges = computed(
     form.value.published_revision !== form.value.revision
 )
 
-const statusTagColor = computed(() => {
-  if (form.value.status === 'published') return 'green'
-  if (form.value.status === 'offline') return 'orangered'
-  return 'gray'
+const statusTagColor = computed<'success' | 'warning' | 'neutral'>(() => {
+  if (form.value.status === 'published') return 'success'
+  if (form.value.status === 'offline') return 'warning'
+  return 'neutral'
 })
 
 const statusLabel = computed(() => {

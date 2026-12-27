@@ -1,19 +1,21 @@
 <template>
   <div
     v-if="uniqueIps.length > 0"
-    class="flex flex-shrink-0 items-center justify-end gap-2 border-b border-gray-200 px-4 py-2 dark:border-dark-700"
+    class="flex shrink-0 items-center justify-end gap-2 border-b border-default px-4 py-2"
   >
-    <span v-if="pendingCount > 0" class="text-xs text-gray-500 dark:text-gray-400">
+    <span v-if="pendingCount > 0" class="text-xs text-muted tabular-nums">
       {{ t('usage.ipGeo.pending', { count: pendingCount }) }}
     </span>
-    <button
-      type="button"
-      class="inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium text-primary-600 transition-colors hover:bg-primary-50 disabled:cursor-not-allowed disabled:opacity-50 dark:text-primary-400 dark:hover:bg-primary-900/30"
+    <UButton
+      color="primary"
+      variant="ghost"
+      size="xs"
+      icon="i-kubai-globe"
+      :loading="loading"
       :disabled="loading || pendingCount === 0"
+      :label="loading ? t('usage.ipGeo.batchFetching') : t('usage.ipGeo.batchFetch')"
       @click="run"
-    >
-      {{ loading ? t('usage.ipGeo.batchFetching') : t('usage.ipGeo.batchFetch') }}
-    </button>
+    />
   </div>
 </template>
 
@@ -22,8 +24,6 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { fetchBatch, getEntry } from '@/utils/ipGeoLookup'
 
-// 当前页 IP 批量地理查询工具条:传入原始 IP 列表(可含空值),内部去重;
-// 无 IP 时自身不渲染。批量失败 emit failed,由使用方弹提示。
 const props = defineProps<{
   ips: Array<string | null | undefined>
 }>()

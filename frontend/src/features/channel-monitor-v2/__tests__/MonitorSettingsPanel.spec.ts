@@ -5,6 +5,9 @@ import MonitorSettingsPanel from '../MonitorSettingsPanel.vue'
 import { CONCRETE_PLATFORM_OPTIONS } from '@/constants/platforms'
 import type { MonitorConfig } from '@/api/channelMonitorV2'
 
+afterEach(() => {
+  document.body.innerHTML = ''
+})
 enableAutoUnmount(afterEach)
 
 const mocks = vi.hoisted(() => ({
@@ -105,9 +108,11 @@ describe('MonitorSettingsPanel platform configuration', () => {
     expect(button(wrapper, 'save').attributes('disabled')).toBeDefined()
     expect(wrapper.findComponent(Select).props('options')).not.toContainEqual(expect.objectContaining({ value: 'openai' }))
 
-    await wrapper.getComponent(Select).get('[role="combobox"]').trigger('click')
-    const option = new DOMWrapper(document.body).findAll('.arco-select-dropdown .arco-select-option').find(item => item.text() === 'DeepSeek')!
+    await wrapper.getComponent(Select).get('.select-trigger').trigger('click')
+    await flushPromises()
+    const option = new DOMWrapper(document.body).findAll('.select-dropdown-portal [role="option"]').find(item => item.text() === 'DeepSeek')!
     await option.trigger('click')
+    await flushPromises()
     await button(wrapper, 'addPlatform').trigger('click')
     expect(button(wrapper, 'addPlatform').attributes('disabled')).toBeDefined()
     expect(wrapper.findComponent(Select).props('options')).not.toContainEqual(

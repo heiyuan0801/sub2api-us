@@ -9,11 +9,11 @@
           <!-- Left: Title, Base URL & Immediate Actions -->
           <div class="min-w-0 space-y-5 lg:col-span-5">
             <div class="space-y-3">
-              <ATag size="small" color="arcoblue">{{ t('publicPortal.quickstart.eyebrow') }}</ATag>
-              <h1 class="text-2xl font-semibold tracking-tight text-[var(--app-text-primary)] sm:text-3xl lg:text-[2rem] lg:leading-[1.2]">
+              <UBadge size="sm" color="primary" variant="subtle">{{ t('publicPortal.quickstart.eyebrow') }}</UBadge>
+              <h1 class="text-2xl font-semibold tracking-tight text-highlighted sm:text-3xl lg:text-[2rem] lg:leading-[1.2]">
                 {{ t('publicPortal.quickstart.title') }}
               </h1>
-              <p class="text-sm leading-6 text-[var(--app-text-secondary)]">
+              <p class="text-sm leading-6 text-default">
                 {{ t('publicPortal.quickstart.subtitle') }}
               </p>
             </div>
@@ -21,27 +21,25 @@
             <!-- Immediate Base URL Copy Box -->
             <div class="quickstart-base-box">
               <div class="flex items-center justify-between gap-2">
-                <span class="text-xs font-semibold text-[var(--app-text-muted)]">
+                <span class="text-xs font-semibold text-muted">
                   {{ t('publicPortal.quickstart.steps.stream.baseUrlLabel') }}
                 </span>
-                <AButton
-                  type="text"
-                  size="mini"
+                <UButton
+                  color="neutral"
+                  variant="ghost"
+                  size="xs"
+                  :icon="baseUrlCopied ? 'i-kubai-check' : 'i-kubai-copy'"
                   data-testid="quickstart-copy-base-url"
                   @click="copyBaseUrl"
                 >
-                  <template #icon>
-                    <Check v-if="baseUrlCopied" class="size-3.5" aria-hidden="true" />
-                    <Copy v-else class="size-3.5" aria-hidden="true" />
-                  </template>
                   {{
                     baseUrlCopied
                       ? t('publicPortal.quickstart.baseUrlCopied')
                       : t('publicPortal.quickstart.copyBaseUrl')
                   }}
-                </AButton>
+                </UButton>
               </div>
-              <code class="mt-1.5 block break-all font-mono text-xs font-medium text-[var(--app-text-primary)] sm:text-[13px]">
+              <code class="mt-1.5 block break-all font-mono text-xs font-medium text-highlighted sm:text-[13px]">
                 {{ gatewayV1Url }}
               </code>
             </div>
@@ -49,12 +47,12 @@
             <!-- Immediate Primary Actions -->
             <div class="flex flex-wrap items-center gap-2.5">
               <RouterLink :to="protectedTarget('/keys')" class="qs-btn qs-btn-primary">
-                <KeyRound class="size-4" aria-hidden="true" />
+                <UIcon name="i-kubai-key-round" class="size-4" aria-hidden="true" />
                 <span>{{ t('publicPortal.quickstart.steps.apiKey.actionKeys') }}</span>
               </RouterLink>
               <RouterLink :to="primaryStartTarget" class="qs-btn qs-btn-outline">
                 <span>{{ primaryStartLabel }}</span>
-                <ArrowRight class="size-4" aria-hidden="true" />
+                <UIcon name="i-kubai-arrow-right" class="size-4" aria-hidden="true" />
               </RouterLink>
               <RouterLink
                 v-if="showModelsPublic"
@@ -68,7 +66,7 @@
                 class="qs-btn qs-btn-ghost"
               >
                 <span>{{ t('publicPortal.quickstart.secondaryCtaDocs') }}</span>
-                <ArrowUpRight class="size-3.5" aria-hidden="true" />
+                <UIcon name="i-kubai-arrow-up-right" class="size-3.5" aria-hidden="true" />
               </RouterLink>
             </div>
           </div>
@@ -107,8 +105,8 @@
                 data-testid="quickstart-copy-stream"
                 @click="copySnippet"
               >
-                <Check v-if="copied" class="size-3.5" aria-hidden="true" />
-                <Copy v-else class="size-3.5" aria-hidden="true" />
+                <UIcon v-if="copied" name="i-kubai-check" class="size-3.5" aria-hidden="true" />
+                <UIcon v-else name="i-kubai-copy" class="size-3.5" aria-hidden="true" />
                 <span>
                   {{
                     copied
@@ -124,8 +122,8 @@
             </div>
 
             <div class="quickstart-console-footer">
-              <Terminal class="mt-0.5 size-3.5 shrink-0 text-slate-400" aria-hidden="true" />
-              <p class="min-w-0 text-xs leading-5 text-slate-300">
+              <UIcon name="i-kubai-terminal" class="mt-0.5 size-3.5 shrink-0 text-neutral-400" aria-hidden="true" />
+              <p class="min-w-0 text-xs leading-5 text-neutral-300">
                 {{ t('publicPortal.quickstart.placeholdersHint') }}
               </p>
             </div>
@@ -141,18 +139,18 @@
       >
         <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div class="min-w-0 space-y-1.5">
-            <ATag size="small" color="green">{{ growthCopy.codingTools.sectionEyebrow }}</ATag>
-            <h2 class="text-lg font-semibold tracking-tight text-[var(--app-text-primary)] sm:text-xl">
+            <UBadge size="sm" color="success" variant="subtle">{{ growthCopy.codingTools.sectionEyebrow }}</UBadge>
+            <h2 class="text-lg font-semibold tracking-tight text-highlighted sm:text-xl">
               {{ growthCopy.codingTools.sectionTitle }}
             </h2>
-            <p class="text-sm leading-6 text-[var(--app-text-secondary)]">
+            <p class="text-sm leading-6 text-default">
               {{ growthCopy.codingTools.sectionSubtitle }}
             </p>
           </div>
           <div class="w-full sm:w-72 shrink-0">
             <label
               for="quickstart-preview-key"
-              class="block text-xs font-medium text-[var(--app-text-muted)]"
+              class="block text-xs font-medium text-muted"
             >
               {{ growthCopy.codingTools.apiKeyPreviewLabel }}
             </label>
@@ -166,7 +164,7 @@
               :placeholder="growthCopy.codingTools.apiKeyPreviewPlaceholder"
               class="qs-preview-input mt-1"
             />
-            <p class="mt-1 text-[11px] text-[var(--app-text-muted)]">
+            <p class="mt-1 text-[11px] text-muted">
               {{ growthCopy.codingTools.apiKeyPreviewNote }}
             </p>
           </div>
@@ -193,12 +191,12 @@
         </div>
 
         <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
-          <p class="text-xs leading-5 text-[var(--app-text-secondary)] sm:text-sm">
+          <p class="text-xs leading-5 text-default sm:text-sm">
             {{ activeCodingToolDescription }}
           </p>
           <div
             v-if="activeCodingTool === 'sdk'"
-            class="inline-flex rounded-lg border border-[var(--app-border-subtle)] bg-[var(--app-surface-subtle)] p-0.5"
+            class="inline-flex rounded-lg border border-default bg-muted p-0.5"
             role="tablist"
             aria-label="SDK language"
           >
@@ -235,15 +233,15 @@
             class="quickstart-console min-w-0"
           >
             <div class="quickstart-console-bar">
-              <span class="min-w-0 truncate font-mono text-xs text-slate-300">{{ block.label }}</span>
+              <span class="min-w-0 truncate font-mono text-xs text-neutral-300">{{ block.label }}</span>
               <button
                 type="button"
                 class="console-copy-btn"
                 :data-testid="`quickstart-tool-copy-${block.id}`"
                 @click="copyToolBlock(block.id, block.content)"
               >
-                <Check v-if="copiedToolBlockId === block.id" class="size-3.5" aria-hidden="true" />
-                <Copy v-else class="size-3.5" aria-hidden="true" />
+                <UIcon v-if="copiedToolBlockId === block.id" name="i-kubai-check" class="size-3.5" aria-hidden="true" />
+                <UIcon v-else name="i-kubai-copy" class="size-3.5" aria-hidden="true" />
                 <span>
                   {{
                     copiedToolBlockId === block.id
@@ -257,8 +255,8 @@
               <pre class="quickstart-code"><code>{{ block.content }}</code></pre>
             </div>
             <div v-if="block.hint" class="quickstart-console-footer">
-              <Terminal class="mt-0.5 size-3.5 shrink-0 text-slate-400" aria-hidden="true" />
-              <p class="min-w-0 text-xs leading-5 text-slate-300">{{ block.hint }}</p>
+              <UIcon name="i-kubai-terminal" class="mt-0.5 size-3.5 shrink-0 text-neutral-400" aria-hidden="true" />
+              <p class="min-w-0 text-xs leading-5 text-neutral-300">{{ block.hint }}</p>
             </div>
           </div>
         </div>
@@ -277,10 +275,10 @@
             :class="{ 'is-active': activeCodingTool === guide.id }"
           >
             <div class="flex items-start justify-between gap-2">
-              <h3 class="text-sm font-semibold text-[var(--app-text-primary)]">
+              <h3 class="text-sm font-semibold text-highlighted">
                 <a
                   :href="`#guide-${guide.id}`"
-                  class="hover:text-[rgb(var(--primary-6))]"
+                  class="hover:text-primary"
                   @click.prevent="selectCodingTool(guide.id)"
                 >
                   {{ guide.label }}
@@ -293,13 +291,13 @@
                 :aria-pressed="activeCodingTool === guide.id"
                 @click="selectCodingTool(guide.id)"
               >
-                <ArrowUpRight class="size-3.5" aria-hidden="true" />
+                <UIcon name="i-kubai-arrow-up-right" class="size-3.5" aria-hidden="true" />
               </button>
             </div>
-            <p class="mt-1.5 text-xs leading-5 text-[var(--app-text-secondary)]">
+            <p class="mt-1.5 text-xs leading-5 text-default">
               {{ guide.description }}
             </p>
-            <p class="mt-2 text-[11px] leading-4 text-[var(--app-text-muted)]">
+            <p class="mt-2 text-[11px] leading-4 text-muted">
               {{ guide.hint }}
             </p>
           </article>
@@ -327,7 +325,7 @@
       <div class="mt-6 grid gap-8 lg:mt-10 lg:grid-cols-[230px_minmax(0,1fr)]">
         <aside class="hidden lg:block" :aria-label="t('publicPortal.quickstart.stepsOutlineTitle')">
           <div class="sticky top-20 space-y-2">
-            <p class="px-2.5 text-xs font-semibold uppercase tracking-wider text-[var(--app-text-muted)]">
+            <p class="px-2.5 text-xs font-semibold uppercase tracking-wider text-muted">
               {{ t('publicPortal.quickstart.stepsOutlineTitle') }}
             </p>
             <nav class="space-y-1">
@@ -352,19 +350,19 @@
             <div class="qs-step-marker" aria-hidden="true">1</div>
             <div class="min-w-0 flex-1 space-y-3">
               <div class="flex flex-wrap items-center gap-2">
-                <h2 class="text-base font-semibold text-[var(--app-text-primary)]">
+                <h2 class="text-base font-semibold text-highlighted">
                   {{ t('publicPortal.quickstart.steps.pricing.title') }}
                 </h2>
               </div>
-              <p class="text-sm leading-6 text-[var(--app-text-secondary)]">
+              <p class="text-sm leading-6 text-default">
                 {{ t('publicPortal.quickstart.steps.pricing.description') }}
               </p>
-              <p v-if="modelPlazaEnabled && !showModelsPublic" class="text-xs text-[var(--app-text-muted)]">
+              <p v-if="modelPlazaEnabled && !showModelsPublic" class="text-xs text-muted">
                 {{ t('publicPortal.quickstart.steps.pricing.noteProtected') }}
               </p>
               <div class="flex flex-wrap items-center gap-2 pt-0.5">
                 <RouterLink v-if="modelPlazaEnabled" :to="modelsTarget" class="qs-btn qs-btn-outline qs-btn-sm">
-                  <Layers3 class="size-3.5" aria-hidden="true" />
+                  <UIcon name="i-kubai-layers" class="size-3.5" aria-hidden="true" />
                   <span>
                     {{
                       showModelsPublic
@@ -374,7 +372,7 @@
                   </span>
                 </RouterLink>
                 <RouterLink :to="localizedPublicPath('/docs', locale)" class="qs-btn qs-btn-ghost qs-btn-sm">
-                  <BookOpen class="size-3.5" aria-hidden="true" />
+                  <UIcon name="i-kubai-book-open" class="size-3.5" aria-hidden="true" />
                   <span>{{ t('publicPortal.quickstart.steps.pricing.actionDocs') }}</span>
                 </RouterLink>
               </div>
@@ -386,17 +384,17 @@
             <div class="qs-step-marker" aria-hidden="true">2</div>
             <div class="min-w-0 flex-1 space-y-3">
               <div class="flex flex-wrap items-center gap-2">
-                <h2 class="text-base font-semibold text-[var(--app-text-primary)]">
+                <h2 class="text-base font-semibold text-highlighted">
                   {{ t('publicPortal.quickstart.steps.account.title') }}
                 </h2>
-                <ATag v-if="!registrationEnabled && !isAuthenticated" size="small" color="gold">
+                <UBadge v-if="!registrationEnabled && !isAuthenticated" size="sm" color="warning" variant="subtle">
                   {{ t('publicPortal.quickstart.registrationDisabledBadge') }}
-                </ATag>
+                </UBadge>
               </div>
-              <p class="text-sm leading-6 text-[var(--app-text-secondary)]">
+              <p class="text-sm leading-6 text-default">
                 {{ t('publicPortal.quickstart.steps.account.description') }}
               </p>
-              <p v-if="!registrationEnabled && !isAuthenticated" class="text-xs text-[var(--app-text-muted)]">
+              <p v-if="!registrationEnabled && !isAuthenticated" class="text-xs text-muted">
                 {{ t('publicPortal.quickstart.steps.account.registrationClosedNote') }}
               </p>
               <div class="flex flex-wrap items-center gap-2 pt-0.5">
@@ -405,7 +403,7 @@
                 </RouterLink>
                 <template v-else>
                   <RouterLink v-if="registrationEnabled" to="/register" class="qs-btn qs-btn-primary qs-btn-sm">
-                    <UserPlus class="size-3.5" aria-hidden="true" />
+                    <UIcon name="i-kubai-user-plus" class="size-3.5" aria-hidden="true" />
                     <span>{{ t('publicPortal.quickstart.steps.account.actionRegister') }}</span>
                   </RouterLink>
                   <RouterLink
@@ -413,12 +411,12 @@
                     class="qs-btn qs-btn-sm"
                     :class="registrationEnabled ? 'qs-btn-outline' : 'qs-btn-primary'"
                   >
-                    <LogIn class="size-3.5" aria-hidden="true" />
+                    <UIcon name="i-kubai-log-in" class="size-3.5" aria-hidden="true" />
                     <span>{{ t('publicPortal.quickstart.steps.account.actionLogin') }}</span>
                   </RouterLink>
                 </template>
                 <RouterLink :to="localizedPublicPath('/terms', locale)" class="qs-btn qs-btn-ghost qs-btn-sm">
-                  <FileText class="size-3.5" aria-hidden="true" />
+                  <UIcon name="i-kubai-file-text" class="size-3.5" aria-hidden="true" />
                   <span>{{ t('publicPortal.quickstart.steps.account.actionTerms') }}</span>
                 </RouterLink>
               </div>
@@ -427,7 +425,7 @@
                   v-for="doc in agreementDocuments"
                   :key="doc.id"
                   :to="`/legal/${encodeURIComponent(doc.id)}`"
-                  class="text-[rgb(var(--primary-6))] underline-offset-4 hover:underline"
+                  class="text-primary underline-offset-4 hover:underline"
                 >
                   {{ doc.title }}
                 </RouterLink>
@@ -440,22 +438,22 @@
             <div class="qs-step-marker" aria-hidden="true">3</div>
             <div class="min-w-0 flex-1 space-y-3">
               <div class="flex flex-wrap items-center gap-2">
-                <h2 class="text-base font-semibold text-[var(--app-text-primary)]">
+                <h2 class="text-base font-semibold text-highlighted">
                   {{ t('publicPortal.quickstart.steps.payment.title') }}
                 </h2>
-                <ATag v-if="!paymentEnabled" size="small" color="gold">
+                <UBadge v-if="!paymentEnabled" size="sm" color="warning" variant="subtle">
                   {{ t('publicPortal.quickstart.paymentDisabledBadge') }}
-                </ATag>
+                </UBadge>
               </div>
-              <p class="text-sm leading-6 text-[var(--app-text-secondary)]">
+              <p class="text-sm leading-6 text-default">
                 {{ t('publicPortal.quickstart.steps.payment.description') }}
               </p>
-              <p v-if="!paymentEnabled" class="text-xs text-[var(--app-text-muted)]">
+              <p v-if="!paymentEnabled" class="text-xs text-muted">
                 {{ t('publicPortal.quickstart.steps.payment.noteRedeemOnly') }}
               </p>
               <div class="flex flex-wrap items-center gap-2 pt-0.5">
                 <RouterLink v-if="paymentEnabled" :to="protectedTarget('/purchase')" class="qs-btn qs-btn-outline qs-btn-sm">
-                  <CreditCard class="size-3.5" aria-hidden="true" />
+                  <UIcon name="i-kubai-credit-card" class="size-3.5" aria-hidden="true" />
                   <span>{{ t('publicPortal.quickstart.steps.payment.actionPayment') }}</span>
                 </RouterLink>
                 <RouterLink v-if="paymentEnabled" :to="protectedTarget('/orders')" class="qs-btn qs-btn-ghost qs-btn-sm">
@@ -476,18 +474,18 @@
           <li id="step-key" data-testid="quickstart-step-key" class="qs-step-item">
             <div class="qs-step-marker" aria-hidden="true">4</div>
             <div class="min-w-0 flex-1 space-y-3">
-              <h2 class="text-base font-semibold text-[var(--app-text-primary)]">
+              <h2 class="text-base font-semibold text-highlighted">
                 {{ t('publicPortal.quickstart.steps.apiKey.title') }}
               </h2>
-              <p class="text-sm leading-6 text-[var(--app-text-secondary)]">
+              <p class="text-sm leading-6 text-default">
                 {{ t('publicPortal.quickstart.steps.apiKey.description') }}
               </p>
-              <p class="text-xs leading-5 text-[var(--app-text-muted)]">
+              <p class="text-xs leading-5 text-muted">
                 {{ t('publicPortal.quickstart.steps.apiKey.tip') }}
               </p>
               <div class="flex flex-wrap items-center gap-2 pt-0.5">
                 <RouterLink :to="protectedTarget('/keys')" class="qs-btn qs-btn-outline qs-btn-sm">
-                  <KeyRound class="size-3.5" aria-hidden="true" />
+                  <UIcon name="i-kubai-key-round" class="size-3.5" aria-hidden="true" />
                   <span>{{ t('publicPortal.quickstart.steps.apiKey.actionKeys') }}</span>
                 </RouterLink>
               </div>
@@ -498,13 +496,13 @@
           <li id="step-stream" data-testid="quickstart-step-stream" class="qs-step-item">
             <div class="qs-step-marker" aria-hidden="true">5</div>
             <div class="min-w-0 flex-1 space-y-3">
-              <h2 class="text-base font-semibold text-[var(--app-text-primary)]">
+              <h2 class="text-base font-semibold text-highlighted">
                 {{ t('publicPortal.quickstart.steps.stream.title') }}
               </h2>
-              <p class="text-sm leading-6 text-[var(--app-text-secondary)]">
+              <p class="text-sm leading-6 text-default">
                 {{ t('publicPortal.quickstart.steps.stream.description') }}
               </p>
-              <div class="rounded-lg border border-[var(--app-border-subtle)] bg-[var(--app-surface-subtle)] px-3.5 py-2.5 font-mono text-xs text-[var(--app-text-secondary)] break-all">
+              <div class="rounded-lg border border-default bg-muted px-3.5 py-2.5 font-mono text-xs text-default break-all">
                 {{
                   t('publicPortal.quickstart.endpointsSummary', {
                     openai: `${gatewayV1Url}/chat/completions`,
@@ -514,12 +512,12 @@
               </div>
               <div class="flex flex-wrap items-center gap-2 pt-0.5">
                 <button type="button" class="qs-btn qs-btn-outline qs-btn-sm" @click="jumpToStep('quickstart-console')">
-                  <Terminal class="size-3.5" aria-hidden="true" />
+                  <UIcon name="i-kubai-terminal" class="size-3.5" aria-hidden="true" />
                   <span>{{ t('publicPortal.quickstart.jumpToSnippet') }}</span>
                 </button>
                 <button type="button" class="qs-btn qs-btn-ghost qs-btn-sm" @click="copySnippet">
-                  <Check v-if="copied" class="size-3.5" aria-hidden="true" />
-                  <Copy v-else class="size-3.5" aria-hidden="true" />
+                  <UIcon v-if="copied" name="i-kubai-check" class="size-3.5" aria-hidden="true" />
+                  <UIcon v-else name="i-kubai-copy" class="size-3.5" aria-hidden="true" />
                   <span>
                     {{
                       copied
@@ -536,25 +534,25 @@
           <li id="step-usage" data-testid="quickstart-step-usage" class="qs-step-item">
             <div class="qs-step-marker" aria-hidden="true">6</div>
             <div class="min-w-0 flex-1 space-y-3">
-              <h2 class="text-base font-semibold text-[var(--app-text-primary)]">
+              <h2 class="text-base font-semibold text-highlighted">
                 {{ t('publicPortal.quickstart.steps.usage.title') }}
               </h2>
-              <p class="text-sm leading-6 text-[var(--app-text-secondary)]">
+              <p class="text-sm leading-6 text-default">
                 {{ t('publicPortal.quickstart.steps.usage.description') }}
               </p>
-              <p class="rounded-lg border border-[var(--app-border-subtle)] bg-[var(--app-surface-subtle)] px-3.5 py-2.5 text-xs leading-5 text-[var(--app-text-secondary)]">
+              <p class="rounded-lg border border-default bg-muted px-3.5 py-2.5 text-xs leading-5 text-default">
                 {{ t('publicPortal.quickstart.steps.usage.requestIdNote') }}
               </p>
               <div class="flex flex-wrap items-center gap-2 pt-0.5">
                 <RouterLink :to="protectedTarget('/usage')" class="qs-btn qs-btn-outline qs-btn-sm">
-                  <BarChart3 class="size-3.5" aria-hidden="true" />
+                  <UIcon name="i-kubai-chart-bar-increasing" class="size-3.5" aria-hidden="true" />
                   <span>{{ t('publicPortal.quickstart.steps.usage.actionUsage') }}</span>
                 </RouterLink>
                 <RouterLink to="/key-usage" class="qs-btn qs-btn-ghost qs-btn-sm">
                   <span>{{ t('publicPortal.quickstart.steps.usage.actionKeyUsage') }}</span>
                 </RouterLink>
                 <RouterLink :to="localizedPublicPath('/support', locale)" class="qs-btn qs-btn-ghost qs-btn-sm">
-                  <LifeBuoy class="size-3.5" aria-hidden="true" />
+                  <UIcon name="i-kubai-lifebuoy" class="size-3.5" aria-hidden="true" />
                   <span>{{ t('publicPortal.quickstart.steps.usage.actionSupport') }}</span>
                 </RouterLink>
               </div>
@@ -564,12 +562,12 @@
       </div>
 
       <!-- Setup Guides & Related Resources Footer Bar -->
-      <section class="mt-10 border-t border-[var(--app-border-subtle)] pt-8">
+      <section class="mt-10 border-t border-default pt-8">
         <div class="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 class="text-base font-semibold text-[var(--app-text-primary)]">
+          <h2 class="text-base font-semibold text-highlighted">
             {{ t('publicPortal.quickstart.resourcesTitle') }}
           </h2>
-          <p class="text-xs text-[var(--app-text-muted)]">
+          <p class="text-xs text-muted">
             {{ t('publicPortal.quickstart.resourcesSubtitle') }}
           </p>
         </div>
@@ -581,10 +579,10 @@
             class="qs-resource-link"
           >
             <span class="flex min-w-0 items-center gap-2.5 text-sm font-medium">
-              <FileText class="size-4 shrink-0 text-[rgb(var(--primary-6))]" aria-hidden="true" />
+              <UIcon name="i-kubai-file-text" class="size-4 shrink-0 text-primary" aria-hidden="true" />
               <span class="break-words">{{ t('publicPortal.quickstart.guides.claudeCodeCost') }}</span>
             </span>
-            <ArrowUpRight class="size-4 shrink-0 text-[var(--app-text-muted)]" aria-hidden="true" />
+            <UIcon name="i-kubai-arrow-up-right" class="size-4 shrink-0 text-muted" aria-hidden="true" />
           </RouterLink>
 
           <RouterLink
@@ -593,10 +591,10 @@
             class="qs-resource-link"
           >
             <span class="flex min-w-0 items-center gap-2.5 text-sm font-medium">
-              <Terminal class="size-4 shrink-0 text-[rgb(var(--primary-6))]" aria-hidden="true" />
+              <UIcon name="i-kubai-terminal" class="size-4 shrink-0 text-primary" aria-hidden="true" />
               <span class="break-words">{{ t('publicPortal.quickstart.guides.unifiedCodingSetup') }}</span>
             </span>
-            <ArrowUpRight class="size-4 shrink-0 text-[var(--app-text-muted)]" aria-hidden="true" />
+            <UIcon name="i-kubai-arrow-up-right" class="size-4 shrink-0 text-muted" aria-hidden="true" />
           </RouterLink>
 
           <RouterLink
@@ -605,36 +603,36 @@
             class="qs-resource-link"
           >
             <span class="flex min-w-0 items-center gap-2.5 text-sm font-medium">
-              <BookOpen class="size-4 shrink-0 text-[rgb(var(--primary-6))]" aria-hidden="true" />
+              <UIcon name="i-kubai-book-open" class="size-4 shrink-0 text-primary" aria-hidden="true" />
               <span class="break-words">{{ t('publicPortal.quickstart.guides.docsDirectory') }}</span>
             </span>
-            <ArrowUpRight class="size-4 shrink-0 text-[var(--app-text-muted)]" aria-hidden="true" />
+            <UIcon name="i-kubai-arrow-up-right" class="size-4 shrink-0 text-muted" aria-hidden="true" />
           </RouterLink>
         </div>
 
         <div class="mt-3 grid gap-3 sm:grid-cols-3">
           <RouterLink :to="localizedPublicPath('/status', locale)" class="qs-resource-link">
             <span class="flex items-center gap-2.5 text-sm font-medium">
-              <Activity class="size-4 text-[rgb(var(--primary-6))]" aria-hidden="true" />
+              <UIcon name="i-kubai-activity" class="size-4 text-primary" aria-hidden="true" />
               {{ t('publicPortal.nav.serviceStatus') }}
             </span>
-            <ArrowUpRight class="size-4 text-[var(--app-text-muted)]" aria-hidden="true" />
+            <UIcon name="i-kubai-arrow-up-right" class="size-4 text-muted" aria-hidden="true" />
           </RouterLink>
 
           <RouterLink :to="localizedPublicPath('/support', locale)" class="qs-resource-link">
             <span class="flex items-center gap-2.5 text-sm font-medium">
-              <LifeBuoy class="size-4 text-[rgb(var(--primary-6))]" aria-hidden="true" />
+              <UIcon name="i-kubai-lifebuoy" class="size-4 text-primary" aria-hidden="true" />
               {{ t('publicPortal.nav.support') }}
             </span>
-            <ArrowUpRight class="size-4 text-[var(--app-text-muted)]" aria-hidden="true" />
+            <UIcon name="i-kubai-arrow-up-right" class="size-4 text-muted" aria-hidden="true" />
           </RouterLink>
 
           <RouterLink :to="localizedPublicPath('/terms', locale)" class="qs-resource-link">
             <span class="flex items-center gap-2.5 text-sm font-medium">
-              <FileText class="size-4 text-[rgb(var(--primary-6))]" aria-hidden="true" />
+              <UIcon name="i-kubai-file-text" class="size-4 text-primary" aria-hidden="true" />
               {{ t('publicPortal.nav.terms') }}
             </span>
-            <ArrowUpRight class="size-4 text-[var(--app-text-muted)]" aria-hidden="true" />
+            <UIcon name="i-kubai-arrow-up-right" class="size-4 text-muted" aria-hidden="true" />
           </RouterLink>
         </div>
       </section>
@@ -648,26 +646,6 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import AButton from '@arco-design/web-vue/es/button'
-import ATag from '@arco-design/web-vue/es/tag'
-import '@arco-design/web-vue/es/tag/style/css.js'
-import {
-  Activity,
-  ArrowRight,
-  ArrowUpRight,
-  BarChart3,
-  BookOpen,
-  Check,
-  Copy,
-  CreditCard,
-  FileText,
-  KeyRound,
-  Layers3,
-  LifeBuoy,
-  LogIn,
-  Terminal,
-  UserPlus,
-} from '@lucide/vue'
 import PublicSiteHeader from '@/components/public/PublicSiteHeader.vue'
 import PublicSiteFooter from '@/components/public/PublicSiteFooter.vue'
 import { useClipboard } from '@/composables/useClipboard'
@@ -879,23 +857,23 @@ onMounted(() => {
 
 <style scoped>
 .quickstart-page {
-  background: var(--app-surface-canvas);
-  color: var(--app-text-primary);
+  background: var(--app-page-bg);
+  color: var(--ui-text-highlighted);
 }
 .quickstart-hero {
-  border: 1px solid var(--app-border-subtle);
-  border-radius: 16px;
-  background: var(--app-surface-card);
+  border: 1px solid var(--ui-border);
+  border-radius: 14px;
+  background: var(--ui-bg);
   padding: 1.35rem;
-  box-shadow: 0 2px 10px rgb(15 23 42 / 4%);
+  box-shadow: none;
 }
 @media (min-width: 640px) {
   .quickstart-hero { padding: 1.75rem 2rem; }
 }
 .quickstart-base-box {
-  border: 1px solid var(--app-border-subtle);
+  border: 1px solid var(--ui-border);
   border-radius: 10px;
-  background: var(--app-surface-subtle);
+  background: var(--ui-bg-muted);
   padding: .75rem .9rem;
 }
 .qs-btn {
@@ -907,46 +885,44 @@ onMounted(() => {
   padding: .5rem .9rem;
   font-size: .8125rem;
   font-weight: 500;
-  transition: border-color .15s, background-color .15s, color .15s;
+  transition: border-color .15s, background-color .15s, color .15s, opacity .15s;
 }
 .qs-btn-sm {
   padding: .38rem .72rem;
   font-size: .78rem;
 }
 .qs-btn-primary {
-  border-color: rgb(var(--primary-6));
-  background: rgb(var(--primary-6));
-  color: #ffffff;
+  border-color: var(--ui-primary);
+  background: var(--ui-primary);
+  color: var(--ui-text-inverted);
 }
 .qs-btn-primary:hover {
-  border-color: rgb(var(--primary-7));
-  background: rgb(var(--primary-7));
-  color: #ffffff;
+  opacity: .9;
 }
 .qs-btn-outline {
-  border-color: var(--app-border-subtle);
-  background: var(--app-surface-card);
-  color: var(--app-text-primary);
+  border-color: var(--ui-border);
+  background: var(--ui-bg);
+  color: var(--ui-text-highlighted);
 }
 .qs-btn-outline:hover {
-  border-color: rgb(var(--primary-6));
-  color: rgb(var(--primary-6));
+  border-color: var(--ui-primary);
+  color: var(--ui-primary);
 }
 .qs-btn-ghost {
-  color: var(--app-text-secondary);
+  color: var(--ui-text);
 }
 .qs-btn-ghost:hover {
-  background: var(--app-surface-subtle);
-  color: var(--app-text-primary);
+  background: var(--ui-bg-elevated);
+  color: var(--ui-text-highlighted);
 }
 
 .quickstart-console {
-  border: 1px solid #253147;
+  border: 1px solid #2a2a2e;
   border-radius: 12px;
-  background: #0f1624;
-  color: #e2e8f0;
+  background: #121213;
+  color: #e6e6e9;
   overflow: hidden;
-  box-shadow: 0 8px 24px rgb(15 23 42 / 14%);
+  box-shadow: none;
 }
 .quickstart-console-bar {
   display: flex;
@@ -954,8 +930,8 @@ onMounted(() => {
   align-items: center;
   justify-content: space-between;
   gap: .5rem;
-  border-bottom: 1px solid #1e293b;
-  background: #141d2e;
+  border-bottom: 1px solid #2a2a2e;
+  background: #171719;
   padding: .6rem .8rem;
 }
 .console-tab {
@@ -964,13 +940,13 @@ onMounted(() => {
   padding: .3rem .65rem;
   font-size: .75rem;
   font-weight: 500;
-  color: #94a3b8;
+  color: #9e9ea4;
   transition: background-color .15s, color .15s;
 }
-.console-tab:hover { color: #f1f5f9; }
+.console-tab:hover { color: #e6e6e9; }
 .console-tab.is-active {
-  border-color: rgb(64 128 255 / 45%);
-  background: rgb(22 93 255 / 22%);
+  border-color: color-mix(in oklab, var(--ui-primary) 50%, transparent);
+  background: color-mix(in oklab, var(--ui-primary) 18%, transparent);
   color: #ffffff;
   font-weight: 600;
 }
@@ -978,18 +954,18 @@ onMounted(() => {
   display: inline-flex;
   align-items: center;
   gap: .35rem;
-  border: 1px solid #334155;
+  border: 1px solid #343438;
   border-radius: 6px;
-  background: #1e293b;
+  background: #1e1e21;
   padding: .28rem .65rem;
   font-size: .75rem;
   font-weight: 500;
-  color: #e2e8f0;
+  color: #e6e6e9;
   transition: border-color .15s, background-color .15s;
 }
 .console-copy-btn:hover {
-  border-color: #64748b;
-  background: #334155;
+  border-color: #52525b;
+  background: #27272b;
 }
 .quickstart-code-scroll {
   max-width: 100%;
@@ -1002,15 +978,15 @@ onMounted(() => {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: .78rem;
   line-height: 1.65;
-  color: #e2e8f0;
+  color: #e6e6e9;
   white-space: pre;
 }
 .quickstart-console-footer {
   display: flex;
   align-items: flex-start;
   gap: .5rem;
-  border-top: 1px solid #1e293b;
-  background: #131b2b;
+  border-top: 1px solid #2a2a2e;
+  background: #171719;
   padding: .65rem .9rem;
 }
 
@@ -1019,18 +995,18 @@ onMounted(() => {
   flex: none;
   align-items: center;
   gap: .4rem;
-  border: 1px solid var(--app-border-subtle);
+  border: 1px solid var(--ui-border);
   border-radius: 999px;
-  background: var(--app-surface-card);
+  background: var(--ui-bg);
   padding: .3rem .7rem;
   font-size: .75rem;
   font-weight: 500;
-  color: var(--app-text-secondary);
+  color: var(--ui-text);
   white-space: nowrap;
 }
 .qs-mobile-pill:hover {
-  border-color: rgb(var(--primary-6));
-  color: rgb(var(--primary-6));
+  border-color: var(--ui-primary);
+  color: var(--ui-primary);
 }
 .qs-rail-link {
   display: flex;
@@ -1040,18 +1016,18 @@ onMounted(() => {
   padding: .5rem .65rem;
   font-size: .8125rem;
   font-weight: 500;
-  color: var(--app-text-secondary);
+  color: var(--ui-text);
   transition: background-color .15s, color .15s;
 }
 .qs-rail-link:hover {
-  background: var(--app-surface-card);
-  color: var(--app-text-primary);
+  background: var(--ui-bg);
+  color: var(--ui-text-highlighted);
 }
 .qs-rail-link.is-active {
-  background: var(--app-surface-card);
-  color: rgb(var(--primary-6));
+  background: var(--ui-bg);
+  color: var(--ui-primary);
   font-weight: 600;
-  box-shadow: inset 2.5px 0 0 rgb(var(--primary-6));
+  box-shadow: inset 2.5px 0 0 var(--ui-primary);
 }
 .qs-step-num-sm {
   display: inline-grid;
@@ -1060,18 +1036,18 @@ onMounted(() => {
   height: 1.25rem;
   flex: none;
   border-radius: 999px;
-  background: var(--app-surface-subtle);
-  border: 1px solid var(--app-border-subtle);
+  background: var(--ui-bg-muted);
+  border: 1px solid var(--ui-border);
   font-size: .7rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
 .quickstart-timeline {
-  border: 1px solid var(--app-border-subtle);
-  border-radius: 16px;
-  background: var(--app-surface-card);
-  box-shadow: 0 1px 4px rgb(15 23 42 / 3%);
+  border: 1px solid var(--ui-border);
+  border-radius: 14px;
+  background: var(--ui-bg);
+  box-shadow: none;
   overflow: hidden;
 }
 .qs-step-item {
@@ -1085,7 +1061,7 @@ onMounted(() => {
   .qs-step-item { padding: 1.5rem 1.75rem; }
 }
 .qs-step-item + .qs-step-item {
-  border-top: 1px solid var(--app-border-subtle);
+  border-top: 1px solid var(--ui-border);
 }
 .qs-step-marker {
   display: inline-grid;
@@ -1094,9 +1070,9 @@ onMounted(() => {
   height: 1.85rem;
   flex: none;
   border-radius: 999px;
-  border: 1px solid rgb(var(--primary-6) / 30%);
-  background: rgb(var(--primary-6) / 10%);
-  color: rgb(var(--primary-6));
+  border: 1px solid color-mix(in oklab, var(--ui-primary) 30%, transparent);
+  background: color-mix(in oklab, var(--ui-primary) 10%, transparent);
+  color: var(--ui-primary);
   font-size: .8125rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -1107,67 +1083,67 @@ onMounted(() => {
   align-items: center;
   justify-content: space-between;
   gap: .75rem;
-  border: 1px solid var(--app-border-subtle);
+  border: 1px solid var(--ui-border);
   border-radius: 12px;
-  background: var(--app-surface-card);
+  background: var(--ui-bg);
   padding: .9rem 1rem;
-  color: var(--app-text-primary);
-  transition: border-color .15s, box-shadow .15s;
+  color: var(--ui-text-highlighted);
+  transition: border-color .15s, background-color .15s;
 }
 .qs-resource-link:hover {
-  border-color: rgb(var(--primary-6));
-  box-shadow: 0 4px 12px rgb(15 23 42 / 5%);
+  border-color: var(--ui-primary);
+  background: var(--ui-bg-elevated);
 }
 .quickstart-tools {
-  border: 1px solid var(--app-border-subtle);
-  border-radius: 16px;
-  background: var(--app-surface-card);
+  border: 1px solid var(--ui-border);
+  border-radius: 14px;
+  background: var(--ui-bg);
   padding: 1.35rem;
-  box-shadow: 0 2px 10px rgb(15 23 42 / 4%);
+  box-shadow: none;
 }
 @media (min-width: 640px) {
   .quickstart-tools { padding: 1.6rem 2rem; }
 }
 .qs-preview-input {
   width: 100%;
-  border: 1px solid var(--app-border-subtle);
+  border: 1px solid var(--ui-border-accented);
   border-radius: 8px;
-  background: var(--app-surface-subtle);
+  background: var(--ui-bg-muted);
   padding: .42rem .7rem;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: .78rem;
-  color: var(--app-text-primary);
+  color: var(--ui-text-highlighted);
   outline: none;
   transition: border-color .15s;
 }
 .qs-preview-input:focus {
-  border-color: rgb(var(--primary-6));
+  border-color: var(--ui-primary);
 }
 .qs-tool-tabs {
   display: flex;
   flex-wrap: wrap;
   gap: .45rem;
-  border-bottom: 1px solid var(--app-border-subtle);
+  border-bottom: 1px solid var(--ui-border);
   padding-bottom: .75rem;
 }
 .qs-tool-tab {
-  border: 1px solid var(--app-border-subtle);
+  border: 1px solid var(--ui-border);
   border-radius: 999px;
-  background: var(--app-surface-subtle);
+  background: var(--ui-bg-muted);
   padding: .38rem .85rem;
   font-size: .78rem;
   font-weight: 500;
-  color: var(--app-text-secondary);
+  color: var(--ui-text);
   transition: border-color .15s, background-color .15s, color .15s;
 }
 .qs-tool-tab:hover {
-  border-color: rgb(var(--primary-6) / 55%);
-  color: var(--app-text-primary);
+  border-color: color-mix(in oklab, var(--ui-primary) 55%, transparent);
+  color: var(--ui-text-highlighted);
 }
 .qs-tool-tab.is-active {
-  border-color: rgb(var(--primary-6));
-  background: rgb(var(--primary-6) / 12%);
-  color: rgb(var(--primary-6));
+  border-color: var(--ui-primary);
+  background: color-mix(in oklab, var(--ui-primary) 12%, transparent);
+  color: var(--ui-primary);
   font-weight: 600;
 }
 .qs-sdk-pill {
@@ -1175,29 +1151,27 @@ onMounted(() => {
   padding: .24rem .65rem;
   font-size: .72rem;
   font-weight: 500;
-  color: var(--app-text-secondary);
+  color: var(--ui-text-muted);
   transition: background-color .15s, color .15s;
 }
 .qs-sdk-pill.is-active {
-  background: var(--app-surface-card);
-  color: var(--app-text-primary);
+  background: var(--ui-bg);
+  color: var(--ui-text-highlighted);
   font-weight: 600;
-  box-shadow: 0 1px 2px rgb(15 23 42 / 8%);
 }
 .qs-tool-card {
-  border: 1px solid var(--app-border-subtle);
+  border: 1px solid var(--ui-border);
   border-radius: 12px;
-  background: var(--app-surface-subtle);
+  background: var(--ui-bg-muted);
   padding: .9rem 1rem;
-  transition: border-color .15s, background-color .15s, box-shadow .15s;
+  transition: border-color .15s, background-color .15s;
 }
 .qs-tool-card:hover {
-  border-color: rgb(var(--primary-6) / 45%);
+  border-color: color-mix(in oklab, var(--ui-primary) 45%, transparent);
 }
 .qs-tool-card.is-active {
-  border-color: rgb(var(--primary-6));
-  background: var(--app-surface-card);
-  box-shadow: 0 4px 12px rgb(15 23 42 / 5%);
+  border-color: var(--ui-primary);
+  background: var(--ui-bg);
 }
 .qs-tool-card-trigger {
   display: inline-grid;
@@ -1206,12 +1180,12 @@ onMounted(() => {
   height: 1.6rem;
   flex: none;
   border-radius: 6px;
-  color: var(--app-text-muted);
+  color: var(--ui-text-muted);
   transition: background-color .15s, color .15s;
 }
 .qs-tool-card-trigger:hover,
 .qs-tool-card.is-active .qs-tool-card-trigger {
-  background: rgb(var(--primary-6) / 10%);
-  color: rgb(var(--primary-6));
+  background: color-mix(in oklab, var(--ui-primary) 10%, transparent);
+  color: var(--ui-primary);
 }
 </style>

@@ -475,10 +475,15 @@ export default {
     "filters": {
       "platformLabel": "プラットフォーム",
       "groupLabel": "グループ",
+      "allGroups": "すべてのグループ",
       "rateLabel": "料金倍率",
+      "allRates": "すべての倍率",
       "modelLabel": "モデル",
       "searchPlaceholder": "モデルを検索",
-      "all": "すべて"
+      "all": "すべて",
+      "resetFilters": "フィルターをリセット",
+      "clearFilters": "フィルターをクリア",
+      "autoRelaxedHint": "競合するフィルターを自動的に「すべて」に戻しました"
     },
     "badges": {
       "exclusive": "専用",
@@ -488,6 +493,9 @@ export default {
       "noModels": "このグループにはモデルが設定されていません",
       "noPricing": "料金が設定されていません",
       "peakNote": "ピーク時間帯 {window}：料金倍率 ×{multiplier}",
+      "independentRateItemImage": "画像 ×{multiplier}",
+      "independentRateItemVideo": "動画 ×{multiplier}",
+      "independentRateNote": "独立課金倍率：{items}（固定倍率のためグループまたは個別倍率を継承しません）",
       "longContextDisabledNote": "このグループでは長文コンテキストの段階別料金が無効です。しきい値を超えるリクエストも基本段階で課金されます。公式の段階別料金は参考情報です"
     },
     "table": {
@@ -504,6 +512,9 @@ export default {
       "reasoningMultiplierBadge": "{effort} ×{multiplier}",
       "reasoningMultiplierHint": "転送時の推論強度が {effort} の場合、リクエストの料金と利用枠の消費量に {multiplier} 倍が適用されます。未設定の強度は1倍です",
       "marginalBadge": "超過分のみ段階料金",
+      "timePricingHint": "この時間帯（{timezone}）のリクエストは {rate}x で課金されます（基本倍率 {base} × 時間帯倍率 {multiplier}）",
+      "timePricingHintWeekdays": "平日（月～金）のこの時間帯（{timezone}）に限り {rate}x で課金されます（基本倍率 {base} × 時間帯倍率 {multiplier}）。週末は通常料金です",
+      "timePricingHintPeak": "。この倍率にはピーク倍率を含みません。ピーク時間帯 {window} と重なる時間にはさらに ×{multiplier} が適用されます",
       "timePricingRowHint": "この時間帯（{timezone}）のリクエストには、この行の料金が適用されます",
       "timePricingRowHintWeekdays": "平日（月～金）のこの時間帯（{timezone}）のリクエストに限り、この行の料金が適用されます。週末は通常料金です",
       "timePricingRowHintPeak": "。この行の料金にはピーク倍率を含みません。ピーク時間帯 {window} と重なる時間には、さらに ×{multiplier} が適用されます",
@@ -597,6 +608,16 @@ export default {
     "invalidEmail": "有効なメールアドレスを入力してください",
     "optional": "任意",
     "selectOption": "選択してください",
+    "selectKeyboardHint": "↑↓ 選択 · Enter 決定 · Esc 閉じる",
+    "sortAscending": "昇順",
+    "sortDescending": "降順",
+    "todayUsed": "本日の利用額",
+    "quickRecharge": {
+      "heading": "クイック操作",
+      "online": "チャージ",
+      "redeemCode": "コード引き換え",
+      "billing": "注文履歴",
+    },
     "searchPlaceholder": "検索…",
     "noOptionsFound": "該当する選択肢がありません",
     "noGroupsAvailable": "利用可能なグループがありません",
@@ -783,6 +804,7 @@ export default {
     "profile": "プロフィール",
     "modelPlaza": "モデル広場",
     "lightMode": "ライトモード",
+    "language": "言語",
     "darkMode": "ダークモード",
     "collapse": "折りたたむ",
     "expand": "展開",
@@ -900,6 +922,35 @@ export default {
       "sidebar": "クラシック"
     },
     "reset": "デフォルトに戻す"
+  },
+  "auth": {
+    "defaultSubtitle": "統合 AI API ゲートウェイ",
+  },
+  "commandPalette": {
+    "placeholder": "ページ、操作、パスを検索…",
+    "currentPage": "現在のページ",
+    "groups": {
+      "recent": "最近のアクセス",
+      "navigation": "ナビゲーション",
+      "admin": "管理コンソール",
+      "quickActions": "クイック操作",
+    },
+    "actions": {
+      "toggleTheme": "ライト / ダーク切替",
+      "toggleThemeDesc": "ライトとダークの外観を素早く切り替えます",
+      "focusSearch": "ページ内検索にフォーカス",
+      "focusSearchDesc": "現在のページの検索入力欄に移動します",
+    },
+    "emptyHint": "ページ名、パス、またはキーワード（例：キー、請求、テーマ）を入力してください",
+    "clearSearch": "検索をクリア",
+    "shortcuts": {
+      "palette": "パレット",
+      "theme": "テーマ",
+      "pageSearch": "ページ検索",
+      "navigate": "移動",
+      "select": "選択",
+      "close": "閉じる",
+    },
   },
   "commandMenu": {
     "title": "コマンドメニュー",

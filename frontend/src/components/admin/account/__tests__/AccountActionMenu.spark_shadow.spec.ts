@@ -43,7 +43,7 @@ function makeAccount(overrides: Partial<Account>): Account {
 }
 
 const getMenuText = () => document.body.querySelector('.account-action-menu-dropdown')?.textContent ?? ''
-const getMenuOptions = () => Array.from(document.body.querySelectorAll<HTMLElement>('.account-action-menu-dropdown .arco-dropdown-option'))
+const getMenuOptions = () => Array.from(document.body.querySelectorAll<HTMLElement>('.account-action-menu-dropdown [role="menuitem"]'))
 
 enableAutoUnmount(afterEach)
 

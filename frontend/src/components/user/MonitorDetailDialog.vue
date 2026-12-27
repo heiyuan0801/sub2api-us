@@ -5,10 +5,10 @@
     width="wide"
     @close="$emit('close')"
   >
-    <div v-if="loading" class="py-10 text-center text-sm text-[var(--app-text-muted)]">
+    <div v-if="loading" class="py-10 text-center text-sm text-[var(--ui-text-muted)]">
       {{ t('common.loading') }}
     </div>
-    <div v-else-if="!detail" class="py-10 text-center text-sm text-[var(--app-text-muted)]">
+    <div v-else-if="!detail" class="py-10 text-center text-sm text-[var(--ui-text-muted)]">
       {{ t('channelStatus.detailLoadError') }}
     </div>
     <div v-else class="space-y-4">
@@ -27,7 +27,7 @@
         </span>
         <span
           v-if="metaGroupName"
-          class="inline-flex items-center rounded-full border border-[var(--app-border-subtle)] bg-[var(--app-surface-subtle)] px-2.5 py-0.5 font-medium text-[var(--app-text-secondary)]"
+          class="inline-flex items-center rounded-full border border-[var(--ui-border)] bg-[var(--ui-bg-muted)] px-2.5 py-0.5 font-medium text-[var(--ui-text)]"
         >
           {{ metaGroupName }}
         </span>
@@ -39,8 +39,8 @@
           data-testid="detail-latency-stats"
           class="grid grid-cols-2 gap-2.5 sm:grid-cols-4"
         >
-          <div class="rounded-xl border border-[var(--app-border-subtle)] bg-[var(--app-surface-subtle)]/60 px-3 py-2.5">
-            <div class="text-[11px] text-[var(--app-text-muted)]">
+          <div class="rounded-xl border border-[var(--ui-border)] bg-[var(--ui-bg-muted)]/60 px-3 py-2.5">
+            <div class="text-[11px] text-[var(--ui-text-muted)]">
               {{ t('channelStatus.detail.latestStatus') }}
             </div>
             <div class="mt-1.5">
@@ -58,8 +58,8 @@
             </div>
           </div>
 
-          <div class="rounded-xl border border-[var(--app-border-subtle)] bg-[var(--app-surface-subtle)]/60 px-3 py-2.5">
-            <div class="text-[11px] text-[var(--app-text-muted)]">
+          <div class="rounded-xl border border-[var(--ui-border)] bg-[var(--ui-bg-muted)]/60 px-3 py-2.5">
+            <div class="text-[11px] text-[var(--ui-text-muted)]">
               {{ t('channelStatus.detail.p50Latency') }}
             </div>
             <div
@@ -70,8 +70,8 @@
             </div>
           </div>
 
-          <div class="rounded-xl border border-[var(--app-border-subtle)] bg-[var(--app-surface-subtle)]/60 px-3 py-2.5">
-            <div class="text-[11px] text-[var(--app-text-muted)]">
+          <div class="rounded-xl border border-[var(--ui-border)] bg-[var(--ui-bg-muted)]/60 px-3 py-2.5">
+            <div class="text-[11px] text-[var(--ui-text-muted)]">
               {{ t('channelStatus.detail.p95Latency') }}
             </div>
             <div
@@ -82,8 +82,8 @@
             </div>
           </div>
 
-          <div class="rounded-xl border border-[var(--app-border-subtle)] bg-[var(--app-surface-subtle)]/60 px-3 py-2.5">
-            <div class="text-[11px] text-[var(--app-text-muted)]">
+          <div class="rounded-xl border border-[var(--ui-border)] bg-[var(--ui-bg-muted)]/60 px-3 py-2.5">
+            <div class="text-[11px] text-[var(--ui-text-muted)]">
               {{ t('channelStatus.detail.avgPing') }}
             </div>
             <div
@@ -99,21 +99,21 @@
         <div
           v-if="hasChartData"
           data-testid="detail-latency-chart"
-          class="rounded-xl border border-[var(--app-border-subtle)] bg-[var(--app-surface-card)] p-3.5"
+          class="rounded-xl border border-[var(--ui-border)] bg-[var(--ui-bg)] p-3.5"
           @mouseleave="hoveredPointIdx = null"
         >
           <div class="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
             <div class="flex items-center gap-3">
-              <span class="font-semibold text-[var(--app-text-primary)]">
+              <span class="font-semibold text-[var(--ui-text-highlighted)]">
                 {{ t('channelStatus.detail.trendTitle', { n: orderedTimeline.length }) }}
               </span>
-              <span class="inline-flex items-center gap-1.5 text-[11px] text-[var(--app-text-muted)]">
+              <span class="inline-flex items-center gap-1.5 text-[11px] text-[var(--ui-text-muted)]">
                 <span class="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true"></span>
                 {{ t('monitorCommon.dialogLatencyShort') }}
               </span>
               <span
                 v-if="hasPingSeries"
-                class="inline-flex items-center gap-1.5 text-[11px] text-[var(--app-text-muted)]"
+                class="inline-flex items-center gap-1.5 text-[11px] text-[var(--ui-text-muted)]"
               >
                 <span class="h-0.5 w-3 border-t-2 border-dashed border-sky-500" aria-hidden="true"></span>
                 {{ t('monitorCommon.pingShort') }}
@@ -123,9 +123,9 @@
             <!-- Live hovered point readout -->
             <div
               v-if="hoveredPoint"
-              class="flex items-center gap-2.5 font-mono text-[11px] tabular-nums text-[var(--app-text-secondary)]"
+              class="flex items-center gap-2.5 font-mono text-[11px] tabular-nums text-[var(--ui-text)]"
             >
-              <span class="text-[var(--app-text-muted)]">
+              <span class="text-[var(--ui-text-muted)]">
                 {{ formatShortDateTime(hoveredPoint.checked_at) }}
               </span>
               <span class="inline-flex items-center gap-1 font-sans font-medium">
@@ -168,7 +168,7 @@
                 :y1="tick.y"
                 :y2="tick.y"
                 stroke="currentColor"
-                class="text-[var(--app-border-subtle)]"
+                class="text-[var(--ui-border)]"
                 stroke-dasharray="3 3"
                 stroke-width="1"
               />
@@ -176,7 +176,7 @@
                 :x="PAD_L - 6"
                 :y="tick.y + 3"
                 text-anchor="end"
-                class="fill-[var(--app-text-muted)] font-mono text-[10px]"
+                class="fill-[var(--ui-text-muted)] font-mono text-[10px]"
               >
                 {{ tick.label }}
               </text>
@@ -223,7 +223,7 @@
               :y1="PAD_T"
               :y2="CHART_H - PAD_B"
               stroke="currentColor"
-              class="text-[var(--app-border-strong)]"
+              class="text-[var(--ui-border-accented)]"
               stroke-dasharray="2 2"
               stroke-width="1"
             />
@@ -236,7 +236,7 @@
                 :cy="pt.dialogY ?? (CHART_H - PAD_B)"
                 :r="hoveredPointIdx === idx ? 4 : 3"
                 :fill="pointMarkerColor(pt.status)"
-                stroke="var(--app-surface-card)"
+                stroke="var(--ui-bg)"
                 stroke-width="1.5"
               />
               <circle
@@ -245,7 +245,7 @@
                 :cy="pt.pingY"
                 r="3.2"
                 fill="#0ea5e9"
-                stroke="var(--app-surface-card)"
+                stroke="var(--ui-bg)"
                 stroke-width="1.5"
               />
             </g>
@@ -255,7 +255,7 @@
               :x="PAD_L"
               :y="CHART_H - 4"
               text-anchor="start"
-              class="fill-[var(--app-text-muted)] font-mono text-[10px]"
+              class="fill-[var(--ui-text-muted)] font-mono text-[10px]"
             >
               {{ formatShortDateTime(orderedTimeline[0]?.checked_at) }}
             </text>
@@ -263,7 +263,7 @@
               :x="CHART_W - PAD_R"
               :y="CHART_H - 4"
               text-anchor="end"
-              class="fill-[var(--app-text-muted)] font-mono text-[10px]"
+              class="fill-[var(--ui-text-muted)] font-mono text-[10px]"
             >
               {{ formatShortDateTime(orderedTimeline[orderedTimeline.length - 1]?.checked_at) }}
             </text>
@@ -285,11 +285,11 @@
       </template>
 
       <!-- Multi-Model Detail Table -->
-      <div class="overflow-hidden rounded-xl border border-[var(--app-border-subtle)]">
+      <div class="overflow-hidden rounded-xl border border-[var(--ui-border)]">
         <div class="overflow-x-auto">
           <table class="w-full text-left text-sm">
-            <thead class="border-b border-[var(--app-border-subtle)] bg-[var(--app-surface-subtle)]/75">
-              <tr class="text-xs font-medium text-[var(--app-text-muted)]">
+            <thead class="border-b border-[var(--ui-border)] bg-[var(--ui-bg-muted)]/75">
+              <tr class="text-xs font-medium text-[var(--ui-text-muted)]">
                 <th class="px-3.5 py-2.5">{{ t('channelStatus.detailColumns.model') }}</th>
                 <th class="px-3 py-2.5">{{ t('channelStatus.detailColumns.latestStatus') }}</th>
                 <th class="px-3 py-2.5 text-right">{{ t('channelStatus.detailColumns.latestLatency') }}</th>
@@ -299,19 +299,19 @@
                 <th class="px-3.5 py-2.5 text-right">{{ t('channelStatus.detailColumns.avgLatency7d') }}</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-[var(--app-border-subtle)]/75 bg-[var(--app-surface-card)]">
+            <tbody class="divide-y divide-[var(--ui-border)]/75 bg-[var(--ui-bg)]">
               <tr
                 v-for="m in currentModels"
                 :key="m.model"
-                class="transition-colors hover:bg-[var(--app-surface-subtle)]/45"
+                class="transition-colors hover:bg-[var(--ui-bg-muted)]/45"
               >
-                <td class="px-3.5 py-2.5 font-mono text-xs font-medium text-[var(--app-text-primary)]">
+                <td class="px-3.5 py-2.5 font-mono text-xs font-medium text-[var(--ui-text-highlighted)]">
                   <div class="flex items-center gap-1.5">
                     <span>{{ formatMonitorModel(m.model) }}</span>
                     <button
                       v-if="m.model && m.model !== 'quota'"
                       type="button"
-                      class="inline-flex h-5 w-5 items-center justify-center rounded text-[var(--app-text-muted)] transition-colors hover:bg-[var(--app-surface-subtle)] hover:text-[var(--app-text-primary)]"
+                      class="inline-flex h-5 w-5 items-center justify-center rounded text-[var(--ui-text-muted)] transition-colors hover:bg-[var(--ui-bg-muted)] hover:text-[var(--ui-text-highlighted)]"
                       :title="copiedModel === m.model ? t('monitorCommon.copiedModel') : t('monitorCommon.copyModel')"
                       @click="copyModelId(m.model)"
                     >
@@ -626,7 +626,7 @@ function formatMsValue(ms: number | null | undefined): string {
 
 function pctStyle(pct: number | null | undefined): Record<string, string> {
   const colour = hslForPct(pct)
-  return colour ? { color: colour } : { color: 'var(--app-text-muted)' }
+  return colour ? { color: colour } : { color: 'var(--ui-text-muted)' }
 }
 
 async function copyModelId(model: string) {

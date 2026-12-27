@@ -73,7 +73,7 @@ function platformCheckbox(wrapper: View, platform: string) {
 
 function bedrockToggle(wrapper: View) {
   return wrapper.findAll('[role="switch"]')
-    .find(toggle => toggle.element.parentElement?.textContent?.includes('admin.channels.form.bedrockCCCompat'))!
+    .find(toggle => toggle.element.closest('.flex.items-center.justify-between')?.textContent?.includes('admin.channels.form.bedrockCCCompat'))!
 }
 
 function makeChannel(features: Record<string, unknown>): Channel {

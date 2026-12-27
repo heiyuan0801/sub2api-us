@@ -475,10 +475,15 @@ export default {
     "filters": {
       "platformLabel": "플랫폼",
       "groupLabel": "그룹",
+      "allGroups": "전체 그룹",
       "rateLabel": "요금 배율",
+      "allRates": "전체 배율",
       "modelLabel": "모델",
       "searchPlaceholder": "모델 검색",
-      "all": "전체"
+      "all": "전체",
+      "resetFilters": "필터 초기화",
+      "clearFilters": "필터 지우기",
+      "autoRelaxedHint": "충돌하는 필터가 자동으로 전체로 초기화되었습니다"
     },
     "badges": {
       "exclusive": "전용",
@@ -488,6 +493,9 @@ export default {
       "noModels": "이 그룹에 설정된 모델이 없습니다",
       "noPricing": "요금이 설정되지 않았습니다",
       "peakNote": "피크 시간대 {window}: 요금 배율 ×{multiplier}",
+      "independentRateItemImage": "이미지 ×{multiplier}",
+      "independentRateItemVideo": "동영상 ×{multiplier}",
+      "independentRateNote": "독립 과금 배율: {items} (고정 배율로 그룹 또는 개인 배율을 따르지 않습니다)",
       "longContextDisabledNote": "이 그룹은 긴 컨텍스트의 구간별 과금이 비활성화되어 있습니다. 임계값을 넘는 요청도 기본 구간 요금으로 과금되며, 공식 구간별 요금은 참고용입니다"
     },
     "table": {
@@ -504,6 +512,9 @@ export default {
       "reasoningMultiplierBadge": "{effort} ×{multiplier}",
       "reasoningMultiplierHint": "전달된 추론 강도가 {effort}인 경우 요청 요금과 사용 한도 차감량에 {multiplier}배가 적용됩니다. 설정하지 않은 강도는 1배입니다",
       "marginalBadge": "초과분만 구간별 과금",
+      "timePricingHint": "이 시간대({timezone} 기준)의 요청은 {rate}x로 과금됩니다(기본 배율 {base} × 시간대 배율 {multiplier})",
+      "timePricingHintWeekdays": "평일(월~금)에만 이 시간대({timezone} 기준)의 요청은 {rate}x로 과금됩니다(기본 배율 {base} × 시간대 배율 {multiplier}). 주말에는 일반 요금이 적용됩니다",
+      "timePricingHintPeak": ". 이 배율에는 피크 배율이 포함되지 않으며, 피크 시간대 {window}와 겹치는 시간에는 ×{multiplier}가 추가로 적용됩니다",
       "timePricingRowHint": "이 시간대({timezone} 기준)의 요청에는 이 행의 요금이 적용됩니다",
       "timePricingRowHintWeekdays": "평일(월~금)에만 이 시간대({timezone} 기준)의 요청에 이 행의 요금이 적용됩니다. 주말에는 일반 요금이 적용됩니다",
       "timePricingRowHintPeak": ". 이 행의 요금에는 피크 배율이 포함되지 않습니다. 피크 시간대 {window}와 겹치는 시간에는 ×{multiplier}가 추가로 적용됩니다",
@@ -597,6 +608,16 @@ export default {
     "invalidEmail": "올바른 이메일 주소를 입력하세요",
     "optional": "선택 사항",
     "selectOption": "옵션 선택",
+    "selectKeyboardHint": "↑↓ 선택 · Enter 확인 · Esc 닫기",
+    "sortAscending": "오름차순",
+    "sortDescending": "내림차순",
+    "todayUsed": "오늘 사용량",
+    "quickRecharge": {
+      "heading": "빠른 실행",
+      "online": "충전",
+      "redeemCode": "코드 교환",
+      "billing": "주문 내역",
+    },
     "searchPlaceholder": "검색…",
     "noOptionsFound": "일치하는 옵션이 없습니다",
     "noGroupsAvailable": "사용 가능한 그룹이 없습니다",
@@ -783,6 +804,7 @@ export default {
     "profile": "프로필",
     "modelPlaza": "모델 광장",
     "lightMode": "라이트 모드",
+    "language": "언어",
     "darkMode": "다크 모드",
     "collapse": "접기",
     "expand": "펼치기",
@@ -900,6 +922,35 @@ export default {
       "sidebar": "클래식"
     },
     "reset": "기본값으로 복원"
+  },
+  "auth": {
+    "defaultSubtitle": "통합 AI API 게이트웨이",
+  },
+  "commandPalette": {
+    "placeholder": "페이지, 작업 또는 경로 검색…",
+    "currentPage": "현재 페이지",
+    "groups": {
+      "recent": "최근 방문",
+      "navigation": "탐색",
+      "admin": "관리 콘솔",
+      "quickActions": "빠른 작업",
+    },
+    "actions": {
+      "toggleTheme": "라이트 / 다크 모드 전환",
+      "toggleThemeDesc": "라이트 및 다크 테마 간 빠르게 전환합니다",
+      "focusSearch": "페이지 검색 포커스",
+      "focusSearchDesc": "현재 페이지의 검색 입력창으로 이동합니다",
+    },
+    "emptyHint": "페이지 이름, 경로 또는 키워드(예: 키, 결제, 테마)를 입력해 보세요",
+    "clearSearch": "검색 지우기",
+    "shortcuts": {
+      "palette": "팔레트",
+      "theme": "테마",
+      "pageSearch": "페이지 검색",
+      "navigate": "이동",
+      "select": "선택",
+      "close": "닫기",
+    },
   },
   "commandMenu": {
     "title": "명령 메뉴",

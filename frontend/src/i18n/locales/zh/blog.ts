@@ -161,7 +161,7 @@ export default {
     dropHint: '将 .md 或 .json 文件拖拽到此处，或点击下方按钮选择文件',
     chooseFiles: '选择文件',
     pasteLabel: '或直接粘贴 JSON / Markdown 内容',
-    pastePlaceholder: '粘贴 JSON 数组/导入包（{ "posts": [...] }）或带 --- Frontmatter --- 的 Markdown 正文',
+    pastePlaceholder: '粘贴 JSON 数组/导入包（{\'{\'} "posts": [...] {\'}\'}）或带 --- Frontmatter --- 的 Markdown 正文',
     modeLabel: '遇到相同 Slug 文章时',
     modeUpsert: '覆盖更新已有文章（Upsert）',
     modeSkip: '跳过已有文章',

@@ -1,14 +1,14 @@
 <template>
   <!-- 后台内嵌形态:?embedded=1 且已登录,套完整后台布局 -->
   <AppLayout v-if="isEmbedded">
-    <PlazaCatalog :response="data" :loading="loading" :error="loadFailed" embedded @retry="loadCatalog(true)" />
+    <ModelPlazaContent :response="data" :loading="loading" :error="loadFailed" embedded @retry="loadCatalog(true)" />
   </AppLayout>
 
-  <!-- 独立形态使用与首页一致的公开站点导航。 -->
-  <div v-else class="public-model-plaza">
+  <!-- 独立形态使用与首页一致的公开站点导航与页脚 -->
+  <div v-else class="public-model-plaza console-signal model-plaza-public min-h-dvh">
     <PublicSiteHeader />
-    <main>
-      <PlazaCatalog :response="data" :loading="loading" :error="loadFailed" @retry="loadCatalog(true)" />
+    <main class="console-signal model-plaza-public mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+      <ModelPlazaContent :response="data" :loading="loading" :error="loadFailed" @retry="loadCatalog(true)" />
       <aside
         v-if="!authStore.isAuthenticated"
         data-testid="plaza-guest-catalog-note"
@@ -33,9 +33,11 @@
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import '@/styles/console-signal.css'
+import '@/styles/console-studio.css'
 import PublicSiteHeader from '@/components/public/PublicSiteHeader.vue'
 import PublicSiteFooter from '@/components/public/PublicSiteFooter.vue'
-import PlazaCatalog from '@/components/modelPlaza/PlazaCatalog.vue'
+import ModelPlazaContent from '@/components/modelPlaza/ModelPlazaContent.vue'
 import { getModelPlaza, type ModelPlazaResponse } from '@/api/modelPlaza'
 import { useAppStore } from '@/stores/app'
 import { useAuthStore } from '@/stores/auth'
@@ -56,7 +58,7 @@ const initialCached = publicCache?.peekModelPlaza(locale.value) ?? null
 const data = ref<ModelPlazaResponse | null>(initialCached)
 const loading = ref(!initialCached)
 const loadFailed = ref(false)
-const viewer = computed(() => authStore.isAuthenticated ? authStore.user?.id ?? true : null)
+const viewer = computed(() => (authStore.isAuthenticated ? authStore.user?.id ?? true : null))
 let currentRequest: AbortController | undefined
 
 async function loadCatalog(force = false) {
@@ -94,10 +96,14 @@ async function loadCatalog(force = false) {
   }
 }
 
-watch([locale, viewer], ([, account], previous) => {
-  if (previous && previous[1] !== account) data.value = null
-  void loadCatalog()
-}, { immediate: true })
+watch(
+  [locale, viewer],
+  ([, account], previous) => {
+    if (previous && previous[1] !== account) data.value = null
+    void loadCatalog()
+  },
+  { immediate: true }
+)
 
 onMounted(() => {
   if (!appStore.publicSettingsLoaded) {
@@ -111,17 +117,19 @@ onBeforeUnmount(() => currentRequest?.abort())
 .public-model-plaza {
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
-  background: #f5f5f7;
-  color: #1d1d1f;
+  min-height: 100dvh;
+  background: var(--signal-bg, var(--app-page-bg));
+  color: var(--signal-text, var(--ui-text-highlighted));
 }
 
-.public-model-plaza > main { flex: 1; }
+.public-model-plaza > main {
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+}
 
 .guest-catalog-note-wrap {
-  max-width: 1380px;
-  margin: 0 auto;
-  padding: 0 32px 40px;
+  margin-top: 24px;
 }
 
 .guest-catalog-note {
@@ -131,10 +139,10 @@ onBeforeUnmount(() => currentRequest?.abort())
   justify-content: space-between;
   gap: 12px;
   padding: 14px 18px;
-  border: 1px solid #e5e8ef;
-  border-radius: 14px;
-  background: #ffffff;
-  color: #4e5969;
+  border: 1px solid var(--signal-line, var(--ui-border));
+  border-radius: calc(var(--ui-radius) * 3);
+  background: var(--signal-surface, var(--ui-bg));
+  color: var(--signal-muted, var(--ui-text-muted));
   font-size: 13px;
   line-height: 1.55;
 }
@@ -151,50 +159,19 @@ onBeforeUnmount(() => currentRequest?.abort())
   justify-content: center;
   min-height: 36px;
   padding: 6px 14px;
-  border: 1px solid #165dff;
+  border: 1px solid var(--signal-accent, var(--ui-primary));
   border-radius: 999px;
-  color: #165dff;
+  color: var(--signal-accent, var(--ui-primary));
   font-size: 13px;
   font-weight: 500;
   white-space: nowrap;
   transition: background-color 150ms, color 150ms;
 }
 
-.guest-catalog-signin:hover {
-  background: #165dff;
-  color: #ffffff;
-}
-
-.dark .public-model-plaza {
-  background: #101011;
-  color: #f5f5f7;
-}
-
-.dark .guest-catalog-note {
-  border-color: #253147;
-  background: #171f2e;
-  color: #9aa7bd;
-}
-
-.dark .guest-catalog-signin {
-  border-color: #4080ff;
-  color: #4080ff;
-}
-
-.dark .guest-catalog-signin:hover {
-  background: #4080ff;
-  color: #ffffff;
-}
-
-@media (max-width: 800px) {
-  .guest-catalog-note-wrap {
-    padding: 0 18px 32px;
-  }
-}
-
-@media (max-width: 600px) {
-  .guest-catalog-note-wrap {
-    padding: 0 16px 28px;
+@media (hover: hover) and (pointer: fine) {
+  .guest-catalog-signin:hover {
+    background: var(--signal-accent, var(--ui-primary));
+    color: var(--signal-on-accent, var(--ui-text-inverted));
   }
 }
 </style>

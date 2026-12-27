@@ -2,36 +2,35 @@
  * Monochrome ink-on-paper in light mode; aligned with PublicSiteHeader/Footer in dark mode. */
 
 .blog-editorial {
-  --blog-bg: #ffffff;
-  --blog-fg: #0d1117;
-  --blog-body: #363d48;
-  --blog-muted: #5d6778;
-  --blog-subtle: #7c8798;
-  --blog-line: #e5e8ef;
-  --blog-line-strong: #c9d1df;
-  --blog-surface: #f4f6fa;
-  --blog-surface-2: #f8f9fc;
-  --blog-inverse: #0d1117;
-  --blog-inverse-fg: #ffffff;
-  --blog-focus: #165dff;
+  --blog-bg: var(--app-page-bg, #ffffff);
+  --blog-fg: var(--ui-text-highlighted, #0d1117);
+  --blog-body: var(--ui-text, #363d48);
+  --blog-muted: var(--ui-text-muted, #5d6778);
+  --blog-subtle: var(--ui-text-dimmed, #7c8798);
+  --blog-line: var(--ui-border, #e5e8ef);
+  --blog-line-strong: var(--ui-border-accented, #c9d1df);
+  --blog-surface: var(--ui-bg, #f4f6fa);
+  --blog-surface-2: var(--ui-bg-muted, #f8f9fc);
+  --blog-inverse: var(--ui-bg-inverted, #0d1117);
+  --blog-inverse-fg: var(--ui-text-inverted, #ffffff);
+  --blog-focus: var(--ui-primary, #2f63cf);
   background: var(--blog-bg);
   color: var(--blog-fg);
 }
 
-.dark .blog-editorial,
-body[arco-theme='dark'] .blog-editorial {
-  --blog-bg: #101520;
-  --blog-fg: #edf2fa;
-  --blog-body: #cbd5e4;
-  --blog-muted: #93a1b8;
-  --blog-subtle: #74849e;
-  --blog-line: #253147;
-  --blog-line-strong: #384866;
-  --blog-surface: #171f2e;
-  --blog-surface-2: #151d2b;
-  --blog-inverse: #edf2fa;
-  --blog-inverse-fg: #101520;
-  --blog-focus: #4080ff;
+.dark .blog-editorial {
+  --blog-bg: var(--app-page-bg, #090909);
+  --blog-fg: var(--ui-text-highlighted, #e6e6e9);
+  --blog-body: var(--ui-text, #d1d1d6);
+  --blog-muted: var(--ui-text-muted, #9e9ea4);
+  --blog-subtle: var(--ui-text-dimmed, #8e8e93);
+  --blog-line: var(--ui-border, #2a2a2e);
+  --blog-line-strong: var(--ui-border-accented, #343438);
+  --blog-surface: var(--ui-bg, #121213);
+  --blog-surface-2: var(--ui-bg-elevated, #1e1e21);
+  --blog-inverse: var(--ui-bg-inverted, #ededef);
+  --blog-inverse-fg: var(--ui-text-inverted, #090909);
+  --blog-focus: var(--ui-primary, #61a3f5);
 }
 
 .blog-editorial-container {

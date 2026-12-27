@@ -35,35 +35,36 @@
           <div
             v-if="showTrialCreditGroupsNotice"
             data-testid="keys-trial-credit-groups-notice"
-            class="flex flex-wrap items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/80 px-3.5 py-2.5 text-xs text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/30 dark:text-emerald-200"
+            class="flex flex-wrap items-center gap-2 rounded-xl border border-success/25 bg-success/5 px-3.5 py-2.5 text-xs text-default"
           >
-            <span class="inline-flex shrink-0 items-center rounded-full bg-emerald-500/15 px-2 py-0.5 font-semibold text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300">
+            <UBadge color="success" variant="subtle" size="sm" class="shrink-0 font-semibold">
               {{ t('keys.trialCreditEligibleBadge') }}
-            </span>
+            </UBadge>
             <span>
               {{ t('keys.trialCreditGroupsNotice', { amount: remainingTrialCredit.toFixed(2), groups: trialCreditAllowedGroupsLabel }) }}
             </span>
           </div>
           <div
             v-if="selectedIds.length"
-            class="flex flex-wrap items-center gap-2.5 rounded-lg border border-border bg-muted/50 px-3 py-2 text-sm"
+            class="flex flex-wrap items-center gap-2.5 rounded-xl border border-default bg-elevated/50 px-3 py-2 text-sm"
           >
-            <span class="font-medium tabular-nums text-foreground">
+            <span class="font-medium tabular-nums text-highlighted">
               {{ t('keys.bulkEdit.selectedCount', { count: selectedIds.length }) }}
             </span>
             <div class="flex items-center gap-2">
-              <AButton
-                type="primary"
-                size="small"
+              <UButton
+                type="button"
+                color="primary"
+                size="xs"
                 :disabled="loading"
                 data-test="bulk-edit-keys"
                 @click="showBulkEditModal = true"
               >
                 {{ t('keys.bulkEdit.title') }}
-              </AButton>
-              <AButton type="outline" size="small" @click="selectedIds = []">
+              </UButton>
+              <UButton type="button" color="neutral" variant="outline" size="xs" @click="selectedIds = []">
                 {{ t('keys.bulkEdit.clearSelection') }}
-              </AButton>
+              </UButton>
             </div>
           </div>
         </div>
@@ -71,43 +72,64 @@
 
       <template #actions>
         <div class="flex items-center justify-end gap-2">
-          <AButton
-            type="outline"
-            @click="loadApiKeys"
+          <UButton
+            type="button"
+            color="neutral"
+            variant="outline"
+            size="sm"
+            square
+            icon="i-kubai-rotate-cw"
+            :loading="loading"
             :disabled="loading"
             :aria-label="t('common.refresh')"
             :title="t('common.refresh')"
+            @click="loadApiKeys"
+          />
+          <UPopover
+            v-model:open="showColumnDropdown"
+            :content="{ side: 'bottom', align: 'end', sideOffset: 6 }"
           >
-            <template #icon><Icon name="refresh" size="sm" :class="loading ? 'animate-spin' : ''" /></template>
-          </AButton>
-          <APopover v-model:popup-visible="showColumnDropdown" trigger="click" position="br">
-            <AButton
-              type="outline"
+            <UButton
+              type="button"
+              color="neutral"
+              variant="outline"
+              size="sm"
+              icon="i-kubai-grid"
               data-testid="keys-column-settings"
               :aria-label="t('keys.columnSettings')"
               :title="t('keys.columnSettings')"
               :aria-expanded="showColumnDropdown"
               @keydown.esc.stop="showColumnDropdown = false"
             >
-              <template #icon><Icon name="grid" size="sm" /></template>
               <span class="hidden md:inline">{{ t('keys.columnSettings') }}</span>
-            </AButton>
+            </UButton>
             <template #content>
-              <div class="grid max-h-72 w-48 gap-2 overflow-y-auto py-1" @keydown.esc.stop="showColumnDropdown = false">
-                <ACheckbox
+              <div
+                data-testid="keys-column-menu"
+                class="grid max-h-72 w-48 gap-2 overflow-y-auto p-3"
+                @keydown.esc.stop="showColumnDropdown = false"
+              >
+                <UCheckbox
                   v-for="col in toggleableColumns"
                   :key="col.key"
                   :data-testid="`keys-column-toggle-${col.key}`"
                   :model-value="isColumnVisible(col.key)"
-                  @change="toggleColumn(col.key)"
-                >{{ col.label }}</ACheckbox>
+                  :label="col.label"
+                  @update:model-value="toggleColumn(col.key)"
+                />
               </div>
             </template>
-          </APopover>
-          <AButton type="primary" @click="showCreateModal = true" data-tour="keys-create-btn">
-            <template #icon><Icon name="plus" size="sm" /></template>
-            <span>{{ t('keys.createKey') }}</span>
-          </AButton>
+          </UPopover>
+          <UButton
+            type="button"
+            color="primary"
+            size="sm"
+            icon="i-kubai-plus"
+            data-tour="keys-create-btn"
+            @click="showCreateModal = true"
+          >
+            {{ t('keys.createKey') }}
+          </UButton>
         </div>
       </template>
 
@@ -1280,12 +1302,6 @@ const { t } = useI18n()
 import { keysAPI, authAPI, usageAPI, userGroupsAPI, userAPI } from '@/api'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import TablePageLayout from '@/components/layout/TablePageLayout.vue'
-import AButton from '@arco-design/web-vue/es/button'
-import ACheckbox from '@arco-design/web-vue/es/checkbox'
-import APopover from '@arco-design/web-vue/es/popover'
-import '@arco-design/web-vue/es/button/style/css.js'
-import '@arco-design/web-vue/es/checkbox/style/css.js'
-import '@arco-design/web-vue/es/popover/style/css.js'
 import BulkEditKeysModal from '@/components/keys/BulkEditKeysModal.vue'
 import AggregateKeyGroups from '@/components/keys/AggregateKeyGroups.vue'
 import KeySpendCapPresets from '@/components/keys/KeySpendCapPresets.vue'

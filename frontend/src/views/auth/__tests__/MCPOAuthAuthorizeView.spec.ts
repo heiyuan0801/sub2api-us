@@ -39,15 +39,15 @@ function render() {
 // The scope/permission pickers are common Select instances; their panels teleport to body.
 // Closed panels remain in the DOM through their leave transition.
 async function openDropdown(wrapper: VueWrapper, id: string) {
-  for (const trigger of wrapper.findAll('[role="combobox"][aria-expanded="true"]')) {
-    await trigger.trigger('keydown', { key: 'Escape' })
+  for (const trigger of wrapper.findAll('.select-trigger[aria-expanded="true"]')) {
+    await trigger.trigger('click')
   }
   await nextTick()
-  await vi.waitFor(() => expect(document.body.querySelectorAll('.arco-select-dropdown')).toHaveLength(0))
+  await vi.waitFor(() => expect(document.body.querySelectorAll('.select-dropdown-portal')).toHaveLength(0))
   await wrapper.get(`#${id}`).trigger('click')
   await nextTick()
   return vi.waitFor(() => {
-    const portals = document.body.querySelectorAll<HTMLElement>('.arco-select-dropdown')
+    const portals = document.body.querySelectorAll<HTMLElement>('.select-dropdown-portal')
     expect(portals.length, `expected exactly one open dropdown portal for #${id}, got ${portals.length}`).toBe(1)
     return portals[0]
   })
@@ -95,7 +95,7 @@ describe('MCP OAuth consent', () => {
     expect(assign).toHaveBeenCalledWith(redirectURL)
   })
 
-  it('renders the scope and permission pickers as Arco dropdowns', async () => {
+  it('renders the scope and permission pickers as Select dropdowns', async () => {
     const wrapper = render()
     await flushPromises()
     const permissionsLabels = [...(await openDropdown(wrapper, 'mcp-consent-permissions')).querySelectorAll('.select-option-label')].map((el) => el.textContent?.trim())

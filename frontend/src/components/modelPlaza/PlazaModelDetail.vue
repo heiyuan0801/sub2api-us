@@ -7,9 +7,9 @@
     @pointerdown="startedOnBackdrop = isBackdrop($event)"
     @click="closeBackdrop"
   >
-    <AButton type="text" class="model-close" :aria-label="t('publicSite.models.closeDetails')" autofocus @click="emit('close')">
-      <template #icon><X :size="19" aria-hidden="true" /></template>
-    </AButton>
+    <UButton color="neutral" variant="ghost" square class="model-close" :aria-label="t('publicSite.models.closeDetails')" autofocus @click="emit('close')">
+      <Icon name="x" :size="19" aria-hidden="true" />
+    </UButton>
     <Tabs v-model="activeTab" class="model-tabs" activation-mode="manual">
       <div class="model-topbar">
         <header class="model-header">
@@ -19,12 +19,10 @@
           <div class="model-identity">
             <div class="model-heading">
               <h2 id="plaza-model-detail-title">{{ model.name }}</h2>
-              <AButton type="text" class="model-copy" :class="{ 'is-copied': copiedKey === 'name' }" :aria-label="copiedKey === 'name' ? t('common.copied') : t('publicSite.models.copyName')" @click="copyValue(model.name, 'name')">
-                <template #icon>
-                  <Check v-if="copiedKey === 'name'" :size="17" aria-hidden="true" />
-                  <Copy v-else :size="17" aria-hidden="true" />
-                </template>
-              </AButton>
+              <UButton color="neutral" variant="ghost" square class="model-copy" :class="{ 'is-copied': copiedKey === 'name' }" :aria-label="copiedKey === 'name' ? t('common.copied') : t('publicSite.models.copyName')" @click="copyValue(model.name, 'name')">
+                <Icon v-if="copiedKey === 'name'" name="check" :size="17" aria-hidden="true" />
+                <Icon v-else name="copy" :size="17" aria-hidden="true" />
+              </UButton>
             </div>
             <div class="model-meta">
               <span>{{ platformLabel(model.platform) }}</span>
@@ -46,7 +44,7 @@
                   :data-testid="`model-capability-${cap.id}`"
                   class="capability-chip"
                 >
-                  <component :is="cap.icon" :size="12" aria-hidden="true" />
+                  <Icon :name="cap.icon" :size="12" aria-hidden="true" />
                   <span>{{ cap.label }}</span>
                 </li>
               </ul>
@@ -56,9 +54,9 @@
         <div class="model-navigation">
           <TabsList class="model-tab-list" :style="{ '--active-tab': ['overview', 'performance', 'api'].indexOf(activeTab) }" :aria-label="t('publicSite.models.modelDetails')">
             <span class="model-tab-pill" aria-hidden="true" />
-            <TabsTrigger value="overview"><Info aria-hidden="true" />{{ t('publicSite.modelDetail.overview') }}</TabsTrigger>
-            <TabsTrigger value="performance"><HeartPulse aria-hidden="true" />{{ t('publicSite.modelDetail.performance') }}</TabsTrigger>
-            <TabsTrigger value="api"><CodeXml aria-hidden="true" />{{ t('publicSite.modelDetail.api') }}</TabsTrigger>
+            <TabsTrigger value="overview"><Icon name="info" :size="16" aria-hidden="true" />{{ t('publicSite.modelDetail.overview') }}</TabsTrigger>
+            <TabsTrigger value="performance"><Icon name="signal" :size="16" aria-hidden="true" />{{ t('publicSite.modelDetail.performance') }}</TabsTrigger>
+            <TabsTrigger value="api"><Icon name="code" :size="16" aria-hidden="true" />{{ t('publicSite.modelDetail.api') }}</TabsTrigger>
           </TabsList>
           <div class="model-docs-links">
             <RouterLink
@@ -67,9 +65,9 @@
               data-testid="model-detail-page-link"
               @click="emit('close')"
             >
-              {{ t('publicSite.modelPage.pageLink') }}<ArrowUpRight :size="15" aria-hidden="true" />
+              {{ t('publicSite.modelPage.pageLink') }}<Icon name="arrow-up-right" :size="15" aria-hidden="true" />
             </RouterLink>
-            <RouterLink :to="apiDocsPath" class="model-docs" @click="emit('close')">{{ t('publicSite.nav.apiDocs') }}<ArrowUpRight :size="15" aria-hidden="true" /></RouterLink>
+            <RouterLink :to="apiDocsPath" class="model-docs" @click="emit('close')">{{ t('publicSite.nav.apiDocs') }}<Icon name="arrow-up-right" :size="15" aria-hidden="true" /></RouterLink>
           </div>
         </div>
       </div>
@@ -89,16 +87,14 @@
             <dt>{{ field.label }}</dt>
             <dd>
               <code>{{ field.value }}</code>
-              <AButton type="text" class="model-copy" :class="{ 'is-copied': copiedKey === field.key }" :aria-label="copiedKey === field.key ? t('common.copied') : t('publicSite.modelDetail.copy', { item: field.label })" @click="copyValue(field.value, field.key)">
-                <template #icon>
-                  <Check v-if="copiedKey === field.key" :size="16" aria-hidden="true" />
-                  <Copy v-else :size="16" aria-hidden="true" />
-                </template>
-              </AButton>
+              <UButton color="neutral" variant="ghost" square class="model-copy" :class="{ 'is-copied': copiedKey === field.key }" :aria-label="copiedKey === field.key ? t('common.copied') : t('publicSite.modelDetail.copy', { item: field.label })" @click="copyValue(field.value, field.key)">
+                <Icon v-if="copiedKey === field.key" name="check" :size="16" aria-hidden="true" />
+                <Icon v-else name="copy" :size="16" aria-hidden="true" />
+              </UButton>
             </dd>
           </div>
         </dl>
-        <RouterLink :to="apiDocsPath" class="api-guide" @click="emit('close')">{{ t('publicSite.nav.apiDocs') }} <ArrowUpRight :size="16" aria-hidden="true" /></RouterLink>
+        <RouterLink :to="apiDocsPath" class="api-guide" @click="emit('close')">{{ t('publicSite.nav.apiDocs') }} <Icon name="arrow-up-right" :size="16" aria-hidden="true" /></RouterLink>
       </TabsContent>
     </Tabs>
   </dialog>
@@ -108,9 +104,7 @@
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, unref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { ArrowUpRight, Brain, Check, CodeXml, Copy, Database, Eye, HeartPulse, Info, Radio, Wrench, X } from '@lucide/vue'
-import AButton from '@arco-design/web-vue/es/button'
-import '@arco-design/web-vue/es/button/style/css.js'
+import Icon from '@/components/icons/Icon.vue'
 import PlatformIcon from '@/components/common/PlatformIcon.vue'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { buildGatewayUrl } from '@/api/url'
@@ -128,12 +122,12 @@ const props = defineProps<{ model: PlazaModel; groups: ModelPlazaGroup[]; initia
 const emit = defineEmits<{ close: [] }>()
 const { t, locale } = useI18n()
 const growthCopy = computed(() => getGrowthCopy(locale))
-const CAPABILITY_ICONS: Record<ModelCapabilityId, typeof Radio> = {
-  streaming: Radio,
-  toolCalling: Wrench,
-  promptCaching: Database,
-  vision: Eye,
-  reasoning: Brain,
+const CAPABILITY_ICONS: Record<ModelCapabilityId, string> = {
+  streaming: 'radio',
+  toolCalling: 'sliders',
+  promptCaching: 'database',
+  vision: 'eye',
+  reasoning: 'brain',
 }
 const capabilityItems = computed(() =>
   inferModelCapabilities(props.model, props.groups).map(id => ({
@@ -209,19 +203,19 @@ onBeforeUnmount(() => {
 /* Motion references: DesignBookmark Tab pill and Stat card (https://designbookmark.com/motion).
    Independent Vue implementation: a shared sliding capsule, soft surfaces and short spring transitions. */
 .model-detail {
-  --detail-bg: var(--app-surface-card, #fff);
-  --detail-card: var(--app-surface-elevated, #fff);
-  --detail-ink: var(--app-text-primary, #1d2129);
-  --detail-muted: var(--app-text-secondary, #4e5969);
-  --detail-border: var(--app-border-subtle, #e5e8ef);
-  --detail-subtle: var(--app-surface-subtle, #f7f8fa);
-  --detail-accent: var(--console-rail-active-text, #174ccf);
-  --detail-accent-soft: var(--console-rail-active-bg, #e8f3ff);
-  --detail-success: #168252;
-  --detail-warning: #a46912;
-  --detail-warning-soft: #fff5e5;
-  --detail-danger: #ca3d50;
-  --detail-danger-soft: #fff0f2;
+  --detail-bg: var(--ui-bg);
+  --detail-card: var(--ui-bg);
+  --detail-ink: var(--ui-text-highlighted);
+  --detail-muted: var(--ui-text-muted);
+  --detail-border: var(--ui-border);
+  --detail-subtle: var(--ui-bg-muted);
+  --detail-accent: var(--ui-primary);
+  --detail-accent-soft: color-mix(in oklab, var(--ui-primary) 11%, var(--ui-bg));
+  --detail-success: var(--ui-success);
+  --detail-warning: var(--ui-warning);
+  --detail-warning-soft: color-mix(in oklab, var(--ui-warning) 12%, var(--ui-bg));
+  --detail-danger: var(--ui-error);
+  --detail-danger-soft: color-mix(in oklab, var(--ui-error) 12%, var(--ui-bg));
   --detail-gutter: clamp(20px, 3vw, 36px);
   position: fixed;
   inset: clamp(12px, 4dvh, 36px) 0 auto;
@@ -231,21 +225,15 @@ onBeforeUnmount(() => {
   margin: 0 auto;
   padding: 0;
   overflow: hidden;
-  border: none;
-  border-radius: 28px;
+  border: 1px solid var(--detail-border);
+  border-radius: calc(var(--ui-radius) * 4);
   background: var(--detail-bg);
   color: var(--detail-ink);
-  box-shadow: 0 30px 90px rgb(0 0 0 / 18%);
+  box-shadow: var(--app-shadow-dialog);
 }
-.model-detail[open] { display: flex; animation: detail-arrive 360ms cubic-bezier(.22, 1, .36, 1) both; }
-.dark .model-detail {
-  --detail-success: #34d17a;
-  --detail-warning: #efb869;
-  --detail-warning-soft: #352d20;
-  --detail-danger: #ff8796;
-  --detail-danger-soft: #392126;
-}
-.model-detail::backdrop { background: rgb(0 0 0 / 42%); backdrop-filter: blur(4px); }
+.model-detail[open] { display: flex; animation: detail-arrive 240ms cubic-bezier(.23, 1, .32, 1) both; }
+.model-detail::backdrop { background: color-mix(in oklab, var(--ui-bg-elevated) 75%, transparent); backdrop-filter: none; }
+:global(.dark) .model-detail::backdrop { background: rgb(0 0 0 / 0.68); }
 .model-tabs { display: flex; flex: 1; flex-direction: column; gap: 0; min-width: 0; min-height: 0; }
 .model-topbar { flex: none; padding: 30px var(--detail-gutter) 0; background: var(--detail-bg); }
 .model-header { display: flex; align-items: center; gap: 16px; padding-inline-end: 42px; }

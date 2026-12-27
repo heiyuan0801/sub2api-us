@@ -41,15 +41,6 @@ vi.mock('vue-i18n', () => ({
   useI18n: () => ({ locale: ref('en') }),
 }))
 
-vi.mock('@arco-design/web-vue/es/config-provider', () => ({
-  default: { name: 'AConfigProvider', template: '<div><slot /></div>' },
-}))
-
-vi.mock('@/plugins/arco', () => ({
-  defaultArcoLocale: {},
-  loadArcoLocale: vi.fn().mockResolvedValue({}),
-}))
-
 vi.mock('@/api/setup', () => ({
   getSetupStatus,
 }))

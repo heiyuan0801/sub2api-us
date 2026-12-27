@@ -53,17 +53,18 @@
         </RouterLink>
         <div class="ml-auto flex items-center gap-1 sm:gap-2">
           <Button variant="outline" size="sm" class="sm:w-52 sm:justify-start" @click="searchOpen = true" :aria-label="t('docs.search')">
-            <Search />
+            <UIcon name="i-kubai-search" class="size-4 shrink-0" aria-hidden="true" />
             <span class="hidden text-muted-foreground sm:inline">{{ t('docs.search') }}</span>
             <kbd class="ml-auto hidden rounded border px-1.5 text-[10px] text-muted-foreground sm:inline">⌘/Ctrl K</kbd>
           </Button>
           <LocaleSwitcher compact :locale-paths="languagePaths" />
           <Button variant="ghost" size="icon-sm" :aria-label="t(isDark ? 'nav.lightMode' : 'nav.darkMode')" @click="toggleTheme">
-            <Sun v-if="isDark" /><Moon v-else />
+            <UIcon v-if="isDark" name="i-kubai-sun" class="size-4" aria-hidden="true" />
+            <UIcon v-else name="i-kubai-moon" class="size-4" aria-hidden="true" />
           </Button>
           <Button as-child variant="ghost" size="sm">
             <RouterLink :to="auth.isAuthenticated ? consolePath : loginPath">
-              {{ t(auth.isAuthenticated ? 'docs.console' : 'home.login') }} <ArrowUpRight />
+              {{ t(auth.isAuthenticated ? 'docs.console' : 'home.login') }} <UIcon name="i-kubai-arrow-up-right" class="size-3.5" aria-hidden="true" />
             </RouterLink>
           </Button>
         </div>
@@ -72,8 +73,8 @@
         class="mx-auto flex max-w-[1500px] items-center justify-between gap-2 border-t border-border px-4 py-1.5"
         :class="headings.length ? 'xl:hidden' : 'lg:hidden'"
       >
-        <Button variant="ghost" size="sm" class="lg:hidden" @click="navigationOpen = true"><Menu /> {{ t('docs.categories') }}</Button>
-        <Button v-if="headings.length" variant="ghost" size="sm" class="ml-auto" @click="outlineOpen = true"><ListTree /> {{ t('docs.onThisPage') }}</Button>
+        <Button variant="ghost" size="sm" class="lg:hidden" @click="navigationOpen = true"><UIcon name="i-kubai-menu" class="size-4" aria-hidden="true" /> {{ t('docs.categories') }}</Button>
+        <Button v-if="headings.length" variant="ghost" size="sm" class="ml-auto" @click="outlineOpen = true"><UIcon name="i-kubai-list-tree" class="size-4" aria-hidden="true" /> {{ t('docs.onThisPage') }}</Button>
       </div>
     </header>
 
@@ -86,7 +87,7 @@
         <section v-if="loading && isIndex" class="space-y-10" aria-busy="true">
           <header class="border-b border-border pb-7">
             <div class="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-              <BookOpen class="size-3.5" aria-hidden="true" />
+              <UIcon name="i-kubai-book-open" class="size-3.5" aria-hidden="true" />
               <span>{{ app.siteName }}</span>
             </div>
             <h1 class="mt-3 text-[2rem] font-semibold leading-tight tracking-tight sm:text-[2.5rem]">
@@ -99,7 +100,7 @@
               <Button as-child variant="outline" size="sm">
                 <RouterLink :to="localizedPublicPath('/quickstart', activeLocale)">
                   {{ t('publicPortal.nav.quickstart') }}
-                  <ArrowRight class="size-3.5" aria-hidden="true" />
+                  <UIcon name="i-kubai-arrow-right" class="size-3.5" aria-hidden="true" />
                 </RouterLink>
               </Button>
               <Button as-child variant="ghost" size="sm">
@@ -134,7 +135,7 @@
           </div>
         </section>
         <section v-else-if="problem" class="rounded-xl border border-border p-6 sm:p-8">
-          <BookOpen class="mb-4 size-6 text-muted-foreground" />
+          <UIcon name="i-kubai-book-open" class="mb-4 size-6 text-muted-foreground" aria-hidden="true" />
           <h1 class="text-xl font-semibold">{{ t(problem) }}</h1>
           <div class="mt-5 flex flex-wrap gap-2">
             <Button v-if="problem === 'docs.loadFailed'" variant="outline" @click="reload">{{ t('docs.retry') }}</Button>
@@ -146,7 +147,7 @@
         <section v-else-if="isIndex" data-testid="docs-directory" class="space-y-10">
           <header class="border-b border-border pb-7">
             <div class="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-              <BookOpen class="size-3.5" aria-hidden="true" />
+              <UIcon name="i-kubai-book-open" class="size-3.5" aria-hidden="true" />
               <span>{{ app.siteName }}</span>
             </div>
             <h1 class="mt-3 text-[2rem] font-semibold leading-tight tracking-tight sm:text-[2.5rem]">
@@ -159,7 +160,7 @@
               <Button as-child variant="outline" size="sm">
                 <RouterLink :to="localizedPublicPath('/quickstart', activeLocale)">
                   {{ t('publicPortal.nav.quickstart') }}
-                  <ArrowRight class="size-3.5" aria-hidden="true" />
+                  <UIcon name="i-kubai-arrow-right" class="size-3.5" aria-hidden="true" />
                 </RouterLink>
               </Button>
               <Button as-child variant="ghost" size="sm">
@@ -171,7 +172,7 @@
           </header>
 
           <div v-if="!navigation.articles.length" class="rounded-xl border border-border p-6 sm:p-8">
-            <BookOpen class="mb-4 size-6 text-muted-foreground" />
+            <UIcon name="i-kubai-book-open" class="mb-4 size-6 text-muted-foreground" aria-hidden="true" />
             <p class="text-base font-medium">{{ t('docs.empty') }}</p>
             <div class="mt-5 flex flex-wrap gap-2">
               <Button as-child variant="outline"><RouterLink :to="localizedPublicPath('/quickstart', activeLocale)">{{ t('publicPortal.nav.quickstart') }}</RouterLink></Button>
@@ -199,8 +200,8 @@
                       {{ doc.title || doc.slug }}
                     </h3>
                     <span class="flex shrink-0 items-center gap-1 text-muted-foreground">
-                      <LockKeyhole v-if="doc.visibility === 'authenticated'" class="size-3.5" aria-hidden="true" />
-                      <ArrowRight class="size-4 transition-transform group-hover:translate-x-0.5 group-hover:text-primary" aria-hidden="true" />
+                      <UIcon v-if="doc.visibility === 'authenticated'" name="i-kubai-lock-keyhole" class="size-3.5" aria-hidden="true" />
+                      <UIcon name="i-kubai-arrow-right" class="size-4 transition-transform group-hover:translate-x-0.5 group-hover:text-primary" aria-hidden="true" />
                     </span>
                   </div>
                   <p v-if="doc.description" class="mt-2 line-clamp-2 break-words text-sm leading-6 text-muted-foreground">
@@ -212,7 +213,7 @@
           </div>
         </section>
         <section v-else-if="!article" class="rounded-xl border border-border p-6 sm:p-8">
-          <BookOpen class="mb-4 size-6 text-muted-foreground" />
+          <UIcon name="i-kubai-book-open" class="mb-4 size-6 text-muted-foreground" aria-hidden="true" />
           <h1 class="text-xl font-semibold">{{ t('docs.empty') }}</h1>
           <div class="mt-5 flex flex-wrap gap-2">
             <Button as-child variant="outline"><RouterLink :to="localizedPublicPath('/quickstart', activeLocale)">{{ t('publicPortal.nav.quickstart') }}</RouterLink></Button>
@@ -224,12 +225,12 @@
           <article data-testid="docs-article-view" :lang="articleHtmlLang">
             <div class="flex flex-wrap items-center gap-2 text-xs font-medium text-muted-foreground">
               <RouterLink :to="docsIndexPath" class="inline-flex items-center gap-1.5 transition-colors hover:text-foreground">
-                <BookOpen class="size-3.5" aria-hidden="true" />
+                <UIcon name="i-kubai-book-open" class="size-3.5" aria-hidden="true" />
                 <span>{{ t('docs.title') }}</span>
               </RouterLink>
               <span v-if="categoryName" aria-hidden="true">/</span>
               <span v-if="categoryName">{{ categoryName }}</span>
-              <span v-if="article.visibility === 'authenticated'" class="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5"><LockKeyhole class="size-3" />{{ t('docs.authenticated') }}</span>
+              <span v-if="article.visibility === 'authenticated'" class="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5"><UIcon name="i-kubai-lock-keyhole" class="size-3" aria-hidden="true" />{{ t('docs.authenticated') }}</span>
             </div>
             <h1 class="mt-4 text-[2rem] font-semibold leading-tight tracking-tight sm:text-[2.65rem]">{{ article.title }}</h1>
             <p v-if="article.description" class="mt-4 text-base leading-7 text-muted-foreground">{{ article.description }}</p>
@@ -243,7 +244,7 @@
                 @pointerenter="prefetchPath(articlePath(previous.slug))"
                 @focus="prefetchPath(articlePath(previous.slug))"
               >
-                <span><ArrowLeft class="size-3.5" />{{ t('docs.previous') }}</span>
+                <span><UIcon name="i-kubai-arrow-left" class="size-3.5" aria-hidden="true" />{{ t('docs.previous') }}</span>
                 <strong>{{ previous.title }}</strong>
               </RouterLink>
               <RouterLink
@@ -253,7 +254,7 @@
                 @pointerenter="prefetchPath(articlePath(next.slug))"
                 @focus="prefetchPath(articlePath(next.slug))"
               >
-                <span class="sm:justify-end">{{ t('docs.next') }}<ArrowRight class="size-3.5" /></span>
+                <span class="sm:justify-end">{{ t('docs.next') }}<UIcon name="i-kubai-arrow-right" class="size-3.5" aria-hidden="true" /></span>
                 <strong>{{ next.title }}</strong>
               </RouterLink>
             </nav>
@@ -291,7 +292,7 @@
 
       <aside class="docs-right hidden pl-5 xl:block" :aria-label="t('docs.onThisPage')">
         <template v-if="headings.length">
-          <h2 class="mb-3 flex items-center gap-2 text-sm font-semibold"><ListTree class="size-4" /> {{ t('docs.onThisPage') }}</h2>
+          <h2 class="mb-3 flex items-center gap-2 text-sm font-semibold"><UIcon name="i-kubai-list-tree" class="size-4" aria-hidden="true" /> {{ t('docs.onThisPage') }}</h2>
           <nav class="border-l border-border">
             <a v-for="heading in headings" :key="heading.id" :href="headingHref(heading.id)" :aria-current="activeHeading === heading.id ? 'location' : undefined"
               :class="['docs-heading-link', { 'is-active': activeHeading === heading.id }]" :style="{ paddingInlineStart: `${12 + Math.max(0, heading.level - 2) * 10}px` }"
@@ -301,29 +302,35 @@
       </aside>
     </div>
 
-    <ADrawer
-      v-model:visible="navigationOpen"
-      placement="left"
-      :width="300"
+    <USlideover
+      v-model:open="navigationOpen"
+      side="left"
       :title="t('docs.categories')"
-      :footer="false"
-      :unmount-on-close="true"
+      :ui="{
+        overlay: 'bg-elevated/75 dark:bg-black/68 backdrop-blur-none',
+        content: 'max-w-[300px]'
+      }"
     >
-      <DocsNavigation :navigation="navigation" :active="article?.slug" :lang="activeLocale" @navigate="navigationOpen = false" />
-    </ADrawer>
-    <ADrawer
-      v-model:visible="outlineOpen"
-      placement="right"
-      :width="280"
+      <template #body>
+        <DocsNavigation :navigation="navigation" :active="article?.slug" :lang="activeLocale" @navigate="navigationOpen = false" />
+      </template>
+    </USlideover>
+    <USlideover
+      v-model:open="outlineOpen"
+      side="right"
       :title="t('docs.onThisPage')"
-      :footer="false"
-      :unmount-on-close="true"
+      :ui="{
+        overlay: 'bg-elevated/75 dark:bg-black/68 backdrop-blur-none',
+        content: 'max-w-[280px]'
+      }"
     >
-      <nav>
-        <a v-for="heading in headings" :key="heading.id" :href="headingHref(heading.id)" class="docs-heading-link"
-          :style="{ paddingInlineStart: `${Math.max(0, heading.level - 2) * 12}px` }" @click.prevent="jumpTo(heading.id)">{{ heading.text }}</a>
-      </nav>
-    </ADrawer>
+      <template #body>
+        <nav>
+          <a v-for="heading in headings" :key="heading.id" :href="headingHref(heading.id)" class="docs-heading-link"
+            :style="{ paddingInlineStart: `${Math.max(0, heading.level - 2) * 12}px` }" @click.prevent="jumpTo(heading.id)">{{ heading.text }}</a>
+        </nav>
+      </template>
+    </USlideover>
     <DocsSearch :open="searchOpen" :lang="activeLocale" @close="searchOpen = false" />
   </div>
 </template>
@@ -333,9 +340,6 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { getActivePinia } from 'pinia'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import ADrawer from '@arco-design/web-vue/es/drawer'
-import '@arco-design/web-vue/es/drawer/style/css.js'
-import { ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, ListTree, LockKeyhole, Menu, Moon, Search, Sun } from '@lucide/vue'
 import { useAppStore } from '@/stores/app'
 import { useAuthStore } from '@/stores/auth'
 import { useThemeStore } from '@/stores/theme'
@@ -624,8 +628,6 @@ function toggleTheme() {
   }
   fallbackDark.value = !fallbackDark.value
   document.documentElement.classList.toggle('dark', fallbackDark.value)
-  if (fallbackDark.value) document.body.setAttribute('arco-theme', 'dark')
-  else document.body.removeAttribute('arco-theme')
   localStorage.setItem('theme', fallbackDark.value ? 'dark' : 'light')
 }
 
@@ -700,13 +702,13 @@ onUnmounted(() => {
 }
 .docs-left, .docs-right { position: sticky; top: 4rem; align-self: start; max-height: calc(100dvh - 4rem); overflow-y: auto; padding-top: 2rem; padding-bottom: 2rem; }
 .docs-left { min-height: calc(100dvh - 4rem); }
-.docs-heading-link { display: block; padding: .36rem .4rem; font-size: .81rem; color: hsl(var(--muted-foreground)); overflow-wrap: anywhere; }
-.docs-heading-link:hover, .docs-heading-link.is-active { color: hsl(var(--foreground)); }
-.docs-heading-link.is-active { font-weight: 600; color: hsl(var(--primary)); box-shadow: -2px 0 hsl(var(--primary)); }
-.docs-neighbor { display: flex; min-width: 0; flex-direction: column; gap: .4rem; border: 1px solid hsl(var(--border)); border-radius: .75rem; padding: .85rem 1rem; transition: background .15s; }
-.docs-neighbor:hover { background: hsl(var(--muted)); }
-.docs-neighbor span { display: flex; align-items: center; gap: .35rem; font-size: .75rem; color: hsl(var(--muted-foreground)); }
-.docs-neighbor strong { font-size: .9rem; font-weight: 600; overflow-wrap: anywhere; }
-.docs-directory-card { display: flex; min-width: 0; flex-direction: column; justify-content: space-between; border: 1px solid hsl(var(--border)); border-radius: .85rem; padding: 1.05rem 1.15rem; background: hsl(var(--background)); transition: border-color .15s, background-color .15s; }
-.docs-directory-card:hover { border-color: hsl(var(--primary)); background: hsl(var(--muted) / .45); }
+.docs-heading-link { display: block; padding: .36rem .4rem; font-size: .81rem; color: var(--ui-text-muted); overflow-wrap: anywhere; }
+.docs-heading-link:hover, .docs-heading-link.is-active { color: var(--ui-text-highlighted); }
+.docs-heading-link.is-active { font-weight: 600; color: var(--ui-primary); box-shadow: -2px 0 var(--ui-primary); }
+.docs-neighbor { display: flex; min-width: 0; flex-direction: column; gap: .4rem; border: 1px solid var(--ui-border); border-radius: .75rem; background: var(--ui-bg); padding: .85rem 1rem; transition: background-color .15s, border-color .15s; }
+.docs-neighbor:hover { border-color: var(--ui-border-accented); background: var(--ui-bg-elevated); }
+.docs-neighbor span { display: flex; align-items: center; gap: .35rem; font-size: .75rem; color: var(--ui-text-muted); }
+.docs-neighbor strong { font-size: .9rem; font-weight: 600; color: var(--ui-text-highlighted); overflow-wrap: anywhere; }
+.docs-directory-card { display: flex; min-width: 0; flex-direction: column; justify-content: space-between; border: 1px solid var(--ui-border); border-radius: .85rem; padding: 1.05rem 1.15rem; background: var(--ui-bg); transition: border-color .15s, background-color .15s; }
+.docs-directory-card:hover { border-color: var(--ui-primary); background: var(--ui-bg-muted); }
 </style>

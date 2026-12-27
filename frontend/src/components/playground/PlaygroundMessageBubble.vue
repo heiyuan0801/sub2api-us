@@ -15,27 +15,27 @@
           class="inline-flex h-6 w-6 items-center justify-center rounded-md text-xs font-semibold"
           :class="
             message.role === 'user'
-              ? 'bg-primary text-primary-foreground'
-              : 'bg-muted text-foreground'
+              ? 'bg-primary text-inverted'
+              : 'bg-elevated text-toned ring-1 ring-inset ring-default'
           "
         >
-          <User v-if="message.role === 'user'" :size="13" aria-hidden="true" />
-          <Bot v-else :size="13" aria-hidden="true" />
+          <UIcon v-if="message.role === 'user'" name="i-kubai-user" class="size-3.5" aria-hidden="true" />
+          <UIcon v-else name="i-kubai-cpu" class="size-3.5" aria-hidden="true" />
         </span>
-        <span class="text-xs font-semibold text-foreground">
+        <span class="text-xs font-semibold text-highlighted">
           {{ message.role === 'user' ? copy.roleUser : copy.roleAssistant }}
         </span>
         <span
           v-if="message.role === 'assistant' && message.model"
-          class="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground"
+          class="rounded bg-elevated px-1.5 py-0.5 font-mono text-[10px] text-muted"
         >
           {{ message.model }}
         </span>
         <span
           v-if="message.status === 'streaming'"
-          class="inline-flex items-center gap-1 rounded-full bg-blue-500/15 px-2 py-0.5 text-[10px] font-semibold text-blue-700 dark:text-blue-300"
+          class="inline-flex items-center gap-1 rounded-full bg-primary/12 px-2 py-0.5 text-[10px] font-semibold text-primary"
         >
-          <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-blue-500" />
+          <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />
           {{ streamingLabel }}
         </span>
       </div>
@@ -44,7 +44,7 @@
       <div class="flex items-center gap-1 opacity-100 sm:opacity-75 sm:group-hover:opacity-100">
         <span
           v-if="message.metrics && (message.metrics.ttftMs != null || message.metrics.outputTokens > 0)"
-          class="mr-1 hidden font-mono text-[10px] text-muted-foreground sm:inline"
+          class="mr-1 hidden font-mono text-[10px] tabular-nums text-muted sm:inline"
         >
           <template v-if="message.metrics.ttftMs != null">{{ Math.round(message.metrics.ttftMs) }}ms</template>
           <template v-if="message.metrics.ttftMs != null && message.metrics.outputTokens > 0"> · </template>
@@ -54,34 +54,34 @@
           v-if="message.content"
           type="button"
           data-testid="message-copy-btn"
-          class="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+          class="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-muted hover:bg-elevated hover:text-highlighted"
           :title="copy.copyMessage"
           @click="handleCopy"
         >
-          <Check v-if="copied" :size="12" aria-hidden="true" />
-          <Copy v-else :size="12" aria-hidden="true" />
+          <UIcon v-if="copied" name="i-kubai-check" class="size-3" aria-hidden="true" />
+          <UIcon v-else name="i-kubai-copy" class="size-3" aria-hidden="true" />
           <span>{{ copied ? copy.copiedMessage : copy.copyMessage }}</span>
         </button>
         <button
           v-if="canRegenerate && !disabled"
           type="button"
           data-testid="message-regenerate-btn"
-          class="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+          class="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-muted hover:bg-elevated hover:text-highlighted"
           :title="copy.regenerate"
           @click="$emit('regenerate', message.id)"
         >
-          <RotateCcw :size="12" aria-hidden="true" />
+          <UIcon name="i-kubai-rotate-ccw" class="size-3" aria-hidden="true" />
           <span>{{ copy.regenerate }}</span>
         </button>
         <button
           v-if="!disabled"
           type="button"
           data-testid="message-delete-btn"
-          class="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-[11px] font-medium text-muted-foreground hover:bg-red-500/10 hover:text-red-600 dark:hover:text-red-400"
+          class="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-[11px] font-medium text-muted hover:bg-error/10 hover:text-error"
           :title="copy.deleteMessage"
           @click="$emit('delete', message.id)"
         >
-          <Trash2 :size="12" aria-hidden="true" />
+          <UIcon name="i-kubai-trash" class="size-3" aria-hidden="true" />
         </button>
       </div>
     </div>
@@ -121,12 +121,12 @@
         @click="thinkingExpanded = !thinkingExpanded"
       >
         <span class="inline-flex items-center gap-1.5">
-          <Sparkles :size="13" aria-hidden="true" />
+          <UIcon name="i-kubai-sparkles" class="size-3.5" aria-hidden="true" />
           <span>{{ message.status === 'streaming' && !message.content ? copy.thinkingStreamingLabel : copy.thinkingLabel }}</span>
         </span>
-        <ChevronDown
-          :size="14"
-          class="transition-transform"
+        <UIcon
+          name="i-kubai-chevron-down"
+          class="size-3.5 transition-transform"
           :class="{ 'rotate-180': thinkingExpanded }"
           aria-hidden="true"
         />
@@ -189,10 +189,10 @@
         <div class="flex items-center justify-end gap-1.5 border-t border-border px-2.5 py-1.5">
           <button
             type="button"
-            class="inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+            class="inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-medium text-muted hover:bg-elevated hover:text-highlighted"
             @click="downloadImageAsset(imgSrc, `playground-chat-${idx + 1}`)"
           >
-            <Download :size="12" aria-hidden="true" />
+            <UIcon name="i-kubai-download" class="size-3" aria-hidden="true" />
             <span>{{ copy.downloadPng }}</span>
           </button>
         </div>
@@ -213,7 +213,6 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from 'vue'
-import { Bot, Check, ChevronDown, Copy, Download, RotateCcw, Sparkles, Trash2, User } from '@lucide/vue'
 import { useClipboard } from '@/composables/useClipboard'
 import type { PlaygroundAndGrowthWave2Copy } from '@/features/overseas/playgroundCopy'
 import type { ChatMessage } from './playgroundTypes'
@@ -278,8 +277,8 @@ onBeforeUnmount(() => {
   margin: 0.65rem 0;
   overflow-x: auto;
   border-radius: 0.5rem;
-  border: 1px solid hsl(var(--border));
-  background: hsl(var(--muted) / 0.65);
+  border: 1px solid var(--ui-border);
+  background: var(--ui-bg-muted);
   padding: 0.75rem 0.9rem;
   font-size: 0.8rem;
   line-height: 1.5;
@@ -290,7 +289,7 @@ onBeforeUnmount(() => {
 }
 .playground-prose :deep(:not(pre) > code) {
   border-radius: 0.25rem;
-  background: hsl(var(--muted));
+  background: var(--ui-bg-muted);
   padding: 0.1rem 0.35rem;
 }
 .playground-prose :deep(ul),
@@ -312,23 +311,23 @@ onBeforeUnmount(() => {
 }
 .playground-prose :deep(th),
 .playground-prose :deep(td) {
-  border: 1px solid hsl(var(--border));
+  border: 1px solid var(--ui-border);
   padding: 0.35rem 0.6rem;
   text-align: left;
 }
 .playground-prose :deep(th) {
-  background: hsl(var(--muted) / 0.6);
+  background: var(--ui-bg-muted);
   font-weight: 600;
 }
 .playground-prose :deep(a) {
-  color: hsl(var(--primary));
+  color: var(--ui-primary);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
 .playground-prose :deep(blockquote) {
   margin: 0.5rem 0;
-  border-left: 3px solid hsl(var(--border));
+  border-left: 3px solid var(--ui-border);
   padding-left: 0.75rem;
-  color: hsl(var(--muted-foreground));
+  color: var(--ui-text-muted);
 }
 </style>

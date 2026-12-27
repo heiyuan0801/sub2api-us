@@ -128,8 +128,9 @@ const cacheDetailLabel = () => t('usage.cacheBreakdown')
 </script>
 
 <style scoped>
-.metric-icon { @apply absolute right-4 top-4 rounded-md bg-muted p-2 text-muted-foreground; }
+@reference "../../../style.css";
+.metric-icon { @apply absolute right-4 top-4 rounded-lg bg-elevated/80 p-2 text-toned ring-1 ring-inset ring-default; }
 .usage-metric > div:last-child { @apply w-full min-w-0; }
-.usage-metric > div:last-child > p:first-child { @apply mb-3 pr-10 text-sm font-medium text-muted-foreground; }
-.metric-value { @apply mb-2 text-3xl font-semibold tracking-tight text-foreground; font-variant-numeric: tabular-nums; }
+.usage-metric > div:last-child > p:first-child { @apply mb-3 pr-10 text-xs font-medium uppercase tracking-[0.02em] text-muted; }
+.metric-value { @apply mb-2 text-2xl font-semibold tracking-tight text-highlighted; font-variant-numeric: tabular-nums; }
 </style>

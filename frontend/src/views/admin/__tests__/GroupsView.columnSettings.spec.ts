@@ -229,7 +229,7 @@ const openColumnSettings = async (wrapper: ReturnType<typeof mount>) => {
 }
 
 const clickColumnToggle = async (label: string) => {
-  const popover = new DOMWrapper(document.body).get('.arco-popover')
+  const popover = new DOMWrapper(document.body).get('[data-testid="groups-column-settings-popover"]')
   const checkbox = popover.findAll('label').find(item => item.text().trim() === label)
   expect(checkbox, `column toggle ${label}`).toBeTruthy()
   const input = checkbox!.get<HTMLInputElement>('input[type="checkbox"]')

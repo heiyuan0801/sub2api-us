@@ -1,11 +1,11 @@
 <template>
-  <div class="min-h-screen bg-gray-50 px-4 py-10 dark:bg-dark-900">
+  <div class="min-h-screen bg-(--app-page-bg) px-4 py-10 text-default">
     <div class="mx-auto max-w-2xl">
-      <div class="card p-6">
-        <h1 class="text-lg font-semibold text-gray-900 dark:text-white">
+      <div class="rounded-2xl border border-default bg-default p-6 shadow-(--app-shadow-card)">
+        <h1 class="text-lg font-semibold text-highlighted">
           {{ callbackTitleText }}
         </h1>
-        <p class="mt-2 text-sm text-gray-600 dark:text-gray-400">
+        <p class="mt-2 text-sm text-muted">
           {{ errorMessage || callbackProcessingText }}
         </p>
 
@@ -13,20 +13,18 @@
           v-if="!errorMessage"
           class="mt-6 flex items-center justify-center py-10"
         >
-          <div
-            class="h-8 w-8 animate-spin rounded-full border-4 border-primary-500 border-t-transparent"
-          ></div>
+          <UIcon name="i-kubai-loader-circle" class="size-8 animate-spin text-primary" aria-hidden="true" />
         </div>
 
         <div
           v-else
-          class="mt-6 rounded-lg border border-gray-200 bg-gray-50 p-4 dark:border-dark-700 dark:bg-dark-800/80"
+          class="mt-6 rounded-xl border border-default bg-muted p-4"
         >
-          <p class="text-sm text-gray-700 dark:text-gray-300">
+          <p class="text-sm text-default">
             {{ errorMessage }}
           </p>
           <button
-            class="btn btn-primary mt-4"
+            class="btn btn-primary mt-4 rounded-full"
             type="button"
             @click="goBackToPayment"
           >

@@ -1,13 +1,13 @@
 <template>
   <div v-if="snapshot" class="space-y-1" data-testid="monitor-quota-view">
-    <!-- 套餐等级徽章（如智谱 plan level / Claude 订阅档） -->
+    <!-- 套餐等级徽章 -->
     <div v-if="snapshot.plan_level" class="flex flex-wrap items-center gap-1.5">
-      <span class="rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-medium text-gray-600 dark:bg-dark-600 dark:text-gray-300">
+      <span class="rounded-sm bg-elevated px-1.5 py-0.5 text-[10px] font-medium text-muted ring-1 ring-inset ring-default">
         {{ snapshot.plan_level }}
       </span>
     </div>
 
-    <!-- 用量窗口条形图（复用账号页 UsageProgressBar：同阈值配色、同倒计时格式） -->
+    <!-- 用量窗口条形图 -->
     <div v-if="snapshot.success && tierRows.length" class="space-y-1">
       <UsageProgressBar
         v-for="row in tierRows"
@@ -22,18 +22,18 @@
       />
     </div>
 
-    <!-- 余额（国产 payg；支持多币种） -->
-    <div v-if="snapshot.success && balanceRows.length" class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px]">
+    <!-- 余额 -->
+    <div v-if="snapshot.success && balanceRows.length" class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] tabular-nums">
       <span
         v-for="b in balanceRows"
         :key="b.currency"
-        :class="['font-medium', b.balance <= 0 ? 'text-red-600 dark:text-red-400' : 'text-gray-600 dark:text-gray-300']"
+        :class="['font-medium', b.balance <= 0 ? 'text-error' : 'text-muted']"
       >
         {{ b.balance.toFixed(2) }} {{ b.currency }}
       </span>
     </div>
 
-    <div v-if="!snapshot.success" class="truncate text-[10px] text-red-600 dark:text-red-400" :title="snapshot.error" data-testid="monitor-quota-error">
+    <div v-if="!snapshot.success" class="truncate text-[10px] text-error" :title="snapshot.error" data-testid="monitor-quota-error">
       {{ truncatedError }}
     </div>
   </div>
@@ -45,13 +45,6 @@ import { useI18n } from 'vue-i18n'
 import type { MonitorQuotaSnapshot, MonitorQuotaTier } from '@/api/admin/channelMonitor'
 import UsageProgressBar from '@/components/account/UsageProgressBar.vue'
 
-/**
- * 配额快照渲染（管理端监控列表/运行结果 + 用户端监控卡片共用）。
- * 用量条直接复用账号页的 UsageProgressBar（与 CNProviderQuotaCell、
- * AccountUsageCell 同一组件：同阈值配色、同倒计时格式）；tier 的
- * Window/Label 是后端约定的机器 token，已知 token 走 i18n，未知 token
- * 原样展示（前向兼容）。
- */
 const props = defineProps<{
   snapshot?: MonitorQuotaSnapshot | null
 }>()
@@ -68,7 +61,6 @@ interface QuotaTierRow {
   tier: MonitorQuotaTier
 }
 
-// 已知的 window/label 机器 token → i18n key（monitorCommon.quota.*）。
 const windowI18nKeys: Record<string, string> = {
   '5h': 'monitorCommon.quota.windows.5h',
   '7d': 'monitorCommon.quota.windows.7d',
@@ -101,7 +93,6 @@ function tierLabel(tier: MonitorQuotaTier): string {
   return `${label}/${window}`
 }
 
-// tier 配色按数组顺序轮转（UsageProgressBar 支持的色板）。
 const tierColors: TierColor[] = ['indigo', 'emerald', 'purple', 'amber']
 
 const tierRows = computed<QuotaTierRow[]>(() =>

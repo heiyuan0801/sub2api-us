@@ -34,10 +34,10 @@ function handleClick() {
     :disabled="disabled"
     :class="
       cn(
-        'inline-flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-1 text-sm font-medium whitespace-nowrap transition-all outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:pointer-events-none disabled:opacity-50',
+        'inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3 py-1 text-sm font-medium whitespace-nowrap shadow-none transition-colors outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:pointer-events-none disabled:opacity-50',
         isActive
-          ? 'bg-card text-primary shadow-sm'
-          : 'text-muted-foreground hover:text-foreground',
+          ? 'bg-default text-highlighted ring-1 ring-accented/70'
+          : 'text-muted hover:text-highlighted',
         props.class,
       )
     "

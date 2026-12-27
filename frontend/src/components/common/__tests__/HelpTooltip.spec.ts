@@ -1,189 +1,252 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { enableAutoUnmount, mount } from '@vue/test-utils'
-import { nextTick } from 'vue'
+import { flushPromises, mount } from '@vue/test-utils'
+import { createI18n } from 'vue-i18n'
 import HelpTooltip from '@/components/common/HelpTooltip.vue'
 
-enableAutoUnmount(afterEach)
+function findTooltip(): HTMLDivElement | null {
+  const tooltip = document.body.querySelector('[role="tooltip"]')
+  return tooltip instanceof HTMLDivElement ? tooltip : null
+}
 
 function getTooltipElement(): HTMLDivElement {
-  const tooltip = document.body.querySelector('[role="tooltip"]')
-  if (!(tooltip instanceof HTMLDivElement)) {
+  const tooltip = findTooltip()
+  if (!tooltip) {
     throw new Error('tooltip element not found')
   }
   return tooltip
 }
 
+const isOpen = () => findTooltip() !== null
+
 describe('HelpTooltip', () => {
   afterEach(() => {
-    vi.restoreAllMocks()
-    vi.unstubAllGlobals()
     document.body.innerHTML = ''
   })
 
   it('keeps the existing hover interaction by default', async () => {
     const wrapper = mount(HelpTooltip, {
       attachTo: document.body,
-      props: {
-        content: 'hover details',
-      },
+      props: { content: 'hover details' },
     })
 
     const trigger = wrapper.get('.group')
-    const tooltip = getTooltipElement()
-
-    expect(tooltip.style.display).toBe('none')
+    expect(isOpen()).toBe(false)
 
     await trigger.trigger('mouseenter')
-    await nextTick()
-    expect(tooltip.style.display).not.toBe('none')
+    await flushPromises()
+    expect(isOpen()).toBe(true)
+    expect(getTooltipElement().textContent).toContain('hover details')
 
     await trigger.trigger('mouseleave')
-    await nextTick()
-    expect(tooltip.style.display).toBe('none')
+    await flushPromises()
+    expect(isOpen()).toBe(false)
+
+    wrapper.unmount()
   })
 
   it('keeps a hover tooltip open while the pointer moves between the trigger and the tooltip', async () => {
     const wrapper = mount(HelpTooltip, {
       attachTo: document.body,
-      props: {
-        content: 'copyable details',
-      },
+      props: { content: 'copyable details' },
     })
 
     const trigger = wrapper.get('.group')
-    const tooltip = getTooltipElement()
 
     await trigger.trigger('mouseenter')
-    await nextTick()
-    expect(tooltip.style.display).not.toBe('none')
+    await flushPromises()
+    const tooltip = getTooltipElement()
+    expect(isOpen()).toBe(true)
 
     await trigger.trigger('mouseleave', { relatedTarget: tooltip })
-    await nextTick()
-    expect(tooltip.style.display).not.toBe('none')
+    await flushPromises()
+    expect(isOpen()).toBe(true)
 
     tooltip.dispatchEvent(new MouseEvent('mouseleave', { relatedTarget: trigger.element }))
-    await nextTick()
-    expect(tooltip.style.display).not.toBe('none')
+    await flushPromises()
+    expect(isOpen()).toBe(true)
 
     tooltip.dispatchEvent(new MouseEvent('mouseleave', { relatedTarget: null }))
-    await nextTick()
-    expect(tooltip.style.display).toBe('none')
+    await flushPromises()
+    expect(isOpen()).toBe(false)
+
+    wrapper.unmount()
   })
 
   it('supports click-to-toggle details and closes on outside click', async () => {
     const wrapper = mount(HelpTooltip, {
       attachTo: document.body,
-      props: {
-        content: 'click details',
-        trigger: 'click',
-      },
+      props: { content: 'click details', trigger: 'click' },
     })
 
     const trigger = wrapper.get('.group')
-    const tooltip = getTooltipElement()
-
-    expect(tooltip.style.display).toBe('none')
+    expect(isOpen()).toBe(false)
 
     await trigger.trigger('click')
-    await nextTick()
-    expect(tooltip.style.display).not.toBe('none')
-    expect(tooltip.textContent).toContain('click details')
+    await flushPromises()
+    expect(isOpen()).toBe(true)
+    expect(getTooltipElement().textContent).toContain('click details')
 
-    const closeButton = tooltip.querySelector('button[aria-label="Close"]')
+    const closeButton = getTooltipElement().querySelector('button[aria-label="Close"]')
     if (!(closeButton instanceof HTMLButtonElement)) {
       throw new Error('close button not found')
     }
     closeButton.click()
-    await nextTick()
-    expect(tooltip.style.display).toBe('none')
+    await flushPromises()
+    expect(isOpen()).toBe(false)
 
     await trigger.trigger('click')
-    await nextTick()
-    expect(tooltip.style.display).not.toBe('none')
+    await flushPromises()
+    expect(isOpen()).toBe(true)
 
     document.body.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-    await nextTick()
-    expect(tooltip.style.display).toBe('none')
+    await flushPromises()
+    expect(isOpen()).toBe(false)
+
+    wrapper.unmount()
   })
 
-  it.each([
-    { scrollX: 120, scrollY: 0 },
-    { scrollX: 0, scrollY: 240 },
-    { scrollX: 120, scrollY: 240 },
-  ])('uses viewport coordinates when opening with scroll ($scrollX, $scrollY)', async ({ scrollX, scrollY }) => {
-    vi.stubGlobal('scrollX', scrollX)
-    vi.stubGlobal('scrollY', scrollY)
+  it('closes a click tooltip on Escape and when the trigger is clicked again', async () => {
     const wrapper = mount(HelpTooltip, {
       attachTo: document.body,
-      props: { content: 'positioned details' },
+      props: { content: 'esc details', trigger: 'click' },
     })
     const trigger = wrapper.get('.group')
-    vi.spyOn(trigger.element, 'getBoundingClientRect').mockReturnValue(new DOMRect(80, 160, 24, 24))
 
-    await trigger.trigger('mouseenter')
-    await nextTick()
+    await trigger.trigger('click')
+    await flushPromises()
+    expect(isOpen()).toBe(true)
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    await flushPromises()
+    expect(isOpen()).toBe(false)
 
-    const tooltip = getTooltipElement()
-    expect(tooltip.style.display).not.toBe('none')
-    expect(tooltip.classList.contains('fixed')).toBe(true)
-    expect(tooltip.style.left).toBe('92px')
-    expect(tooltip.style.top).toBe('152px')
+    await trigger.trigger('click')
+    await flushPromises()
+    expect(isOpen()).toBe(true)
+    await trigger.trigger('click')
+    await flushPromises()
+    expect(isOpen()).toBe(false)
+
+    wrapper.unmount()
   })
 
-  it('keeps the tooltip inside a narrow mobile viewport', async () => {
-    vi.stubGlobal('innerWidth', 375)
+  it('renders both default slot and named #content slot fallback', async () => {
+    const defaultWrapper = mount(HelpTooltip, {
+      attachTo: document.body,
+      props: { trigger: 'auto', ariaLabel: 'Default slot' },
+      slots: { default: '<span class="text-highlighted">default body</span>' },
+    })
+
+    await defaultWrapper.get('.group').trigger('mouseenter')
+    await flushPromises()
+    expect(getTooltipElement().textContent?.trim()).toBe('default body')
+    defaultWrapper.unmount()
+
+    const namedWrapper = mount(HelpTooltip, {
+      attachTo: document.body,
+      props: { trigger: 'auto', ariaLabel: 'Named slot' },
+      slots: { content: '<span class="text-highlighted">named content body</span>' },
+    })
+
+    await namedWrapper.get('.group').trigger('mouseenter')
+    await flushPromises()
+    expect(getTooltipElement().textContent?.trim()).toBe('named content body')
+    namedWrapper.unmount()
+  })
+
+  it('defaults to auto trigger with 300ms/200ms pointer hover buffer and click pinning', async () => {
+    vi.useFakeTimers()
     const wrapper = mount(HelpTooltip, {
       attachTo: document.body,
-      props: { content: 'edge details' },
+      props: { content: 'buffered details' },
     })
+
+    const btn = wrapper.get('button[data-hint-trigger]')
+    expect(btn.classes()).toContain("[@media(pointer:coarse)]:after:-inset-3")
+
     const trigger = wrapper.get('.group')
-    const tooltip = getTooltipElement()
-    // 图标贴在视口左侧、靠近顶部：居中会向左溢出，上方也放不下
-    vi.spyOn(trigger.element, 'getBoundingClientRect').mockReturnValue(new DOMRect(20, 40, 16, 16))
-    vi.spyOn(tooltip, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 256, 80))
-
+    await trigger.trigger('pointerenter', { pointerType: 'mouse' })
     await trigger.trigger('mouseenter')
-    await nextTick()
+    vi.advanceTimersByTime(299)
+    await flushPromises()
+    expect(isOpen()).toBe(false)
 
-    expect(tooltip.style.left).toBe('8px')
-    expect(tooltip.style.top).toBe('64px')
+    vi.advanceTimersByTime(1)
+    await flushPromises()
+    expect(isOpen()).toBe(true)
+
+    await trigger.trigger('pointerleave', { pointerType: 'mouse', relatedTarget: null })
+    await trigger.trigger('mouseleave', { relatedTarget: null })
+    vi.advanceTimersByTime(150)
+    await flushPromises()
+    expect(isOpen()).toBe(true)
+
+    const tooltip = getTooltipElement()
+    tooltip.dispatchEvent(new Event('pointerenter'))
+    vi.advanceTimersByTime(300)
+    await flushPromises()
+    expect(isOpen()).toBe(true)
+
+    tooltip.dispatchEvent(Object.assign(new MouseEvent('pointerleave', { relatedTarget: null }), { pointerType: 'mouse' }))
+    vi.advanceTimersByTime(200)
+    await flushPromises()
+    expect(isOpen()).toBe(false)
+
+    await trigger.trigger('click')
+    await flushPromises()
+    expect(isOpen()).toBe(true)
+
+    vi.useRealTimers()
+    wrapper.unmount()
   })
 
-  it.each(['window scroll', 'nested scroll', 'resize'] as const)(
-    'recalculates viewport coordinates for an open tooltip on %s',
-    async (change) => {
-      const container = document.createElement('div')
-      document.body.appendChild(container)
-      const wrapper = mount(HelpTooltip, {
-        attachTo: container,
-        props: { content: 'moving details', trigger: 'click' },
-      })
-      const trigger = wrapper.get('.group')
-      const getBoundingClientRect = vi.spyOn(trigger.element, 'getBoundingClientRect')
-        .mockReturnValue(new DOMRect(80, 160, 24, 24))
+  it('uses localized common.close aria-label when vue-i18n is installed', async () => {
+    const i18n = createI18n({
+      legacy: false,
+      locale: 'zh',
+      messages: { zh: { common: { close: '关闭', info: '信息' } } },
+    })
+    const wrapper = mount(HelpTooltip, {
+      attachTo: document.body,
+      props: { content: '详情', trigger: 'click' },
+      global: { plugins: [i18n] },
+    })
 
-      await trigger.trigger('click')
-      await nextTick()
+    await wrapper.get('.group').trigger('click')
+    await flushPromises()
+    expect(getTooltipElement().querySelector('button[aria-label="关闭"]')).not.toBeNull()
+    wrapper.unmount()
+  })
 
-      const tooltip = getTooltipElement()
-      expect(tooltip.style.left).toBe('92px')
-      expect(tooltip.style.top).toBe('152px')
+  it('registers zero document listeners while closed and shares a single capture click listener while open', async () => {
+    const addSpy = vi.spyOn(document, 'addEventListener')
+    const removeSpy = vi.spyOn(document, 'removeEventListener')
+    const countCaptureClick = (spy: typeof addSpy) =>
+      spy.mock.calls.filter(([type, , options]) => type === 'click' && options === true).length
 
-      vi.stubGlobal('scrollX', 120)
-      vi.stubGlobal('scrollY', 240)
-      getBoundingClientRect.mockReturnValue(new DOMRect(40, 100, 32, 24))
+    const w1 = mount(HelpTooltip, { attachTo: document.body, props: { content: 'one', trigger: 'click' } })
+    const w2 = mount(HelpTooltip, { attachTo: document.body, props: { content: 'two', trigger: 'hover' } })
 
-      if (change === 'nested scroll') {
-        container.dispatchEvent(new Event('scroll', { bubbles: false }))
-      } else {
-        window.dispatchEvent(new Event(change === 'resize' ? 'resize' : 'scroll'))
-      }
-      await nextTick()
+    expect(addSpy.mock.calls.filter(([type]) => type === 'click' || type === 'keydown')).toHaveLength(0)
+    expect(w1.findComponent({ name: 'Popover' }).exists()).toBe(false)
+    expect(w2.findComponent({ name: 'Popover' }).exists()).toBe(false)
 
-      expect(tooltip.style.display).not.toBe('none')
-      expect(getBoundingClientRect).toHaveBeenCalledTimes(2)
-      expect(tooltip.style.left).toBe('56px')
-      expect(tooltip.style.top).toBe('92px')
-    },
-  )
+    await w1.get('.group').trigger('click')
+    await flushPromises()
+    expect(countCaptureClick(addSpy)).toBe(1)
+    expect(countCaptureClick(removeSpy)).toBe(0)
+
+    await w2.get('.group').trigger('mouseenter')
+    await flushPromises()
+    expect(countCaptureClick(addSpy)).toBe(1)
+    expect(countCaptureClick(removeSpy)).toBe(0)
+
+    await w2.get('.group').trigger('mouseleave')
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    await flushPromises()
+    expect(countCaptureClick(removeSpy)).toBe(1)
+
+    w1.unmount()
+    w2.unmount()
+    vi.restoreAllMocks()
+  })
 })

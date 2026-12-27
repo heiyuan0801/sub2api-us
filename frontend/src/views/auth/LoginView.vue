@@ -36,93 +36,148 @@
         @start="handleOAuthStart"
       />
     </template>
-    <h1 class="sr-only">{{ pageCopy.heading }}</h1>
-    <Tabs v-model="loginMethod" class="auth-login-tabs">
-      <TabsList class="auth-methods" :aria-label="t('publicSite.auth.loginMethod')">
-        <TabsTrigger value="password">{{ t('publicSite.auth.passwordTab') }}</TabsTrigger>
-        <TabsTrigger v-if="showPasskeyLogin" value="passkey">{{ t('publicSite.auth.passkeyTab') }}</TabsTrigger>
-      </TabsList>
-      <form @submit.prevent="loginMethod === 'passkey' ? handlePasskeyLogin() : handleLogin()" class="auth-login-form space-y-5">
-        <TabsContent value="password" class="space-y-5">
-          <div>
-            <label for="email" class="sr-only">{{ t('auth.emailLabel') }}</label>
-            <div class="relative auth-field">
-              <Mail class="auth-field-icon" aria-hidden="true" />
-              <UiInput id="email" v-model="formData.email" type="email" required autofocus
-                autocomplete="email" :disabled="authActionDisabled" class="input"
-                :class="{ 'input-error': errors.email }" :placeholder="t('auth.emailPlaceholder')" />
-            </div>
-          </div>
-          <div class="auth-password-row" :class="{ 'has-recovery': !backendModeEnabled && passwordResetEnabled }">
-            <label for="password" class="sr-only">{{ t('auth.passwordLabel') }}</label>
-            <div class="relative auth-field auth-password-field" :class="{ 'has-recovery': !backendModeEnabled && passwordResetEnabled }">
-              <KeyRound class="auth-field-icon" aria-hidden="true" />
-              <UiInput id="password" v-model="formData.password" :type="showPassword ? 'text' : 'password'"
-                required autocomplete="current-password" :disabled="authActionDisabled" class="input pr-11"
-                :class="{ 'input-error': errors.password }" :placeholder="t('auth.passwordPlaceholder')" />
-              <div class="auth-password-tools">
-                <button type="button" :aria-label="showPassword ? t('publicSite.auth.hidePassword') : t('publicSite.auth.showPassword')"
-                  :aria-pressed="showPassword" :disabled="authActionDisabled" @click="showPassword = !showPassword" class="auth-eye">
-                  <Icon :name="showPassword ? 'eyeOff' : 'eye'" size="md" />
-                </button>
-                <router-link v-if="!backendModeEnabled && passwordResetEnabled" to="/forgot-password" class="auth-forgot">{{ t('auth.forgotPassword') }}</router-link>
-              </div>
-            </div>
-          </div>
-        </TabsContent>
-        <TabsContent v-if="showPasskeyLogin" value="passkey" class="auth-passkey-panel">
-          <Fingerprint :size="48" :stroke-width="1.3" aria-hidden="true" />
-          <p>{{ t('publicSite.auth.passkeyDescription') }}</p>
-        </TabsContent>
-        <!-- Turnstile Widget -->
-        <div v-if="captchaEnabled">
-          <TurnstileWidget
-            ref="turnstileRef"
-            :turnstile-enabled="turnstileEnabled"
-            :turnstile-site-key="turnstileSiteKey"
-            :tencent-enabled="tencentCaptchaEnabled"
-            :tencent-app-id="tencentCaptchaAppId"
-            :tencent-region="tencentCaptchaRegion"
-            :aliyun-enabled="aliyunCaptchaEnabled"
-            :aliyun-scene-id="aliyunCaptchaSceneId"
-            :aliyun-prefix="aliyunCaptchaPrefix"
-            :aliyun-region="aliyunCaptchaRegion"
-            @verify="onTurnstileVerify"
-            @expire="onTurnstileExpire"
-            @error="onTurnstileError"
-          />
-        </div>
+    <div class="space-y-5">
+      <div>
+        <h2 class="auth-heading">{{ pageCopy.heading }}</h2>
+        <p class="auth-sub">{{ pageCopy.subtitle }}</p>
+      </div>
 
-        <div class="auth-actions" :class="{ 'auth-actions--single': backendModeEnabled || !publicSettingsLoaded }">
-          <template v-if="!backendModeEnabled && publicSettingsLoaded">
-            <router-link v-if="registrationEnabled" to="/register" class="auth-secondary-action">{{ t('auth.signUp') }}</router-link>
-            <span v-else class="auth-secondary-action" aria-disabled="true">{{ t('publicSite.auth.registrationClosed') }}</span>
-          </template>
-          <Button v-if="loginMethod === 'password'" variant="default" type="submit"
-            :disabled="authActionDisabled || (turnstileEnabled && !turnstileToken)" class="w-full">
-            <LoaderCircle v-if="isLoading" class="animate-spin" :size="20" />
-            {{ isLoading ? t('auth.signingIn') : pageCopy.submit }}
-          </Button>
-          <Button v-else variant="default" type="button" class="auth-passkey w-full"
-            :disabled="authActionDisabled || (turnstileEnabled && !turnstileToken)" @click="handlePasskeyLogin">
-            <LoaderCircle v-if="passkeyLoading" class="animate-spin" :size="20" />
-            {{ passkeyLoading ? t('auth.passkeySigningIn') : t('auth.passkeySignIn') }}
-          </Button>
-        </div>
-        <LoginAgreementPrompt
-          v-if="loginAgreementEnabled"
-          :accepted="agreementAccepted"
-          :documents="loginAgreementDocuments"
-          :mode="loginAgreementMode"
-          :updated-at="loginAgreementUpdatedAt"
-          :visible="showAgreementModal"
-          @accept="acceptLoginAgreement"
-          @reject="rejectLoginAgreement"
-          @open="showAgreementModal = true"
-        />
-      </form>
-    </Tabs>
-    <p class="auth-security-note"><ShieldCheck :size="16" aria-hidden="true" />{{ t('publicSite.auth.securityHint') }}</p>
+      <Tabs v-model="loginMethod" class="auth-login-tabs">
+        <TabsList class="auth-methods" :aria-label="t('publicSite.auth.loginMethod')">
+          <TabsTrigger value="password">{{ t('publicSite.auth.passwordTab') }}</TabsTrigger>
+          <TabsTrigger v-if="showPasskeyLogin" value="passkey">{{ t('publicSite.auth.passkeyTab') }}</TabsTrigger>
+        </TabsList>
+        <form @submit.prevent="loginMethod === 'passkey' ? handlePasskeyLogin() : handleLogin()" class="auth-login-form space-y-4">
+          <TabsContent value="password" class="space-y-4">
+            <div>
+              <label for="email" class="input-label">{{ t('auth.emailLabel') }}</label>
+              <UiInput
+                id="email"
+                v-model="formData.email"
+                type="email"
+                required
+                autofocus
+                autocomplete="email"
+                :disabled="authActionDisabled"
+                class="h-10 rounded-[10px] text-base"
+                :class="{ 'input-error': errors.email }"
+                :placeholder="t('auth.emailPlaceholder')"
+              >
+                <template #leading>
+                  <UIcon name="i-kubai-mail" class="size-4 text-muted" aria-hidden="true" />
+                </template>
+              </UiInput>
+            </div>
+            <div>
+              <div class="mb-2 flex items-center justify-between gap-2">
+                <label for="password" class="input-label !mb-0">{{ t('auth.passwordLabel') }}</label>
+                <router-link
+                  v-if="!backendModeEnabled && passwordResetEnabled"
+                  to="/forgot-password"
+                  class="text-xs font-medium text-primary transition-colors hover:text-primary/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                >
+                  {{ t('auth.forgotPassword') }}
+                </router-link>
+              </div>
+              <UiInput
+                id="password"
+                v-model="formData.password"
+                :type="showPassword ? 'text' : 'password'"
+                required
+                autocomplete="current-password"
+                :disabled="authActionDisabled"
+                class="h-10 rounded-[10px] text-base"
+                :class="{ 'input-error': errors.password }"
+                :placeholder="t('auth.passwordPlaceholder')"
+              >
+                <template #leading>
+                  <UIcon name="i-kubai-key" class="size-4 text-muted" aria-hidden="true" />
+                </template>
+                <template #trailing>
+                  <button
+                    type="button"
+                    :aria-label="showPassword ? t('publicSite.auth.hidePassword') : t('publicSite.auth.showPassword')"
+                    :aria-pressed="showPassword"
+                    :disabled="authActionDisabled"
+                    class="auth-eye"
+                    @click="showPassword = !showPassword"
+                  >
+                    <Icon :name="showPassword ? 'eyeOff' : 'eye'" size="sm" />
+                  </button>
+                </template>
+              </UiInput>
+            </div>
+          </TabsContent>
+          <TabsContent v-if="showPasskeyLogin" value="passkey" class="auth-passkey-panel">
+            <div class="flex size-12 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-inset ring-primary/20">
+              <UIcon name="i-kubai-key" class="size-6" aria-hidden="true" />
+            </div>
+            <p>{{ t('publicSite.auth.passkeyDescription') }}</p>
+          </TabsContent>
+          <!-- Turnstile Widget -->
+          <div v-if="captchaEnabled">
+            <TurnstileWidget
+              ref="turnstileRef"
+              :turnstile-enabled="turnstileEnabled"
+              :turnstile-site-key="turnstileSiteKey"
+              :tencent-enabled="tencentCaptchaEnabled"
+              :tencent-app-id="tencentCaptchaAppId"
+              :tencent-region="tencentCaptchaRegion"
+              :aliyun-enabled="aliyunCaptchaEnabled"
+              :aliyun-scene-id="aliyunCaptchaSceneId"
+              :aliyun-prefix="aliyunCaptchaPrefix"
+              :aliyun-region="aliyunCaptchaRegion"
+              @verify="onTurnstileVerify"
+              @expire="onTurnstileExpire"
+              @error="onTurnstileError"
+            />
+          </div>
+
+          <div class="auth-actions" :class="{ 'auth-actions--single': backendModeEnabled || !publicSettingsLoaded }">
+            <template v-if="!backendModeEnabled && publicSettingsLoaded">
+              <router-link v-if="registrationEnabled" to="/register" class="auth-secondary-action">{{ t('auth.signUp') }}</router-link>
+              <span v-else class="auth-secondary-action" aria-disabled="true">{{ t('publicSite.auth.registrationClosed') }}</span>
+            </template>
+            <Button
+              v-if="loginMethod === 'password'"
+              variant="default"
+              type="submit"
+              :disabled="authActionDisabled || (turnstileEnabled && !turnstileToken)"
+              class="h-10 w-full rounded-full"
+            >
+              <UIcon v-if="isLoading" name="i-kubai-loader-circle" class="size-4 animate-spin" aria-hidden="true" />
+              {{ isLoading ? t('auth.signingIn') : pageCopy.submit }}
+            </Button>
+            <Button
+              v-else
+              variant="default"
+              type="button"
+              class="auth-passkey h-10 w-full rounded-full"
+              :disabled="authActionDisabled || (turnstileEnabled && !turnstileToken)"
+              @click="handlePasskeyLogin"
+            >
+              <UIcon v-if="passkeyLoading" name="i-kubai-loader-circle" class="size-4 animate-spin" aria-hidden="true" />
+              {{ passkeyLoading ? t('auth.passkeySigningIn') : t('auth.passkeySignIn') }}
+            </Button>
+          </div>
+          <LoginAgreementPrompt
+            v-if="loginAgreementEnabled"
+            :accepted="agreementAccepted"
+            :documents="loginAgreementDocuments"
+            :mode="loginAgreementMode"
+            :updated-at="loginAgreementUpdatedAt"
+            :visible="showAgreementModal"
+            @accept="acceptLoginAgreement"
+            @reject="rejectLoginAgreement"
+            @open="showAgreementModal = true"
+          />
+        </form>
+      </Tabs>
+      <p class="auth-security-note">
+        <UIcon name="i-kubai-shield-check" class="size-4 shrink-0 text-primary" aria-hidden="true" />
+        <span>{{ t('publicSite.auth.securityHint') }}</span>
+      </p>
+    </div>
   </AuthLayout>
 
   <TotpLoginModal
@@ -136,7 +191,6 @@
 </template>
 
 <script setup lang="ts">
-import { Fingerprint, KeyRound, LoaderCircle, Mail, ShieldCheck } from '@lucide/vue'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Button } from '@/components/ui/button'
 import { Input as UiInput } from '@/components/ui/input'
@@ -327,7 +381,6 @@ onMounted(async () => {
     oidcOAuthProviderName.value = settings.oidc_oauth_provider_name || 'OIDC'
     githubOAuthEnabled.value = settings.github_oauth_enabled
     googleOAuthEnabled.value = settings.google_oauth_enabled
-    backendModeEnabled.value = settings.backend_mode_enabled
     passwordResetEnabled.value = settings.password_reset_enabled
     passkeyEnabled.value = settings.passkey_enabled === true
     applyLoginAgreementSettings(settings)
@@ -661,21 +714,80 @@ function handle2FACancel(): void {
 </script>
 
 <style scoped>
-.auth-login-tabs { gap: 24px; }
-.auth-methods { width: 100%; height: 64px; padding: 5px; border: 1px solid var(--auth-border); border-radius: 999px; background: var(--auth-input-background); }
-.auth-methods :deep([data-slot="tabs-trigger"]) { height: 100%; border-radius: 999px; color: var(--auth-muted); font-size: 16px; font-weight: 500; }
-.auth-methods :deep([data-state="active"]) { background: var(--auth-card-background); color: var(--auth-text); font-weight: 650; box-shadow: 0 3px 8px #1b2f4b14; }
-.auth-login-form { margin-top: 0; }
-.auth-password-tools { position: absolute; top: 0; right: 24px; height: 100%; display: flex; align-items: center; gap: 16px; }
-.auth-eye { display: grid; place-items: center; min-width: 28px; min-height: 40px; color: var(--auth-muted); }
-.auth-forgot { font-size: 14px; color: var(--auth-accent); white-space: nowrap; }
-.auth-passkey-panel { min-height: 140px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 18px; color: var(--auth-accent); text-align: center; }
-.auth-passkey-panel p { color: var(--auth-muted); font-size: 14px; line-height: 1.8; max-width: 340px; }
-.auth-passkey-panel[data-state="inactive"] { display: none; }
-.auth-actions.auth-actions--single { grid-template-columns: 1fr; }
-@media (min-width: 1500px) { .auth-methods { height: 72px; } .auth-methods :deep([data-slot="tabs-trigger"]) { font-size: 18px; } }
-@media (max-width: 1100px) {
-  .auth-password-row.has-recovery { padding-bottom: 30px; }
-  .auth-password-tools .auth-forgot { position: absolute; top: calc(100% + 8px); right: 0; }
+.auth-login-tabs {
+  gap: 16px;
+}
+
+.auth-methods {
+  width: 100%;
+  height: 40px;
+  padding: 3px;
+  border: 1px solid var(--ui-border);
+  border-radius: 9999px;
+  background: var(--ui-bg-muted);
+}
+
+.auth-methods :deep([data-slot="tabs-trigger"]) {
+  height: 100%;
+  border-radius: 9999px;
+  color: var(--ui-text-muted);
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.auth-methods :deep([data-state="active"]) {
+  background: var(--ui-bg);
+  color: var(--ui-text-highlighted);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+}
+
+html.dark .auth-methods :deep([data-state="active"]) {
+  background: var(--ui-bg-accented);
+}
+
+.auth-login-form {
+  margin-top: 0;
+}
+
+.auth-eye {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+  color: var(--ui-text-muted);
+  transition: color 140ms ease;
+}
+
+.auth-eye:hover:not(:disabled) {
+  color: var(--ui-text-highlighted);
+}
+
+.auth-passkey-panel {
+  min-height: 120px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 8px;
+  text-align: center;
+}
+
+.auth-passkey-panel p {
+  color: var(--ui-text-muted);
+  font-size: 13.5px;
+  line-height: 1.65;
+  max-width: 320px;
+}
+
+.auth-passkey-panel[data-state="inactive"] {
+  display: none;
+}
+
+.auth-actions.auth-actions--single {
+  grid-template-columns: 1fr;
 }
 </style>

@@ -5,7 +5,7 @@
       type="button"
       @click="toggleDropdown"
       :disabled="switching"
-      class="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+      class="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-medium text-muted transition-colors hover:bg-elevated hover:text-highlighted focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50"
       :title="currentLocale?.name"
       :aria-label="t('publicSite.nav.switchLanguage', { language: currentLocale?.name || currentLocaleCode })"
       :aria-expanded="isOpen"
@@ -13,14 +13,14 @@
     >
       <Icon v-if="compact" name="globe" size="sm" />
       <template v-else>
-        <span class="text-base">{{ currentLocale?.flag }}</span>
+        <span class="text-base leading-none">{{ currentLocale?.flag }}</span>
         <span class="hidden sm:inline">{{ currentLocale?.code.toUpperCase() }}</span>
       </template>
       <Icon
         v-if="!compact"
         name="chevronDown"
         size="xs"
-        class="text-gray-400 transition-transform duration-200"
+        class="text-dimmed transition-transform duration-200"
         :class="{ 'rotate-180': isOpen }"
       />
     </button>
@@ -30,7 +30,7 @@
         v-show="isOpen"
         role="menu"
         :aria-label="t('publicSite.nav.switchLanguage', { language: currentLocale?.name || currentLocaleCode })"
-        class="absolute right-0 z-50 mt-1 w-44 max-w-[calc(100vw-2rem)] overflow-hidden rounded-lg border border-border bg-popover p-1 shadow-lg"
+        class="absolute right-0 z-50 mt-1.5 w-44 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-default bg-default p-1 shadow-(--app-shadow-popover)"
       >
         <a
           v-for="option in availableLocales"
@@ -42,16 +42,16 @@
           :aria-current="option.code === currentLocaleCode ? 'true' : undefined"
           :aria-disabled="switching ? 'true' : undefined"
           @click="onLocaleClick($event, option.code)"
-          class="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-sm text-popover-foreground no-underline transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary"
+          class="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm text-default no-underline transition-colors hover:bg-elevated hover:text-highlighted focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary"
           :class="{
             'bg-primary/10 font-medium text-primary':
               option.code === currentLocaleCode,
             'pointer-events-none opacity-60': switching
           }"
         >
-          <span class="text-base" aria-hidden="true">{{ option.flag }}</span>
-          <span>{{ option.name }}</span>
-          <Icon v-if="option.code === currentLocaleCode" name="check" size="sm" class="ml-auto text-primary" />
+          <span class="text-base leading-none" aria-hidden="true">{{ option.flag }}</span>
+          <span class="truncate">{{ option.name }}</span>
+          <Icon v-if="option.code === currentLocaleCode" name="check" size="sm" class="ml-auto shrink-0 text-primary" />
         </a>
       </div>
     </transition>
@@ -85,7 +85,6 @@ function localeTag(option: { code: string; tag?: string }): string {
 }
 
 function currentLocationPath(): string {
-  // Touch reactive sources so hrefs stay fresh across SPA route transitions and dropdown opens.
   void injectedRoute?.fullPath
   void locationTick.value
   if (typeof window === 'undefined') return '/'
@@ -144,7 +143,6 @@ async function selectLocale(code: string) {
   try {
     await setLocale(code)
     isOpen.value = false
-    // Reload the data so group names use the new Accept-Language header.
     if (target !== currentPath) window.location.assign(target)
     else window.location.reload()
   } finally {
@@ -170,12 +168,13 @@ onBeforeUnmount(() => {
 <style scoped>
 .dropdown-enter-active,
 .dropdown-leave-active {
-  transition: all 0.15s ease;
+  transition: opacity 140ms var(--motion-ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    transform 140ms var(--motion-ease-out, cubic-bezier(0.23, 1, 0.32, 1));
 }
 
 .dropdown-enter-from,
 .dropdown-leave-to {
   opacity: 0;
-  transform: scale(0.95) translateY(-4px);
+  transform: scale(0.96) translateY(-4px);
 }
 </style>

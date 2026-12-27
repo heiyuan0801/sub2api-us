@@ -1,6 +1,6 @@
 <template>
   <div class="space-y-2">
-    <label for="registration-source" class="input-label">{{ t('operations.sourceQuestion') }} <span class="font-normal text-muted-foreground">({{ t('operations.optional') }})</span></label>
+    <label for="registration-source" class="input-label">{{ t('operations.sourceQuestion') }} <span class="text-xs font-normal text-muted">({{ t('operations.optional') }})</span></label>
     <select id="registration-source" v-model="source" class="input" :disabled="disabled">
       <option value="">{{ t('operations.noSourceSelected') }}</option>
       <option v-for="item in registrationSources" :key="item" :value="item">{{ t(`operations.sourceLabels.${item}`) }}</option>

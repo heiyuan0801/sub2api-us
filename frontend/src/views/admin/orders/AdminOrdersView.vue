@@ -2,13 +2,13 @@
   <AppLayout>
     <div class="space-y-4">
       <!-- Filters -->
-      <div class="rounded-2xl border border-border/80 bg-card p-3.5 shadow-sm">
+      <div class="rounded-xl border border-default bg-default p-3.5 shadow-none">
         <div class="flex flex-wrap items-center gap-2.5">
           <div class="relative flex-1 sm:max-w-72">
             <Icon
               name="search"
               size="sm"
-              class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+              class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted"
             />
             <input
               v-model="orderSearch"
@@ -29,21 +29,24 @@
             >
               {{ t('payment.admin.disputesEntry') }}
             </RouterLink>
-            <button
+            <UButton
               type="button"
+              color="neutral"
+              variant="outline"
+              square
+              size="sm"
               :disabled="ordersLoading"
-              class="btn btn-secondary btn-icon h-9 w-9"
               :title="t('common.refresh')"
               @click="loadOrders"
             >
               <Icon name="refresh" size="sm" :class="ordersLoading ? 'animate-spin' : ''" />
-            </button>
+            </UButton>
           </div>
         </div>
       </div>
 
       <!-- Table -->
-      <div class="lg:overflow-hidden lg:rounded-2xl lg:border lg:border-border/80 lg:bg-card lg:shadow-sm">
+      <div class="lg:overflow-hidden lg:rounded-xl lg:border lg:border-default lg:bg-default lg:shadow-none">
         <OrderTable :orders="orders" :loading="ordersLoading" show-user>
           <template #actions="{ row }">
             <div class="flex items-center gap-1">
@@ -236,22 +239,29 @@
           </div>
         </div>
         <!-- Audit Logs -->
-        <div v-if="orderAuditLogs.length > 0" class="border-t border-border pt-4">
-          <p class="mb-3 text-xs font-semibold text-muted-foreground">{{ t('payment.admin.auditLogs') }}</p>
+        <div v-if="orderAuditLogs.length > 0" class="border-t border-default pt-4">
+          <p class="mb-3 text-xs font-semibold text-muted">{{ t('payment.admin.auditLogs') }}</p>
           <div class="max-h-56 overflow-y-auto pr-1">
-            <ATimeline>
-              <ATimelineItem
+            <ol class="relative ml-2 space-y-3 border-l border-default pl-4">
+              <li
                 v-for="log in orderAuditLogs"
                 :key="log.id"
-                :label="formatDateTime(log.created_at)"
+                class="relative"
               >
-                <div class="rounded-lg border border-border/80 bg-muted/25 p-2.5">
-                  <div class="text-xs font-semibold text-foreground">{{ log.action }}</div>
-                  <div v-if="log.detail" class="mt-1 break-all text-xs text-muted-foreground">{{ log.detail }}</div>
-                  <div v-if="log.operator" class="mt-1 text-[11px] text-muted-foreground/80">{{ t('payment.admin.operator') }}: {{ log.operator }}</div>
+                <span
+                  class="absolute -left-[21px] top-1.5 size-2.5 rounded-full border-2 border-default bg-primary"
+                  aria-hidden="true"
+                />
+                <div class="rounded-lg border border-default bg-muted/30 p-2.5">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-xs font-semibold text-highlighted">{{ log.action }}</span>
+                    <span class="text-[11px] tabular-nums text-muted">{{ formatDateTime(log.created_at) }}</span>
+                  </div>
+                  <div v-if="log.detail" class="mt-1 break-all text-xs text-muted">{{ log.detail }}</div>
+                  <div v-if="log.operator" class="mt-1 text-[11px] text-dimmed">{{ t('payment.admin.operator') }}: {{ log.operator }}</div>
                 </div>
-              </ATimelineItem>
-            </ATimeline>
+              </li>
+            </ol>
           </div>
         </div>
       </div>
@@ -265,9 +275,6 @@
 import { ref, reactive, computed, onMounted, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import ATimeline from '@arco-design/web-vue/es/timeline'
-import '@arco-design/web-vue/es/timeline/style/css.js'
-import '@arco-design/web-vue/es/timeline/style/css.js'
 import { useAppStore } from '@/stores/app'
 import { adminPaymentAPI } from '@/api/admin/payment'
 import { extractI18nErrorMessage } from '@/utils/apiError'
@@ -292,7 +299,6 @@ interface AuditLog {
 }
 
 const { t } = useI18n()
-const ATimelineItem = ATimeline.Item
 const route = useRoute()
 const appStore = useAppStore()
 

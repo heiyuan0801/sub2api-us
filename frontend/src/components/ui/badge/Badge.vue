@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, type HTMLAttributes } from 'vue'
-import ATag from '@arco-design/web-vue/es/tag'
-import '@arco-design/web-vue/es/tag/style/css.js'
+import UBadge from '@nuxt/ui/components/Badge.vue'
 import { cn } from '@/lib/utils'
 import type { BadgeVariant } from '.'
 
@@ -15,37 +14,31 @@ const props = withDefaults(
   },
 )
 
-const tagColor = computed(() => {
+const badgeColor = computed<'primary' | 'neutral' | 'error'>(() => {
   switch (props.variant) {
-    case 'default':
-      return 'arcoblue'
     case 'destructive':
-      return 'red'
+      return 'error'
+    case 'secondary':
+    case 'outline':
+      return 'neutral'
     default:
-      return undefined
+      return 'primary'
   }
 })
 
-const variantClass = computed(() => {
-  switch (props.variant) {
-    case 'secondary':
-      return '!bg-secondary !text-secondary-foreground !border-border/70'
-    case 'outline':
-      return '!bg-transparent !text-foreground !border-border'
-    default:
-      return ''
-  }
-})
+const badgeVariant = computed<'subtle' | 'outline'>(() =>
+  props.variant === 'outline' ? 'outline' : 'subtle',
+)
 </script>
 
 <template>
-  <ATag
+  <UBadge
     data-slot="badge"
-    :color="tagColor"
-    :bordered="variant === 'outline' || variant === 'secondary'"
-    size="small"
-    :class="cn('inline-flex items-center gap-1 rounded-md font-medium', variantClass, props.class)"
+    :color="badgeColor"
+    :variant="badgeVariant"
+    size="sm"
+    :class="cn('font-medium', props.class)"
   >
     <slot />
-  </ATag>
+  </UBadge>
 </template>

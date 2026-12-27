@@ -4,7 +4,7 @@
   </div>
   <div v-else class="performance-plot performance-plot-empty" role="status">
     <span class="performance-plot-message">
-      <ChartNoAxesCombined :size="20" aria-hidden="true" />
+      <Icon name="chart-line" :size="20" aria-hidden="true" />
       {{ t(loading ? 'publicSite.performance.loading' : 'publicSite.performance.noData') }}
     </span>
   </div>
@@ -13,7 +13,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ChartNoAxesCombined } from '@lucide/vue'
+import Icon from '@/components/icons/Icon.vue'
 import { useMutationObserver } from '@vueuse/core'
 import {
   CategoryScale,
@@ -58,27 +58,27 @@ const values = computed(() => props.trend.map(bucket => {
 const hasData = computed(() => values.value.some(value => value != null))
 // Inspired by DesignBookmark Stat Card; chart geometry always follows live samples.
 const colors = computed(() => isDark.value ? {
-  line: isTtft.value ? '#73a9ff' : '#34d17a',
-  fill: isTtft.value ? 'rgba(115,169,255,.20)' : 'rgba(52,209,122,.20)',
-  warning: '#ffc25c',
-  critical: '#ff8090',
-  surface: '#262626',
-  panel: '#262626',
-  text: '#9a9a9a',
-  ink: '#fff',
-  grid: '#3b3b3b',
-  guide: '#828282',
+  line: isTtft.value ? '#61a3f5' : '#5cc494',
+  fill: isTtft.value ? 'rgba(97,163,245,.18)' : 'rgba(92,196,148,.18)',
+  warning: '#e0b35c',
+  critical: '#e38282',
+  surface: '#1e1e21',
+  panel: '#171719',
+  text: '#9e9ea4',
+  ink: '#e6e6e9',
+  grid: '#2a2a2e',
+  guide: '#75757a',
 } : {
-  line: isTtft.value ? '#4b7ee8' : '#168252',
-  fill: isTtft.value ? 'rgba(75,126,232,.15)' : 'rgba(22,130,82,.15)',
-  warning: '#bc6c10',
-  critical: '#d13651',
-  surface: '#fff',
-  panel: '#f8f8f7',
-  text: '#747474',
-  ink: '#171717',
-  grid: '#e8e8e7',
-  guide: '#a0a0a0',
+  line: isTtft.value ? '#2f63cf' : '#247650',
+  fill: isTtft.value ? 'rgba(47,99,207,.14)' : 'rgba(36,118,80,.14)',
+  warning: '#995a19',
+  critical: '#bc3b3b',
+  surface: '#fcfcfc',
+  panel: '#f6f6f6',
+  text: '#676767',
+  ink: '#282828',
+  grid: '#e8e8e8',
+  guide: '#a3a3a3',
 })
 
 const chartPlugins: Plugin<'line'>[] = [{
@@ -252,12 +252,12 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
 .performance-plot-empty {
   display: grid;
   place-items: center;
-  color: var(--detail-muted, #747474);
+  color: var(--detail-muted, var(--ui-text-muted));
 }
 .performance-plot-empty::before {
   position: absolute;
   inset: .75rem 0 .75rem;
-  background: repeating-linear-gradient(to bottom, transparent 0, transparent calc(25% - 1px), var(--detail-border, #ececec) calc(25% - 1px), var(--detail-border, #ececec) 25%);
+  background: repeating-linear-gradient(to bottom, transparent 0, transparent calc(25% - 1px), var(--detail-border, var(--ui-border)) calc(25% - 1px), var(--detail-border, var(--ui-border)) 25%);
   mask-image: linear-gradient(90deg, transparent, black 12%, black 88%, transparent);
   content: '';
 }
@@ -267,7 +267,7 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
   justify-items: center;
   gap: .55rem;
   padding: .7rem 1rem;
-  background: var(--detail-subtle, #f8f8f7);
+  background: var(--detail-subtle, var(--ui-bg-muted));
   border-radius: 12px;
   font-size: .8125rem;
 }

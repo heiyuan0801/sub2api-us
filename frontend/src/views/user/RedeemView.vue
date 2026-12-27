@@ -4,46 +4,49 @@
       <PageHeader :title="t('redeem.title')" :description="t('redeem.description')" />
 
       <!-- Current Balance Card -->
-      <div class="rounded-2xl border border-border/80 bg-card p-6 shadow-sm">
+      <div class="rounded-xl border border-default bg-default p-6">
         <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div class="flex items-center gap-4">
             <div
-              class="flex size-12 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white shadow-sm"
+              class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-inset ring-primary/20"
             >
-              <Icon name="creditCard" size="md" :stroke-width="2" />
+              <Icon name="creditCard" size="md" :stroke-width="1.75" />
             </div>
             <div>
-              <p class="text-xs font-medium text-muted-foreground">
+              <p class="text-xs font-medium text-muted">
                 {{ t('redeem.currentBalance') }}
               </p>
-              <p class="mt-1 text-3xl font-bold tracking-tight tabular-nums text-foreground">
+              <p class="mt-1 text-3xl font-semibold tracking-tight tabular-nums text-highlighted">
                 ${{ user?.balance?.toFixed(2) || '0.00' }}
               </p>
             </div>
           </div>
-          <div
-            class="inline-flex w-fit items-center gap-2 rounded-full border border-border bg-muted/40 px-3.5 py-1.5 text-xs font-medium tabular-nums text-muted-foreground"
+          <UBadge
+            color="neutral"
+            variant="subtle"
+            size="md"
+            class="w-fit gap-1.5 tabular-nums"
           >
-            <Icon name="bolt" size="xs" class="text-sky-500" />
+            <Icon name="bolt" size="xs" class="text-primary" />
             <span>
               {{ t('redeem.concurrency') }}:
-              <span class="font-semibold text-foreground">{{ user?.concurrency || 0 }}</span>
+              <span class="font-semibold text-highlighted">{{ user?.concurrency || 0 }}</span>
               {{ t('redeem.requests') }}
             </span>
-          </div>
+          </UBadge>
         </div>
       </div>
 
       <!-- Redeem Form -->
-      <div class="rounded-2xl border border-border/80 bg-card p-6 shadow-sm">
+      <div class="rounded-xl border border-default bg-default p-6">
         <form @submit.prevent="handleRedeem" class="space-y-4">
           <div>
-            <label for="code" class="mb-1.5 block text-sm font-medium text-foreground">
+            <label for="code" class="mb-1.5 block text-sm font-medium text-highlighted">
               {{ t('redeem.redeemCodeLabel') }}
             </label>
             <div class="relative mt-1">
               <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5">
-                <Icon name="gift" size="sm" class="text-muted-foreground" />
+                <Icon name="gift" size="sm" class="text-muted" />
               </div>
               <input
                 id="code"
@@ -52,42 +55,25 @@
                 required
                 :placeholder="t('redeem.redeemCodePlaceholder')"
                 :disabled="submitting"
-                class="h-11 w-full rounded-xl border border-border bg-background pl-10 pr-4 font-mono text-sm text-foreground placeholder:font-sans placeholder:text-muted-foreground transition-colors focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/20 disabled:cursor-not-allowed disabled:opacity-50"
+                class="h-11 w-full rounded-lg border border-default bg-default pl-10 pr-4 font-mono text-sm text-highlighted placeholder:font-sans placeholder:text-muted transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-50"
               />
             </div>
-            <p class="mt-1.5 text-xs text-muted-foreground">
+            <p class="mt-1.5 text-xs text-muted">
               {{ t('redeem.redeemCodeHint') }}
             </p>
           </div>
 
-          <button
+          <UButton
             type="submit"
+            color="primary"
+            size="md"
+            block
+            icon="i-kubai-circle-check"
+            :loading="submitting"
             :disabled="!redeemCode || submitting"
-            class="btn btn-primary h-10 w-full text-sm"
           >
-            <svg
-              v-if="submitting"
-              class="-ml-1 mr-1.5 size-4 animate-spin"
-              fill="none"
-              viewBox="0 0 24 24"
-            >
-              <circle
-                class="opacity-25"
-                cx="12"
-                cy="12"
-                r="10"
-                stroke="currentColor"
-                stroke-width="4"
-              ></circle>
-              <path
-                class="opacity-75"
-                fill="currentColor"
-                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-              ></path>
-            </svg>
-            <Icon v-else name="checkCircle" size="sm" />
-            <span>{{ submitting ? t('redeem.redeeming') : t('redeem.redeemButton') }}</span>
-          </button>
+            {{ submitting ? t('redeem.redeeming') : t('redeem.redeemButton') }}
+          </UButton>
         </form>
       </div>
 
@@ -95,19 +81,19 @@
       <transition name="fade">
         <div
           v-if="redeemResult"
-          class="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-5 shadow-sm"
+          class="rounded-xl border border-success/25 bg-success/5 p-5"
         >
           <div class="flex items-start gap-3.5">
             <div
-              class="flex size-9 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white shadow-sm"
+              class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-success/10 text-success ring-1 ring-inset ring-success/20"
             >
-              <Icon name="checkCircle" size="sm" :stroke-width="2" />
+              <Icon name="checkCircle" size="sm" :stroke-width="1.75" />
             </div>
             <div class="min-w-0 flex-1">
-              <h3 class="text-sm font-semibold text-emerald-800 dark:text-emerald-300">
+              <h3 class="text-sm font-semibold text-success">
                 {{ t('redeem.redeemSuccess') }}
               </h3>
-              <div class="mt-1.5 text-sm text-emerald-700 dark:text-emerald-300/90">
+              <div class="mt-1.5 text-sm text-default">
                 <p>{{ redeemResult.message }}</p>
                 <div class="mt-2.5 space-y-1 tabular-nums">
                   <p v-if="redeemResult.type === 'balance'" class="font-medium">
@@ -128,11 +114,11 @@
                   </p>
                   <p v-if="redeemResult.new_balance !== undefined">
                     {{ t('redeem.newBalance') }}:
-                    <span class="font-semibold">${{ redeemResult.new_balance.toFixed(2) }}</span>
+                    <span class="font-semibold text-highlighted">${{ redeemResult.new_balance.toFixed(2) }}</span>
                   </p>
                   <p v-if="redeemResult.new_concurrency !== undefined">
                     {{ t('redeem.newConcurrency') }}:
-                    <span class="font-semibold"
+                    <span class="font-semibold text-highlighted"
                       >{{ redeemResult.new_concurrency }} {{ t('redeem.requests') }}</span
                     >
                   </p>
@@ -147,19 +133,19 @@
       <transition name="fade">
         <div
           v-if="errorMessage"
-          class="rounded-2xl border border-red-500/30 bg-red-500/10 p-5 shadow-sm"
+          class="rounded-xl border border-error/25 bg-error/5 p-5"
         >
           <div class="flex items-start gap-3.5">
             <div
-              class="flex size-9 shrink-0 items-center justify-center rounded-full bg-red-500 text-white shadow-sm"
+              class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-error/10 text-error ring-1 ring-inset ring-error/20"
             >
-              <Icon name="exclamationCircle" size="sm" :stroke-width="2" />
+              <Icon name="exclamationCircle" size="sm" :stroke-width="1.75" />
             </div>
             <div class="min-w-0 flex-1">
-              <h3 class="text-sm font-semibold text-red-800 dark:text-red-300">
+              <h3 class="text-sm font-semibold text-error">
                 {{ t('redeem.redeemFailed') }}
               </h3>
-              <p class="mt-1.5 text-sm text-red-700 dark:text-red-300/90">
+              <p class="mt-1.5 text-sm text-default">
                 {{ errorMessage }}
               </p>
             </div>
@@ -168,25 +154,25 @@
       </transition>
 
       <!-- Information Card -->
-      <div class="rounded-2xl border border-border/80 bg-muted/40 p-5">
+      <div class="rounded-xl border border-default bg-elevated/40 p-5">
         <div class="flex items-start gap-3.5">
           <div
-            class="flex size-9 shrink-0 items-center justify-center rounded-full bg-sky-500 text-white shadow-sm"
+            class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-elevated text-toned ring-1 ring-inset ring-default"
           >
-            <Icon name="infoCircle" size="sm" :stroke-width="2" />
+            <Icon name="infoCircle" size="sm" :stroke-width="1.75" />
           </div>
           <div class="min-w-0 flex-1">
-            <h3 class="text-sm font-semibold text-foreground">
+            <h3 class="text-sm font-semibold text-highlighted">
               {{ t('redeem.aboutCodes') }}
             </h3>
-            <ul class="mt-2 list-inside list-disc space-y-1 text-sm text-muted-foreground">
+            <ul class="mt-2 list-inside list-disc space-y-1 text-sm text-muted">
               <li>{{ t('redeem.codeRule1') }}</li>
               <li>{{ t('redeem.codeRule2') }}</li>
               <li>
                 {{ t('redeem.codeRule3') }}
                 <span
                   v-if="contactInfo"
-                  class="ml-1.5 inline-flex items-center rounded-md border border-border bg-background px-2 py-0.5 text-xs font-medium text-foreground"
+                  class="ml-1.5 inline-flex items-center rounded-md border border-default bg-default px-2 py-0.5 text-xs font-medium text-highlighted"
                 >
                   {{ contactInfo }}
                 </span>
@@ -198,9 +184,9 @@
       </div>
 
       <!-- Recent Activity -->
-      <div class="overflow-hidden rounded-2xl border border-border/80 bg-card shadow-sm">
-        <div class="border-b border-border/80 px-6 py-4">
-          <h2 class="text-base font-semibold tracking-tight text-foreground">
+      <div class="overflow-hidden rounded-xl border border-default bg-default">
+        <div class="border-b border-default px-6 py-4">
+          <h2 class="text-base font-semibold tracking-tight text-highlighted">
             {{ t('redeem.recentActivity') }}
           </h2>
         </div>
@@ -210,10 +196,10 @@
             <div
               v-for="i in 3"
               :key="`redeem-sk-${i}`"
-              class="flex items-center justify-between gap-4 rounded-xl border border-border/60 bg-muted/30 p-4"
+              class="flex items-center justify-between gap-4 rounded-xl border border-default bg-elevated/30 p-4"
             >
               <div class="flex items-center gap-3.5">
-                <Skeleton class="size-9 shrink-0 rounded-full" />
+                <Skeleton class="size-9 shrink-0 rounded-lg" />
                 <div class="space-y-2">
                   <Skeleton class="h-3.5 w-36" />
                   <Skeleton class="h-3 w-28" />
@@ -227,39 +213,39 @@
           </div>
 
           <!-- History List -->
-          <div v-else-if="history.length > 0" class="divide-y divide-border/70 rounded-xl border border-border/70 bg-background">
+          <div v-else-if="history.length > 0" class="divide-y divide-default rounded-xl border border-default bg-default">
             <div
               v-for="item in history"
               :key="item.id"
-              class="flex items-center justify-between gap-4 px-4 py-3.5 transition-colors hover:bg-muted/30"
+              class="flex items-center justify-between gap-4 px-4 py-3.5 transition-colors hover:bg-elevated/40"
             >
               <div class="flex min-w-0 items-center gap-3.5">
                 <div
                   :class="[
-                    'flex size-9 shrink-0 items-center justify-center rounded-full text-white shadow-sm',
+                    'flex size-9 shrink-0 items-center justify-center rounded-lg ring-1 ring-inset',
                     isBalanceType(item.type)
                       ? item.value >= 0
-                        ? 'bg-emerald-500'
-                        : 'bg-red-500'
+                        ? 'bg-success/10 text-success ring-success/20'
+                        : 'bg-error/10 text-error ring-error/20'
                       : isSubscriptionType(item.type)
-                        ? 'bg-violet-500'
+                        ? 'bg-primary/10 text-primary ring-primary/20'
                         : item.value >= 0
-                          ? 'bg-sky-500'
-                          : 'bg-amber-500'
+                          ? 'bg-info/10 text-info ring-info/20'
+                          : 'bg-warning/10 text-warning ring-warning/20'
                   ]"
                 >
                   <!-- 余额类型图标 -->
-                  <Icon v-if="isBalanceType(item.type)" name="dollar" size="sm" :stroke-width="2" />
+                  <Icon v-if="isBalanceType(item.type)" name="dollar" size="sm" :stroke-width="1.75" />
                   <!-- 订阅类型图标 -->
-                  <Icon v-else-if="isSubscriptionType(item.type)" name="badge" size="sm" :stroke-width="2" />
+                  <Icon v-else-if="isSubscriptionType(item.type)" name="badge" size="sm" :stroke-width="1.75" />
                   <!-- 并发类型图标 -->
-                  <Icon v-else name="bolt" size="sm" :stroke-width="2" />
+                  <Icon v-else name="bolt" size="sm" :stroke-width="1.75" />
                 </div>
                 <div class="min-w-0">
-                  <p class="truncate text-sm font-medium text-foreground">
+                  <p class="truncate text-sm font-medium text-highlighted">
                     {{ getHistoryItemTitle(item) }}
                   </p>
-                  <p class="text-xs tabular-nums text-muted-foreground">
+                  <p class="text-xs tabular-nums text-muted">
                     {{ formatDateTime(item.used_at) }}
                   </p>
                 </div>
@@ -270,30 +256,30 @@
                     'text-sm font-semibold tabular-nums',
                     isBalanceType(item.type)
                       ? item.value >= 0
-                        ? 'text-emerald-600 dark:text-emerald-400'
-                        : 'text-red-600 dark:text-red-400'
+                        ? 'text-success'
+                        : 'text-error'
                       : isSubscriptionType(item.type)
-                        ? 'text-violet-600 dark:text-violet-400'
+                        ? 'text-primary'
                         : item.value >= 0
-                          ? 'text-sky-600 dark:text-sky-400'
-                          : 'text-amber-600 dark:text-amber-400'
+                          ? 'text-info'
+                          : 'text-warning'
                   ]"
                 >
                   {{ formatHistoryValue(item) }}
                 </p>
                 <p
                   v-if="!isAdminAdjustment(item.type)"
-                  class="font-mono text-xs text-muted-foreground"
+                  class="font-mono text-xs text-muted"
                 >
                   {{ item.code.slice(0, 8) }}...
                 </p>
-                <p v-else class="text-xs text-muted-foreground">
+                <p v-else class="text-xs text-muted">
                   {{ t('redeem.adminAdjustment') }}
                 </p>
                 <!-- Display notes for admin adjustments -->
                 <p
                   v-if="item.notes"
-                  class="mt-1 max-w-[200px] truncate text-xs italic text-muted-foreground"
+                  class="mt-1 max-w-[200px] truncate text-xs italic text-muted"
                   :title="item.notes"
                 >
                   {{ item.notes }}
@@ -305,21 +291,21 @@
           <!-- Empty State -->
           <div v-else class="flex flex-col items-center justify-center py-10 text-center">
             <div
-              class="mb-3 flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground"
+              class="mb-3 flex size-11 items-center justify-center rounded-xl bg-elevated text-muted ring-1 ring-inset ring-default"
             >
-              <Icon name="clock" size="lg" />
+              <Icon name="clock" size="md" />
             </div>
-            <p class="text-sm text-muted-foreground">
+            <p class="text-sm text-muted">
               {{ t('redeem.historyWillAppear') }}
             </p>
           </div>
 
           <div
-            class="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-border/80 pt-4 text-sm text-muted-foreground"
+            class="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-default pt-4 text-sm text-muted"
           >
             <span class="tabular-nums">{{ t('common.total') }}: {{ historyTotal }} {{ t('pagination.results') }}</span>
             <div class="flex flex-wrap items-center gap-2.5">
-              <label class="inline-flex items-center gap-2 text-xs text-muted-foreground">
+              <label class="inline-flex items-center gap-2 text-xs text-muted">
                 {{ t('pagination.perPage') }}
                 <Select
                   v-model="historyPageSize"
@@ -330,18 +316,22 @@
                   @change="fetchHistory(1)"
                 />
               </label>
-              <button
+              <UButton
                 type="button"
-                class="btn btn-secondary h-9 px-3 text-xs"
+                color="neutral"
+                variant="outline"
+                size="sm"
                 :disabled="loadingHistory || submitting || historyPage <= 1"
                 @click="fetchHistory(historyPage - 1)"
-              >{{ t('pagination.previous') }}</button>
-              <button
+              >{{ t('pagination.previous') }}</UButton>
+              <UButton
                 type="button"
-                class="btn btn-secondary h-9 px-3 text-xs"
+                color="neutral"
+                variant="outline"
+                size="sm"
                 :disabled="loadingHistory || submitting || historyPage * historyPageSize >= historyTotal"
                 @click="fetchHistory(historyPage + 1)"
-              >{{ t('pagination.next') }}</button>
+              >{{ t('pagination.next') }}</UButton>
             </div>
           </div>
         </div>

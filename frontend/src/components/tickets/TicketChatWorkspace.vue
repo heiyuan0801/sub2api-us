@@ -1,18 +1,18 @@
 <template>
   <section
-    class="ticket-chat-workspace flex h-[calc(100dvh-132px)] min-h-[480px] flex-col overflow-hidden rounded-2xl border border-[var(--app-border-subtle)] bg-[var(--app-surface-card)] shadow-sm md:grid md:h-[calc(100dvh-116px)] md:min-h-[520px] md:grid-cols-[336px_minmax(0,1fr)] lg:grid-cols-[364px_minmax(0,1fr)]"
+    class="ticket-chat-workspace flex h-[calc(100dvh-132px)] min-h-[480px] flex-col overflow-hidden rounded-xl border border-default bg-default md:grid md:h-[calc(100dvh-116px)] md:min-h-[520px] md:grid-cols-[336px_minmax(0,1fr)] lg:grid-cols-[364px_minmax(0,1fr)]"
     data-testid="ticket-chat-workspace"
   >
     <!-- Left Pane: Ticket List (Full width on mobile when no ticket is open) -->
     <aside
       :class="[
-        'min-h-0 flex-col border-[var(--app-border-subtle)] bg-[var(--app-surface-card)] md:flex md:border-r',
+        'min-h-0 flex-col border-default bg-default md:flex md:border-r',
         activeTicket ? 'hidden' : 'flex flex-1',
       ]"
       data-testid="ticket-list-pane"
     >
       <!-- Filter & action toolbar -->
-      <div class="shrink-0 space-y-2.5 border-b border-[var(--app-border-subtle)] p-3">
+      <div class="shrink-0 space-y-2.5 border-b border-default p-3">
         <div class="flex items-center gap-2">
           <Select
             :model-value="statusFilter"
@@ -25,56 +25,57 @@
             @change="handleStatusChange"
           />
 
-          <AButton
-            type="outline"
+          <UButton
+            type="button"
+            color="neutral"
+            variant="outline"
+            size="sm"
+            square
+            icon="i-kubai-rotate-cw"
             class="shrink-0"
             :loading="listLoading"
             :title="t('common.refresh')"
             :aria-label="t('common.refresh')"
             :data-testid="mode === 'admin' ? 'admin-tickets-refresh-btn' : 'tickets-refresh-btn'"
             @click="$emit('refresh')"
-          >
-            <template #icon>
-              <Icon name="refresh" size="sm" :class="listLoading ? 'animate-spin' : ''" />
-            </template>
-          </AButton>
+          />
         </div>
 
-        <AButton
+        <UButton
           v-if="mode === 'user'"
-          type="primary"
-          long
+          type="button"
+          color="primary"
+          size="sm"
+          block
+          icon="i-kubai-plus"
           data-testid="tickets-create-btn"
           @click="$emit('create')"
         >
-          <template #icon>
-            <Icon name="plus" size="sm" />
-          </template>
           {{ t('tickets.createNew') }}
-        </AButton>
+        </UButton>
 
-        <AButton
+        <UButton
           v-else
-          type="outline"
-          size="small"
-          long
+          type="button"
+          color="neutral"
+          variant="outline"
+          size="sm"
+          block
+          icon="i-kubai-cpu"
           data-testid="admin-tickets-ai-settings-btn"
           @click="$emit('open-ai-settings')"
         >
-          <template #icon>
-            <Bot :size="14" aria-hidden="true" />
-          </template>
           {{ t('tickets.ai.settingsButton') }}
-        </AButton>
+        </UButton>
 
-        <AAlert
+        <UAlert
           v-if="listError"
-          type="error"
-          :show-icon="true"
+          color="error"
+          variant="subtle"
+          icon="i-kubai-circle-alert"
+          :description="listError"
           :data-testid="mode === 'admin' ? 'admin-tickets-list-error' : 'tickets-list-error'"
-        >
-          {{ listError }}
-        </AAlert>
+        />
       </div>
 
       <!-- Ticket items list -->
@@ -87,23 +88,29 @@
           v-if="listLoading && tickets.length === 0"
           class="flex h-full min-h-[200px] items-center justify-center"
         >
-          <ASpin :tip="t('common.loading')" />
+          <LoadingSpinner size="md" :text="t('common.loading')" />
         </div>
 
         <div
           v-else-if="tickets.length === 0"
           class="flex h-full min-h-[220px] flex-col items-center justify-center px-4 text-center"
         >
-          <AEmpty :description="mode === 'admin' ? t('tickets.adminEmpty') : t('tickets.empty')" />
-          <AButton
+          <UEmpty
+            icon="i-kubai-inbox"
+            :description="mode === 'admin' ? t('tickets.adminEmpty') : t('tickets.empty')"
+            variant="naked"
+            size="sm"
+          />
+          <UButton
             v-if="mode === 'user'"
-            type="primary"
-            size="small"
+            type="button"
+            color="primary"
+            size="sm"
             class="mt-3"
             @click="$emit('create')"
           >
             {{ t('tickets.createNew') }}
-          </AButton>
+          </UButton>
         </div>
 
         <div v-else class="space-y-1.5">
@@ -116,21 +123,21 @@
             :aria-current="activeTicket?.id === row.id ? 'true' : undefined"
             :data-testid="mode === 'admin' ? `admin-ticket-open-${row.id}` : `ticket-row-open-${row.id}`"
             :class="[
-              'group flex w-full flex-col gap-1.5 rounded-xl border px-3 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--primary-6))] disabled:cursor-not-allowed disabled:opacity-60',
+              'group flex w-full flex-col gap-1.5 rounded-lg border px-3 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60',
               activeTicket?.id === row.id
-                ? 'border-[rgba(var(--primary-6),0.36)] bg-[rgba(var(--primary-6),0.08)]'
-                : 'border-transparent bg-transparent hover:border-[var(--app-border-subtle)] hover:bg-[var(--app-surface-subtle)]',
+                ? 'border-primary/35 border-l-[3px] border-l-primary bg-primary/8'
+                : 'border-transparent bg-transparent hover:border-default hover:bg-elevated/55',
             ]"
             @click="$emit('select-ticket', row)"
           >
             <div class="flex items-center justify-between gap-2">
               <div class="flex min-w-0 items-center gap-1.5">
-                <span class="shrink-0 font-mono text-xs text-[var(--app-text-muted)]">
+                <span class="shrink-0 font-mono text-xs tabular-nums text-muted">
                   #{{ row.id }}
                 </span>
                 <span
                   v-if="mode === 'admin'"
-                  class="shrink-0 rounded bg-[var(--app-surface-subtle)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--app-text-secondary)] ring-1 ring-[var(--app-border-subtle)]"
+                  class="shrink-0 rounded bg-elevated px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-toned ring-1 ring-inset ring-default"
                   :data-testid="`admin-ticket-user-${row.id}`"
                 >
                   #{{ row.user_id }}
@@ -138,37 +145,39 @@
               </div>
 
               <div class="flex shrink-0 items-center gap-1">
-                <ATag
+                <UBadge
                   v-if="mode === 'admin' && row.ai_triage?.needs_human"
-                  color="orangered"
-                  size="small"
+                  color="warning"
+                  variant="subtle"
+                  size="xs"
                   class="shrink-0"
                   :data-testid="`admin-ticket-ai-human-${row.id}`"
                 >
                   {{ t('tickets.ai.needsHuman') }}
-                </ATag>
-                <ATag
-                  :color="statusTagColor(row.status)"
-                  size="small"
+                </UBadge>
+                <UBadge
+                  :color="statusBadgeColor(row.status)"
+                  variant="subtle"
+                  size="xs"
                   class="shrink-0"
                   :data-testid="mode === 'admin' ? `admin-ticket-status-${row.id}` : `ticket-row-status-${row.id}`"
                 >
                   {{ t(`tickets.status.${row.status}`) }}
-                </ATag>
+                </UBadge>
               </div>
             </div>
 
             <p
-              class="line-clamp-2 break-words text-sm font-medium leading-snug text-[var(--app-text-primary)]"
+              class="line-clamp-2 break-words text-sm font-medium leading-snug text-highlighted"
               :data-testid="mode === 'admin' ? `admin-ticket-subject-${row.id}` : `ticket-row-subject-${row.id}`"
             >
               {{ row.subject }}
             </p>
 
-            <div class="flex items-center justify-between gap-2 text-[11px] text-[var(--app-text-muted)]">
+            <div class="flex items-center justify-between gap-2 text-[11px] text-muted">
               <code
                 v-if="row.request_id"
-                class="min-w-0 max-w-[165px] truncate rounded bg-[var(--app-surface-subtle)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--app-text-secondary)]"
+                class="min-w-0 max-w-[165px] truncate rounded bg-elevated px-1.5 py-0.5 font-mono text-[11px] text-toned"
                 :title="row.request_id"
               >{{ row.request_id }}</code>
               <span v-else class="truncate"></span>
@@ -182,36 +191,40 @@
       <!-- Compact pagination footer -->
       <div
         v-if="total > 0"
-        class="flex shrink-0 items-center justify-between gap-2 border-t border-[var(--app-border-subtle)] bg-[var(--app-surface-card)] px-3 py-2 text-xs text-[var(--app-text-secondary)]"
+        class="flex shrink-0 items-center justify-between gap-2 border-t border-default bg-default px-3 py-2 text-xs text-toned"
         data-testid="tickets-pagination"
       >
-        <span class="truncate tabular-nums text-[var(--app-text-muted)]">
+        <span class="truncate tabular-nums text-muted">
           {{ t('tickets.totalCount', { total }) }}
         </span>
         <div class="flex shrink-0 items-center gap-1.5">
-          <AButton
-            type="outline"
-            size="mini"
+          <UButton
+            type="button"
+            color="neutral"
+            variant="outline"
+            size="xs"
+            square
+            icon="i-kubai-chevron-left"
             :disabled="page <= 1 || listLoading"
             :aria-label="t('pagination.previous')"
             data-testid="tickets-page-prev"
             @click="$emit('update:page', page - 1)"
-          >
-            <ChevronLeft :size="14" aria-hidden="true" />
-          </AButton>
+          />
           <span class="min-w-[44px] text-center tabular-nums">
             {{ page }} / {{ totalPages }}
           </span>
-          <AButton
-            type="outline"
-            size="mini"
+          <UButton
+            type="button"
+            color="neutral"
+            variant="outline"
+            size="xs"
+            square
+            icon="i-kubai-chevron-right"
             :disabled="page >= totalPages || listLoading"
             :aria-label="t('pagination.next')"
             data-testid="tickets-page-next"
             @click="$emit('update:page', page + 1)"
-          >
-            <ChevronRight :size="14" aria-hidden="true" />
-          </AButton>
+          />
         </div>
       </div>
     </aside>
@@ -219,7 +232,7 @@
     <!-- Right Pane: Inline Chat Conversation (Full width on mobile when a ticket is open) -->
     <main
       :class="[
-        'min-h-0 min-w-0 flex-col bg-[var(--app-surface-card)] md:flex',
+        'min-h-0 min-w-0 flex-col bg-default md:flex',
         activeTicket ? 'flex flex-1' : 'hidden',
       ]"
       data-testid="ticket-chat-pane"
@@ -231,68 +244,68 @@
         data-testid="ticket-chat-empty"
       >
         <div
-          class="flex h-12 w-12 items-center justify-center rounded-2xl bg-[rgba(var(--primary-6),0.09)] text-[rgb(var(--primary-6))]"
+          class="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-inset ring-primary/20"
         >
-          <MessageSquare :size="24" aria-hidden="true" />
+          <UIcon name="i-kubai-message-square" class="size-5" aria-hidden="true" />
         </div>
         <div class="max-w-sm space-y-1">
-          <h2 class="text-base font-semibold text-[var(--app-text-primary)]">
+          <h2 class="text-base font-semibold text-highlighted">
             {{ t('tickets.selectPrompt') }}
           </h2>
-          <p class="text-sm text-[var(--app-text-muted)]">
+          <p class="text-sm text-muted">
             {{ mode === 'admin' ? t('tickets.adminSelectPromptDesc') : t('tickets.selectPromptDesc') }}
           </p>
         </div>
-        <AButton
+        <UButton
           v-if="mode === 'user'"
-          type="primary"
-          size="small"
+          type="button"
+          color="primary"
+          size="sm"
+          icon="i-kubai-plus"
           class="mt-1"
           @click="$emit('create')"
         >
-          <template #icon>
-            <Icon name="plus" size="sm" />
-          </template>
           {{ t('tickets.createNew') }}
-        </AButton>
+        </UButton>
       </div>
 
       <!-- Active conversation -->
       <template v-else>
         <!-- Sticky Chat Header -->
         <header
-          class="shrink-0 space-y-2 border-b border-[var(--app-border-subtle)] bg-[var(--app-surface-card)] px-3 py-3 sm:px-4"
+          class="shrink-0 space-y-2 border-b border-default bg-default px-3 py-3 sm:px-4"
           data-testid="ticket-detail-meta"
         >
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex min-w-0 items-center gap-2">
-              <AButton
-                type="text"
-                size="small"
-                class="!px-1.5 md:!hidden"
+              <UButton
+                type="button"
+                color="neutral"
+                variant="ghost"
+                size="xs"
+                icon="i-kubai-arrow-left"
+                class="md:hidden"
                 :disabled="submitting || closing"
                 :aria-label="t('tickets.backToList')"
                 data-testid="ticket-chat-back-btn"
                 @click="$emit('back')"
               >
-                <template #icon>
-                  <ArrowLeft :size="16" aria-hidden="true" />
-                </template>
-                <span>{{ t('tickets.backToList') }}</span>
-              </AButton>
+                {{ t('tickets.backToList') }}
+              </UButton>
 
-              <span class="shrink-0 font-mono text-xs font-medium text-[var(--app-text-muted)]">
+              <span class="shrink-0 font-mono text-xs font-medium tabular-nums text-muted">
                 {{ t('tickets.detailTitle', { id: activeTicket.id }) }}
               </span>
 
-              <ATag
-                :color="statusTagColor(activeTicket.status)"
-                size="small"
+              <UBadge
+                :color="statusBadgeColor(activeTicket.status)"
+                variant="subtle"
+                size="sm"
                 class="shrink-0"
                 data-testid="ticket-detail-status"
               >
                 {{ t(`tickets.status.${activeTicket.status}`) }}
-              </ATag>
+              </UBadge>
             </div>
 
             <!-- Close ticket controls -->
@@ -301,69 +314,72 @@
               class="flex flex-wrap items-center gap-1.5"
             >
               <template v-if="confirmingClose">
-                <span class="text-xs text-[var(--app-text-muted)]">
+                <span class="text-xs text-muted">
                   {{ t('tickets.closeConfirmPrompt') }}
                 </span>
-                <AButton
-                  type="primary"
-                  status="danger"
-                  size="mini"
+                <UButton
+                  type="button"
+                  color="error"
+                  size="xs"
                   :loading="closing"
                   :disabled="submitting"
                   data-testid="ticket-confirm-close-btn"
                   @click="confirmCloseTicket"
                 >
                   {{ t('tickets.confirmClose') }}
-                </AButton>
-                <AButton
-                  type="outline"
-                  size="mini"
+                </UButton>
+                <UButton
+                  type="button"
+                  color="neutral"
+                  variant="outline"
+                  size="xs"
                   :disabled="closing"
                   data-testid="ticket-cancel-close-btn"
                   @click="confirmingClose = false"
                 >
                   {{ t('common.cancel') }}
-                </AButton>
+                </UButton>
               </template>
-              <AButton
+              <UButton
                 v-else
-                type="outline"
-                status="danger"
-                size="mini"
+                type="button"
+                color="error"
+                variant="outline"
+                size="xs"
                 :disabled="submitting || closing"
                 data-testid="ticket-close-btn"
                 @click="confirmingClose = true"
               >
                 {{ t('tickets.closeTicket') }}
-              </AButton>
+              </UButton>
             </div>
           </div>
 
           <h2
-            class="break-words text-base font-semibold leading-snug text-[var(--app-text-primary)]"
+            class="break-words text-base font-semibold leading-snug text-highlighted"
             data-testid="ticket-detail-subject"
           >
             {{ activeTicket.subject }}
           </h2>
 
-          <dl class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[var(--app-text-muted)]">
+          <dl class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted">
             <div v-if="mode === 'admin'" class="flex items-center gap-1">
               <dt>{{ t('tickets.fields.userId') }}:</dt>
-              <dd class="font-mono font-medium text-[var(--app-text-primary)]" data-testid="ticket-detail-user-id">
+              <dd class="font-mono font-medium tabular-nums text-highlighted" data-testid="ticket-detail-user-id">
                 #{{ activeTicket.user_id }}
               </dd>
             </div>
 
             <div class="flex items-center gap-1">
               <dt>{{ t('tickets.fields.createdAt') }}:</dt>
-              <dd class="tabular-nums text-[var(--app-text-secondary)]">
+              <dd class="tabular-nums text-toned">
                 {{ formatDateTime(activeTicket.created_at) }}
               </dd>
             </div>
 
             <div class="flex items-center gap-1">
               <dt>{{ t('tickets.fields.updatedAt') }}:</dt>
-              <dd class="tabular-nums text-[var(--app-text-secondary)]">
+              <dd class="tabular-nums text-toned">
                 {{ formatDateTime(activeTicket.updated_at) }}
               </dd>
             </div>
@@ -372,13 +388,13 @@
               <dt class="shrink-0">{{ t('tickets.fields.requestId') }}:</dt>
               <dd class="flex min-w-0 items-center gap-1">
                 <code
-                  class="max-w-[180px] truncate rounded bg-[var(--app-surface-subtle)] px-1.5 py-0.5 font-mono text-xs text-[var(--app-text-primary)] ring-1 ring-[var(--app-border-subtle)] sm:max-w-[260px]"
+                  class="max-w-[180px] truncate rounded bg-elevated px-1.5 py-0.5 font-mono text-xs text-highlighted ring-1 ring-inset ring-default sm:max-w-[260px]"
                   :title="activeTicket.request_id"
                   data-testid="ticket-detail-request-id"
                 >{{ activeTicket.request_id }}</code>
-                <AButton type="text" size="mini" class="shrink-0 !px-1" @click="copyRequestId">
+                <UButton type="button" color="neutral" variant="ghost" size="xs" class="shrink-0" @click="copyRequestId">
                   {{ copied ? t('common.copied') : t('common.copy') }}
-                </AButton>
+                </UButton>
               </dd>
             </div>
           </dl>
@@ -386,36 +402,37 @@
           <!-- Admin-only AI Triage Summary Strip -->
           <div
             v-if="mode === 'admin' && activeTicket.ai_triage"
-            class="flex flex-wrap items-center gap-1.5 rounded-lg border border-violet-500/25 bg-violet-500/5 px-2.5 py-1.5 text-xs"
+            class="flex flex-wrap items-center gap-1.5 rounded-lg border border-primary/25 bg-primary/5 px-2.5 py-1.5 text-xs"
             data-testid="ticket-ai-triage-strip"
           >
-            <span class="inline-flex items-center gap-1 font-medium text-violet-700 dark:text-violet-300">
-              <Sparkles :size="12" aria-hidden="true" />
+            <span class="inline-flex items-center gap-1 font-medium text-primary">
+              <UIcon name="i-kubai-sparkles" class="size-3.5" aria-hidden="true" />
               {{ t('tickets.ai.triageBadge') }}
             </span>
 
-            <ATag v-if="activeTicket.ai_triage.category" color="purple" size="small">
+            <UBadge v-if="activeTicket.ai_triage.category" color="primary" variant="subtle" size="xs">
               {{ formatTriageLabel('categories', activeTicket.ai_triage.category) }}
-            </ATag>
+            </UBadge>
 
-            <ATag v-if="activeTicket.ai_triage.root_cause" color="arcoblue" size="small">
+            <UBadge v-if="activeTicket.ai_triage.root_cause" color="info" variant="subtle" size="xs">
               {{ formatTriageLabel('rootCauses', activeTicket.ai_triage.root_cause) }}
-            </ATag>
+            </UBadge>
 
-            <ATag v-if="activeTicket.ai_triage.urgency" color="gray" size="small">
+            <UBadge v-if="activeTicket.ai_triage.urgency" color="neutral" variant="subtle" size="xs">
               {{ formatTriageLabel('urgencies', activeTicket.ai_triage.urgency) }}
-            </ATag>
+            </UBadge>
 
-            <ATag
-              :color="activeTicket.ai_triage.needs_human ? 'orangered' : 'green'"
-              size="small"
+            <UBadge
+              :color="activeTicket.ai_triage.needs_human ? 'warning' : 'success'"
+              variant="subtle"
+              size="xs"
             >
               {{ activeTicket.ai_triage.needs_human ? t('tickets.ai.needsHuman') : t('tickets.ai.selfService') }}
-            </ATag>
+            </UBadge>
 
             <span
               v-if="activeTicket.ai_triage.model"
-              class="ml-auto max-w-[200px] truncate font-mono text-[11px] text-[var(--app-text-muted)]"
+              class="ml-auto max-w-[200px] truncate font-mono text-[11px] text-muted"
               :title="activeTicket.ai_triage.model"
             >
               {{ activeTicket.ai_triage.model }}
@@ -425,22 +442,30 @@
 
         <!-- Error alert -->
         <div v-if="detailError" class="shrink-0 px-3 pt-3 sm:px-4">
-          <AAlert type="error" :show-icon="true" data-testid="ticket-detail-error">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <span class="break-words">{{ detailError }}</span>
-              <AButton
-                v-if="canRetryReply"
-                type="text"
-                size="mini"
-                status="danger"
-                :loading="submitting"
-                data-testid="ticket-reply-retry-btn"
-                @click="submitReply"
-              >
-                {{ t('tickets.retrySend') }}
-              </AButton>
-            </div>
-          </AAlert>
+          <UAlert
+            color="error"
+            variant="subtle"
+            icon="i-kubai-circle-alert"
+            data-testid="ticket-detail-error"
+          >
+            <template #description>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="break-words">{{ detailError }}</span>
+                <UButton
+                  v-if="canRetryReply"
+                  type="button"
+                  color="error"
+                  variant="ghost"
+                  size="xs"
+                  :loading="submitting"
+                  data-testid="ticket-reply-retry-btn"
+                  @click="submitReply"
+                >
+                  {{ t('tickets.retrySend') }}
+                </UButton>
+              </div>
+            </template>
+          </UAlert>
         </div>
 
         <!-- Scrollable message stream -->
@@ -455,14 +480,19 @@
               v-if="detailLoading && messages.length === 0"
               class="flex h-full min-h-[180px] items-center justify-center"
             >
-              <ASpin :tip="t('common.loading')" />
+              <LoadingSpinner size="md" :text="t('common.loading')" />
             </div>
 
             <div
               v-else-if="messages.length === 0"
               class="flex h-full min-h-[180px] items-center justify-center"
             >
-              <AEmpty :description="t('tickets.noMessages')" />
+              <UEmpty
+                icon="i-kubai-message-square"
+                :description="t('tickets.noMessages')"
+                variant="naked"
+                size="sm"
+              />
             </div>
 
             <article
@@ -486,20 +516,20 @@
                   :class="[
                     'inline-flex items-center gap-1 font-medium',
                     msg.role === 'assistant'
-                      ? 'rounded-full bg-violet-500/12 px-2 py-0.5 text-[11px] text-violet-700 dark:text-violet-300'
-                      : 'text-[var(--app-text-secondary)]',
+                      ? 'rounded-md bg-primary/10 px-2 py-0.5 text-[11px] text-primary'
+                      : 'text-toned',
                   ]"
                 >
-                  <Bot v-if="msg.role === 'assistant'" :size="12" aria-hidden="true" />
+                  <UIcon v-if="msg.role === 'assistant'" name="i-kubai-cpu" class="size-3" aria-hidden="true" />
                   {{ senderDisplayLabel(msg) }}
                 </span>
-                <time class="tabular-nums text-[var(--app-text-muted)]">
+                <time class="tabular-nums text-muted">
                   {{ formatDateTime(msg.created_at) }}
                 </time>
                 <button
                   v-if="mode === 'admin' && activeTicket.status !== 'closed' && (msg.role === 'staff' || msg.role === 'assistant')"
                   type="button"
-                  class="text-[11px] text-[var(--app-text-muted)] hover:text-destructive"
+                  class="text-[11px] text-muted transition-colors hover:text-error"
                   :disabled="recallingMessageId === msg.id"
                   :data-testid="`ticket-recall-msg-${msg.id}`"
                   @click="$emit('recall-message', msg.id)"
@@ -513,17 +543,17 @@
                   'max-w-[92%] space-y-2.5 border px-3.5 py-2.5 sm:max-w-[80%]',
                   msg.role === 'assistant'
                     ? isSelfMessage(msg)
-                      ? 'rounded-2xl rounded-br-sm border-violet-500/30 bg-violet-500/8 dark:bg-violet-500/12'
-                      : 'rounded-2xl rounded-bl-sm border-violet-500/30 bg-violet-500/8 dark:bg-violet-500/12'
+                      ? 'rounded-2xl rounded-br-sm border-primary/25 bg-primary/8'
+                      : 'rounded-2xl rounded-bl-sm border-primary/25 bg-primary/8'
                     : isSelfMessage(msg)
-                      ? 'rounded-2xl rounded-br-sm border-[rgba(var(--primary-6),0.26)] bg-[rgba(var(--primary-6),0.09)]'
-                      : 'rounded-2xl rounded-bl-sm border-[var(--app-border-subtle)] bg-[var(--app-surface-subtle)]',
+                      ? 'rounded-2xl rounded-br-sm border-primary/25 bg-primary/8'
+                      : 'rounded-2xl rounded-bl-sm border-default bg-elevated/60',
                 ]"
               >
                 <!-- Pure plain-text rendering only (never v-html); preserves multiline error/stack indentation -->
                 <p
                   v-if="msg.body"
-                  class="whitespace-pre-wrap break-words text-sm leading-relaxed text-[var(--app-text-primary)] [overflow-wrap:anywhere] [tab-size:2]"
+                  class="whitespace-pre-wrap break-words text-sm leading-relaxed text-highlighted [overflow-wrap:anywhere] [tab-size:2]"
                   data-testid="ticket-message-body"
                 >{{ msg.body }}</p>
 
@@ -536,26 +566,28 @@
                   <template v-for="att in msg.attachments" :key="att.id">
                     <div
                       v-if="getAttachmentEntry(att.id)?.status === 'error'"
-                      class="flex h-24 w-32 flex-col items-center justify-center gap-1.5 rounded-xl border border-[var(--app-border-subtle)] bg-[var(--app-surface-card)] p-2 text-center"
+                      class="flex h-24 w-32 flex-col items-center justify-center gap-1.5 rounded-xl border border-default bg-default p-2 text-center"
                       :data-testid="`ticket-attachment-error-${att.id}`"
                     >
-                      <span class="text-[11px] text-[var(--app-text-muted)]">
+                      <span class="text-[11px] text-muted">
                         {{ t('tickets.imageLoadFailed') }}
                       </span>
-                      <AButton
-                        type="outline"
-                        size="mini"
+                      <UButton
+                        type="button"
+                        color="neutral"
+                        variant="outline"
+                        size="xs"
                         :data-testid="`ticket-attachment-retry-${att.id}`"
                         @click="retryAttachment(att.id)"
                       >
                         {{ t('tickets.retryLoadImage') }}
-                      </AButton>
+                      </UButton>
                     </div>
 
                     <button
                       v-else-if="getAttachmentEntry(att.id)?.status === 'loaded' && getAttachmentEntry(att.id)?.url"
                       type="button"
-                      class="group relative overflow-hidden rounded-xl border border-[var(--app-border-subtle)] bg-[var(--app-surface-card)] transition-transform hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--primary-6))]"
+                      class="group relative overflow-hidden rounded-xl border border-default bg-default transition-opacity hover:opacity-95 focus-visible:outline-2 focus-visible:outline-primary"
                       :aria-label="t('tickets.viewFullImage', { name: att.file_name })"
                       :title="att.file_name"
                       :data-testid="`ticket-attachment-${att.id}`"
@@ -570,11 +602,11 @@
 
                     <div
                       v-else
-                      class="flex h-24 w-28 items-center justify-center rounded-xl border border-[var(--app-border-subtle)] bg-[var(--app-surface-card)]"
+                      class="flex h-24 w-28 items-center justify-center rounded-xl border border-default bg-default"
                       :aria-label="t('tickets.imageLoading')"
                       :data-testid="`ticket-attachment-loading-${att.id}`"
                     >
-                      <ASpin :size="20" />
+                      <LoadingSpinner size="sm" />
                     </div>
                   </template>
                 </div>
@@ -587,35 +619,33 @@
             v-if="hasUnreadBelow"
             class="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center"
           >
-            <AButton
-              type="primary"
-              size="mini"
-              shape="round"
-              class="pointer-events-auto shadow-md"
+            <UButton
+              type="button"
+              color="primary"
+              size="xs"
+              icon="i-kubai-arrow-down"
+              class="pointer-events-auto rounded-full"
               data-testid="ticket-scroll-to-bottom-btn"
               @click="scrollToBottom(true)"
             >
-              <template #icon>
-                <ArrowDown :size="13" aria-hidden="true" />
-              </template>
               {{ t('tickets.jumpToLatest') }}
-            </AButton>
+            </UButton>
           </div>
         </div>
 
         <!-- Fixed Bottom Composer -->
         <footer
-          class="shrink-0 border-t border-[var(--app-border-subtle)] bg-[var(--app-surface-card)] px-3 py-3 sm:px-4"
+          class="shrink-0 border-t border-default bg-default px-3 py-3 sm:px-4"
           data-testid="ticket-composer-bar"
         >
-          <AAlert
+          <UAlert
             v-if="activeTicket.status === 'closed'"
-            type="info"
-            :show-icon="true"
+            color="info"
+            variant="subtle"
+            icon="i-kubai-info"
+            :description="t('tickets.closedReadOnly')"
             data-testid="ticket-closed-notice"
-          >
-            {{ t('tickets.closedReadOnly') }}
-          </AAlert>
+          />
 
           <div
             v-else-if="canAct && !detailLoading"
@@ -624,7 +654,7 @@
           >
             <p
               v-if="mode === 'user' && activeTicket.status === 'answered'"
-              class="text-xs text-[var(--app-text-muted)]"
+              class="text-xs text-muted"
             >
               {{ t('tickets.replyReopensHint') }}
             </p>
@@ -632,24 +662,24 @@
             <!-- Admin Live Diagnostic Evidence Summary collected by AI -->
             <div
               v-if="mode === 'admin' && aiDiagnostics"
-              class="space-y-1.5 rounded-xl border border-violet-500/25 bg-violet-500/5 px-3 py-2 text-xs"
+              class="space-y-1.5 rounded-xl border border-primary/25 bg-primary/5 px-3 py-2 text-xs"
               data-testid="ticket-ai-diagnostics-panel"
             >
               <div class="flex items-center justify-between gap-2">
-                <span class="inline-flex items-center gap-1.5 font-medium text-violet-700 dark:text-violet-300">
-                  <Sparkles :size="13" aria-hidden="true" />
+                <span class="inline-flex items-center gap-1.5 font-medium text-primary">
+                  <UIcon name="i-kubai-sparkles" class="size-3.5" aria-hidden="true" />
                   {{ t('tickets.ai.diagPanelTitle') }}
                 </span>
                 <button
                   type="button"
-                  class="text-[11px] text-[var(--app-text-muted)] hover:text-[var(--app-text-primary)]"
+                  class="text-[11px] text-muted transition-colors hover:text-highlighted"
                   @click="$emit('dismiss-ai-diagnostics')"
                 >
                   {{ t('tickets.ai.diagDismiss') }}
                 </button>
               </div>
 
-              <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[var(--app-text-secondary)]">
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-toned">
                 <span v-if="aiDiagnostics.user_account">
                   {{
                     t('tickets.ai.diagAccount', {
@@ -680,7 +710,7 @@
                 </span>
                 <span
                   v-if="(aiDiagnostics.channel_issues?.length ?? 0) > 0"
-                  class="font-medium text-amber-600 dark:text-amber-400"
+                  class="font-medium text-warning"
                 >
                   {{ t('tickets.ai.diagChannelIssues', { count: aiDiagnostics.channel_issues?.length ?? 0 }) }}
                 </span>
@@ -698,7 +728,7 @@
 
             <p
               v-if="imageDraft.error.value"
-              class="text-xs text-destructive"
+              class="text-xs text-error"
               data-testid="ticket-reply-image-error"
             >
               {{ imageDraft.error.value }}
@@ -706,33 +736,39 @@
 
             <!-- Composer textarea with Enter/Shift+Enter, IME guard, and image/error paste -->
             <div
+              data-testid="ticket-reply-input"
               @keydown="handleComposerKeydown"
               @paste="handleComposerPaste"
               @compositionstart="handleCompositionStart"
               @compositionend="handleCompositionEnd"
             >
-              <ATextarea
+              <UTextarea
                 v-model="replyDraft"
-                :textarea-attrs="{
-                  'aria-label': t('tickets.fields.body'),
-                  enterkeyhint: 'send',
-                }"
+                :aria-label="t('tickets.fields.body')"
+                enterkeyhint="send"
                 :placeholder="mode === 'admin' ? t('tickets.adminReplyPlaceholder') : t('tickets.replyPlaceholder')"
-                :max-length="TICKET_LIMITS.bodyMax"
-                show-word-limit
-                :auto-size="{ minRows: 2, maxRows: 6 }"
+                :maxlength="TICKET_LIMITS.bodyMax"
+                :rows="2"
+                :maxrows="6"
+                autoresize
                 :disabled="submitting || closing"
-                data-testid="ticket-reply-input"
+                class="w-full"
               />
             </div>
 
-            <p
-              v-if="replyValidationError"
-              class="text-xs text-destructive"
-              data-testid="ticket-reply-validation"
-            >
-              {{ replyValidationError }}
-            </p>
+            <div class="flex items-center justify-between gap-2">
+              <p
+                v-if="replyValidationError"
+                class="text-xs text-error"
+                data-testid="ticket-reply-validation"
+              >
+                {{ replyValidationError }}
+              </p>
+              <span v-else />
+              <span class="text-[11px] tabular-nums text-muted">
+                {{ replyDraft.length }} / {{ TICKET_LIMITS.bodyMax }}
+              </span>
+            </div>
 
             <!-- Composer action bar -->
             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -749,79 +785,78 @@
                   @change="handleFileInputChange"
                 />
 
-                <AButton
-                  type="outline"
-                  size="small"
-                  class="min-h-[34px] shrink-0"
+                <UButton
+                  type="button"
+                  color="neutral"
+                  variant="outline"
+                  size="sm"
+                  icon="i-kubai-image"
+                  class="shrink-0"
                   :disabled="submitting || closing || imageDraft.isFull.value"
                   :aria-label="t('tickets.attachImagesAria', { max: TICKET_LIMITS.maxImages })"
                   data-testid="ticket-reply-upload-btn"
                   @click="triggerFilePicker"
                 >
-                  <template #icon>
-                    <ImagePlus :size="15" aria-hidden="true" />
-                  </template>
                   <span>{{ t('tickets.attachImages') }}</span>
                   <span
                     v-if="imageDraft.count.value > 0"
-                    class="ml-1 tabular-nums text-[var(--app-text-muted)]"
+                    class="ml-1 tabular-nums text-muted"
                   >
                     ({{ imageDraft.count.value }}/{{ TICKET_LIMITS.maxImages }})
                   </span>
-                </AButton>
+                </UButton>
 
-                <span class="hidden truncate text-xs text-[var(--app-text-muted)] lg:inline">
+                <span class="hidden truncate text-xs text-muted lg:inline">
                   {{ t('tickets.composerHint') }}
                 </span>
               </div>
 
               <div class="flex flex-wrap items-center gap-2">
                 <template v-if="mode === 'admin'">
-                  <AButton
-                    type="outline"
-                    size="small"
-                    class="min-h-[34px] shrink-0"
+                  <UButton
+                    type="button"
+                    color="neutral"
+                    variant="outline"
+                    size="sm"
+                    icon="i-kubai-sparkles"
+                    class="shrink-0"
                     :loading="aiGenerating === 'draft'"
                     :disabled="submitting || closing || aiGenerating !== ''"
                     data-testid="ticket-ai-draft-btn"
                     @click="$emit('ai-reply', 'draft')"
                   >
-                    <template #icon>
-                      <Sparkles :size="14" aria-hidden="true" />
-                    </template>
                     {{ t('tickets.ai.draftButton') }}
-                  </AButton>
+                  </UButton>
 
-                  <AButton
-                    type="outline"
-                    size="small"
-                    class="min-h-[34px] shrink-0"
+                  <UButton
+                    type="button"
+                    color="neutral"
+                    variant="outline"
+                    size="sm"
+                    icon="i-kubai-cpu"
+                    class="shrink-0"
                     :loading="aiGenerating === 'send'"
                     :disabled="submitting || closing || aiGenerating !== ''"
                     data-testid="ticket-ai-send-btn"
                     @click="$emit('ai-reply', 'send')"
                   >
-                    <template #icon>
-                      <Bot :size="14" aria-hidden="true" />
-                    </template>
                     {{ t('tickets.ai.sendButton') }}
-                  </AButton>
+                  </UButton>
                 </template>
 
-                <AButton
-                  type="primary"
-                  size="small"
-                  class="min-h-[34px] shrink-0 px-4"
+                <UButton
+                  type="button"
+                  color="primary"
+                  size="sm"
+                  icon="i-kubai-arrow-up"
+                  class="shrink-0 px-4"
                   :loading="submitting"
                   :disabled="closing || aiGenerating !== ''"
                   data-testid="ticket-reply-submit-btn"
                   @click="submitReply"
                 >
-                  <template #icon>
-                    <Send :size="14" aria-hidden="true" />
-                  </template>
                   {{ mode === 'admin' ? t('tickets.sendStaffReply') : t('tickets.sendReply') }}
-                </AButton>
+                </UButton>
               </div>
             </div>
           </div>
@@ -842,29 +877,6 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
-  ArrowDown,
-  ArrowLeft,
-  Bot,
-  ChevronLeft,
-  ChevronRight,
-  ImagePlus,
-  MessageSquare,
-  Send,
-  Sparkles,
-} from '@lucide/vue'
-import AAlert from '@arco-design/web-vue/es/alert'
-import AButton from '@arco-design/web-vue/es/button'
-import AEmpty from '@arco-design/web-vue/es/empty'
-import ASpin from '@arco-design/web-vue/es/spin'
-import ATag from '@arco-design/web-vue/es/tag'
-import ATextarea from '@arco-design/web-vue/es/textarea'
-import '@arco-design/web-vue/es/alert/style/css.js'
-import '@arco-design/web-vue/es/button/style/css.js'
-import '@arco-design/web-vue/es/empty/style/css.js'
-import '@arco-design/web-vue/es/spin/style/css.js'
-import '@arco-design/web-vue/es/tag/style/css.js'
-import '@arco-design/web-vue/es/textarea/style/css.js'
-import {
   TICKET_IMAGE_ACCEPT,
   TICKET_LIMITS,
   type SupportTicket,
@@ -874,8 +886,8 @@ import {
   type SupportTicketStatus,
   type TicketReplyPayload,
 } from '@/api/supportTickets'
+import LoadingSpinner from '@/components/common/LoadingSpinner.vue'
 import Select from '@/components/common/Select.vue'
-import { Icon } from '@/components/icons'
 import TicketImagePreviewModal, {
   type TicketPreviewImageItem,
 } from '@/components/tickets/TicketImagePreviewModal.vue'
@@ -989,14 +1001,14 @@ const canRetryReply = computed(() => {
   return replyDraft.value.trim().length > 0 || imageDraft.count.value > 0
 })
 
-const statusTagColor = (status: SupportTicketStatus) => {
+const statusBadgeColor = (status: SupportTicketStatus): 'primary' | 'success' | 'neutral' => {
   switch (status) {
     case 'open':
-      return 'arcoblue'
+      return 'primary'
     case 'answered':
-      return 'green'
+      return 'success'
     case 'closed':
-      return 'gray'
+      return 'neutral'
   }
 }
 

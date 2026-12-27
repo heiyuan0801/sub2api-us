@@ -1,84 +1,63 @@
 <template>
   <div
-    class="relative flex min-h-screen items-center justify-center overflow-hidden bg-gray-50 px-4 dark:bg-dark-950"
+    class="relative flex min-h-dvh items-center justify-center overflow-hidden bg-(--app-page-bg) px-4 text-default"
   >
-    <!-- Background Decoration -->
-    <div class="pointer-events-none absolute inset-0 overflow-hidden">
+    <!-- Subtle Ambient Background -->
+    <div class="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
       <div
-        class="absolute -right-40 -top-40 h-80 w-80 rounded-full bg-primary-400/10 blur-3xl"
-      ></div>
+        class="absolute -right-40 -top-40 h-80 w-80 rounded-full bg-primary/10 blur-3xl"
+      />
       <div
-        class="absolute -bottom-40 -left-40 h-80 w-80 rounded-full bg-primary-500/10 blur-3xl"
-      ></div>
+        class="absolute -bottom-40 -left-40 h-80 w-80 rounded-full bg-primary/10 blur-3xl"
+      />
     </div>
 
-    <div class="relative z-10 w-full max-w-md text-center">
-      <!-- 404 Display -->
-      <div class="mb-8">
-        <div class="relative inline-block">
-          <span class="text-[12rem] font-bold leading-none text-gray-100 dark:text-dark-800"
-            >404</span
-          >
-          <div class="absolute inset-0 flex items-center justify-center">
-            <div
-              class="flex h-24 w-24 items-center justify-center rounded-2xl bg-gradient-to-br from-primary-500 to-primary-600 shadow-lg shadow-primary-500/30"
-            >
-              <svg
-                class="h-12 w-12 text-white"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                stroke-width="1.5"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"
-                />
-              </svg>
-            </div>
-          </div>
-        </div>
+    <div class="relative z-10 w-full max-w-md py-12 text-center">
+      <!-- Flat Hairline Icon Plate -->
+      <div class="mb-4 inline-flex size-16 items-center justify-center rounded-2xl bg-primary/10 text-primary ring-1 ring-inset ring-primary/20">
+        <UIcon name="i-kubai-triangle-alert" class="size-8" aria-hidden="true" />
       </div>
 
-      <!-- Text Content -->
-      <div class="mb-8">
-        <h1 class="mb-3 text-2xl font-bold text-gray-900 dark:text-white">
-          {{ t('errors.pageNotFound') }}
-        </h1>
-        <p class="text-gray-500 dark:text-dark-400">
-          {{ t('errors.pageNotFoundDescription') }}
-        </p>
-      </div>
+      <!-- 404 Code & Copy -->
+      <p class="text-sm font-semibold tracking-wider tabular-nums text-primary">404</p>
+      <h1 class="mt-2 text-2xl font-bold tracking-tight text-highlighted text-balance sm:text-4xl">
+        {{ t('errors.pageNotFound') }}
+      </h1>
+      <p class="mx-auto mt-3 max-w-md text-sm text-muted text-pretty sm:text-base">
+        {{ t('errors.pageNotFoundDescription') }}
+      </p>
 
       <!-- Action Buttons -->
-      <div class="flex flex-col justify-center gap-3 sm:flex-row">
-        <button
+      <div class="mt-8 flex w-full flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
+        <UButton
           type="button"
+          color="neutral"
+          variant="outline"
+          size="lg"
+          icon="i-kubai-arrow-left"
           data-testid="not-found-back-btn"
-          class="btn btn-secondary"
+          class="min-h-11 justify-center sm:min-h-0"
           @click="goBack"
         >
-          <Icon name="arrowLeft" size="md" class="mr-2" />
           {{ t('errors.goBack') }}
-        </button>
+        </UButton>
         <RouterLink
           :to="primaryTarget"
           data-testid="not-found-primary-link"
-          class="btn btn-primary"
+          class="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-inverted shadow-none transition-opacity hover:opacity-90 sm:min-h-0"
         >
-          <Icon name="home" size="md" class="mr-2" />
+          <UIcon name="i-kubai-home" class="size-4 shrink-0" aria-hidden="true" />
           {{ primaryLabel }}
         </RouterLink>
       </div>
 
       <!-- Help Link -->
-      <p class="mt-8 text-sm text-gray-400 dark:text-dark-500">
+      <p class="mt-8 text-sm text-muted">
         {{ t('errors.needHelp') }}
         <RouterLink
           :to="supportTarget"
           data-testid="not-found-support-link"
-          class="text-primary-600 transition-colors hover:text-primary-500 dark:text-primary-400 dark:hover:text-primary-300"
+          class="font-medium text-primary transition-colors hover:underline underline-offset-4"
         >
           {{ t('errors.contactSupport') }}
         </RouterLink>
@@ -91,7 +70,6 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRouter } from 'vue-router'
-import Icon from '@/components/icons/Icon.vue'
 import { localizedPublicPath } from '@/i18n/localeConfig'
 import { useAuthStore } from '@/stores/auth'
 

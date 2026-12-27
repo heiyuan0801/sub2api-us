@@ -1,0 +1,391 @@
+/* Quiet auth surface.
+   Light and dark both come from the Nuxt UI semantic tokens (--ui-*), never raw grays. */
+
+.auth-card {
+  --r-outer: 1rem;
+  --r-pad: var(--space-2);
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--r-outer);
+  background: var(--ui-bg);
+  box-shadow:
+    0 0 0 1px var(--ui-border),
+    0 4px 12px -2px rgb(0 0 0 / 0.08),
+    0 2px 4px -2px rgb(0 0 0 / 0.06);
+  animation: auth-card-rise 220ms var(--motion-ease-out, cubic-bezier(0.23, 1, 0.32, 1)) backwards;
+}
+
+html.dark .auth-card {
+  background: var(--ui-bg-elevated);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.05),
+    0 0 0 1px var(--ui-border),
+    0 12px 28px -8px rgb(0 0 0 / 0.45);
+}
+
+@keyframes auth-card-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Type scale: hierarchy comes from size/weight, not rules or borders. */
+.auth-heading {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 500;
+  letter-spacing: -0.011em;
+  line-height: 1.3;
+  color: var(--ui-text-highlighted);
+}
+
+.auth-sub {
+  margin: 4px 0 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ui-text-muted);
+}
+
+/* Fields: a single hairline ring, no borders, no dividers.
+   Use custom properties for horizontal padding so Tailwind pl-* / pr-* utilities
+   (leading/trailing icons inside .auth-card) are never clobbered by unlayered CSS. */
+.auth-card .input {
+  height: 2.5rem;
+  border-width: 0;
+  border-radius: var(--r-inner, 8px);
+  padding-block: 0;
+  padding-inline-start: var(--auth-input-ps, 0.875rem);
+  padding-inline-end: var(--auth-input-pe, 0.875rem);
+  font-size: 16px;
+  line-height: 1.25;
+  background: var(--ui-bg);
+  box-shadow: inset 0 0 0 1px var(--ui-border);
+  transition:
+    background-color var(--motion-dur-fast, 140ms) var(--motion-ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    color var(--motion-dur-fast, 140ms) var(--motion-ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+
+.auth-card .input.pl-9 {
+  --auth-input-ps: 2.25rem;
+}
+
+.auth-card .input.pl-10 {
+  --auth-input-ps: 2.5rem;
+}
+
+.auth-card .input.pl-11 {
+  --auth-input-ps: 2.75rem;
+}
+
+.auth-card .input.pl-12 {
+  --auth-input-ps: 3rem;
+}
+
+.auth-card .input.pr-9 {
+  --auth-input-pe: 2.25rem;
+}
+
+.auth-card .input.pr-10 {
+  --auth-input-pe: 2.5rem;
+}
+
+.auth-card .input.pr-11 {
+  --auth-input-pe: 2.75rem;
+}
+
+.auth-card .input.pr-12 {
+  --auth-input-pe: 3rem;
+}
+
+html.dark .auth-card .input {
+  background: var(--ui-bg-muted);
+}
+
+.auth-card .input:focus {
+  outline: none;
+  box-shadow:
+    inset 0 0 0 1px var(--ui-primary),
+    0 0 0 3px color-mix(in srgb, var(--ui-primary) 20%, transparent);
+}
+
+.auth-card .input.input-error {
+  box-shadow: inset 0 0 0 1px var(--ui-error);
+}
+
+.auth-card .input.input-error:focus {
+  box-shadow:
+    inset 0 0 0 1px var(--ui-error),
+    0 0 0 3px color-mix(in srgb, var(--ui-error) 20%, transparent);
+}
+
+/* Legacy sub2api-us .auth-field icon alignment inside Quiet card inputs */
+.auth-card .auth-field .input {
+  --auth-input-ps: 2.5rem;
+}
+
+.auth-card .auth-field-icon {
+  pointer-events: none;
+  position: absolute;
+  left: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 1rem;
+  height: 1rem;
+  color: var(--ui-text-muted);
+}
+
+/* Unified secondary auth actions (Passkey / OAuth): crisp elevated surface on both light and dark cards. */
+.auth-card .auth-secondary-btn {
+  background-color: var(--ui-bg-elevated);
+  border-radius: var(--r-inner, 8px);
+  --tw-ring-color: var(--app-control-border);
+}
+
+html.dark .auth-card .auth-secondary-btn {
+  background-color: color-mix(in oklab, var(--ui-bg-accented) 58%, var(--ui-bg-elevated));
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .auth-card .auth-secondary-btn:hover:not(:disabled) {
+    background-color: var(--ui-bg-accented);
+  }
+}
+
+.auth-card .input-label {
+  margin-bottom: var(--space-2, 0.5rem);
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--ui-text);
+}
+
+/* Smooth GPU-only state transition for single-card auth views (e.g., Forgot/Reset password). */
+.auth-state-enter-active {
+  transition:
+    opacity 200ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    transform 200ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+
+.auth-state-leave-active {
+  transition:
+    opacity 140ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    transform 140ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+
+.auth-state-enter-from {
+  opacity: 0;
+  transform: translateY(6px) scale(0.985);
+}
+
+.auth-state-leave-to {
+  opacity: 0;
+  transform: translateY(-4px) scale(0.99);
+}
+
+.auth-success-badge {
+  animation: auth-badge-pop 220ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)) backwards;
+}
+
+@keyframes auth-badge-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Buttons: pill, 36px tall, press feedback only. */
+.auth-card .btn {
+  height: 2.25rem;
+  padding-block: 0;
+  border-radius: 9999px;
+  font-size: 14px;
+  font-weight: 500;
+  transition:
+    transform 150ms cubic-bezier(0.25, 0.46, 0.45, 0.94),
+    background-color 150ms cubic-bezier(0.25, 0.46, 0.45, 0.94),
+    color 150ms cubic-bezier(0.25, 0.46, 0.45, 0.94),
+    opacity 150ms cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+.auth-card .btn:not(:disabled):active {
+  transform: scale(0.97);
+}
+
+/* Step header: "Step N of M" on the left, dotted progress on the right. */
+.auth-step-head {
+  display: flex;
+  height: var(--space-5, 20px);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.auth-step-label {
+  font-size: 13px;
+  line-height: var(--space-5, 20px);
+  color: var(--ui-text);
+  transition: opacity var(--motion-dur-fast, 140ms) var(--motion-ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+
+.auth-step-dots {
+  position: relative;
+  height: 6px;
+}
+
+.auth-step-dot {
+  position: absolute;
+  top: 0;
+  height: 6px;
+  width: 6px;
+  border-radius: 9999px;
+  background: var(--ui-border-accented);
+}
+
+.auth-step-fill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 6px;
+  width: 18px;
+  border-radius: 9999px;
+  background: var(--ui-text-highlighted);
+  transition: transform 220ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+
+/* Step panes stay mounted so field state survives navigation. The reserved
+   height keeps the footer (Back / primary action) in one place across steps. */
+.auth-step-pane {
+  display: none;
+  min-height: 212px;
+}
+
+.auth-step-pane > * + * {
+  margin-block-start: 1.25rem;
+}
+
+.auth-step-pane[data-pane-state='active'] {
+  display: block;
+  animation: auth-step-in 200ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)) backwards;
+}
+
+.auth-step-pane[data-pane-state='leaving'] {
+  display: block;
+  pointer-events: none;
+  animation: auth-step-out 150ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)) both;
+}
+
+@keyframes auth-step-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes auth-step-out {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+/* Footer: Back on the left, primary action on the right, always at the card bottom. */
+.auth-step-footer {
+  display: flex;
+  height: 2.25rem;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 1.5rem;
+}
+
+.auth-step-back {
+  display: inline-flex;
+  height: 2.25rem;
+  align-items: center;
+  margin-left: -0.75rem;
+  padding: 0 0.75rem;
+  border-radius: 9999px;
+  font-size: 14px;
+  color: var(--ui-text-muted);
+  background: transparent;
+  transition: color 150ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .auth-step-back:hover:not(:disabled) {
+    color: var(--ui-text-highlighted);
+  }
+}
+
+.auth-step-back:active:not(:disabled) {
+  color: var(--ui-text-highlighted);
+}
+
+.auth-step-back:focus-visible {
+  outline: 2px solid var(--ui-primary);
+  outline-offset: 2px;
+}
+
+.auth-step-back:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+@media (pointer: coarse), (max-width: 639px) {
+  .auth-card .btn,
+  .auth-step-back {
+    min-height: 2.75rem;
+  }
+
+  .auth-step-footer {
+    min-height: 2.75rem;
+    height: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-card,
+  .auth-success-badge,
+  .auth-step-pane[data-pane-state='active'],
+  .auth-step-pane[data-pane-state='leaving'] {
+    animation: none;
+  }
+
+  .auth-state-enter-active,
+  .auth-state-leave-active {
+    transition: opacity 120ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+  }
+
+  .auth-state-enter-from,
+  .auth-state-leave-to {
+    transform: none;
+  }
+
+  .auth-step-fill {
+    transition-property: opacity;
+    transition-duration: 120ms;
+  }
+
+  .auth-card .btn {
+    transition-property: background-color, color, opacity;
+  }
+
+  .auth-step-label,
+  .auth-step-back {
+    transition-duration: 120ms;
+  }
+}

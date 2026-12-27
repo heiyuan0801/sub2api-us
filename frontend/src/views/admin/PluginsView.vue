@@ -324,7 +324,7 @@
         >
           <div
             v-if="uiLoading"
-            class="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-background/80 text-sm text-muted-foreground backdrop-blur-xs"
+            class="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-background/85 text-sm text-muted-foreground"
           >
             <Skeleton class="h-4 w-40" />
             <span>{{ t("admin.plugins.loadingUI") }}</span>

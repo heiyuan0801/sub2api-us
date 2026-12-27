@@ -88,14 +88,13 @@
           </template>
 
           <template #cell-status="{ value, row }">
-            <span
-              :class="[
-                'badge',
-                getStatusClass(value, row)
-              ]"
+            <UBadge
+              size="sm"
+              variant="subtle"
+              :color="getStatusColor(value, row)"
             >
               {{ getStatusLabel(value, row) }}
-            </span>
+            </UBadge>
           </template>
 
           <template #cell-expires_at="{ value }">
@@ -505,14 +504,14 @@ const columns = computed<Column[]>(() => [
 ])
 
 // Helpers
-const getStatusClass = (status: string, row: PromoCode) => {
+const getStatusColor = (status: string, row: PromoCode): 'error' | 'success' | 'neutral' => {
   if (row.expires_at && new Date(row.expires_at) < new Date()) {
-    return 'badge-danger'
+    return 'error'
   }
   if (row.max_uses > 0 && row.used_count >= row.max_uses) {
-    return 'badge-gray'
+    return 'neutral'
   }
-  return status === 'active' ? 'badge-success' : 'badge-gray'
+  return status === 'active' ? 'success' : 'neutral'
 }
 
 const getStatusLabel = (status: string, row: PromoCode) => {

@@ -3,52 +3,53 @@
     <div class="mx-auto max-w-5xl space-y-6">
       <PageHeader :title="t('operations.notifications')">
         <template #badge>
-          <ATag size="small" color="arcoblue" bordered class="tabular-nums">
+          <UBadge color="primary" variant="subtle" size="sm" class="tabular-nums">
             {{ t('operations.unreadCount') }} · {{ store.unreadCount }}
-          </ATag>
+          </UBadge>
         </template>
         <template #actions>
-          <button
+          <UButton
             type="button"
-            class="btn btn-secondary h-9 px-3.5 text-xs"
+            color="neutral"
+            variant="outline"
+            size="sm"
+            icon="i-kubai-settings"
             @click="showPreferences = true"
           >
-            <Icon name="cog" size="xs" />
-            <span>{{ t('operations.notificationPreferences') }}</span>
-          </button>
-          <button
+            {{ t('operations.notificationPreferences') }}
+          </UButton>
+          <UButton
             type="button"
-            class="btn btn-secondary h-9 px-3.5 text-xs"
+            color="neutral"
+            variant="outline"
+            size="sm"
+            icon="i-kubai-check"
+            :loading="markingAll"
             :disabled="!store.unreadCount || markingAll"
             @click="markAll"
           >
-            <Icon name="check" size="xs" />
-            <span>{{ t('announcements.markAllRead') }}</span>
-          </button>
+            {{ t('announcements.markAllRead') }}
+          </UButton>
         </template>
       </PageHeader>
 
-      <div class="overflow-hidden rounded-2xl border border-border/80 bg-card shadow-sm">
-        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-border/80 bg-muted/30 px-5 py-3.5">
-          <h2 class="text-sm font-semibold text-foreground">{{ t('operations.notificationHistory') }}</h2>
-          <label class="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground">
-            <input
-              v-model="unreadOnly"
-              type="checkbox"
-              class="size-4 rounded border-border accent-foreground"
-              @change="resetPage"
-            />
-            <span>{{ t('operations.unreadOnly') }}</span>
-          </label>
+      <div class="overflow-hidden rounded-xl border border-default bg-default">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-default bg-elevated/40 px-5 py-3.5">
+          <h2 class="text-sm font-semibold text-highlighted">{{ t('operations.notificationHistory') }}</h2>
+          <UCheckbox
+            v-model="unreadOnly"
+            :label="t('operations.unreadOnly')"
+            @update:model-value="resetPage"
+          />
         </div>
 
         <!-- Loading Skeleton -->
-        <div v-if="loading" class="divide-y divide-border/70">
+        <div v-if="loading" class="divide-y divide-default">
           <div v-for="i in 4" :key="`notif-sk-${i}`" class="flex items-center gap-3.5 p-4 sm:p-5">
             <Skeleton class="size-2 shrink-0 rounded-full" />
             <div class="min-w-0 flex-1 space-y-2">
               <div class="flex items-center gap-2">
-                <Skeleton class="h-5 w-16 rounded-full" />
+                <Skeleton class="h-5 w-16 rounded-md" />
                 <Skeleton class="h-4 w-56" />
               </div>
               <Skeleton class="h-3 w-32" />
@@ -59,40 +60,40 @@
 
         <!-- Empty State -->
         <div v-else-if="!items.length" class="flex flex-col items-center justify-center px-6 py-14 text-center">
-          <div class="mb-3 flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
-            <Icon name="bell" size="lg" />
+          <div class="mb-3 flex size-11 items-center justify-center rounded-xl bg-elevated text-muted ring-1 ring-inset ring-default">
+            <Icon name="bell" size="md" />
           </div>
-          <p class="text-sm text-muted-foreground">{{ t('operations.noNotifications') }}</p>
+          <p class="text-sm text-muted">{{ t('operations.noNotifications') }}</p>
         </div>
 
         <!-- Notification List -->
-        <ul v-else class="divide-y divide-border/70">
+        <ul v-else class="divide-y divide-default">
           <li v-for="item in items" :key="item.id">
             <button
               type="button"
-              class="flex w-full items-start gap-3.5 p-4 text-left transition-colors hover:bg-muted/40 sm:items-center sm:px-5 sm:py-4"
-              :class="{ 'bg-muted/25': !item.read_at }"
+              class="flex w-full items-start gap-3.5 p-4 text-left transition-colors hover:bg-elevated/45 sm:items-center sm:px-5 sm:py-4"
+              :class="{ 'bg-elevated/25': !item.read_at }"
               @click="openDetail(item.id)"
             >
               <span
                 class="mt-1.5 size-2 shrink-0 rounded-full sm:mt-0"
-                :class="item.read_at ? 'bg-transparent' : 'bg-sky-500'"
+                :class="item.read_at ? 'bg-transparent' : 'bg-primary'"
                 aria-hidden="true"
               />
               <div class="min-w-0 flex-1 space-y-1.5">
                 <div class="flex flex-wrap items-center gap-2">
                   <NotificationKindBadge :kind="item.kind" />
                   <span v-if="!item.read_at" class="sr-only">{{ t('announcements.unread') }}</span>
-                  <h3 class="break-words text-sm font-medium text-foreground">{{ item.title }}</h3>
+                  <h3 class="break-words text-sm font-medium text-highlighted">{{ item.title }}</h3>
                 </div>
                 <time
-                  class="block text-xs tabular-nums text-muted-foreground"
+                  class="block text-xs tabular-nums text-muted"
                   :datetime="item.starts_at || item.created_at"
                 >
                   {{ formatDateTime(item.starts_at || item.created_at) }}
                 </time>
               </div>
-              <Icon name="chevronRight" size="sm" class="shrink-0 text-muted-foreground" />
+              <Icon name="chevronRight" size="sm" class="shrink-0 text-muted" />
             </button>
           </li>
         </ul>
@@ -124,10 +125,10 @@
       </template>
       <template #footer>
         <div class="flex flex-wrap justify-end gap-2.5">
-          <button type="button" class="btn btn-secondary h-9 px-3.5 text-sm" @click="closeDetail">{{ t('common.close') }}</button>
-          <button v-if="canOpenTarget" type="button" class="btn btn-primary h-9 px-3.5 text-sm" :disabled="openingTarget" @click="openTarget">
+          <UButton type="button" color="neutral" variant="outline" @click="closeDetail">{{ t('common.close') }}</UButton>
+          <UButton v-if="canOpenTarget" type="button" color="primary" :loading="openingTarget" :disabled="openingTarget" @click="openTarget">
             {{ t(groupTarget ? 'operations.openGroup' : 'operations.openPlan') }}
-          </button>
+          </UButton>
         </div>
       </template>
     </BaseDialog>
@@ -140,8 +141,6 @@ import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { marked } from 'marked'
 import DOMPurify from 'dompurify'
-import ATag from '@arco-design/web-vue/es/tag'
-import '@arco-design/web-vue/es/tag/style/css.js'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import BaseDialog from '@/components/common/BaseDialog.vue'

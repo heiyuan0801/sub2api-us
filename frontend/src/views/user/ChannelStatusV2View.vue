@@ -6,21 +6,23 @@
         <div class="monitor-header-brand">
           <div class="monitor-title-row">
             <h1 class="monitor-page-title">{{ t('channelMonitorV2.channels.title') }}</h1>
-            <ATag
-              size="small"
-              :color="monitorDisabled ? 'orangered' : 'arcoblue'"
+            <UBadge
+              size="sm"
+              variant="subtle"
+              :color="monitorDisabled ? 'warning' : 'primary'"
               class="shrink-0"
             >
               {{ t(monitorDisabled ? 'channelMonitorV2.availability.disabled' : 'channelMonitorV2.channels.source') }}
-            </ATag>
-            <ATag
+            </UBadge>
+            <UBadge
               v-if="snapshot && !snapshot.coverage.coverage_complete && !bootstrapActive"
-              size="small"
-              color="gold"
+              size="sm"
+              variant="subtle"
+              color="warning"
               class="shrink-0"
             >
               {{ t('channelMonitorV2.partialCoverage') }}
-            </ATag>
+            </UBadge>
           </div>
           <div class="monitor-meta-row" aria-live="polite">
             <span class="monitor-freshness-line">
@@ -126,20 +128,21 @@
 
       <div
         v-if="bootstrapActive"
-        class="rounded-2xl border border-[var(--app-border-subtle)] bg-[var(--app-surface-card)] p-4 shadow-sm"
+        class="rounded-2xl border border-default bg-default p-4 shadow-none"
         role="status"
         aria-live="polite"
       >
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <p class="text-sm font-semibold text-[var(--app-text-primary)]">{{ t('channelMonitorV2.bootstrap.title') }}</p>
-          <ATag size="small" color="arcoblue">{{ t('channelMonitorV2.bootstrap.progress', { percent: bootstrapPercent }) }}</ATag>
+          <p class="text-sm font-semibold text-highlighted">{{ t('channelMonitorV2.bootstrap.title') }}</p>
+          <UBadge size="sm" variant="subtle" color="primary">{{ t('channelMonitorV2.bootstrap.progress', { percent: bootstrapPercent }) }}</UBadge>
         </div>
-        <p class="mt-1 text-xs leading-relaxed text-[var(--app-text-muted)]">{{ t('channelMonitorV2.bootstrap.description') }}</p>
+        <p class="mt-1 text-xs leading-relaxed text-muted">{{ t('channelMonitorV2.bootstrap.description') }}</p>
         <div class="mt-3">
-          <AProgress
-            :percent="bootstrapPercent / 100"
-            :show-text="false"
-            size="small"
+          <UProgress
+            :model-value="bootstrapPercent"
+            :max="100"
+            size="sm"
+            color="primary"
             :aria-label="t('channelMonitorV2.bootstrap.working')"
           />
         </div>
@@ -199,7 +202,7 @@
         />
       </section>
 
-      <!-- Main Availability Workspace: Unified Arco Filter Bar + Matrix / Trend -->
+      <!-- Main Availability Workspace: Unified Filter Bar + Matrix / Trend -->
       <section class="availability-workspace" :aria-label="t('channelMonitorV2.channels.title')">
         <div class="channel-filters" :class="{ 'mobile-filters-expanded': mobileFiltersOpen }">
           <!-- Row 1: Platform Quick Filter + View Mode & Health Metric Switchers -->
@@ -282,17 +285,18 @@
           <div class="availability-toolbar monitor-toolbar" data-testid="monitor-filter-toolbar">
             <form class="availability-search" role="search" @submit.prevent="applySearch">
               <label for="monitor-group-search" class="sr-only">{{ t(byModel ? 'channelMonitorV2.availability.searchPlaceholder' : 'channelMonitorV2.channels.search') }}</label>
-              <AInput
+              <UInput
+                id="monitor-group-search"
                 v-model="searchDraft"
-                :input-attrs="{ id: 'monitor-group-search', type: 'search' }"
+                type="search"
+                size="sm"
                 class="availability-search-input"
                 :placeholder="t(byModel ? 'channelMonitorV2.availability.searchPlaceholder' : 'channelMonitorV2.channels.search')"
-                @update:model-value="onSearchInput"
+                @update:model-value="(value: string | number | null | undefined) => onSearchInput(String(value ?? ''))"
               />
-              <AButton html-type="submit" type="primary" class="shrink-0">
-                <template #icon><Icon name="search" size="sm" /></template>
+              <UButton type="submit" color="primary" size="sm" icon="i-kubai-search" class="shrink-0">
                 {{ t('channelMonitorV2.availability.search') }}
-              </AButton>
+              </UButton>
             </form>
 
             <button
@@ -338,12 +342,14 @@
                   :aria-label="t('channelMonitorV2.preferences.sortLabel')"
                 />
               </div>
-              <AButton
-                type="outline"
+              <UButton
+                :color="favoritesOnly ? 'primary' : 'neutral'"
+                :variant="favoritesOnly ? 'soft' : 'outline'"
+                size="sm"
                 class="monitor-favorites shrink-0"
                 :aria-pressed="favoritesOnly"
                 @click="favoritesOnly = !favoritesOnly"
-              >{{ t('channelMonitorV2.preferences.favoritesOnly') }}</AButton>
+              >{{ t('channelMonitorV2.preferences.favoritesOnly') }}</UButton>
             </div>
           </div>
 
@@ -402,10 +408,10 @@
             <div v-for="i in 3" :key="i" class="availability-placeholder h-44 animate-pulse rounded-xl" />
           </div>
           <div v-else class="monitor-fallback-empty">
-            <p class="text-sm font-medium text-[var(--app-text-primary)]">
+            <p class="text-sm font-medium text-highlighted">
               {{ monitorDisabled ? t('channelMonitorV2.availability.disabled') : loadError || t('channelMonitorV2.channels.emptyNoTrafficTitle') }}
             </p>
-            <p class="mt-1.5 max-w-lg text-xs leading-relaxed text-[var(--app-text-muted)]">
+            <p class="mt-1.5 max-w-lg text-xs leading-relaxed text-muted">
               {{ monitorDisabled ? t('channelMonitorV2.availability.disabledHint') : t('channelMonitorV2.channels.emptyNoTrafficDesc') }}
             </p>
           </div>
@@ -413,9 +419,9 @@
       </section>
 
       <!-- Errors & User Ranking Breakdown -->
-      <section class="card availability-details min-h-0 overflow-hidden !rounded-3xl border border-[var(--app-border-subtle)] bg-[var(--app-surface-card)] p-0 shadow-sm ring-1 ring-gray-900/5 dark:ring-white/5">
-        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--app-border-subtle)] px-5 py-3.5 sm:px-6">
-          <h2 class="text-sm font-semibold text-[var(--app-text-primary)]">
+      <section class="card availability-details min-h-0 overflow-hidden !rounded-3xl border border-default bg-default p-0 shadow-none ring-1 ring-gray-900/5 dark:ring-white/5">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-default px-5 py-3.5 sm:px-6">
+          <h2 class="text-sm font-semibold text-highlighted">
             {{ t('channelMonitorV2.cards.details') }}
           </h2>
           <nav class="tabs w-full max-w-md sm:w-auto" role="tablist" :aria-label="t('channelMonitorV2.tabs.aria')">
@@ -438,7 +444,7 @@
             <div
               v-for="row in errorRows"
               :key="row.category"
-              class="rounded-xl border border-[var(--app-border-subtle)] bg-[var(--app-surface-subtle)] p-3.5 text-sm"
+              class="rounded-xl border border-default bg-muted p-3.5 text-sm"
               :class="row.ignored ? 'opacity-65' : ''"
             >
               <button
@@ -446,41 +452,41 @@
                 class="grid w-full grid-cols-[minmax(100px,200px)_1fr_auto_auto] items-center gap-3 text-left"
                 @click="toggleError(row.category)"
               >
-                <span class="flex min-w-0 items-center gap-1.5 truncate text-[var(--app-text-primary)]">
+                <span class="flex min-w-0 items-center gap-1.5 truncate text-highlighted">
                   <span class="truncate font-medium">{{ errorLabel(row.category) }}</span>
                   <span v-if="row.ignored" class="badge badge-gray shrink-0 !px-1.5 !py-0 text-[10px]">{{ t('channelMonitorV2.ignored') }}</span>
                 </span>
-                <span class="h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
+                <span class="h-2 overflow-hidden rounded-full bg-elevated">
                   <i
                     class="block h-full rounded-full"
-                    :class="row.ignored ? 'bg-slate-400 dark:bg-slate-500' : 'bg-gradient-to-r from-red-400 to-red-500'"
+                    :class="row.ignored ? 'bg-accented' : 'bg-error'"
                     :style="{ width: `${Math.max(2, row.rate * 100)}%` }"
                   ></i>
                 </span>
                 <small
                   class="w-14 text-right text-xs tabular-nums"
-                  :class="row.ignored ? 'text-[var(--app-text-muted)]' : 'text-[var(--app-text-secondary)]'"
+                  :class="row.ignored ? 'text-muted' : 'text-toned'"
                 >{{ formatPercent(row.rate) }}</small>
-                <Icon name="chevronDown" size="sm" :class="['text-[var(--app-text-muted)] transition-transform', expandedErrors.has(row.category) ? 'rotate-180' : '']" />
+                <Icon name="chevronDown" size="sm" :class="['text-muted transition-transform', expandedErrors.has(row.category) ? 'rotate-180' : '']" />
               </button>
-              <div v-if="expandedErrors.has(row.category)" class="mt-3 space-y-2 border-t border-[var(--app-border-subtle)] pt-3">
+              <div v-if="expandedErrors.has(row.category)" class="mt-3 space-y-2 border-t border-default pt-3">
                 <template v-if="isAdmin && (row.details || []).length">
                   <div
                     v-for="(detail, index) in row.details || []"
                     :key="`${row.category}:${index}:${detail.message}`"
-                    class="rounded-lg border border-[var(--app-border-subtle)] bg-[var(--app-surface-card)] px-3 py-2 text-xs text-[var(--app-text-secondary)]"
+                    class="rounded-lg border border-default bg-default px-3 py-2 text-xs text-toned"
                   >
                     <div class="mb-1 flex flex-wrap items-center gap-2">
                       <span class="badge badge-gray !px-1.5 !py-0 text-[10px]">{{ detail.platform || '-' }}</span>
-                      <span class="truncate font-medium text-[var(--app-text-primary)]">{{ detail.model || '-' }}</span>
-                      <span v-if="detail.status_code" class="text-[var(--app-text-muted)]">{{ t('channelMonitorV2.errorDetail.http', { code: detail.status_code }) }}</span>
-                      <span v-if="detail.upstream_status_code" class="text-[var(--app-text-muted)]">{{ t('channelMonitorV2.errorDetail.upstream', { code: detail.upstream_status_code }) }}</span>
-                      <span class="ml-auto text-[var(--app-text-muted)]">×{{ detail.count }}</span>
+                      <span class="truncate font-medium text-highlighted">{{ detail.model || '-' }}</span>
+                      <span v-if="detail.status_code" class="tabular-nums text-muted">{{ t('channelMonitorV2.errorDetail.http', { code: detail.status_code }) }}</span>
+                      <span v-if="detail.upstream_status_code" class="tabular-nums text-muted">{{ t('channelMonitorV2.errorDetail.upstream', { code: detail.upstream_status_code }) }}</span>
+                      <span class="ml-auto tabular-nums text-muted">×{{ detail.count }}</span>
                     </div>
                     <p class="break-words leading-relaxed">{{ detail.message || detail.error_type || t('channelMonitorV2.errorDetail.noMessage') }}</p>
                   </div>
                 </template>
-                <p v-else class="text-xs text-[var(--app-text-muted)]">{{ t('channelMonitorV2.errorDetail.empty') }}</p>
+                <p v-else class="text-xs text-muted">{{ t('channelMonitorV2.errorDetail.empty') }}</p>
               </div>
             </div>
           </div>
@@ -503,14 +509,14 @@
                   v-for="row in userRows"
                   :key="row.user_id || row.display_label"
                   :class="row.is_self
-                    ? 'bg-primary-50 ring-1 ring-inset ring-primary-200/80 dark:bg-primary-900/25 dark:ring-primary-700/50'
+                    ? 'bg-primary/10 ring-1 ring-inset ring-primary/30'
                     : ''"
                 >
                   <td><MonitorRankBadge :rank="row.rank" /></td>
                   <td>
                     <strong
                       class="font-semibold"
-                      :class="row.is_self ? 'text-primary-700 dark:text-primary-300' : 'text-[var(--app-text-primary)]'"
+                      :class="row.is_self ? 'text-primary' : 'text-highlighted'"
                     >
                       {{ row.display_label }}
                       <span
@@ -521,11 +527,11 @@
                   </td>
                   <td>
                     <span class="block tabular-nums">{{ successValue(row.metrics, row) }}</span>
-                    <small class="text-xs text-[var(--app-text-muted)]">{{ t('channelMonitorV2.metrics.errorRateValue', { value: formatPercent(row.metrics.error_rate) }) }}</small>
+                    <small class="text-xs tabular-nums text-muted">{{ t('channelMonitorV2.metrics.errorRateValue', { value: formatPercent(row.metrics.error_rate) }) }}</small>
                   </td>
                   <td>
                     <span class="block tabular-nums">{{ formatMs(row.metrics.ttft.p50_ms) }}</span>
-                    <small class="text-xs text-[var(--app-text-muted)]">{{ latencyDetail(row.metrics.ttft) }}</small>
+                    <small class="text-xs tabular-nums text-muted">{{ latencyDetail(row.metrics.ttft) }}</small>
                   </td>
                   <td v-if="showThroughput" class="tabular-nums" :title="exactTps(row.metrics.tpm)">{{ formatTps(row.metrics.tpm) }}</td>
                   <td class="tabular-nums">{{ cacheValue(row.metrics, row) }}</td>
@@ -535,16 +541,16 @@
             </table>
           </div>
 
-          <div v-if="tabLoading" class="empty-state py-10 text-sm text-[var(--app-text-muted)]">{{ t('common.loading') }}</div>
+          <div v-if="tabLoading" class="empty-state py-10 text-sm text-muted">{{ t('common.loading') }}</div>
           <div v-else-if="activeRowsEmpty" class="empty-state py-8">
-            <p class="empty-state-title text-sm font-semibold text-[var(--app-text-primary)]">
+            <p class="empty-state-title text-sm font-semibold text-highlighted">
               {{
                 bootstrapActive
                   ? t('channelMonitorV2.bootstrap.title')
                   : t('channelMonitorV2.empty.title')
               }}
             </p>
-            <p class="empty-state-description text-xs text-[var(--app-text-muted)]">
+            <p class="empty-state-description text-xs text-muted">
               {{
                 bootstrapActive
                   ? t('channelMonitorV2.bootstrap.description')
@@ -578,14 +584,6 @@
 import { useI18n } from 'vue-i18n'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import AButton from '@arco-design/web-vue/es/button'
-import AInput from '@arco-design/web-vue/es/input'
-import ATag from '@arco-design/web-vue/es/tag'
-import AProgress from '@arco-design/web-vue/es/progress'
-import '@arco-design/web-vue/es/button/style/css.js'
-import '@arco-design/web-vue/es/input/style/css.js'
-import '@arco-design/web-vue/es/tag/style/css.js'
-import '@arco-design/web-vue/es/progress/style/css.js'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import WebsiteStatusLink from '@/components/user/monitor/WebsiteStatusLink.vue'
 import Icon from '@/components/icons/Icon.vue'
@@ -1170,7 +1168,7 @@ onBeforeUnmount(() => {
 .availability-page {
   max-width: 100rem;
   margin-inline: auto;
-  color: var(--app-text-primary);
+  color: var(--ui-text-highlighted);
 }
 .availability-header {
   display: flex;
@@ -1179,10 +1177,10 @@ onBeforeUnmount(() => {
   flex-wrap: wrap;
   gap: .85rem 1.25rem;
   padding: 1rem 1.25rem;
-  border: 1px solid var(--app-border-subtle);
-  border-radius: 14px;
-  background: var(--app-surface-card);
-  box-shadow: 0 1px 2px rgb(15 23 42 / 4%);
+  border: 1px solid var(--ui-border);
+  border-radius: calc(var(--ui-radius) * 3);
+  background: var(--ui-bg);
+  box-shadow: var(--app-shadow-card);
 }
 .monitor-header-brand {
   display: flex;
@@ -1201,7 +1199,7 @@ onBeforeUnmount(() => {
   font-weight: 650;
   letter-spacing: -.015em;
   line-height: 1.3;
-  color: var(--app-text-primary);
+  color: var(--ui-text-highlighted);
 }
 .monitor-meta-row {
   display: flex;
@@ -1209,7 +1207,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: .3rem .45rem;
   font-size: .75rem;
-  color: var(--app-text-muted);
+  color: var(--ui-text-muted);
 }
 .monitor-freshness-line {
   display: inline-flex;
@@ -1222,17 +1220,17 @@ onBeforeUnmount(() => {
   border-radius: 50%;
   flex: none;
 }
-.dot-live { background: #00b42a; }
-.dot-syncing { background: rgb(var(--primary-6)); animation: pulse 1.2s ease-in-out infinite; }
-.dot-stale { background: #ff7d00; }
-.dot-idle { background: var(--app-border-strong); }
+.dot-live { background: var(--ui-success); }
+.dot-syncing { background: var(--ui-primary); animation: pulse 1.2s ease-in-out infinite; }
+.dot-stale { background: var(--ui-warning); }
+.dot-idle { background: var(--ui-border-accented); }
 .monitor-meta-sep { opacity: .55; }
 .availability-summary {
   display: inline-flex;
   align-items: center;
   flex-wrap: wrap;
   gap: .35rem;
-  color: var(--app-text-secondary);
+  color: var(--ui-text-toned);
   font-variant-numeric: tabular-nums;
 }
 .monitor-header-controls {
@@ -1246,30 +1244,29 @@ onBeforeUnmount(() => {
   display: inline-flex;
   align-items: center;
   gap: .15rem;
-  border: 1px solid var(--app-border-subtle);
+  border: 1px solid var(--ui-border);
   border-radius: 8px;
-  background: var(--app-surface-subtle);
+  background: var(--ui-bg-muted);
   padding: .18rem;
 }
 .availability-ranges button {
   border: 1px solid transparent;
   border-radius: 6px;
   padding: .26rem .65rem;
-  color: var(--app-text-secondary);
+  color: var(--ui-text-toned);
   font-size: .75rem;
   font-weight: 500;
   white-space: nowrap;
   transition: background-color .15s, color .15s;
 }
 .availability-ranges button:hover:not(.selected) {
-  color: var(--app-text-primary);
+  color: var(--ui-text-highlighted);
 }
 .availability-ranges button.selected {
-  border-color: var(--app-border-subtle);
-  background: var(--app-surface-card);
-  color: rgb(var(--primary-6));
+  border-color: var(--ui-border);
+  background: var(--ui-bg);
+  color: var(--ui-primary);
   font-weight: 600;
-  box-shadow: 0 1px 2px rgb(15 23 42 / 7%);
 }
 .availability-action,
 .availability-settings {
@@ -1279,45 +1276,43 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   gap: .35rem;
-  border: 1px solid var(--app-border-subtle);
+  border: 1px solid var(--ui-border);
   border-radius: 8px;
-  background: var(--app-surface-card);
+  background: var(--ui-bg);
   padding: .32rem .68rem;
-  color: var(--app-text-secondary);
+  color: var(--ui-text-toned);
   font-size: .75rem;
   font-weight: 500;
   transition: border-color .15s, background-color .15s, color .15s;
 }
 .availability-action:hover:not(:disabled),
 .availability-settings:hover:not(:disabled) {
-  border-color: var(--app-border-strong);
-  background: var(--app-surface-subtle);
-  color: var(--app-text-primary);
+  border-color: var(--ui-border-accented);
+  background: var(--ui-bg-elevated);
+  color: var(--ui-text-highlighted);
 }
 .availability-settings:disabled {
   cursor: wait;
   opacity: .6;
 }
 .availability-settings[aria-pressed='true'] {
-  border-color: rgb(var(--primary-6));
-  background: rgb(var(--primary-6) / 10%);
-  color: rgb(var(--primary-6));
+  border-color: var(--ui-primary);
+  background: color-mix(in oklab, var(--ui-primary) 11%, var(--ui-bg));
+  color: var(--ui-primary);
   font-weight: 600;
 }
 .availability-action {
-  border-color: rgb(var(--primary-6));
-  background: rgb(var(--primary-6));
-  color: #ffffff;
+  border-color: var(--ui-primary);
+  background: var(--ui-primary);
+  color: var(--ui-text-inverted);
 }
 .availability-action:hover:not(:disabled) {
-  border-color: rgb(var(--primary-7));
-  background: rgb(var(--primary-7));
-  color: #ffffff;
+  opacity: .9;
 }
 .availability-action:focus-visible,
 .availability-ranges button:focus-visible,
 .availability-settings:focus-visible {
-  outline: 2px solid rgb(var(--primary-6));
+  outline: 2px solid var(--ui-primary);
   outline-offset: 2px;
 }
 
@@ -1327,10 +1322,10 @@ onBeforeUnmount(() => {
 .channel-filters {
   margin-bottom: 1rem;
   padding: .9rem 1rem;
-  border: 1px solid var(--app-border-subtle);
-  border-radius: 14px;
-  background: var(--app-surface-card);
-  box-shadow: 0 1px 2px rgb(15 23 42 / 3%);
+  border: 1px solid var(--ui-border);
+  border-radius: calc(var(--ui-radius) * 3);
+  background: var(--ui-bg);
+  box-shadow: var(--app-shadow-card);
 }
 .channel-filters-top {
   display: flex;
@@ -1346,23 +1341,23 @@ onBeforeUnmount(() => {
   gap: .4rem;
 }
 .availability-platforms button {
-  border: 1px solid var(--app-border-subtle);
+  border: 1px solid var(--ui-border);
   border-radius: 7px;
-  background: var(--app-surface-subtle);
+  background: var(--ui-bg-muted);
   padding: .3rem .65rem;
-  color: var(--app-text-secondary);
+  color: var(--ui-text-toned);
   font-size: .75rem;
   font-weight: 500;
   transition: border-color .15s, background-color .15s, color .15s;
 }
 .availability-platforms button:hover:not(:disabled):not(.selected) {
-  border-color: var(--app-border-strong);
-  color: var(--app-text-primary);
+  border-color: var(--ui-border-accented);
+  color: var(--ui-text-highlighted);
 }
 .availability-platforms button.selected {
-  border-color: rgb(var(--primary-6));
-  background: rgb(var(--primary-6));
-  color: #ffffff;
+  border-color: var(--ui-primary);
+  background: var(--ui-primary);
+  color: var(--ui-text-inverted);
   font-weight: 600;
 }
 .availability-platforms button:disabled { opacity: .55; }
@@ -1381,7 +1376,7 @@ onBeforeUnmount(() => {
   min-width: 0;
   margin-top: .75rem;
   padding-top: .75rem;
-  border-top: 1px solid var(--app-border-subtle);
+  border-top: 1px solid var(--ui-border);
 }
 .availability-search {
   display: flex;
@@ -1408,8 +1403,7 @@ onBeforeUnmount(() => {
 }
 .availability-status { width: min(100%, 9.5rem); }
 .monitor-favorites[aria-pressed="true"] {
-  border-color: rgb(var(--primary-6));
-  background: rgba(var(--primary-6), .1);
+  border-color: var(--ui-primary);
 }
 .availability-legend {
   display: flex;
@@ -1418,47 +1412,37 @@ onBeforeUnmount(() => {
   gap: .45rem 1rem;
   margin-top: .7rem;
   padding-top: .65rem;
-  border-top: 1px dashed var(--app-border-subtle);
-  color: var(--app-text-muted);
+  border-top: 1px dashed var(--ui-border);
+  color: var(--ui-text-muted);
   font-size: .72rem;
 }
 .availability-reset {
   border-radius: 4px;
-  color: rgb(var(--primary-6));
+  color: var(--ui-primary);
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: .2em;
 }
-.legend-healthy { background: #00b42a; }
-.legend-warning { background: #ff9a2e; }
-.legend-critical { background: #f53f3f; }
-.legend-unknown { background: #94a3b8; }
+.legend-healthy { background: var(--ui-success); }
+.legend-warning { background: var(--ui-warning); }
+.legend-critical { background: var(--ui-error); }
+.legend-unknown { background: var(--ui-border-accented); }
 
 .availability-notice {
   display: flex;
   align-items: flex-start;
   gap: .75rem;
-  border: 1px solid rgb(255 125 0 / 35%);
+  border: 1px solid color-mix(in oklab, var(--ui-warning) 35%, transparent);
   border-radius: 12px;
-  background: rgb(255 125 0 / 8%);
+  background: color-mix(in oklab, var(--ui-warning) 10%, var(--ui-bg));
   padding: .85rem 1rem;
-  color: #b45309;
+  color: var(--ui-warning);
   font-size: .8125rem;
 }
-.dark .availability-notice {
-  border-color: rgb(255 154 46 / 35%);
-  background: rgb(255 125 0 / 14%);
-  color: #fcd34d;
-}
 .availability-notice-error {
-  border-color: rgb(245 63 63 / 35%);
-  background: rgb(245 63 63 / 8%);
-  color: #b91c1c;
-}
-.dark .availability-notice-error {
-  border-color: rgb(245 63 63 / 40%);
-  background: rgb(245 63 63 / 14%);
-  color: #fca5a5;
+  border-color: color-mix(in oklab, var(--ui-error) 35%, transparent);
+  background: color-mix(in oklab, var(--ui-error) 10%, var(--ui-bg));
+  color: var(--ui-error);
 }
 .availability-notice-action {
   border-radius: 6px;
@@ -1473,12 +1457,12 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   text-align: center;
-  border: 1px dashed var(--app-border-strong);
-  border-radius: 14px;
-  background: var(--app-surface-card);
+  border: 1px dashed var(--ui-border-accented);
+  border-radius: calc(var(--ui-radius) * 3);
+  background: var(--ui-bg);
   padding: 3rem 1.25rem;
 }
-.availability-placeholder { background: var(--app-surface-subtle); }
+.availability-placeholder { background: var(--ui-bg-muted); }
 .monitor-mobile-filters-toggle { display: none; }
 
 @media (max-width: 1199px) {

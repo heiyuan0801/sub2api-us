@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, useAttrs, type HTMLAttributes } from 'vue'
-import AInput from '@arco-design/web-vue/es/input'
+import { computed, useAttrs, useTemplateRef, type HTMLAttributes } from 'vue'
+import UInput from '@nuxt/ui/components/Input.vue'
 import { cn } from '@/lib/utils'
 
 defineOptions({ inheritAttrs: false })
@@ -19,73 +19,99 @@ const emits = defineEmits<{
 }>()
 
 const attrs = useAttrs()
+const nuxtInputRef = useTemplateRef<{ inputRef?: HTMLInputElement | null }>('nuxtInputRef')
 
-const stringValue = computed(() => props.modelValue == null ? undefined : String(props.modelValue))
-const showError = computed(() =>
-  attrs['aria-invalid'] === true ||
-  attrs['aria-invalid'] === 'true' ||
-  cn(props.class).split(/\s+/).includes('input-error'),
+const WRAPPER_CLASS_RE =
+  /^(?:[a-z0-9-]+:)*!?-?(?:m[trblxy]?|w|min-w|max-w|flex|grow|shrink|basis|col-span|row-span|self|order|justify-self)-/
+
+const parsedClass = computed(() => {
+  const tokens = cn(props.class).split(/\s+/).filter(Boolean)
+  let hasInputErrorClass = false
+  const rootTokens: string[] = []
+  const baseTokens: string[] = []
+
+  for (const token of tokens) {
+    if (token === 'input') continue
+    if (token === 'input-error') {
+      hasInputErrorClass = true
+      continue
+    }
+    if (WRAPPER_CLASS_RE.test(token)) {
+      rootTokens.push(token)
+    } else {
+      baseTokens.push(token)
+    }
+  }
+
+  return {
+    hasInputErrorClass,
+    rootClass: rootTokens.join(' '),
+    baseClass: baseTokens.join(' '),
+  }
+})
+
+const showError = computed(
+  () =>
+    attrs['aria-invalid'] === true ||
+    attrs['aria-invalid'] === 'true' ||
+    parsedClass.value.hasInputErrorClass,
 )
 
-const NATIVE_INPUT_ATTRS = new Set([
-  'id',
-  'name',
-  'type',
-  'required',
-  'autocomplete',
-  'autofocus',
-  'min',
-  'max',
-  'step',
-  'minlength',
-  'maxlength',
-  'pattern',
-  'inputmode',
-  'spellcheck',
-  'aria-label',
-  'aria-labelledby',
-  'aria-describedby',
-  'aria-invalid',
-  'data-testid',
-])
-
-const forwardedInputAttrs = computed<Record<string, unknown>>(() => {
-  const result: Record<string, unknown> = {}
-  for (const [key, value] of Object.entries(attrs)) {
-    if (NATIVE_INPUT_ATTRS.has(key)) {
-      result[key] = value
-    }
+const inputBindings = computed<Record<string, unknown>>(() => {
+  const result: Record<string, unknown> = { ...attrs }
+  if (props.modelValue !== undefined) {
+    result.modelValue = props.modelValue
+  }
+  if (props.defaultValue !== undefined) {
+    result.defaultValue = props.defaultValue
+  }
+  if (props.readonly !== undefined) {
+    result.readonly = props.readonly || undefined
+  }
+  if (attrs['aria-invalid'] === undefined && showError.value) {
+    result['aria-invalid'] = 'true'
   }
   return result
 })
 
-const wrapperAttrs = computed<Record<string, unknown>>(() => {
-  const result: Record<string, unknown> = {}
-  for (const [key, value] of Object.entries(attrs)) {
-    if (!NATIVE_INPUT_ATTRS.has(key)) {
-      result[key] = value
-    }
+function handleUpdate(value: unknown) {
+  if (typeof value === 'number' || typeof value === 'string') {
+    emits('update:modelValue', value)
+    return
   }
-  return result
-})
-
-function handleUpdate(value: string) {
-  emits('update:modelValue', value)
+  emits('update:modelValue', value == null ? '' : String(value))
 }
+
+defineExpose({
+  inputRef: computed(() => nuxtInputRef.value?.inputRef ?? null),
+})
 </script>
 
 <template>
-  <AInput
+  <UInput
+    ref="nuxtInputRef"
     data-slot="input"
-    v-bind="wrapperAttrs"
-    :model-value="stringValue"
-    :default-value="defaultValue == null ? undefined : String(defaultValue)"
+    v-bind="inputBindings"
     :disabled="disabled"
-    :readonly="readonly"
     :placeholder="placeholder"
-    :error="showError"
-    :input-attrs="forwardedInputAttrs"
-    :class="cn('arco-ui-input w-full', props.class)"
+    :color="showError ? 'error' : 'primary'"
+    :highlight="showError"
+    variant="outline"
+    size="md"
+    :ui="{
+      root: cn('w-full', parsedClass.rootClass),
+      base: cn('rounded-lg shadow-none', parsedClass.baseClass),
+    }"
     @update:model-value="handleUpdate"
-  />
+  >
+    <template v-if="$slots.leading" #leading="slotProps">
+      <slot name="leading" v-bind="slotProps" />
+    </template>
+    <template v-if="$slots.default" #default="slotProps">
+      <slot v-bind="slotProps" />
+    </template>
+    <template v-if="$slots.trailing" #trailing="slotProps">
+      <slot name="trailing" v-bind="slotProps" />
+    </template>
+  </UInput>
 </template>

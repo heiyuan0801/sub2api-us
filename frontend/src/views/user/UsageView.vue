@@ -8,58 +8,61 @@
         <section
           v-if="usageSavings"
           data-testid="usage-saved-vs-official-card"
-          class="card border-emerald-500/25 bg-emerald-50/45 p-5 dark:border-emerald-500/25 dark:bg-emerald-500/10"
+          class="rounded-xl border border-success/25 bg-success/5 p-5"
         >
         <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div class="min-w-0 space-y-1">
             <div class="flex flex-wrap items-center gap-2">
-              <h2 class="text-sm font-semibold text-emerald-950 dark:text-emerald-100">
+              <h2 class="text-sm font-semibold text-highlighted">
                 {{ usageSavingsCopy.title }}
               </h2>
-              <span
+              <UBadge
                 v-if="usageSavings.savedPercent > 0"
                 data-testid="usage-saved-percent-badge"
-                class="inline-flex items-center rounded-full bg-emerald-600/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:bg-emerald-400/20 dark:text-emerald-300"
+                color="success"
+                variant="subtle"
+                size="sm"
+                class="font-semibold"
               >
                 {{ formatTemplatePercent(usageSavingsCopy.savePercentTemplate, usageSavings.savedPercent) }}
-              </span>
+              </UBadge>
             </div>
-            <p class="text-xs text-emerald-800/80 dark:text-emerald-200/80">
+            <p class="text-xs text-muted">
               {{ usageSavings.savedCost > 0 ? usageSavingsCopy.subtitle : usageSavingsCopy.noDiscountHint }}
             </p>
           </div>
 
           <dl class="grid shrink-0 grid-cols-3 gap-4 sm:gap-6">
             <div>
-              <dt class="text-[11px] font-medium text-emerald-800/80 dark:text-emerald-200/80">
+              <dt class="text-[11px] font-medium text-muted">
                 {{ usageSavingsCopy.savedLabel }}
               </dt>
               <dd
                 data-testid="usage-saved-cost-value"
-                class="mt-0.5 text-xl font-bold tracking-tight tabular-nums text-emerald-700 dark:text-emerald-300"
+                class="mt-0.5 text-xl font-semibold tracking-tight tabular-nums text-success"
               >
                 ${{ usageSavings.savedCost.toFixed(4) }}
               </dd>
             </div>
             <div>
-              <dt class="text-[11px] font-medium text-muted-foreground">
+              <dt class="text-[11px] font-medium text-muted">
                 {{ usageSavingsCopy.officialCostLabel }}
               </dt>
               <dd
                 data-testid="usage-official-cost-value"
-                class="mt-0.5 text-base font-semibold tabular-nums text-muted-foreground"
+                class="mt-0.5 text-base font-semibold tabular-nums text-muted"
                 :class="{ 'line-through': usageSavings.savedCost > 0 }"
               >
                 ${{ usageSavings.officialCost.toFixed(4) }}
               </dd>
             </div>
             <div>
-              <dt class="text-[11px] font-medium text-muted-foreground">
+              <dt class="text-[11px] font-medium text-muted">
                 {{ usageSavingsCopy.actualCostLabel }}
               </dt>
               <dd
                 data-testid="usage-actual-cost-value"
-                class="mt-0.5 text-base font-semibold tabular-nums text-foreground"
+                class="mt-0.5 text-base font-semibold tabular-nums text-highlighted"
               >
                 ${{ usageSavings.actualCost.toFixed(4) }}
               </dd>
@@ -69,15 +72,15 @@
         </section>
       </template>
 
-      <p v-else class="card p-4 text-sm text-gray-500" role="status">
+      <p v-else class="rounded-xl border border-default bg-default p-4 text-sm text-muted" role="status">
         {{ endpointStatsLoading ? t('common.loading') : t('usage.statsUnavailable') }}
       </p>
 
       <div class="space-y-4">
-        <div class="card px-4 py-3">
+        <div class="rounded-xl border border-default bg-default px-4 py-3">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div class="flex flex-wrap items-center gap-2.5">
-              <span class="text-xs font-medium text-muted-foreground">{{ t('admin.dashboard.timeRange') }}</span>
+              <span class="text-xs font-medium text-muted">{{ t('admin.dashboard.timeRange') }}</span>
               <DateRangePicker
                 v-model:start-date="startDate"
                 v-model:end-date="endDate"
@@ -85,7 +88,7 @@
               />
             </div>
             <div class="flex items-center gap-2">
-              <span class="text-xs font-medium text-muted-foreground">{{ t('admin.dashboard.granularity') }}</span>
+              <span class="text-xs font-medium text-muted">{{ t('admin.dashboard.granularity') }}</span>
               <div class="w-28">
                 <Select v-model="granularity" :options="granularityOptions" @change="loadChartData" />
               </div>
@@ -137,7 +140,7 @@
         </div>
       </div>
 
-      <div class="card p-5">
+      <div class="rounded-xl border border-default bg-default p-5">
         <div class="usage-filter-toolbar" data-testid="usage-filter-toolbar">
           <div v-if="activeTab === 'errors'" class="usage-filter-fields usage-filter-fields--errors">
             <div class="min-w-0">
@@ -202,49 +205,82 @@
           </div>
 
           <div class="ml-auto flex flex-wrap items-center justify-end gap-2" data-testid="usage-filter-actions">
-            <AButton type="outline" @click="refreshData" :disabled="activeTab === 'errors' ? errorLoading : loading">
+            <UButton
+              type="button"
+              color="neutral"
+              variant="outline"
+              size="sm"
+              :disabled="activeTab === 'errors' ? errorLoading : loading"
+              @click="refreshData"
+            >
               {{ t('common.refresh') }}
-            </AButton>
-            <AButton type="outline" @click="resetFilters">
+            </UButton>
+            <UButton type="button" color="neutral" variant="outline" size="sm" @click="resetFilters">
               {{ t('common.reset') }}
-            </AButton>
-            <APopover v-model:popup-visible="showColumnDropdown" trigger="click" position="br">
-              <AButton
-                type="outline"
+            </UButton>
+            <UPopover
+              v-model:open="showColumnDropdown"
+              :content="{ side: 'bottom', align: 'end', sideOffset: 6 }"
+            >
+              <UButton
+                type="button"
+                color="neutral"
+                variant="outline"
+                size="sm"
+                icon="i-kubai-grid"
                 data-testid="usage-column-settings"
                 :aria-label="t('admin.users.columnSettings')"
                 :aria-expanded="showColumnDropdown"
                 :title="t('admin.users.columnSettings')"
                 @keydown.esc.stop="showColumnDropdown = false"
               >
-                <template #icon><Icon name="grid" size="sm" /></template>
                 <span class="hidden md:inline">{{ t('admin.users.columnSettings') }}</span>
-              </AButton>
+              </UButton>
               <template #content>
-                <div class="grid max-h-72 w-48 gap-2 overflow-y-auto py-1" @keydown.esc.stop="showColumnDropdown = false">
-                  <ACheckbox
+                <div class="grid max-h-72 w-48 gap-2 overflow-y-auto p-3" @keydown.esc.stop="showColumnDropdown = false">
+                  <UCheckbox
                     v-for="col in currentToggleableColumns"
                     :key="col.key"
                     :data-testid="`usage-column-toggle-${col.key}`"
                     :model-value="isCurrentColumnVisible(col.key)"
-                    @change="toggleCurrentColumn(col.key)"
-                  >{{ col.label }}</ACheckbox>
+                    :label="col.label"
+                    @update:model-value="toggleCurrentColumn(col.key)"
+                  />
                 </div>
               </template>
-            </APopover>
-            <AButton v-if="activeTab !== 'errors'" type="primary" @click="exportToCSV" :disabled="exporting">
+            </UPopover>
+            <UButton
+              v-if="activeTab !== 'errors'"
+              type="button"
+              color="primary"
+              variant="solid"
+              size="sm"
+              :loading="exporting"
+              :disabled="exporting"
+              @click="exportToCSV"
+            >
               {{ exporting ? t('usage.exporting') : t('usage.exportCsv') }}
-            </AButton>
+            </UButton>
           </div>
         </div>
       </div>
 
       <div v-if="errorViewEnabled" class="flex items-center">
-        <div class="tabs">
-          <button type="button" class="tab" :class="{ 'tab-active': activeTab === 'usage' }" @click="activeTab = 'usage'">
+        <div class="inline-flex items-center rounded-xl bg-elevated/95 p-1 ring-1 ring-default">
+          <button
+            type="button"
+            class="rounded-lg px-3 py-1.5 text-xs font-medium transition-colors"
+            :class="activeTab === 'usage' ? 'bg-default text-highlighted ring-1 ring-accented/70' : 'text-muted hover:text-highlighted'"
+            @click="activeTab = 'usage'"
+          >
             {{ t('usage.tabs.usage') }}
           </button>
-          <button type="button" class="tab" :class="{ 'tab-active': activeTab === 'errors' }" @click="switchToErrors">
+          <button
+            type="button"
+            class="rounded-lg px-3 py-1.5 text-xs font-medium transition-colors"
+            :class="activeTab === 'errors' ? 'bg-default text-highlighted ring-1 ring-accented/70' : 'text-muted hover:text-highlighted'"
+            @click="switchToErrors"
+          >
             {{ t('usage.tabs.errors') }}
           </button>
         </div>
@@ -253,7 +289,7 @@
       <template v-if="activeTab === 'usage'">
         <div
           data-testid="usage-request-id-hint"
-          class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/30 px-3.5 py-2 text-xs text-muted-foreground"
+          class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-default bg-elevated/40 px-3.5 py-2 text-xs text-muted"
         >
           <span>{{ t('usage.requestIdSupportHint') }}</span>
           <RouterLink to="/support" class="font-medium text-primary underline-offset-4 hover:underline">
@@ -307,12 +343,6 @@ import { formatUsageCacheRatePercent } from '@/utils/usageCacheRate'
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import AButton from '@arco-design/web-vue/es/button'
-import ACheckbox from '@arco-design/web-vue/es/checkbox'
-import APopover from '@arco-design/web-vue/es/popover'
-import '@arco-design/web-vue/es/button/style/css.js'
-import '@arco-design/web-vue/es/checkbox/style/css.js'
-import '@arco-design/web-vue/es/popover/style/css.js'
 import { useAppStore } from '@/stores/app'
 import { FeatureFlags, resolveFeatureFlag } from '@/utils/featureFlags'
 import { keysAPI, usageAPI, userGroupsAPI } from '@/api'
@@ -328,7 +358,6 @@ import ModelDistributionChart from '@/components/charts/ModelDistributionChart.v
 import GroupDistributionChart from '@/components/charts/GroupDistributionChart.vue'
 import EndpointDistributionChart from '@/components/charts/EndpointDistributionChart.vue'
 import TokenUsageTrend from '@/components/charts/TokenUsageTrend.vue'
-import Icon from '@/components/icons/Icon.vue'
 import UserErrorRequestsTable from '@/components/user/UserErrorRequestsTable.vue'
 import { getPersistedPageSize } from '@/composables/usePersistedPageSize'
 import { formatReasoningEffort } from '@/utils/format'

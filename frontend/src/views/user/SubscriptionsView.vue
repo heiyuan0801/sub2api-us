@@ -6,34 +6,36 @@
         :description="t('userSubscriptions.description')"
       >
         <template #actions>
-          <button
+          <UButton
             type="button"
-            class="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-xs font-medium text-foreground transition-colors hover:bg-muted/60 disabled:pointer-events-none disabled:opacity-50"
+            color="neutral"
+            variant="outline"
+            size="sm"
             :disabled="loading"
             @click="loadSubscriptions"
           >
             <Icon name="refresh" size="xs" :stroke-width="1.75" :class="loading ? 'animate-spin' : ''" />
             <span>{{ t('common.refresh') }}</span>
-          </button>
+          </UButton>
         </template>
       </PageHeader>
 
       <!-- Loading State -->
-      <div v-if="loading" class="grid gap-6 lg:grid-cols-2">
+      <div v-if="loading" class="grid gap-5 lg:grid-cols-2">
         <div
           v-for="i in 2"
           :key="`sub-sk-${i}`"
-          class="overflow-hidden rounded-2xl border border-border/80 bg-card shadow-sm"
+          class="overflow-hidden rounded-xl border border-default bg-default shadow-none"
         >
-          <div class="flex items-center justify-between gap-4 border-b border-border/80 p-5">
+          <div class="flex items-center justify-between gap-4 border-b border-default p-5">
             <div class="flex items-center gap-3">
-              <Skeleton class="size-9 shrink-0 rounded-full" />
+              <Skeleton class="size-9 shrink-0 rounded-lg" />
               <div class="space-y-2">
                 <Skeleton class="h-4 w-36" />
                 <Skeleton class="h-3 w-48" />
               </div>
             </div>
-            <Skeleton class="h-7 w-20 rounded-full" />
+            <Skeleton class="h-7 w-20 rounded-md" />
           </div>
           <div class="space-y-4 p-5">
             <div class="flex items-center justify-between">
@@ -55,44 +57,41 @@
       <!-- Empty State -->
       <div
         v-else-if="subscriptions.length === 0"
-        class="rounded-2xl border border-border/80 bg-card p-12 text-center shadow-sm"
+        class="rounded-xl border border-default bg-default p-12 text-center shadow-none"
       >
         <div
-          class="mx-auto mb-4 flex size-14 items-center justify-center rounded-full bg-muted text-muted-foreground"
+          class="mx-auto mb-4 flex size-12 items-center justify-center rounded-xl bg-elevated/80 text-muted ring-1 ring-inset ring-default"
         >
           <Icon name="creditCard" size="lg" />
         </div>
-        <h3 class="mb-1.5 text-base font-semibold text-foreground">
+        <h3 class="mb-1.5 text-base font-semibold text-highlighted">
           {{ t('userSubscriptions.noActiveSubscriptions') }}
         </h3>
-        <p class="mx-auto max-w-md text-sm text-muted-foreground">
+        <p class="mx-auto max-w-md text-sm text-muted">
           {{ t('userSubscriptions.noActiveSubscriptionsDesc') }}
         </p>
       </div>
 
       <!-- Subscriptions Grid -->
-      <div v-else class="grid gap-6 lg:grid-cols-2">
+      <div v-else class="grid gap-5 lg:grid-cols-2">
         <div
           v-for="subscription in subscriptions"
           :key="subscription.id"
-          class="overflow-hidden rounded-2xl border border-border/80 bg-card shadow-sm transition-colors hover:border-border"
+          class="overflow-hidden rounded-xl border border-default bg-default shadow-none transition-colors hover:border-accented"
         >
           <!-- Header -->
           <div
-            class="flex flex-wrap items-start justify-between gap-3 border-b border-border/80 p-5"
+            class="flex flex-wrap items-start justify-between gap-3 border-b border-default p-5"
           >
             <div class="flex min-w-0 items-start gap-3">
               <div
-                :class="[
-                  'mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full text-white shadow-sm',
-                  platformAccentDotClass(subscription.group?.platform || '')
-                ]"
+                class="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg bg-elevated/80 text-highlighted ring-1 ring-inset ring-default"
               >
-                <Icon name="creditCard" size="sm" :stroke-width="2" />
+                <span :class="['size-2.5 rounded-full', platformAccentDotClass(subscription.group?.platform || '')]" />
               </div>
               <div class="min-w-0">
                 <div class="flex flex-wrap items-center gap-2">
-                  <h3 class="truncate text-base font-semibold tracking-tight text-foreground">
+                  <h3 class="truncate text-base font-semibold tracking-tight text-highlighted">
                     {{ subscription.group?.name || `Group #${subscription.group_id}` }}
                   </h3>
                   <span
@@ -106,31 +105,26 @@
                 </div>
                 <p
                   v-if="subscription.group?.description"
-                  class="mt-1 text-xs text-muted-foreground"
+                  class="mt-1 text-xs text-muted"
                 >
                   {{ subscription.group.description }}
                 </p>
-                <div class="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[11px] tabular-nums text-muted-foreground">
+                <div class="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[11px] tabular-nums text-muted">
                   <span>{{ t('payment.planCard.rate') }}: ×{{ subscription.group?.rate_multiplier ?? 1 }}</span>
-                  <span v-if="subscriptionHasPeakRate(subscription)" class="font-medium text-amber-600 dark:text-amber-400">
+                  <span v-if="subscriptionHasPeakRate(subscription)" class="font-medium text-warning">
                     {{ t('payment.planCard.peakRate') }}: {{ subscriptionPeakRateLabel(subscription) }}
                   </span>
                 </div>
               </div>
             </div>
             <div class="flex shrink-0 items-center gap-2">
-              <span
-                :class="[
-                  'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium',
-                  subscription.status === 'active'
-                    ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
-                    : subscription.status === 'expired'
-                      ? 'bg-muted text-muted-foreground'
-                      : 'bg-red-500/10 text-red-700 dark:text-red-400'
-                ]"
+              <UBadge
+                size="sm"
+                variant="subtle"
+                :color="subscription.status === 'active' ? 'success' : subscription.status === 'expired' ? 'neutral' : 'error'"
               >
                 {{ t(`userSubscriptions.status.${subscription.status}`) }}
-              </span>
+              </UBadge>
               <button
                 v-if="subscription.status === 'active'"
                 type="button"
@@ -150,9 +144,9 @@
             <!-- Expiration Info -->
             <div
               v-if="subscription.expires_at"
-              class="flex items-center justify-between gap-3 rounded-xl border border-border/60 bg-muted/40 px-3.5 py-2.5 text-sm"
+              class="flex items-center justify-between gap-3 rounded-lg border border-default bg-muted/40 px-3.5 py-2.5 text-sm"
             >
-              <span class="text-muted-foreground">{{
+              <span class="text-muted">{{
                 t('userSubscriptions.expires')
               }}</span>
               <span :class="['tabular-nums', getExpirationClass(subscription.expires_at)]">
@@ -161,12 +155,12 @@
             </div>
             <div
               v-else
-              class="flex items-center justify-between gap-3 rounded-xl border border-border/60 bg-muted/40 px-3.5 py-2.5 text-sm"
+              class="flex items-center justify-between gap-3 rounded-lg border border-default bg-muted/40 px-3.5 py-2.5 text-sm"
             >
-              <span class="text-muted-foreground">{{
+              <span class="text-muted">{{
                 t('userSubscriptions.expires')
               }}</span>
-              <span class="font-medium text-foreground">{{
+              <span class="font-medium text-highlighted">{{
                 t('userSubscriptions.noExpiration')
               }}</span>
             </div>
@@ -346,29 +340,26 @@
             <div
               v-if="subscription.group?.allow_balance_overflow"
               data-test="user-sub-extra-usage"
-              class="flex items-start justify-between gap-3 rounded-xl border border-border/70 bg-muted/30 p-3.5"
+              class="flex items-start justify-between gap-3 rounded-xl border border-default bg-muted/30 p-3.5"
             >
               <div class="min-w-0 flex-1 space-y-1">
                 <div class="flex flex-wrap items-center gap-2">
-                  <span class="text-sm font-medium text-foreground">
+                  <span class="text-sm font-medium text-highlighted">
                     {{ t('userSubscriptions.extraUsageTitle') }}
                   </span>
-                  <span
-                    :class="[
-                      'inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium',
-                      subscription.overflow_to_balance
-                        ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
-                        : 'bg-muted text-muted-foreground'
-                    ]"
+                  <UBadge
+                    size="xs"
+                    variant="subtle"
+                    :color="subscription.overflow_to_balance ? 'success' : 'neutral'"
                   >
                     {{
                       subscription.overflow_to_balance
                         ? t('userSubscriptions.extraUsageOn')
                         : t('userSubscriptions.extraUsageOff')
                     }}
-                  </span>
+                  </UBadge>
                 </div>
-                <p class="text-xs leading-relaxed text-muted-foreground">
+                <p class="text-xs leading-relaxed text-muted">
                   {{ t('userSubscriptions.extraUsageDesc') }}
                 </p>
               </div>
@@ -385,26 +376,25 @@
             <div
               v-if="subscription.status === 'active' || isWaffoManagedRecurring(subscription)"
               data-test="user-sub-auto-renew"
-              class="space-y-2.5 rounded-xl border border-border/70 bg-muted/30 p-3.5"
+              class="space-y-2.5 rounded-xl border border-default bg-muted/30 p-3.5"
             >
               <!-- Case A: Waffo Pancake Native Recurring -->
               <template v-if="isWaffoManagedRecurring(subscription)">
                 <div class="flex items-start justify-between gap-3">
                   <div class="min-w-0 flex-1 space-y-1">
                     <div class="flex flex-wrap items-center gap-2">
-                      <span class="text-sm font-medium text-foreground">
+                      <span class="text-sm font-medium text-highlighted">
                         {{ t('userSubscriptions.autoRenewTitle') }}
                       </span>
-                      <span
+                      <UBadge
                         data-test="user-sub-auto-renew-waffo-status"
-                        :class="[
-                          'inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium',
-                          subscription.auto_renew_external_status === 'past_due'
-                            ? 'bg-red-500/10 text-red-700 dark:text-red-400'
-                            : subscription.auto_renew_external_status === 'canceling'
-                              ? 'bg-amber-500/10 text-amber-700 dark:text-amber-300'
-                              : 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-300'
-                        ]"
+                        size="xs"
+                        variant="subtle"
+                        :color="subscription.auto_renew_external_status === 'past_due'
+                          ? 'error'
+                          : subscription.auto_renew_external_status === 'canceling'
+                            ? 'warning'
+                            : 'info'"
                       >
                         {{
                           subscription.auto_renew_external_status === 'past_due'
@@ -413,17 +403,21 @@
                               ? t('userSubscriptions.autoRenewWaffoCanceling')
                               : t('userSubscriptions.autoRenewWaffoActive')
                         }}
-                      </span>
+                      </UBadge>
                     </div>
-                    <p class="text-xs leading-relaxed text-muted-foreground">
+                    <p class="text-xs leading-relaxed text-muted">
                       {{ t('userSubscriptions.autoRenewWaffoDesc') }}
                     </p>
                   </div>
-                  <button
+                  <UButton
                     type="button"
+                    color="neutral"
+                    variant="outline"
+                    size="xs"
                     data-test="user-sub-waffo-portal-btn"
+                    :loading="Boolean(openingWaffoPortal[subscription.id])"
                     :disabled="Boolean(openingWaffoPortal[subscription.id])"
-                    class="btn btn-secondary shrink-0 px-3 py-1.5 text-xs"
+                    class="shrink-0"
                     @click="handleOpenWaffoPortal(subscription)"
                   >
                     {{
@@ -431,7 +425,7 @@
                         ? t('common.loading')
                         : t('userSubscriptions.manageInWaffoPortal')
                     }}
-                  </button>
+                  </UButton>
                 </div>
               </template>
 
@@ -440,26 +434,23 @@
                 <div class="flex items-start justify-between gap-3">
                   <div class="min-w-0 flex-1 space-y-1">
                     <div class="flex flex-wrap items-center gap-2">
-                      <span class="text-sm font-medium text-foreground">
+                      <span class="text-sm font-medium text-highlighted">
                         {{ t('userSubscriptions.autoRenewTitle') }}
                       </span>
-                      <span
+                      <UBadge
                         data-test="user-sub-auto-renew-status"
-                        :class="[
-                          'inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium',
-                          subscription.auto_renew
-                            ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
-                            : 'bg-muted text-muted-foreground'
-                        ]"
+                        size="xs"
+                        variant="subtle"
+                        :color="subscription.auto_renew ? 'success' : 'neutral'"
                       >
                         {{
                           subscription.auto_renew
                             ? t('userSubscriptions.autoRenewOn')
                             : t('userSubscriptions.autoRenewOff')
                         }}
-                      </span>
+                      </UBadge>
                     </div>
-                    <p class="text-xs leading-relaxed text-muted-foreground">
+                    <p class="text-xs leading-relaxed text-muted">
                       {{ t('userSubscriptions.autoRenewWalletDesc') }}
                     </p>
                   </div>

@@ -1,7 +1,7 @@
 <template>
   <!-- Subtle Monochrome Model Ecosystem / Providers Strip -->
   <section
-    class="border-y border-zinc-200/80 bg-zinc-50/50 py-6 dark:border-white/[0.08] dark:bg-white/[0.015]"
+    class="border-y border-default bg-default/70 py-6"
     :aria-label="copy.providersLabel"
   >
     <div class="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
@@ -11,8 +11,8 @@
           v-for="item in ecosystemProviders"
           :key="item.key"
           v-bind="showModelPlaza ? { to: modelPath(item.searchQuery) } : {}"
-          class="inline-flex items-center gap-2 text-sm font-medium text-zinc-600 transition-colors dark:text-zinc-400"
-          :class="showModelPlaza ? 'hover:text-zinc-950 dark:hover:text-zinc-50' : ''"
+          class="inline-flex items-center gap-2 text-sm font-medium text-muted transition-colors"
+          :class="showModelPlaza ? 'hover:text-highlighted' : ''"
         >
           <PlatformIcon
             v-if="item.iconPlatform"
@@ -32,7 +32,7 @@
           <span>{{ item.label }}</span>
           <span
             v-if="item.count > 0"
-            class="font-mono text-[11px] tabular-nums text-zinc-600 dark:text-zinc-400"
+            class="font-mono text-[11px] tabular-nums text-muted"
           >
             {{ item.count }}
           </span>
@@ -41,7 +41,7 @@
     </div>
   </section>
 
-  <!-- Live Model Pricing Matrix (OpenRouter style) -->
+  <!-- Live Model Pricing Matrix -->
   <section
     v-if="showModelPlaza && (pricingRows.length || pricingLoading)"
     id="pricing"
@@ -56,31 +56,31 @@
           </p>
           <h2
             id="live-pricing-title"
-            class="mt-2 text-2xl font-semibold tracking-[-0.03em] text-zinc-950 sm:text-3xl dark:text-zinc-50"
+            class="mt-2 text-2xl font-semibold tracking-[-0.03em] text-highlighted sm:text-3xl"
           >
             {{ copy.pricingTitle }}
           </h2>
-          <p class="mt-2 text-sm leading-relaxed text-zinc-600 sm:text-[15px] dark:text-zinc-400">
+          <p class="mt-2 text-sm leading-relaxed text-muted sm:text-[15px]">
             {{ copy.pricingSubtitle }}
           </p>
         </div>
 
         <RouterLink
           :to="marketPath"
-          class="inline-flex shrink-0 items-center gap-1.5 text-sm font-medium text-zinc-900 transition-colors hover:text-zinc-600 dark:text-zinc-100 dark:hover:text-zinc-300"
+          class="inline-flex shrink-0 items-center gap-1.5 text-sm font-medium text-highlighted transition-colors hover:text-primary"
           @pointerenter="prefetchPath(marketPath)"
           @focus="prefetchPath(marketPath)"
         >
           <span>{{ copy.exploreAllModels }}</span>
-          <ArrowRight :size="15" aria-hidden="true" />
+          <UIcon name="i-kubai-arrow-right" class="size-4" aria-hidden="true" />
         </RouterLink>
       </div>
 
-      <div class="overflow-hidden rounded-xl border border-zinc-200/90 bg-white dark:border-white/10 dark:bg-[#111114]">
+      <div class="overflow-hidden rounded-xl border border-default bg-default">
         <div class="overflow-x-auto">
           <table class="w-full border-collapse text-left text-sm">
             <thead>
-              <tr class="border-b border-zinc-200/80 bg-zinc-50/80 text-[11px] font-semibold uppercase tracking-[0.06em] text-zinc-600 dark:border-white/10 dark:bg-white/[0.02] dark:text-zinc-400">
+              <tr class="border-b border-default bg-muted text-[11px] font-semibold uppercase tracking-[0.06em] text-muted">
                 <th scope="col" class="px-4 py-3 sm:px-5">{{ copy.colModel }}</th>
                 <th scope="col" class="px-4 py-3">{{ copy.colProvider }}</th>
                 <th scope="col" class="px-4 py-3 text-right">{{ copy.colOfficial }}</th>
@@ -88,23 +88,23 @@
                 <th scope="col" class="px-4 py-3 text-right sm:px-5">{{ copy.colSavings }}</th>
               </tr>
             </thead>
-            <tbody v-if="pricingRows.length" class="divide-y divide-zinc-200/70 dark:divide-white/[0.07]">
+            <tbody v-if="pricingRows.length" class="divide-y divide-(--ui-border-muted)">
               <tr
                 v-for="row in pricingRows"
                 :key="row.key"
-                class="transition-colors hover:bg-zinc-50/80 dark:hover:bg-white/[0.025]"
+                class="transition-colors hover:bg-elevated/60"
               >
                 <td class="whitespace-nowrap px-4 py-3.5 sm:px-5">
                   <RouterLink
                     :to="modelDetailPath(row.name)"
-                    class="font-mono text-[13px] font-medium text-zinc-950 transition-colors hover:text-emerald-700 hover:underline hover:underline-offset-4 dark:text-zinc-100 dark:hover:text-emerald-400"
+                    class="font-mono text-[13px] font-medium text-highlighted transition-colors hover:text-primary hover:underline hover:underline-offset-4"
                     @pointerenter="prefetchPath(modelDetailPath(row.name))"
                     @focus="prefetchPath(modelDetailPath(row.name))"
                   >
                     {{ row.name }}
                   </RouterLink>
                 </td>
-                <td class="whitespace-nowrap px-4 py-3.5 text-zinc-600 dark:text-zinc-400">
+                <td class="whitespace-nowrap px-4 py-3.5 text-muted">
                   <span class="inline-flex items-center gap-2 text-[13px]">
                     <PlatformIcon :platform="row.platform as GroupPlatform" size="sm" aria-hidden="true" />
                     <span>{{ platformLabel(row.platform) }}</span>
@@ -116,7 +116,7 @@
                   </span>
                 </td>
                 <td class="whitespace-nowrap px-4 py-3.5 text-right font-mono text-[13px] tabular-nums">
-                  <span class="font-semibold text-zinc-950 dark:text-zinc-50">{{ row.yourText }}</span>
+                  <span class="font-semibold text-highlighted">{{ row.yourText }}</span>
                   <span class="ml-1 text-[11px] text-zinc-600 dark:text-zinc-400">{{ copy.perMillion }}</span>
                 </td>
                 <td class="whitespace-nowrap px-4 py-3.5 text-right sm:px-5">
@@ -128,7 +128,7 @@
                   </span>
                   <span
                     v-else
-                    class="inline-flex items-center rounded-full border border-zinc-200 bg-zinc-100 px-2.5 py-0.5 font-mono text-[11px] font-medium tabular-nums text-zinc-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-300"
+                    class="inline-flex items-center rounded-full border border-default bg-muted px-2.5 py-0.5 font-mono text-[11px] font-medium tabular-nums text-muted"
                   >
                     {{ copy.standardRate }}
                   </span>
@@ -139,51 +139,51 @@
               v-else
               data-testid="home-pricing-skeleton"
               aria-hidden="true"
-              class="divide-y divide-zinc-200/70 dark:divide-white/[0.07]"
+              class="divide-y divide-(--ui-border-muted)"
             >
               <tr v-for="idx in 4" :key="idx" class="h-[49px]">
-                <td class="px-4 py-3.5 sm:px-5"><span class="inline-block h-4 w-36 rounded bg-zinc-100 dark:bg-white/[0.06]" /></td>
-                <td class="px-4 py-3.5"><span class="inline-block h-4 w-24 rounded bg-zinc-100 dark:bg-white/[0.06]" /></td>
-                <td class="px-4 py-3.5 text-right"><span class="inline-block h-4 w-24 rounded bg-zinc-100 dark:bg-white/[0.06]" /></td>
-                <td class="px-4 py-3.5 text-right"><span class="inline-block h-4 w-32 rounded bg-zinc-100 dark:bg-white/[0.06]" /></td>
-                <td class="px-4 py-3.5 text-right sm:px-5"><span class="inline-block h-5 w-16 rounded-full bg-zinc-100 dark:bg-white/[0.06]" /></td>
+                <td class="px-4 py-3.5 sm:px-5"><span class="inline-block h-4 w-36 rounded bg-elevated" /></td>
+                <td class="px-4 py-3.5"><span class="inline-block h-4 w-24 rounded bg-elevated" /></td>
+                <td class="px-4 py-3.5 text-right"><span class="inline-block h-4 w-24 rounded bg-elevated" /></td>
+                <td class="px-4 py-3.5 text-right"><span class="inline-block h-4 w-32 rounded bg-elevated" /></td>
+                <td class="px-4 py-3.5 text-right sm:px-5"><span class="inline-block h-5 w-16 rounded-full bg-elevated" /></td>
               </tr>
             </tbody>
           </table>
         </div>
 
-        <div class="flex flex-col justify-between gap-2 border-t border-zinc-200/80 bg-zinc-50/70 px-4 py-3 text-xs text-zinc-600 sm:flex-row sm:items-center sm:px-5 dark:border-white/10 dark:bg-white/[0.02] dark:text-zinc-400">
+        <div class="flex flex-col justify-between gap-2 border-t border-default bg-muted px-4 py-3 text-xs text-muted sm:flex-row sm:items-center sm:px-5">
           <span>{{ copy.pricingFooterNote }}</span>
           <RouterLink
             :to="marketPath"
-            class="inline-flex items-center gap-1 font-medium text-zinc-900 hover:underline dark:text-zinc-100"
+            class="inline-flex items-center gap-1 font-medium text-highlighted hover:text-primary hover:underline"
           >
             <span>{{ copy.exploreAllModels }}</span>
-            <ArrowRight :size="13" aria-hidden="true" />
+            <UIcon name="i-kubai-arrow-right" class="size-3.5" aria-hidden="true" />
           </RouterLink>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- Linear / Vercel Asymmetric 6-Card Bento Grid -->
+  <!-- Asymmetric 6-Card Hairline Bento Grid -->
   <section
     id="features"
-    class="scroll-mt-20 border-t border-zinc-200/80 py-20 sm:py-24 dark:border-white/[0.08]"
+    class="scroll-mt-20 border-t border-default py-20 sm:py-24"
     aria-labelledby="bento-features-title"
   >
     <div class="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
       <div class="mb-12 max-w-2xl">
-        <p class="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-zinc-600 dark:text-zinc-400">
+        <p class="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
           {{ copy.bentoEyebrow }}
         </p>
         <h2
           id="bento-features-title"
-          class="mt-2 text-2xl font-semibold tracking-[-0.03em] text-zinc-950 sm:text-4xl dark:text-zinc-50"
+          class="mt-2 text-2xl font-semibold tracking-[-0.03em] text-highlighted sm:text-4xl"
         >
           {{ copy.bentoTitle }}
         </h2>
-        <p class="mt-3 text-[15px] leading-relaxed text-zinc-600 dark:text-zinc-400">
+        <p class="mt-3 text-[15px] leading-relaxed text-muted">
           {{ copy.bentoSubtitle }}
         </p>
       </div>
@@ -196,7 +196,7 @@
         >
           <div class="flex items-center justify-between gap-2">
             <span class="bento-tag">{{ copy.card1Tag }}</span>
-            <CodeXml :size="16" class="text-zinc-400 dark:text-zinc-500" aria-hidden="true" />
+            <UIcon name="i-kubai-code" class="size-4 text-muted" aria-hidden="true" />
           </div>
           <h3 class="bento-title">{{ copy.card1Title }}</h3>
           <p class="bento-desc">{{ copy.card1Desc }}</p>
@@ -215,7 +215,7 @@
         >
           <div class="flex items-center justify-between gap-2">
             <span class="bento-tag">{{ copy.card2Tag }}</span>
-            <ShieldCheck :size="16" class="text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+            <UIcon name="i-kubai-shield-check" class="size-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
           </div>
           <h3 class="bento-title">{{ copy.card2Title }}</h3>
           <p class="bento-desc">{{ copy.card2Desc }}</p>
@@ -231,17 +231,17 @@
         <RouterLink to="/keys" class="bento-card md:col-span-2">
           <div class="flex items-center justify-between gap-2">
             <span class="bento-tag">{{ copy.card3Tag }}</span>
-            <SlidersHorizontal :size="16" class="text-zinc-400 dark:text-zinc-500" aria-hidden="true" />
+            <UIcon name="i-kubai-sliders" class="size-4 text-muted" aria-hidden="true" />
           </div>
           <h3 class="bento-title">{{ copy.card3Title }}</h3>
           <p class="bento-desc">{{ copy.card3Desc }}</p>
           <div class="mt-auto space-y-2 pt-5">
-            <div class="flex items-center justify-between font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+            <div class="flex items-center justify-between font-mono text-[11px] text-muted">
               <span>prod-api</span>
-              <span class="tabular-nums text-zinc-900 dark:text-zinc-100">$36 / $50</span>
+              <span class="tabular-nums text-highlighted">$36 / $50</span>
             </div>
-            <div class="h-1.5 w-full overflow-hidden rounded-full bg-zinc-200 dark:bg-white/10">
-              <div class="h-full w-[72%] rounded-full bg-zinc-900 dark:bg-zinc-100" />
+            <div class="h-1.5 w-full overflow-hidden rounded-full bg-elevated">
+              <div class="h-full w-[72%] rounded-full bg-primary" />
             </div>
           </div>
         </RouterLink>
@@ -250,22 +250,22 @@
         <RouterLink to="/keys" class="bento-card md:col-span-4">
           <div class="flex items-center justify-between gap-2">
             <span class="bento-tag">{{ copy.card4Tag }}</span>
-            <KeyRound :size="16" class="text-zinc-400 dark:text-zinc-500" aria-hidden="true" />
+            <UIcon name="i-kubai-key" class="size-4 text-muted" aria-hidden="true" />
           </div>
           <h3 class="bento-title">{{ copy.card4Title }}</h3>
           <p class="bento-desc">{{ copy.card4Desc }}</p>
           <div class="mt-auto grid grid-cols-1 gap-2 pt-5 sm:grid-cols-3">
             <div class="bento-mini-row">
-              <span class="font-medium text-zinc-900 dark:text-zinc-100">production</span>
-              <code class="text-zinc-600 dark:text-zinc-400">sk-•••a2f1</code>
+              <span class="font-medium text-highlighted">production</span>
+              <code class="text-muted">sk-•••a2f1</code>
             </div>
             <div class="bento-mini-row">
-              <span class="font-medium text-zinc-900 dark:text-zinc-100">staging</span>
-              <code class="text-zinc-600 dark:text-zinc-400">sk-•••c181</code>
+              <span class="font-medium text-highlighted">staging</span>
+              <code class="text-muted">sk-•••c181</code>
             </div>
             <div class="bento-mini-row">
-              <span class="font-medium text-zinc-900 dark:text-zinc-100">ci-evals</span>
-              <code class="text-zinc-600 dark:text-zinc-400">sk-•••9e13</code>
+              <span class="font-medium text-highlighted">ci-evals</span>
+              <code class="text-muted">sk-•••9e13</code>
             </div>
           </div>
         </RouterLink>
@@ -277,7 +277,7 @@
         >
           <div class="flex items-center justify-between gap-2">
             <span class="bento-tag">{{ copy.card5Tag }}</span>
-            <Activity :size="16" class="text-zinc-400 dark:text-zinc-500" aria-hidden="true" />
+            <UIcon name="i-kubai-chart-line" class="size-4 text-muted" aria-hidden="true" />
           </div>
           <h3 class="bento-title">{{ copy.card5Title }}</h3>
           <p class="bento-desc">{{ copy.card5Desc }}</p>
@@ -291,15 +291,15 @@
         <RouterLink to="/usage" class="bento-card md:col-span-3">
           <div class="flex items-center justify-between gap-2">
             <span class="bento-tag">{{ copy.card6Tag }}</span>
-            <Receipt :size="16" class="text-zinc-400 dark:text-zinc-500" aria-hidden="true" />
+            <UIcon name="i-kubai-receipt" class="size-4 text-muted" aria-hidden="true" />
           </div>
           <h3 class="bento-title">{{ copy.card6Title }}</h3>
           <p class="bento-desc">{{ copy.card6Desc }}</p>
-          <div class="mt-auto flex flex-wrap items-center justify-between gap-2 pt-5 font-mono text-[11px] text-zinc-600 dark:text-zinc-400">
+          <div class="mt-auto flex flex-wrap items-center justify-between gap-2 pt-5 font-mono text-[11px] text-muted">
             <span class="bento-chip">{{ copy.card6Badge }}</span>
-            <span class="inline-flex items-center gap-1 font-sans text-xs font-medium text-zinc-900 dark:text-zinc-100">
+            <span class="inline-flex items-center gap-1 font-sans text-xs font-medium text-highlighted">
               {{ copy.learnMore }}
-              <ArrowRight :size="13" aria-hidden="true" />
+              <UIcon name="i-kubai-arrow-right" class="size-3.5" aria-hidden="true" />
             </span>
           </div>
         </RouterLink>
@@ -312,15 +312,6 @@
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import {
-  Activity,
-  ArrowRight,
-  CodeXml,
-  KeyRound,
-  Receipt,
-  ShieldCheck,
-  SlidersHorizontal,
-} from '@lucide/vue'
 import type { ModelPlazaGroup } from '@/api/modelPlaza'
 import PlatformIcon from '@/components/common/PlatformIcon.vue'
 import {
@@ -473,26 +464,15 @@ const pricingRows = computed<PricingRow[]>(() => {
   flex-direction: column;
   min-width: 0;
   border-radius: 1rem;
-  border: 1px solid rgb(228 228 231 / 90%);
-  background-color: #ffffff;
+  border: 1px solid var(--ui-border);
+  background-color: var(--ui-bg);
   padding: 1.5rem;
-  transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
 }
 
 .bento-card:hover {
-  border-color: #a1a1aa;
-  box-shadow: 0 8px 30px -16px rgb(9 9 11 / 12%);
-}
-
-html.dark .bento-card {
-  border-color: rgb(255 255 255 / 9%);
-  background-color: #111114;
-}
-
-html.dark .bento-card:hover {
-  border-color: rgb(255 255 255 / 20%);
-  background-color: #151519;
-  box-shadow: 0 12px 36px -18px rgb(0 0 0 / 60%);
+  border-color: var(--ui-border-accented);
+  background-color: var(--ui-bg-elevated);
 }
 
 .bento-tag {
@@ -501,11 +481,7 @@ html.dark .bento-card:hover {
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: #52525b;
-}
-
-html.dark .bento-tag {
-  color: #a1a1aa;
+  color: var(--ui-text-muted);
 }
 
 .bento-title {
@@ -514,22 +490,14 @@ html.dark .bento-tag {
   font-weight: 600;
   letter-spacing: -0.02em;
   line-height: 1.3;
-  color: #09090b;
-}
-
-html.dark .bento-title {
-  color: #fafafa;
+  color: var(--ui-text-highlighted);
 }
 
 .bento-desc {
   margin-top: 0.5rem;
   font-size: 0.875rem;
   line-height: 1.6;
-  color: #52525b;
-}
-
-html.dark .bento-desc {
-  color: #a1a1aa;
+  color: var(--ui-text-muted);
 }
 
 .bento-chip {
@@ -537,16 +505,10 @@ html.dark .bento-desc {
   align-items: center;
   gap: 0.375rem;
   border-radius: 0.375rem;
-  border: 1px solid #e4e4e7;
-  background-color: #fafafa;
+  border: 1px solid var(--ui-border);
+  background-color: var(--ui-bg-muted);
   padding: 0.25rem 0.5rem;
-  color: #3f3f46;
-}
-
-html.dark .bento-chip {
-  border-color: rgb(255 255 255 / 10%);
-  background-color: rgb(255 255 255 / 3%);
-  color: #d4d4d8;
+  color: var(--ui-text);
 }
 
 .bento-mini-row {
@@ -555,14 +517,9 @@ html.dark .bento-chip {
   justify-content: space-between;
   gap: 0.5rem;
   border-radius: 0.5rem;
-  border: 1px solid #e4e4e7;
-  background-color: #fafafa;
+  border: 1px solid var(--ui-border);
+  background-color: var(--ui-bg-muted);
   padding: 0.5rem 0.75rem;
   font-size: 12px;
-}
-
-html.dark .bento-mini-row {
-  border-color: rgb(255 255 255 / 9%);
-  background-color: rgb(255 255 255 / 3%);
 }
 </style>

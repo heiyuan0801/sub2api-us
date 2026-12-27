@@ -1,13 +1,13 @@
 <template>
   <header
-    class="public-header sticky top-0 z-40 border-b border-zinc-200/80 bg-white/80 text-zinc-950 backdrop-blur-md transition-colors dark:border-white/10 dark:bg-[#09090b]/80 dark:text-zinc-50"
+    class="public-header sticky top-0 z-40 border-b border-default bg-(--app-page-bg)/95 text-highlighted transition-colors"
     @keydown.esc="closeMobileNavigation"
   >
     <div class="mx-auto flex h-14 max-w-[1280px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
       <!-- Left: Brand -->
       <RouterLink
         :to="localizedPublicPath('/home', locale)"
-        class="inline-flex min-w-0 shrink-0 items-center gap-2.5 text-[15px] font-semibold tracking-tight text-zinc-950 transition-opacity hover:opacity-85 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950 dark:text-zinc-50 dark:focus-visible:outline-white"
+        class="inline-flex min-w-0 shrink-0 items-center gap-2.5 text-[15px] font-semibold tracking-tight text-highlighted transition-opacity hover:opacity-85 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         :aria-label="t('publicSite.nav.homeLabel', { siteName })"
         @pointerenter="onPrefetch(localizedPublicPath('/home', locale))"
         @focus="onPrefetch(localizedPublicPath('/home', locale))"
@@ -64,7 +64,7 @@
           class="nav-link"
         >
           <span>{{ t('docs.title') }}</span>
-          <ArrowUpRight :size="12" class="opacity-60" aria-hidden="true" />
+          <UIcon name="i-kubai-arrow-up-right" class="size-3 opacity-60" aria-hidden="true" />
         </a>
         <RouterLink
           v-else
@@ -123,21 +123,21 @@
 
         <button
           type="button"
-          class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950 dark:text-zinc-400 dark:hover:bg-white/10 dark:hover:text-white dark:focus-visible:outline-white"
+          class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted transition-colors hover:bg-elevated hover:text-highlighted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           :aria-label="isDark ? t('publicSite.nav.lightMode') : t('publicSite.nav.darkMode')"
           :title="isDark ? t('publicSite.nav.lightMode') : t('publicSite.nav.darkMode')"
           @click="applyTheme(isDark ? 'light' : 'dark')"
         >
-          <Sun v-if="isDark" :size="15" aria-hidden="true" />
-          <Moon v-else :size="15" aria-hidden="true" />
+          <UIcon v-if="isDark" name="i-kubai-sun" class="size-4" aria-hidden="true" />
+          <UIcon v-else name="i-kubai-moon" class="size-4" aria-hidden="true" />
         </button>
 
-        <span class="mx-0.5 hidden h-4 w-px bg-zinc-200 sm:block dark:bg-white/10" aria-hidden="true" />
+        <span class="mx-0.5 hidden h-4 w-px bg-border sm:block" aria-hidden="true" />
 
         <RouterLink
           v-if="authStore.isAuthenticated"
           :to="dashboardTarget"
-          class="inline-flex h-8 items-center justify-center rounded-lg bg-zinc-950 px-3.5 text-[13px] font-medium text-white transition-colors hover:bg-zinc-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 dark:focus-visible:outline-white"
+          class="inline-flex h-8 items-center justify-center rounded-full bg-primary px-4 text-[13px] font-medium text-inverted transition-colors hover:bg-primary/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           @pointerenter="onPrefetch(dashboardTarget)"
           @focus="onPrefetch(dashboardTarget)"
         >
@@ -147,7 +147,7 @@
         <template v-else>
           <RouterLink
             :to="loginTarget"
-            class="hidden h-8 items-center justify-center rounded-lg px-2.5 text-[13px] font-medium text-zinc-600 transition-colors hover:text-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950 sm:inline-flex dark:text-zinc-400 dark:hover:text-white dark:focus-visible:outline-white"
+            class="hidden h-8 items-center justify-center rounded-full px-3 text-[13px] font-medium text-muted transition-colors hover:text-highlighted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:inline-flex"
             @pointerenter="onPrefetch(loginTarget)"
             @focus="onPrefetch(loginTarget)"
           >
@@ -155,7 +155,7 @@
           </RouterLink>
           <RouterLink
             :to="primaryCtaTarget"
-            class="inline-flex h-8 items-center justify-center rounded-lg bg-zinc-950 px-3.5 text-[13px] font-medium text-white transition-colors hover:bg-zinc-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 dark:focus-visible:outline-white"
+            class="inline-flex h-8 items-center justify-center rounded-full bg-primary px-4 text-[13px] font-medium text-inverted transition-colors hover:bg-primary/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             @pointerenter="onPrefetch(primaryCtaTarget)"
             @focus="onPrefetch(primaryCtaTarget)"
           >
@@ -166,14 +166,14 @@
         <button
           ref="menuButton"
           type="button"
-          class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950 lg:hidden dark:text-zinc-400 dark:hover:bg-white/10 dark:hover:text-white dark:focus-visible:outline-white"
+          class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted transition-colors hover:bg-elevated hover:text-highlighted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary lg:hidden"
           :aria-expanded="mobileOpen"
           aria-controls="public-mobile-navigation"
           :aria-label="mobileOpen ? t('publicSite.nav.closeNavigation') : t('publicSite.nav.openNavigation')"
           @click="mobileOpen = !mobileOpen"
         >
-          <X v-if="mobileOpen" :size="17" aria-hidden="true" />
-          <Menu v-else :size="17" aria-hidden="true" />
+          <UIcon v-if="mobileOpen" name="i-kubai-x" class="size-4" aria-hidden="true" />
+          <UIcon v-else name="i-kubai-menu" class="size-4" aria-hidden="true" />
         </button>
       </div>
     </div>
@@ -182,7 +182,7 @@
     <div
       v-if="mobileOpen"
       id="public-mobile-navigation"
-      class="border-t border-zinc-200/80 bg-white/95 px-4 pb-5 pt-3 backdrop-blur-lg lg:hidden dark:border-white/10 dark:bg-[#09090b]/95"
+      class="border-t border-default bg-default px-4 pb-5 pt-3 lg:hidden"
     >
       <nav class="flex flex-col gap-1" :aria-label="t('publicSite.nav.mainNavigation')">
         <RouterLink
@@ -241,7 +241,7 @@
           @click="mobileOpen = false"
         >
           <span>{{ t('publicSite.nav.helpCenter') }}</span>
-          <ArrowUpRight :size="14" class="opacity-60" aria-hidden="true" />
+          <UIcon name="i-kubai-arrow-up-right" class="size-3.5 opacity-60" aria-hidden="true" />
         </a>
         <RouterLink
           :to="localizedPublicPath('/blog', locale)"
@@ -264,7 +264,7 @@
             <span class="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
             <span>{{ t('publicPortal.nav.serviceStatus') }}</span>
           </span>
-          <ArrowUpRight :size="14" class="opacity-60" aria-hidden="true" />
+          <UIcon name="i-kubai-arrow-up-right" class="size-3.5 opacity-60" aria-hidden="true" />
         </a>
         <RouterLink
           v-else
@@ -294,18 +294,18 @@
 
       <div
         v-if="!authStore.isAuthenticated"
-        class="mt-3 flex items-center gap-2 border-t border-zinc-200/80 pt-3 sm:hidden dark:border-white/10"
+        class="mt-3 flex items-center gap-2 border-t border-default pt-3 sm:hidden"
       >
         <RouterLink
           :to="loginTarget"
-          class="inline-flex h-9 flex-1 items-center justify-center rounded-lg border border-zinc-200 text-[13px] font-medium text-zinc-700 hover:bg-zinc-50 dark:border-white/10 dark:text-zinc-200 dark:hover:bg-white/5"
+          class="inline-flex h-9 flex-1 items-center justify-center rounded-full border border-default text-[13px] font-medium text-default hover:bg-elevated"
           @click="mobileOpen = false"
         >
           {{ t('publicSite.nav.login') }}
         </RouterLink>
         <RouterLink
           :to="primaryCtaTarget"
-          class="inline-flex h-9 flex-1 items-center justify-center rounded-lg bg-zinc-950 text-[13px] font-medium text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
+          class="inline-flex h-9 flex-1 items-center justify-center rounded-full bg-primary text-[13px] font-medium text-inverted hover:bg-primary/90"
           @click="mobileOpen = false"
         >
           {{ copy.getKey }}
@@ -318,7 +318,6 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { getActivePinia } from 'pinia'
-import { ArrowUpRight, Menu, Moon, Sun, X } from '@lucide/vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { localizedPublicPath, type LocaleCode } from '@/i18n/localeConfig'
@@ -377,8 +376,6 @@ function synchronizeTheme() {
     fallbackThemeMode.value === 'dark' ||
     (fallbackThemeMode.value === 'system' && Boolean(systemTheme?.matches))
   document.documentElement.classList.toggle('dark', fallbackIsDark.value)
-  if (fallbackIsDark.value) document.body.setAttribute('arco-theme', 'dark')
-  else document.body.removeAttribute('arco-theme')
 }
 
 function applyTheme(mode: ThemeMode) {
@@ -421,32 +418,19 @@ onBeforeUnmount(() => {
   padding: 0.375rem 0.625rem;
   font-size: 13.5px;
   font-weight: 500;
-  color: #52525b;
+  color: var(--ui-text-muted);
   white-space: nowrap;
   transition: color 0.15s ease, background-color 0.15s ease;
 }
 
 .nav-link:hover {
-  color: #09090b;
-  background-color: rgb(9 9 11 / 4%);
+  color: var(--ui-text-highlighted);
+  background-color: var(--ui-bg-elevated);
 }
 
 .nav-link.router-link-exact-active:not([href*='#']) {
-  color: #09090b;
+  color: var(--ui-text-highlighted);
   font-weight: 600;
-}
-
-html.dark .nav-link {
-  color: #a1a1aa;
-}
-
-html.dark .nav-link:hover {
-  color: #ffffff;
-  background-color: rgb(255 255 255 / 6%);
-}
-
-html.dark .nav-link.router-link-exact-active:not([href*='#']) {
-  color: #ffffff;
 }
 
 .mobile-nav-link {
@@ -457,22 +441,13 @@ html.dark .nav-link.router-link-exact-active:not([href*='#']) {
   padding: 0.5rem 0.75rem;
   font-size: 0.875rem;
   font-weight: 500;
-  color: #3f3f46;
+  color: var(--ui-text);
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .mobile-nav-link:hover {
-  background-color: #f4f4f5;
-  color: #09090b;
-}
-
-html.dark .mobile-nav-link {
-  color: #d4d4d8;
-}
-
-html.dark .mobile-nav-link:hover {
-  background-color: rgb(255 255 255 / 6%);
-  color: #ffffff;
+  background-color: var(--ui-bg-elevated);
+  color: var(--ui-text-highlighted);
 }
 
 .header-locale :deep(button[aria-expanded]) {
@@ -480,20 +455,11 @@ html.dark .mobile-nav-link:hover {
   width: 2rem;
   justify-content: center;
   padding: 0;
-  color: #71717a;
+  color: var(--ui-text-muted);
 }
 
 .header-locale :deep(button[aria-expanded]:hover) {
-  background-color: #f4f4f5;
-  color: #09090b;
-}
-
-html.dark .header-locale :deep(button[aria-expanded]) {
-  color: #a1a1aa;
-}
-
-html.dark .header-locale :deep(button[aria-expanded]:hover) {
-  background-color: rgb(255 255 255 / 10%);
-  color: #ffffff;
+  background-color: var(--ui-bg-elevated);
+  color: var(--ui-text-highlighted);
 }
 </style>

@@ -12,36 +12,10 @@ vi.mock('vue-i18n', async () => {
   }
 })
 
-const originalInnerWidth = window.innerWidth
 let unmountWrapper: (() => void) | undefined
 
-const setViewportWidth = (width: number) => {
-  Object.defineProperty(window, 'innerWidth', {
-    configurable: true,
-    value: width,
-  })
-}
-
-const mockTriggerRect = (left: number, width: number) => {
-  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
-    x: left,
-    y: 20,
-    top: 20,
-    right: left + width,
-    bottom: 60,
-    left,
-    width,
-    height: 40,
-    toJSON: () => ({}),
-  })
-}
-
-const getOpenDropdown = () =>
-  document.body.querySelector<HTMLElement>('.s2a-select-dropdown')
-
-const openSelect = async () => {
+const openSelect = async (props: Record<string, unknown> = {}, slots: Record<string, string> = {}) => {
   const wrapper = mount(Select, {
-    attachTo: document.body,
     props: {
       modelValue: null,
       options: [
@@ -50,76 +24,140 @@ const openSelect = async () => {
           label: 'very-long-unbroken-option-value-that-must-not-overflow',
         },
       ],
+      ...props,
     },
+    slots,
   })
   unmountWrapper = () => wrapper.unmount()
 
-  await wrapper.get('.select-trigger').trigger('click')
+  await wrapper.get('button').trigger('click')
   await nextTick()
 
-  return getOpenDropdown()
+  return { wrapper, dropdown: document.body.querySelector<HTMLElement>('.select-dropdown-portal') }
 }
+
+const optionLabels = (dropdown: HTMLElement | null) =>
+  [...(dropdown?.querySelectorAll('[role="option"]') ?? [])].map((el) => el.textContent?.trim())
 
 afterEach(() => {
   unmountWrapper?.()
   unmountWrapper = undefined
   document.body.innerHTML = ''
-  setViewportWidth(originalInnerWidth)
   vi.useRealTimers()
   vi.restoreAllMocks()
 })
 
 describe('Select dropdown viewport constraints', () => {
-  it('preserves the 200px minimum width when space is available in Arco dropdown', async () => {
-    setViewportWidth(1024)
-    mockTriggerRect(20, 80)
-
-    const dropdown = await openSelect()
+  it('keeps the 200px (or trigger-width) minimum width and grows to fit long options', async () => {
+    const { dropdown } = await openSelect()
 
     expect(dropdown).not.toBeNull()
-    expect(dropdown?.querySelector('.arco-select-dropdown')).not.toBeNull()
-    expect(dropdown?.style.minWidth).toBe('200px')
-    expect(dropdown?.style.maxWidth).toBe('996px')
+    expect(dropdown!.classList).toContain('w-max')
+    expect(dropdown!.classList).toContain('min-w-[min(max(200px,var(--reka-combobox-trigger-width)),calc(100vw-16px))]')
   })
 
-  it('shrinks the minimum width to fit near the right viewport edge', async () => {
-    setViewportWidth(320)
-    mockTriggerRect(220, 80)
-
-    const dropdown = await openSelect()
-
-    expect(dropdown).not.toBeNull()
-    expect(dropdown?.style.minWidth).toBe('92px')
-    expect(dropdown?.style.maxWidth).toBe('92px')
+  it('never grows wider than the viewport minus the 8px safe padding on each side', async () => {
+    const { dropdown } = await openSelect()
+    expect(dropdown!.classList).toContain('max-w-[calc(100vw-16px)]')
   })
 
-  it('clamps dropdown width when the trigger starts left of the viewport', async () => {
-    setViewportWidth(320)
-    mockTriggerRect(-20, 80)
+  it('keeps 8px collision padding and opens below the trigger above page chrome', async () => {
+    const { wrapper, dropdown } = await openSelect()
+    expect(wrapper.findComponent({ name: 'ComboboxContent' }).props('collisionPadding')).toBe(8)
+    expect(wrapper.findComponent({ name: 'ComboboxContent' }).props('side')).toBe('bottom')
+    expect(dropdown!.classList).toContain('z-[60]')
+  })
+})
 
-    const dropdown = await openSelect()
+describe('Select values and options', () => {
+  it('keeps empty-string, null, zero, number, string, and boolean values distinct', async () => {
+    const options = [
+      { value: '', label: 'All' },
+      { value: null, label: 'None' },
+      { value: 0, label: 'Zero' },
+      { value: 1, label: 'Number one' },
+      { value: '1', label: 'String one' },
+      { value: false, label: 'Off' },
+    ]
+    const { wrapper, dropdown } = await openSelect({ modelValue: '', options })
 
-    expect(dropdown).not.toBeNull()
-    expect(dropdown?.style.minWidth).toBe('200px')
-    expect(dropdown?.style.maxWidth).toBe('304px')
+    expect(optionLabels(dropdown)).toEqual(['All', 'None', 'Zero', 'Number one', 'String one', 'Off'])
+    const all = dropdown!.querySelectorAll<HTMLElement>('[role="option"]')
+    expect(all[0].getAttribute('aria-selected')).toBe('true')
+
+    all[3].click()
+    await nextTick()
+    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([1])
+    expect(typeof wrapper.emitted('update:modelValue')?.at(-1)?.[0]).toBe('number')
   })
 
-  it('clamps an offscreen-right trigger dropdown width to zero overflow', async () => {
-    setViewportWidth(320)
-    mockTriggerRect(400, 80)
+  it('shows group headers as labels and does not select disabled options', async () => {
+    const options = [
+      { kind: 'group', value: 'g', label: 'Anthropic' },
+      { value: 'a', label: 'Claude', disabled: true },
+      { value: 'b', label: 'Opus' },
+    ]
+    const { wrapper, dropdown } = await openSelect({ options })
 
-    const dropdown = await openSelect()
+    expect(dropdown!.textContent).toContain('Anthropic')
+    expect(optionLabels(dropdown)).toEqual(['Claude', 'Opus'])
+    dropdown!.querySelector<HTMLElement>('[role="option"]')!.click()
+    await nextTick()
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+  })
 
-    expect(dropdown).not.toBeNull()
-    expect(dropdown?.style.minWidth).toBe('0px')
-    expect(dropdown?.style.maxWidth).toBe('0px')
+  it('clears to null from the trigger without opening the menu', async () => {
+    const wrapper = mount(Select, { props: { modelValue: 'a', clearable: true, options: [{ value: 'a', label: 'Alpha' }] } })
+    unmountWrapper = () => wrapper.unmount()
+
+    await wrapper.get('[aria-label="Clear selection"]').trigger('click')
+    expect(wrapper.emitted('update:modelValue')).toEqual([[null]])
+    expect(wrapper.emitted('change')).toEqual([[null, null]])
+    expect(document.body.querySelector('.select-dropdown-portal')).toBeNull()
+  })
+
+  it('offers the typed query first in creatable mode', async () => {
+    const options = [{ value: 'claude-opus', label: 'claude-opus' }]
+    const { wrapper, dropdown } = await openSelect({ options, searchable: true, creatable: true, creatablePrefix: 'Use' })
+
+    const input = dropdown!.querySelector<HTMLInputElement>('.select-search-input')!
+    input.value = '  gpt-6 '
+    input.dispatchEvent(new Event('input'))
+    await nextTick()
+
+    expect(optionLabels(dropdown)[0]).toBe('Use "gpt-6"')
+    dropdown!.querySelector<HTMLElement>('[role="option"]')!.click()
+    await nextTick()
+    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['gpt-6'])
+  })
+
+  it('renders custom option and selected slots', async () => {
+    const { wrapper, dropdown } = await openSelect(
+      { modelValue: 'example' },
+      {
+        option: '<template #option="{ option, selected }"><span class="custom-row">{{ option.label }}{{ selected ? " *" : "" }}</span></template>',
+        selected: '<template #selected="{ option }"><b class="custom-value">{{ option?.label }}</b></template>',
+      }
+    )
+
+    expect(wrapper.get('.custom-value').text()).toBe('very-long-unbroken-option-value-that-must-not-overflow')
+    expect(dropdown!.querySelector('.custom-row')?.textContent).toBe('very-long-unbroken-option-value-that-must-not-overflow *')
+  })
+
+  it('shows a search box only for more than five options in auto mode', async () => {
+    const few = await openSelect({ options: Array.from({ length: 5 }, (_, i) => ({ value: i, label: `Option ${i}` })) })
+    expect(few.dropdown!.querySelector('.select-search-input')).toBeNull()
+    unmountWrapper?.()
+    document.body.innerHTML = ''
+
+    const many = await openSelect({ options: Array.from({ length: 6 }, (_, i) => ({ value: i, label: `Option ${i}` })) })
+    expect(many.dropdown!.querySelector('.select-search-input')).not.toBeNull()
   })
 })
 
 describe('Select remote search', () => {
   const mountRemoteSelect = (props: Record<string, unknown> = {}) => {
     const wrapper = mount(Select, {
-      attachTo: document.body,
       props: {
         modelValue: null,
         remote: true,
@@ -135,34 +173,33 @@ describe('Select remote search', () => {
   }
 
   const openDropdown = async () => {
-    const dropdown = getOpenDropdown()
+    const dropdown = document.body.querySelector<HTMLElement>('.select-dropdown-portal')
     expect(dropdown).not.toBeNull()
     return dropdown as HTMLElement
   }
 
-  const typeSearchQuery = async (wrapper: ReturnType<typeof mount>, query: string) => {
-    const input = wrapper.get<HTMLInputElement>('.arco-select-view-input').element
+  const typeSearchQuery = async (query: string) => {
+    const dropdown = await openDropdown()
+    const input = dropdown.querySelector<HTMLInputElement>('.select-search-input')!
     input.value = query
-    input.dispatchEvent(new Event('input', { bubbles: true }))
+    input.dispatchEvent(new Event('input'))
     await nextTick()
   }
 
   it('emits debounced search events and skips local filtering in remote mode', async () => {
     vi.useFakeTimers()
     const wrapper = mountRemoteSelect()
-    await wrapper.get('.select-trigger').trigger('click')
+    await wrapper.get('button').trigger('click')
     await nextTick()
 
-    await typeSearchQuery(wrapper, 'zzz')
+    await typeSearchQuery('zzz')
 
-    // 防抖窗口内不触发。
     expect(wrapper.emitted('search')).toBeUndefined()
     await vi.advanceTimersByTimeAsync(300)
 
     expect(wrapper.emitted('search')).toEqual([['zzz']])
-    // 远程模式不做本地过滤：无命中的 query 下选项仍完整展示（由父组件更新 options）。
     const dropdown = await openDropdown()
-    const labels = [...dropdown.querySelectorAll('.select-option-label')].map((el) => el.textContent?.trim())
+    const labels = [...dropdown.querySelectorAll('.select-option-label')].map((el) => el.textContent)
     expect(labels).toContain('Alpha account')
     expect(labels).toContain('Beta account')
   })
@@ -170,18 +207,13 @@ describe('Select remote search', () => {
   it('does not emit search when the dropdown closes and the query resets', async () => {
     vi.useFakeTimers()
     const wrapper = mountRemoteSelect()
-    await wrapper.get('.select-trigger').trigger('click')
+    await wrapper.get('button').trigger('click')
     await nextTick()
 
-    await typeSearchQuery(wrapper, 'hidden')
+    await typeSearchQuery('hidden')
 
-    // 关闭下拉：排队中的防抖定时器应被取消，也不应因 query 重置而尾随 emit。
-    const input = wrapper.get<HTMLInputElement>('.arco-select-view-input').element
-    const esc = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
-    input.dispatchEvent(esc)
+    await wrapper.get('button').trigger('click')
     await nextTick()
-    expect(esc.defaultPrevented).toBe(true)
-    expect(input.getAttribute('aria-expanded')).toBe('false')
     await vi.advanceTimersByTimeAsync(300)
 
     expect(wrapper.emitted('search')).toBeUndefined()
@@ -189,17 +221,16 @@ describe('Select remote search', () => {
 
   it('shows the loading text instead of empty text while loading with no options', async () => {
     const wrapper = mountRemoteSelect({ options: [], loading: true })
-    await wrapper.get('.select-trigger').trigger('click')
+    await wrapper.get('button').trigger('click')
     await nextTick()
 
     const dropdown = await openDropdown()
     expect(dropdown.querySelector('.select-empty')?.textContent).toContain('common.loading')
   })
 
-  it('keeps local filtering and emits nothing when remote is not set', async () => {
+  it('keeps local filtering by label and description when remote is not set', async () => {
     vi.useFakeTimers()
     const wrapper = mount(Select, {
-      attachTo: document.body,
       props: {
         modelValue: null,
         searchable: true,
@@ -210,104 +241,70 @@ describe('Select remote search', () => {
       },
     })
     unmountWrapper = () => wrapper.unmount()
-    await wrapper.get('.select-trigger').trigger('click')
+    await wrapper.get('button').trigger('click')
     await nextTick()
 
-    await typeSearchQuery(wrapper, 'primary')
+    await typeSearchQuery('primary')
     await vi.advanceTimersByTimeAsync(300)
 
     expect(wrapper.emitted('search')).toBeUndefined()
     const dropdown = await openDropdown()
-    const labels = [...dropdown.querySelectorAll('.select-option-label')].map((el) => el.textContent?.trim())
+    const labels = [...dropdown.querySelectorAll('.select-option-label')].map((el) => el.textContent)
     expect(labels).toEqual(['Alpha account'])
   })
 })
 
-describe('Select typed values, creatable, clearable, and accessibility', () => {
-  it('distinguishes string, number, boolean, and null option values without coercion', async () => {
-    const options = [
-      { value: null, label: 'All items' },
-      { value: 1, label: 'Number one' },
-      { value: '1', label: 'String one' },
-      { value: true, label: 'Boolean true' },
-      { value: 'true', label: 'String true' },
-    ]
-    const wrapper = mount(Select, {
-      attachTo: document.body,
-      props: {
-        modelValue: null,
-        options,
-        id: 'typed-select',
-        ariaLabel: 'Typed picker',
-        ariaDescribedby: 'typed-hint',
-      },
-    })
-    unmountWrapper = () => wrapper.unmount()
+describe('Select mobile bottom sheet (<=639px)', () => {
+  const originalMatchMedia = window.matchMedia
 
-    expect(wrapper.text()).toContain('All items')
-    const input = wrapper.get<HTMLInputElement>('#typed-select')
-    expect(input.attributes('aria-label')).toBe('Typed picker')
-    expect(input.attributes('aria-describedby')).toBe('typed-hint')
-
-    await wrapper.get('.select-trigger').trigger('click')
-    await nextTick()
-
-    const rendered = [...document.body.querySelectorAll<HTMLElement>('.arco-select-option')]
-    expect(rendered).toHaveLength(5)
-
-    rendered[1].click()
-    await nextTick()
-    expect(wrapper.emitted('update:modelValue')?.[0]).toEqual([1])
-    expect(typeof wrapper.emitted('update:modelValue')?.[0]?.[0]).toBe('number')
-
-    await wrapper.get('.select-trigger').trigger('click')
-    await nextTick()
-    const reopened = [...document.body.querySelectorAll<HTMLElement>('.arco-select-option')]
-    reopened[2].click()
-    await nextTick()
-    expect(wrapper.emitted('update:modelValue')?.[1]).toEqual(['1'])
-    expect(typeof wrapper.emitted('update:modelValue')?.[1]?.[0]).toBe('string')
-
-    await wrapper.get('.select-trigger').trigger('click')
-    await nextTick()
-    const reopened2 = [...document.body.querySelectorAll<HTMLElement>('.arco-select-option')]
-    reopened2[3].click()
-    await nextTick()
-    expect(wrapper.emitted('update:modelValue')?.[2]).toEqual([true])
-    expect(typeof wrapper.emitted('update:modelValue')?.[2]?.[0]).toBe('boolean')
+  afterEach(() => {
+    window.matchMedia = originalMatchMedia
   })
 
-  it('supports creatable fuzzy options and clearable reset to null', async () => {
+  it('opens a bottom sheet with 44px rows and multi-select clear/confirm footer on <=639px viewports', async () => {
+    window.matchMedia = ((query: string) => ({
+      matches: query.includes('max-width: 639px'),
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    })) as unknown as typeof window.matchMedia
+
     const wrapper = mount(Select, {
       attachTo: document.body,
       props: {
-        modelValue: 'existing',
+        multiple: true,
         searchable: true,
-        creatable: true,
-        creatablePrefix: 'Fuzzy',
-        clearable: true,
-        options: [{ value: 'existing', label: 'Existing' }],
+        modelValue: ['a'],
+        options: [
+          { value: 'a', label: 'Alpha' },
+          { value: 'b', label: 'Beta' },
+        ],
       },
     })
     unmountWrapper = () => wrapper.unmount()
 
-    await wrapper.get('.arco-select-view-clear-btn').trigger('click')
-    await nextTick()
-    expect(wrapper.emitted('update:modelValue')?.[0]).toEqual([null])
-    expect(wrapper.emitted('change')?.[0]).toEqual([null, null])
-
-    await wrapper.get('.select-trigger').trigger('click')
-    await nextTick()
-    const input = wrapper.get<HTMLInputElement>('.arco-select-view-input').element
-    input.value = 'custom-term'
-    input.dispatchEvent(new Event('input', { bubbles: true }))
+    await wrapper.get('[data-test="select-mobile-trigger"]').trigger('click')
     await nextTick()
 
-    const firstOption = document.body.querySelector<HTMLElement>('.arco-select-option')
-    expect(firstOption?.textContent).toContain('Fuzzy "custom-term"')
-    firstOption!.click()
-    await nextTick()
+    const sheet = document.body.querySelector<HTMLElement>('[data-test="select-mobile-sheet"]')
+    expect(sheet).not.toBeNull()
+    expect(sheet!.querySelector('.select-search-input')).not.toBeNull()
 
-    expect(wrapper.emitted('update:modelValue')?.[1]).toEqual(['custom-term'])
+    const options = Array.from(sheet!.querySelectorAll<HTMLButtonElement>('[role="option"]'))
+    expect(options).toHaveLength(2)
+    expect(options[0].className).toContain('min-h-11')
+
+    options[1].click()
+    await nextTick()
+    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([['a', 'b']])
+
+    const clearBtn = document.body.querySelector<HTMLButtonElement>('[data-test="select-mobile-clear"]')!
+    clearBtn.click()
+    await nextTick()
+    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([[]])
   })
 })
