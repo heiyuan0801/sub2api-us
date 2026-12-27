@@ -2085,6 +2085,16 @@ func WebSearchPricePerCallNotNil() predicate.Group {
 	return predicate.Group(sql.FieldNotNull(FieldWebSearchPricePerCall))
 }
 
+// EnabledDeepseekToolsIsNil applies the IsNil predicate on the "enabled_deepseek_tools" field.
+func EnabledDeepseekToolsIsNil() predicate.Group {
+	return predicate.Group(sql.FieldIsNull(FieldEnabledDeepseekTools))
+}
+
+// EnabledDeepseekToolsNotNil applies the NotNil predicate on the "enabled_deepseek_tools" field.
+func EnabledDeepseekToolsNotNil() predicate.Group {
+	return predicate.Group(sql.FieldNotNull(FieldEnabledDeepseekTools))
+}
+
 // ToolRateIndependentEQ applies the EQ predicate on the "tool_rate_independent" field.
 func ToolRateIndependentEQ(v bool) predicate.Group {
 	return predicate.Group(sql.FieldEQ(FieldToolRateIndependent, v))

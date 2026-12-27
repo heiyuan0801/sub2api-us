@@ -708,6 +708,7 @@ func (s *adminServiceImpl) CreateGroup(ctx context.Context, input *CreateGroupIn
 		VideoPrice1080P:                 videoPrice1080P,
 		VideoModelPrices:                NormalizeVideoModelPrices(input.VideoModelPrices),
 		WebSearchPricePerCall:           webSearchPricePerCall,
+		EnabledDeepSeekTools:            nil,
 		ToolRateIndependent:             input.ToolRateIndependent,
 		ToolRateMultiplier:              toolRateMultiplier,
 		SearchPricePer1k:                searchPricePer1k,
@@ -744,7 +745,15 @@ func (s *adminServiceImpl) CreateGroup(ctx context.Context, input *CreateGroupIn
 	}
 	sanitizeGroupMessagesDispatchFields(group)
 	sanitizeGroupOpenAIFast(group)
+	if group.Platform == PlatformDeepseek && input.EnabledDeepSeekTools != nil {
+		normalizedTools, toolsErr := NormalizeEnabledDeepSeekTools(*input.EnabledDeepSeekTools)
+		if toolsErr != nil {
+			return nil, infraerrors.BadRequest("INVALID_DEEPSEEK_TOOLS", toolsErr.Error())
+		}
+		group.EnabledDeepSeekTools = normalizedTools
+	}
 	if group.Platform != PlatformDeepseek {
+		group.EnabledDeepSeekTools = nil
 		group.ToolRateIndependent = false
 		group.ToolRateMultiplier = 1.0
 		group.FetchPricePer1k = nil
@@ -1250,6 +1259,13 @@ func (s *adminServiceImpl) UpdateGroup(ctx context.Context, id int64, input *Upd
 		group.OCRPricePer1kPages = normalizePrice(input.OCRPricePer1kPages)
 	}
 	if group.Platform == PlatformDeepseek {
+		if input.EnabledDeepSeekTools != nil {
+			normalizedTools, toolsErr := NormalizeEnabledDeepSeekTools(*input.EnabledDeepSeekTools)
+			if toolsErr != nil {
+				return nil, infraerrors.BadRequest("INVALID_DEEPSEEK_TOOLS", toolsErr.Error())
+			}
+			group.EnabledDeepSeekTools = normalizedTools
+		}
 		if input.ToolRateIndependent != nil {
 			group.ToolRateIndependent = *input.ToolRateIndependent
 		}
@@ -1260,6 +1276,7 @@ func (s *adminServiceImpl) UpdateGroup(ctx context.Context, id int64, input *Upd
 			group.FetchPricePer1k = normalizePrice(input.FetchPricePer1k)
 		}
 	} else {
+		group.EnabledDeepSeekTools = nil
 		group.ToolRateIndependent = false
 		group.ToolRateMultiplier = 1.0
 		group.FetchPricePer1k = nil
@@ -1424,6 +1441,7 @@ func (s *adminServiceImpl) UpdateGroup(ctx context.Context, id int64, input *Upd
 	sanitizeGroupMessagesDispatchFields(group)
 	sanitizeGroupOpenAIFast(group)
 	if group.Platform != PlatformDeepseek {
+		group.EnabledDeepSeekTools = nil
 		group.ToolRateIndependent = false
 		group.ToolRateMultiplier = 1.0
 		group.FetchPricePer1k = nil

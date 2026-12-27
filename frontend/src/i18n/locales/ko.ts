@@ -1846,6 +1846,11 @@ export default {
       "explicitPricing": {
         "deepseekToolsTitle": "DeepSeek 도구 가격 설정",
         "deepseekToolsHint": "Search, Fetch, OCR, TTS, ASR 도구 엔드포인트에 적용됩니다. 비워 두면 공식 기본 가격을 사용하며 0은 무료입니다. Fetch가 비어 있으면 Search 기본 가격을 상속합니다. 기본값으로 그룹/사용자 유효 배율(피크 배율 제외)이 적용되며 독립 도구 배율을 활성화할 수도 있습니다.",
+        "deepseekToolsEnableHint": "이 그룹에서 활성화할 DeepSeek 독립 도구 엔드포인트를 선택하세요. 비활성화된 도구는 모델 플라자에서 숨겨지며 /v1/tools/* 요청이 차단됩니다.",
+        "deepseekToolsSelectAll": "모두 선택",
+        "deepseekToolsDisableAll": "모두 끄기",
+        "deepseekToolsAllDisabledNotice": "이 그룹의 모든 DeepSeek 독립 도구가 비활성화되었습니다. 모델 플라자에 표시되지 않으며 /v1/tools/* 요청은 403을 반환합니다.",
+        "deepseekToolPreviewDisabled": "비활성화",
         "toolRateIndependent": "도구 독립 배율 사용",
         "toolRateMultiplier": "도구 독립 배율",
         "deepseekSearchPricePer1k": "Search 기본 가격 (1,000회당)",

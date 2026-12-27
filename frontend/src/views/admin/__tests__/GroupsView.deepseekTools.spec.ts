@@ -389,4 +389,46 @@ describe('GroupsView DeepSeek tool pricing & search provider', () => {
     expect(wrapper.find('[data-testid="edit-search-provider-key-configured"]').exists()).toBe(false)
     expect(wrapper.get('[data-testid="edit-deepseek-tool-preview"]').text()).toContain('0.000075')
   })
+
+  it('toggles individual DeepSeek tools, supports disable-all/select-all, and submits enabled_deepseek_tools', async () => {
+    const wrapper = await render()
+    await openCreate(wrapper, 'deepseek')
+
+    // All 5 tools enabled by default on create
+    expect(wrapper.get('[data-testid="create-deepseek-tools-count"]').text()).toBe('5 / 5')
+    expect(
+      (wrapper.get('input[data-testid="create-deepseek-tool-toggle-deepseek-tools-search"]').element as HTMLInputElement).checked,
+    ).toBe(true)
+
+    // Uncheck search -> preview marks search Disabled and submit omits search
+    await wrapper.get('input[data-testid="create-deepseek-tool-toggle-deepseek-tools-search"]').setValue(false)
+    await flushPromises()
+    expect(wrapper.get('[data-testid="create-deepseek-tools-count"]').text()).toBe('4 / 5')
+    expect(wrapper.get('[data-testid="create-deepseek-preview-deepseek-tools-search"]').text()).toContain(
+      'deepseekToolPreviewDisabled',
+    )
+
+    // Disable all -> empty array + notice shown
+    await wrapper.get('[data-testid="create-deepseek-tools-disable-all"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-testid="create-deepseek-tools-count"]').text()).toBe('0 / 5')
+    expect(wrapper.find('[data-testid="create-deepseek-tools-all-disabled-notice"]').exists()).toBe(true)
+
+    await wrapper.get('#create-group-form').trigger('submit')
+    await flushPromises()
+    expect(mocks.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        platform: 'deepseek',
+        enabled_deepseek_tools: [],
+      }),
+    )
+
+    // Re-open and test select-all -> enables all 5 again
+    await openCreate(wrapper, 'deepseek')
+    await wrapper.get('[data-testid="create-deepseek-tools-disable-all"]').trigger('click')
+    await wrapper.get('[data-testid="create-deepseek-tools-select-all"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-testid="create-deepseek-tools-count"]').text()).toBe('5 / 5')
+    expect(wrapper.find('[data-testid="create-deepseek-tools-all-disabled-notice"]').exists()).toBe(false)
+  })
 })

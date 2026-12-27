@@ -3,6 +3,7 @@ package service
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"io"
 	"math"
 	"mime"
@@ -68,6 +69,73 @@ func IsDeepSeekToolAlias(model string) bool {
 // tool alias ("deepseek-{search,fetch,ocr,tts,asr}").
 func IsDeepSeekToolModelOrAlias(model string) bool {
 	return IsDeepSeekToolLabel(model) || IsDeepSeekToolAlias(model)
+}
+
+// CloneEnabledDeepSeekTools returns a deep copy of an enabled DeepSeek tools
+// list while preserving the semantic distinction between nil (unrestricted
+// default: all 5 tools enabled) and a non-nil empty slice (all disabled).
+func CloneEnabledDeepSeekTools(src []string) []string {
+	if src == nil {
+		return nil
+	}
+	if len(src) == 0 {
+		return []string{}
+	}
+	out := make([]string, len(src))
+	copy(out, src)
+	return out
+}
+
+// NormalizeEnabledDeepSeekTools validates, deduplicates, and canonically orders
+// a DeepSeek group's enabled standalone tool list.
+//   - nil input returns (nil, nil) meaning default (all 5 tools enabled)
+//   - empty non-nil input returns ([]string{}, nil) meaning all 5 tools disabled
+//   - any unknown tool name returns an error
+func NormalizeEnabledDeepSeekTools(raw []string) ([]string, error) {
+	if raw == nil {
+		return nil, nil
+	}
+	selected := make(map[string]struct{}, len(raw))
+	for _, entry := range raw {
+		normalized := strings.ToLower(strings.TrimSpace(entry))
+		if normalized == "" {
+			continue
+		}
+		if !IsDeepSeekToolLabel(normalized) {
+			return nil, fmt.Errorf("unsupported DeepSeek tool %q", entry)
+		}
+		selected[normalized] = struct{}{}
+	}
+	out := make([]string, 0, len(selected))
+	for _, canonical := range DeepSeekToolCatalogOrder {
+		if _, ok := selected[canonical]; ok {
+			out = append(out, canonical)
+		}
+	}
+	return out, nil
+}
+
+// IsDeepSeekToolEnabled reports whether the given canonical DeepSeek tool label
+// is enabled for this group. Non-DeepSeek groups always return false. A nil
+// EnabledDeepSeekTools slice means default unrestricted (all 5 tools enabled);
+// a non-nil empty slice disables all 5 tools.
+func (g *Group) IsDeepSeekToolEnabled(toolModel string) bool {
+	if g == nil || g.Platform != PlatformDeepseek {
+		return false
+	}
+	canonical := strings.ToLower(strings.TrimSpace(toolModel))
+	if !IsDeepSeekToolLabel(canonical) {
+		return false
+	}
+	if g.EnabledDeepSeekTools == nil {
+		return true
+	}
+	for _, enabled := range g.EnabledDeepSeekTools {
+		if strings.EqualFold(strings.TrimSpace(enabled), canonical) {
+			return true
+		}
+	}
+	return false
 }
 
 // DeepSeekToolOfficialUnitPrice returns the built-in official DeepSeek base

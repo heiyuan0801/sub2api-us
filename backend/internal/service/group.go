@@ -74,7 +74,10 @@ type Group struct {
 	WebSearchPricePerCall *float64
 
 	// 搜索/工具调用显式定价与工具独立倍率。
-	ToolRateIndependent bool
+	// EnabledDeepSeekTools 控制 DeepSeek 分组启用哪些独立工具端点（deepseek-tools-*）；
+	// nil 表示默认全部启用（向后兼容），空切片 []string{} 表示全部关闭。
+	EnabledDeepSeekTools []string
+	ToolRateIndependent  bool
 	ToolRateMultiplier  float64
 	SearchPricePer1k    *float64
 	FetchPricePer1k     *float64

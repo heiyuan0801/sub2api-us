@@ -1846,6 +1846,11 @@ export default {
       "explicitPricing": {
         "deepseekToolsTitle": "DeepSeek ツール料金設定",
         "deepseekToolsHint": "Search・Fetch・OCR・TTS・ASR の各ツールエンドポイントに適用されます。空欄は公式基準価格、0 は無料になります。Fetch が空欄の場合は Search の基準価格を引き継ぎます。既定ではグループ／ユーザーの実効倍率（ピーク倍率を除く）を適用し、独立ツール倍率も有効化できます。",
+        "deepseekToolsEnableHint": "このグループで有効にする DeepSeek 独立ツールエンドポイントを選択します。無効にしたツールはモデルプラザに表示されず、/v1/tools/* の呼び出しは拒否されます。",
+        "deepseekToolsSelectAll": "すべて選択",
+        "deepseekToolsDisableAll": "すべて無効化",
+        "deepseekToolsAllDisabledNotice": "このグループではすべての DeepSeek 独立ツールが無効です。モデルプラザに表示されず、/v1/tools/* リクエストは 403 を返します。",
+        "deepseekToolPreviewDisabled": "無効",
         "toolRateIndependent": "ツール独立倍率を使用",
         "toolRateMultiplier": "ツール独立倍率",
         "deepseekSearchPricePer1k": "Search 基準価格（1,000 回あたり）",

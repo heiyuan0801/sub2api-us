@@ -813,6 +813,24 @@ func (_u *GroupUpdate) ClearWebSearchPricePerCall() *GroupUpdate {
 	return _u
 }
 
+// SetEnabledDeepseekTools sets the "enabled_deepseek_tools" field.
+func (_u *GroupUpdate) SetEnabledDeepseekTools(v []string) *GroupUpdate {
+	_u.mutation.SetEnabledDeepseekTools(v)
+	return _u
+}
+
+// AppendEnabledDeepseekTools appends value to the "enabled_deepseek_tools" field.
+func (_u *GroupUpdate) AppendEnabledDeepseekTools(v []string) *GroupUpdate {
+	_u.mutation.AppendEnabledDeepseekTools(v)
+	return _u
+}
+
+// ClearEnabledDeepseekTools clears the value of the "enabled_deepseek_tools" field.
+func (_u *GroupUpdate) ClearEnabledDeepseekTools() *GroupUpdate {
+	_u.mutation.ClearEnabledDeepseekTools()
+	return _u
+}
+
 // SetToolRateIndependent sets the "tool_rate_independent" field.
 func (_u *GroupUpdate) SetToolRateIndependent(v bool) *GroupUpdate {
 	_u.mutation.SetToolRateIndependent(v)
@@ -2089,6 +2107,17 @@ func (_u *GroupUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.WebSearchPricePerCallCleared() {
 		_spec.ClearField(group.FieldWebSearchPricePerCall, field.TypeFloat64)
+	}
+	if value, ok := _u.mutation.EnabledDeepseekTools(); ok {
+		_spec.SetField(group.FieldEnabledDeepseekTools, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedEnabledDeepseekTools(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, group.FieldEnabledDeepseekTools, value)
+		})
+	}
+	if _u.mutation.EnabledDeepseekToolsCleared() {
+		_spec.ClearField(group.FieldEnabledDeepseekTools, field.TypeJSON)
 	}
 	if value, ok := _u.mutation.ToolRateIndependent(); ok {
 		_spec.SetField(group.FieldToolRateIndependent, field.TypeBool, value)
@@ -3381,6 +3410,24 @@ func (_u *GroupUpdateOne) AddWebSearchPricePerCall(v float64) *GroupUpdateOne {
 // ClearWebSearchPricePerCall clears the value of the "web_search_price_per_call" field.
 func (_u *GroupUpdateOne) ClearWebSearchPricePerCall() *GroupUpdateOne {
 	_u.mutation.ClearWebSearchPricePerCall()
+	return _u
+}
+
+// SetEnabledDeepseekTools sets the "enabled_deepseek_tools" field.
+func (_u *GroupUpdateOne) SetEnabledDeepseekTools(v []string) *GroupUpdateOne {
+	_u.mutation.SetEnabledDeepseekTools(v)
+	return _u
+}
+
+// AppendEnabledDeepseekTools appends value to the "enabled_deepseek_tools" field.
+func (_u *GroupUpdateOne) AppendEnabledDeepseekTools(v []string) *GroupUpdateOne {
+	_u.mutation.AppendEnabledDeepseekTools(v)
+	return _u
+}
+
+// ClearEnabledDeepseekTools clears the value of the "enabled_deepseek_tools" field.
+func (_u *GroupUpdateOne) ClearEnabledDeepseekTools() *GroupUpdateOne {
+	_u.mutation.ClearEnabledDeepseekTools()
 	return _u
 }
 
@@ -4690,6 +4737,17 @@ func (_u *GroupUpdateOne) sqlSave(ctx context.Context) (_node *Group, err error)
 	}
 	if _u.mutation.WebSearchPricePerCallCleared() {
 		_spec.ClearField(group.FieldWebSearchPricePerCall, field.TypeFloat64)
+	}
+	if value, ok := _u.mutation.EnabledDeepseekTools(); ok {
+		_spec.SetField(group.FieldEnabledDeepseekTools, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedEnabledDeepseekTools(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, group.FieldEnabledDeepseekTools, value)
+		})
+	}
+	if _u.mutation.EnabledDeepseekToolsCleared() {
+		_spec.ClearField(group.FieldEnabledDeepseekTools, field.TypeJSON)
 	}
 	if value, ok := _u.mutation.ToolRateIndependent(); ok {
 		_spec.SetField(group.FieldToolRateIndependent, field.TypeBool, value)

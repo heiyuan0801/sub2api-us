@@ -188,6 +188,9 @@ func createGroupRecord(ctx context.Context, client *dbent.Client, groupIn *servi
 	if groupIn.CustomDisplayTags != nil {
 		builder = builder.SetCustomDisplayTags(groupIn.CustomDisplayTags)
 	}
+	if groupIn.EnabledDeepSeekTools != nil {
+		builder = builder.SetEnabledDeepseekTools(service.CloneEnabledDeepSeekTools(groupIn.EnabledDeepSeekTools))
+	}
 
 	created, err := builder.Save(ctx)
 	if err != nil {
@@ -442,6 +445,11 @@ func (r *groupRepository) Update(ctx context.Context, groupIn *service.Group) er
 	} else {
 		builder = builder.ClearOcrPricePer1kPages()
 	}
+	if groupIn.EnabledDeepSeekTools != nil {
+		builder = builder.SetEnabledDeepseekTools(service.CloneEnabledDeepSeekTools(groupIn.EnabledDeepSeekTools))
+	} else {
+		builder = builder.ClearEnabledDeepseekTools()
+	}
 	// nil 表示本次不修改；空字符串表示显式清除，防止编辑其他字段时意外抹掉搜索凭据。
 	if groupIn.SearchProviderBaseURL != nil {
 		if *groupIn.SearchProviderBaseURL == "" {
@@ -506,6 +514,9 @@ func (r *groupRepository) Update(ctx context.Context, groupIn *service.Group) er
 	}
 	if groupIn.CustomDisplayTags != nil {
 		builder = builder.SetCustomDisplayTags(groupIn.CustomDisplayTags)
+	}
+	if groupIn.EnabledDeepSeekTools != nil {
+		builder = builder.SetEnabledDeepseekTools(service.CloneEnabledDeepSeekTools(groupIn.EnabledDeepSeekTools))
 	}
 
 	updated, err := builder.Save(ctx)

@@ -106,6 +106,8 @@ type Group struct {
 	VideoModelPrices map[string]map[string]float64 `json:"video_model_prices,omitempty"`
 	// Codex alpha/search 网页搜索单次价格（USD/次）；nil 表示使用默认价 0.01（官方 $10/1000 次）
 	WebSearchPricePerCall *float64 `json:"web_search_price_per_call,omitempty"`
+	// DeepSeek 分组启用的独立工具列表（deepseek-tools-search/fetch/ocr/tts/asr）；NULL 表示默认全部启用，空数组 [] 表示全部关闭
+	EnabledDeepseekTools []string `json:"enabled_deepseek_tools,omitempty"`
 	// 工具端点是否使用独立倍率；false 表示共享分组/用户有效倍率（不含高峰倍率）
 	ToolRateIndependent bool `json:"tool_rate_independent,omitempty"`
 	// 工具端点独立倍率，仅 tool_rate_independent=true 时生效
@@ -288,7 +290,7 @@ func (*Group) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case group.FieldI18n, group.FieldDisplayTags, group.FieldCustomDisplayTags, group.FieldVideoModelPrices, group.FieldModelPricing, group.FieldModelRouting, group.FieldSupportedModelScopes, group.FieldMessagesDispatchModelConfig, group.FieldModelAllowlist, group.FieldCodexModelsManifestConfig, group.FieldReasoningEffortMappings:
+		case group.FieldI18n, group.FieldDisplayTags, group.FieldCustomDisplayTags, group.FieldVideoModelPrices, group.FieldEnabledDeepseekTools, group.FieldModelPricing, group.FieldModelRouting, group.FieldSupportedModelScopes, group.FieldMessagesDispatchModelConfig, group.FieldModelAllowlist, group.FieldCodexModelsManifestConfig, group.FieldReasoningEffortMappings:
 			values[i] = new([]byte)
 		case group.FieldPeakRateEnabled, group.FieldIsExclusive, group.FieldAllowBalanceOverflow, group.FieldAllowImageGeneration, group.FieldAllowBatchImageGeneration, group.FieldImageCountBilling, group.FieldImageRateIndependent, group.FieldVideoRateIndependent, group.FieldToolRateIndependent, group.FieldLongContextPricingEnabled, group.FieldClaudeCodeOnly, group.FieldModelRoutingEnabled, group.FieldMcpXMLInject, group.FieldAllowMessagesDispatch, group.FieldAllowLive, group.FieldForceOpenaiFast, group.FieldForceOpenaiUltrafast, group.FieldFreeOpenaiFast, group.FieldRequireOauthOnly, group.FieldRequirePrivacySet, group.FieldProfitControlEnabled:
 			values[i] = new(sql.NullBool)
@@ -601,6 +603,14 @@ func (_m *Group) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.WebSearchPricePerCall = new(float64)
 				*_m.WebSearchPricePerCall = value.Float64
+			}
+		case group.FieldEnabledDeepseekTools:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field enabled_deepseek_tools", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.EnabledDeepseekTools); err != nil {
+					return fmt.Errorf("unmarshal field enabled_deepseek_tools: %w", err)
+				}
 			}
 		case group.FieldToolRateIndependent:
 			if value, ok := values[i].(*sql.NullBool); !ok {
@@ -1088,6 +1098,9 @@ func (_m *Group) String() string {
 		builder.WriteString("web_search_price_per_call=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
+	builder.WriteString(", ")
+	builder.WriteString("enabled_deepseek_tools=")
+	builder.WriteString(fmt.Sprintf("%v", _m.EnabledDeepseekTools))
 	builder.WriteString(", ")
 	builder.WriteString("tool_rate_independent=")
 	builder.WriteString(fmt.Sprintf("%v", _m.ToolRateIndependent))
