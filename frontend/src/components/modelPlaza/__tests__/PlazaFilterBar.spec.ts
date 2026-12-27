@@ -120,7 +120,10 @@ describe('PlazaFilterBar faceted filters & quick-filter strip', () => {
     await wrapper.get('[aria-label="modelPlaza.filters.rateLabel"]').get('[data-option="0.2"]').trigger('click')
     expect(wrapper.emitted('update:rate')?.at(-1)).toEqual([0.2])
 
-    await wrapper.get('[data-testid="plaza-export-csv"]').trigger('click')
+    const exportBtn = wrapper.get('[data-testid="plaza-export-csv"]')
+    expect(exportBtn.text()).toContain('publicSite.models.exportCsv')
+    expect(exportBtn.find('.hidden').exists()).toBe(false)
+    await exportBtn.trigger('click')
     expect(wrapper.emitted('exportCsv')).toHaveLength(1)
 
     const activeBar = mountBar({ platform: 'deepseek', search: 'r1' })

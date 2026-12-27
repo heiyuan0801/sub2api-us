@@ -38,7 +38,7 @@
         data-testid="plaza-export-csv"
         @click="$emit('exportCsv')"
       >
-        <span class="hidden sm:inline">{{ t('publicSite.models.exportCsv') }}</span>
+        {{ t('publicSite.models.exportCsv') }}
       </UButton>
       <UButton
         v-if="hasActiveFilters"
