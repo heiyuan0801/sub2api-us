@@ -1788,8 +1788,9 @@ func (h *AuthHandler) createPendingOAuthAccount(c *gin.Context, provider string)
 		return
 	}
 
+	regCtx := oauthRegistrationContext(c, session, req.RegistrationAttribution)
 	tokenPair, user, err := h.authService.RegisterOAuthEmailAccount(
-		oauthRegistrationContext(c, session, req.RegistrationAttribution),
+		regCtx,
 		email,
 		req.Password,
 		strings.TrimSpace(req.VerifyCode),
@@ -1852,7 +1853,7 @@ func (h *AuthHandler) createPendingOAuthAccount(c *gin.Context, provider string)
 		return
 	}
 	defer func() { _ = tx.Rollback() }()
-	txCtx := dbent.NewTxContext(c.Request.Context(), tx)
+	txCtx := dbent.NewTxContext(regCtx, tx)
 
 	if err := applyPendingOAuthBinding(txCtx, client, h.authService, h.userService, session, decision, &user.ID, true, false); err != nil {
 		_ = tx.Rollback()

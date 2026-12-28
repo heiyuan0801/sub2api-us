@@ -70,4 +70,6 @@ func TestOAuthRegistrationAttributionEnrichesAutoSignals(t *testing.T) {
 	require.Equal(t, "chatgpt", attribution.DetectedSource)
 	require.Equal(t, "RU", attribution.CountryCode)
 	require.Equal(t, "ru-RU", attribution.AcceptLanguage)
+	require.Equal(t, "192.0.2.1", service.RegistrationClientIPFromContext(ctx))
+	require.Equal(t, "192.0.2.1", service.TrialCreditClientIPFromContext(ctx))
 }

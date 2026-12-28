@@ -327,3 +327,28 @@ func (s *AuthService) validateRegistrationIPLimit(ctx context.Context) error {
 	}
 	return nil
 }
+
+// createOAuthUserWithIPGuard creates a newly registered OAuth user while enforcing
+// configured per-IP / per-subnet registration caps and persisting the user's
+// registration IP in user_registration_ips for anti-self-invite and audit checks.
+func (s *AuthService) createOAuthUserWithIPGuard(ctx context.Context, user *User) error {
+	if s == nil || s.userRepo == nil {
+		return ErrServiceUnavailable
+	}
+	ipGuard, err := s.resolveRegistrationIPGuard(ctx)
+	if err != nil {
+		return err
+	}
+	if ipGuard != nil {
+		if guardRepo, ok := s.userRepo.(RegistrationIPRepository); ok {
+			return guardRepo.CreateWithRegistrationGuards(ctx, user, RegistrationGuardOptions{
+				GuardEmailAlias: false,
+				IPLimit:         ipGuard,
+			})
+		}
+		if (ipGuard.EnforceIP || ipGuard.EnforceSubnet) && s.entClient != nil {
+			return ErrServiceUnavailable
+		}
+	}
+	return s.userRepo.Create(ctx, user)
+}

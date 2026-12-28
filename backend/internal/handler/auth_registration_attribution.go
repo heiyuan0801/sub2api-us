@@ -112,7 +112,14 @@ func oauthRegistrationContext(c *gin.Context, pending *dbent.PendingAuthSession,
 	hasInvite := hasOAuthSignupInviteSignal(c)
 	hasPromo := strings.TrimSpace(readOAuthPromoCode(c)) != ""
 	attribution = service.EnrichRegistrationAttribution(attribution, extractRegistrationRequestMeta(c, hasInvite, hasPromo))
-	return service.WithTrialCreditClientIP(service.WithRegistrationAttribution(service.WithFestivalContext(c.Request.Context(), service.FestivalSignal{Device: c.GetHeader("X-Festival-Device")}), attribution), resolveRegistrationClientIP(c))
+	clientIP := resolveRegistrationClientIP(c)
+	ctx := service.WithFestivalContext(c.Request.Context(), service.FestivalSignal{Device: c.GetHeader("X-Festival-Device")})
+	ctx = service.WithRegistrationAttribution(ctx, attribution)
+	ctx = service.WithTrialCreditClientIP(ctx, clientIP)
+	if clientIP != "" {
+		ctx = service.WithRegistrationClientIP(ctx, clientIP)
+	}
+	return ctx
 }
 
 func mergeOAuthRegistrationAttribution(attribution, selected service.RegistrationAttribution) service.RegistrationAttribution {
