@@ -148,6 +148,7 @@ func (h *AuthHandler) DingTalkOAuthStart(c *gin.Context) {
 	setDingTalkCookie(c, dingTalkOAuthIntentCookieName, encodeCookieValue(intent), dingTalkOAuthCookieMaxAgeSec, secureCookie)
 	captureOAuthPromoCode(c, secureCookie)
 	captureOAuthRegistrationAttribution(c, secureCookie)
+	captureOAuthRegistrationDevice(c, secureCookie)
 
 	setOAuthPendingBrowserCookie(c, browserSessionKey, secureCookie)
 	clearOAuthPendingSessionCookie(c, secureCookie)

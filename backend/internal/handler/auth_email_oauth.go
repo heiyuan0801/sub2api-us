@@ -104,6 +104,7 @@ func (h *AuthHandler) emailOAuthStart(c *gin.Context, provider string) {
 	emailOAuthSetCookie(c, emailOAuthIntentCookieName, encodeCookieValue(intent), secureCookie)
 	captureOAuthPromoCode(c, secureCookie)
 	captureOAuthRegistrationAttribution(c, secureCookie)
+	captureOAuthRegistrationDevice(c, secureCookie)
 	if affCode := strings.TrimSpace(firstNonEmpty(c.Query("aff_code"), c.Query("aff"))); affCode != "" {
 		emailOAuthSetCookie(c, emailOAuthAffiliateCookie, encodeCookieValue(affCode), secureCookie)
 	} else {

@@ -78,11 +78,14 @@ func (r *affiliateRepository) GetAffiliateByCode(ctx context.Context, code strin
 	return queryAffiliateByCode(ctx, client, code)
 }
 
-// DetectSuspiciousSelfInvite checks if the invitee's registration IP or network
-// subnet (/24 IPv4, /48 IPv6) matches:
-//  1. the inviter's own registration IP or subnet;
-//  2. any other user who registered from the same normalized IP in the last 24 hours; or
-//  3. any other invitee of the same inviter who registered from the same IP/subnet in the last 24 hours.
+// DetectSuspiciousSelfInvite checks if the invitee's registration IP, subnet
+// (/24 IPv4, /48 IPv6), persistent device ID, or browser hardware fingerprint matches:
+//  1. the inviter's own registration IP/subnet;
+//  2. any other user who registered from the same normalized IP in the last 24 hours;
+//  3. any other invitee of the same inviter from the same IP/subnet in the last 24 hours;
+//  4. the inviter's persistent device ID or any other user with the same device ID in 30 days; or
+//  5. the inviter's hardware fingerprint, any other user with the same fingerprint in 24 hours,
+//     or another invitee of the same inviter with the same fingerprint in 7 days.
 func (r *affiliateRepository) DetectSuspiciousSelfInvite(ctx context.Context, inviterID, inviteeID int64, inviteeRawIP string) (bool, string) {
 	if r == nil || r.client == nil || inviterID <= 0 || inviteeID <= 0 {
 		return false, ""
@@ -90,64 +93,49 @@ func (r *affiliateRepository) DetectSuspiciousSelfInvite(ctx context.Context, in
 	inviteeIPKey := service.NormalizeRegistrationIPKey(inviteeRawIP)
 	inviteeSubnetKey := service.NormalizeRegistrationSubnetKey(inviteeRawIP)
 	inviteeCanonRaw := service.NormalizeRegistrationRawIP(inviteeRawIP)
-	if inviteeIPKey == "" {
+	devSig := service.RegistrationDeviceSignalsFromContext(ctx)
+	if inviteeIPKey == "" && !devSig.HasAny() {
 		return false, ""
 	}
 	client := clientFromContext(ctx, r.client)
 
-	// 1. Check inviter's own registration IP/subnet (supports both new table and historical attributions).
-	inviterIPs := make([]string, 0, 2)
-	if rows, err := client.QueryContext(ctx, `
-		SELECT raw_ip FROM user_registration_ips WHERE user_id = $1
-		UNION ALL
-		SELECT registration_ip FROM user_registration_attributions WHERE user_id = $1 AND registration_ip <> ''`,
-		inviterID,
-	); err == nil {
-		for rows.Next() {
-			var ip string
-			if rows.Scan(&ip) == nil && strings.TrimSpace(ip) != "" {
-				inviterIPs = append(inviterIPs, ip)
+	if inviteeIPKey != "" {
+		// 1. Check inviter's own registration IP/subnet (supports both new table and historical attributions).
+		inviterIPs := make([]string, 0, 2)
+		if rows, err := client.QueryContext(ctx, `
+			SELECT raw_ip FROM user_registration_ips WHERE user_id = $1 AND raw_ip <> ''
+			UNION ALL
+			SELECT registration_ip FROM user_registration_attributions WHERE user_id = $1 AND registration_ip <> ''`,
+			inviterID,
+		); err == nil {
+			for rows.Next() {
+				var ip string
+				if rows.Scan(&ip) == nil && strings.TrimSpace(ip) != "" {
+					inviterIPs = append(inviterIPs, ip)
+				}
+			}
+			_ = rows.Close()
+		}
+		for _, raw := range inviterIPs {
+			if service.NormalizeRegistrationIPKey(raw) == inviteeIPKey {
+				return true, "same_ip_as_inviter"
+			}
+			if inviteeSubnetKey != "" && service.NormalizeRegistrationSubnetKey(raw) == inviteeSubnetKey {
+				return true, "same_subnet_as_inviter"
 			}
 		}
-		_ = rows.Close()
-	}
-	for _, raw := range inviterIPs {
-		if service.NormalizeRegistrationIPKey(raw) == inviteeIPKey {
-			return true, "same_ip_as_inviter"
-		}
-		if inviteeSubnetKey != "" && service.NormalizeRegistrationSubnetKey(raw) == inviteeSubnetKey {
-			return true, "same_subnet_as_inviter"
-		}
-	}
 
-	// 2. Suppress free signup bonus when any other account already registered from the
-	// same normalized IP within the last 24 hours (covers both user_registration_ips
-	// and pre-fix historical OAuth registrations stored in user_registration_attributions).
-	if rows, err := client.QueryContext(ctx, `
-		SELECT 1
-		FROM user_registration_ips
-		WHERE user_id <> $1
-		  AND ip_key = $2
-		  AND created_at >= NOW() - INTERVAL '24 hours'
-		LIMIT 1`,
-		inviteeID, inviteeIPKey,
-	); err == nil {
-		hasRepeat := rows.Next()
-		_ = rows.Close()
-		if hasRepeat {
-			return true, "same_ip_repeat_registration"
-		}
-	}
-	if inviteeCanonRaw != "" {
+		// 2. Suppress free signup bonus when any other account already registered from the
+		// same normalized IP within the last 24 hours (covers both user_registration_ips
+		// and pre-fix historical OAuth registrations stored in user_registration_attributions).
 		if rows, err := client.QueryContext(ctx, `
 			SELECT 1
-			FROM user_registration_attributions a
-			JOIN users u ON u.id = a.user_id
-			WHERE a.user_id <> $1
-			  AND a.registration_ip = $2
-			  AND u.created_at >= NOW() - INTERVAL '24 hours'
+			FROM user_registration_ips
+			WHERE user_id <> $1
+			  AND ip_key = $2
+			  AND created_at >= NOW() - INTERVAL '24 hours'
 			LIMIT 1`,
-			inviteeID, inviteeCanonRaw,
+			inviteeID, inviteeIPKey,
 		); err == nil {
 			hasRepeat := rows.Next()
 			_ = rows.Close()
@@ -155,57 +143,161 @@ func (r *affiliateRepository) DetectSuspiciousSelfInvite(ctx context.Context, in
 				return true, "same_ip_repeat_registration"
 			}
 		}
+		if inviteeCanonRaw != "" {
+			if rows, err := client.QueryContext(ctx, `
+				SELECT 1
+				FROM user_registration_attributions a
+				JOIN users u ON u.id = a.user_id
+				WHERE a.user_id <> $1
+				  AND a.registration_ip = $2
+				  AND u.created_at >= NOW() - INTERVAL '24 hours'
+				LIMIT 1`,
+				inviteeID, inviteeCanonRaw,
+			); err == nil {
+				hasRepeat := rows.Next()
+				_ = rows.Close()
+				if hasRepeat {
+					return true, "same_ip_repeat_registration"
+				}
+			}
+		}
+
+		// 3. Check if the same inviter already invited >=1 other account from this IP or subnet in 24h
+		// (checks both user_registration_ips and historical user_registration_attributions).
+		if inviteeSubnetKey != "" {
+			if rows, err := client.QueryContext(ctx, `
+				SELECT COUNT(DISTINCT ua.user_id)
+				FROM user_affiliates ua
+				JOIN user_registration_ips uri ON uri.user_id = ua.user_id
+				WHERE ua.inviter_id = $1
+				  AND ua.user_id <> $2
+				  AND uri.created_at >= NOW() - INTERVAL '24 hours'
+				  AND (uri.ip_key = $3 OR uri.subnet_key = $4)`,
+				inviterID, inviteeID, inviteeIPKey, inviteeSubnetKey,
+			); err == nil {
+				var clusterCount int
+				if rows.Next() {
+					_ = rows.Scan(&clusterCount)
+				}
+				_ = rows.Close()
+				if clusterCount >= 1 {
+					return true, "same_subnet_invite_burst"
+				}
+			}
+			if rows, err := client.QueryContext(ctx, `
+				SELECT a.registration_ip
+				FROM user_affiliates ua
+				JOIN user_registration_attributions a ON a.user_id = ua.user_id
+				JOIN users u ON u.id = ua.user_id
+				WHERE ua.inviter_id = $1
+				  AND ua.user_id <> $2
+				  AND u.created_at >= NOW() - INTERVAL '24 hours'
+				  AND a.registration_ip <> ''`,
+				inviterID, inviteeID,
+			); err == nil {
+				matched := false
+				for rows.Next() {
+					var raw string
+					if rows.Scan(&raw) == nil && strings.TrimSpace(raw) != "" {
+						if service.NormalizeRegistrationIPKey(raw) == inviteeIPKey || service.NormalizeRegistrationSubnetKey(raw) == inviteeSubnetKey {
+							matched = true
+							break
+						}
+					}
+				}
+				_ = rows.Close()
+				if matched {
+					return true, "same_subnet_invite_burst"
+				}
+			}
+		}
 	}
 
-	// 3. Check if the same inviter already invited >=1 other account from this IP or subnet in 24h
-	// (checks both user_registration_ips and historical user_registration_attributions).
-	if inviteeSubnetKey != "" {
+	// 4. Persistent device ID checks (catches same-browser proxy IP rotation).
+	if devSig.DeviceIDHash != "" {
+		if rows, err := client.QueryContext(ctx, `
+			SELECT 1
+			FROM user_registration_ips
+			WHERE user_id = $1
+			  AND device_id_hash = $2
+			LIMIT 1`,
+			inviterID, devSig.DeviceIDHash,
+		); err == nil {
+			matched := rows.Next()
+			_ = rows.Close()
+			if matched {
+				return true, "same_device_as_inviter"
+			}
+		}
+		if rows, err := client.QueryContext(ctx, `
+			SELECT 1
+			FROM user_registration_ips
+			WHERE user_id <> $1
+			  AND device_id_hash = $2
+			  AND created_at >= NOW() - INTERVAL '30 days'
+			LIMIT 1`,
+			inviteeID, devSig.DeviceIDHash,
+		); err == nil {
+			matched := rows.Next()
+			_ = rows.Close()
+			if matched {
+				return true, "same_device_repeat_registration"
+			}
+		}
+	}
+
+	// 5. Hardware fingerprint checks (catches incognito / cleared cookies + proxy IP rotation).
+	if devSig.DeviceFPHash != "" {
+		if rows, err := client.QueryContext(ctx, `
+			SELECT 1
+			FROM user_registration_ips
+			WHERE user_id = $1
+			  AND device_fp_hash = $2
+			LIMIT 1`,
+			inviterID, devSig.DeviceFPHash,
+		); err == nil {
+			matched := rows.Next()
+			_ = rows.Close()
+			if matched {
+				return true, "same_fingerprint_as_inviter"
+			}
+		}
+		if rows, err := client.QueryContext(ctx, `
+			SELECT 1
+			FROM user_registration_ips
+			WHERE user_id <> $1
+			  AND device_fp_hash = $2
+			  AND created_at >= NOW() - INTERVAL '24 hours'
+			LIMIT 1`,
+			inviteeID, devSig.DeviceFPHash,
+		); err == nil {
+			matched := rows.Next()
+			_ = rows.Close()
+			if matched {
+				return true, "same_fingerprint_repeat_registration"
+			}
+		}
 		if rows, err := client.QueryContext(ctx, `
 			SELECT COUNT(DISTINCT ua.user_id)
 			FROM user_affiliates ua
 			JOIN user_registration_ips uri ON uri.user_id = ua.user_id
 			WHERE ua.inviter_id = $1
 			  AND ua.user_id <> $2
-			  AND uri.created_at >= NOW() - INTERVAL '24 hours'
-			  AND (uri.ip_key = $3 OR uri.subnet_key = $4)`,
-			inviterID, inviteeID, inviteeIPKey, inviteeSubnetKey,
+			  AND uri.device_fp_hash = $3
+			  AND uri.created_at >= NOW() - INTERVAL '7 days'`,
+			inviterID, inviteeID, devSig.DeviceFPHash,
 		); err == nil {
-			var clusterCount int
+			var fpCluster int
 			if rows.Next() {
-				_ = rows.Scan(&clusterCount)
+				_ = rows.Scan(&fpCluster)
 			}
 			_ = rows.Close()
-			if clusterCount >= 1 {
-				return true, "same_subnet_invite_burst"
-			}
-		}
-		if rows, err := client.QueryContext(ctx, `
-			SELECT a.registration_ip
-			FROM user_affiliates ua
-			JOIN user_registration_attributions a ON a.user_id = ua.user_id
-			JOIN users u ON u.id = ua.user_id
-			WHERE ua.inviter_id = $1
-			  AND ua.user_id <> $2
-			  AND u.created_at >= NOW() - INTERVAL '24 hours'
-			  AND a.registration_ip <> ''`,
-			inviterID, inviteeID,
-		); err == nil {
-			matched := false
-			for rows.Next() {
-				var raw string
-				if rows.Scan(&raw) == nil && strings.TrimSpace(raw) != "" {
-					if service.NormalizeRegistrationIPKey(raw) == inviteeIPKey || service.NormalizeRegistrationSubnetKey(raw) == inviteeSubnetKey {
-						matched = true
-						break
-					}
-				}
-			}
-			_ = rows.Close()
-			if matched {
-				return true, "same_subnet_invite_burst"
+			if fpCluster >= 1 {
+				return true, "same_fingerprint_invite_burst"
 			}
 		}
 	}
+
 	return false, ""
 }
 

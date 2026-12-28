@@ -52,6 +52,7 @@ func CORS(cfg config.CORSConfig) gin.HandlerFunc {
 	}
 	allowHeaders := []string{
 		"Content-Type", "Content-Length", "Accept-Encoding", "X-CSRF-Token", "Authorization", "X-Festival-Device",
+		"X-Device-Id", "X-Device-Fingerprint",
 		"accept", "origin", "Cache-Control", "X-Requested-With", "X-API-Key", "X-Admin-UI-Request", "X-User-UI-Request",
 		"MCP-Protocol-Version", "MCP-Session-Id",
 		"anthropic-version", "anthropic-beta",

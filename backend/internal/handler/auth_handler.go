@@ -207,6 +207,7 @@ func (h *AuthHandler) Register(c *gin.Context) {
 		service.ParseRegistrationAttribution(req.RegistrationAttribution),
 		extractRegistrationRequestMeta(c, strings.TrimSpace(req.AffCode) != "", strings.TrimSpace(req.PromoCode) != ""),
 	)
+	festivalDevice, devSig := resolveRegistrationDeviceSignals(c, true, isRequestHTTPS(c))
 	regCtx := service.WithRegistrationClientIP(
 		service.WithTrialCreditClientIP(
 			service.WithRegistrationAttribution(c.Request.Context(), attribution),
@@ -214,8 +215,11 @@ func (h *AuthHandler) Register(c *gin.Context) {
 		),
 		clientIP,
 	)
+	if devSig.HasAny() {
+		regCtx = service.WithRegistrationDeviceSignals(regCtx, devSig)
+	}
 	_, user, err := h.authService.RegisterWithVerification(
-		service.WithFestivalContext(regCtx, service.FestivalSignal{Device: c.GetHeader("X-Festival-Device")}),
+		service.WithFestivalContext(regCtx, service.FestivalSignal{IP: clientIP, Device: festivalDevice}),
 		req.Email,
 		req.Password,
 		req.VerifyCode,

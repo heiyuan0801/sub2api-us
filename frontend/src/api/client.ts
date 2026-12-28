@@ -6,6 +6,7 @@
 import axios, { AxiosInstance, AxiosError, InternalAxiosRequestConfig, AxiosResponse } from 'axios'
 import type { ApiResponse } from '@/types'
 import { getLocale } from '@/i18n'
+import { getOrCreateDeviceId, getCachedDeviceFingerprint } from '@/utils/deviceFingerprint'
 import {
   ADMIN_UI_REQUEST_HEADER,
   USER_UI_REQUEST_HEADER,
@@ -51,9 +52,15 @@ apiClient.interceptors.request.use(
       config.headers['Accept-Language'] = getLocale()
       if (config.url?.startsWith('/auth/register') || config.url?.startsWith('/auth/oauth/') || (config.url?.startsWith('/festival') && (config.params?.visit || config.url === '/festival/actions'))) {
         try {
-          const id = localStorage.getItem('festival-device') || crypto.randomUUID()
-          localStorage.setItem('festival-device', id)
-          config.headers['X-Festival-Device'] = id
+          const id = getOrCreateDeviceId()
+          if (id) {
+            config.headers['X-Festival-Device'] = id
+            config.headers['X-Device-Id'] = id
+          }
+          const fp = getCachedDeviceFingerprint()
+          if (fp) {
+            config.headers['X-Device-Fingerprint'] = fp
+          }
         } catch { /* Some browsers disable storage. Registration still works. */ }
       }
     }
