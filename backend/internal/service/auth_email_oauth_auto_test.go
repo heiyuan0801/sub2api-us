@@ -5,6 +5,7 @@ package service
 import (
 	"context"
 	"testing"
+	"time"
 
 	"github.com/Wei-Shaw/sub2api/internal/config"
 	"github.com/stretchr/testify/require"
@@ -87,6 +88,64 @@ func TestEmailOAuthAuto_SnapshotsPlatformQuotaDefaults(t *testing.T) {
 	require.NotNil(t, geminiRecord, "expected gemini platform record")
 	require.NotNil(t, geminiRecord.MonthlyLimitUSD)
 	require.InDelta(t, 100.0, *geminiRecord.MonthlyLimitUSD, 0.0001)
+}
+
+type oauthRegistrationIPRepoStub struct {
+	*userRepoStub
+	guardedCalls []RegistrationGuardOptions
+	guardErr     error
+}
+
+func (r *oauthRegistrationIPRepoStub) CountRegistrationsByIP(context.Context, string, *time.Time) (int, error) {
+	return 0, nil
+}
+
+func (r *oauthRegistrationIPRepoStub) CountRegistrationsBySubnet(context.Context, string, *time.Time) (int, error) {
+	return 0, nil
+}
+
+func (r *oauthRegistrationIPRepoStub) CreateWithRegistrationGuards(ctx context.Context, user *User, opts RegistrationGuardOptions) error {
+	r.guardedCalls = append(r.guardedCalls, opts)
+	if r.guardErr != nil {
+		return r.guardErr
+	}
+	return r.userRepoStub.Create(ctx, user)
+}
+
+func TestEmailOAuthAuto_EnforcesAndRecordsRegistrationIPGuard(t *testing.T) {
+	userRepo := &oauthRegistrationIPRepoStub{userRepoStub: &userRepoStub{nextID: 101}}
+	svc := newEmailOAuthAutoAuthService(
+		userRepo,
+		map[string]string{
+			SettingKeyRegistrationEnabled:            "true",
+			SettingKeyRegistrationIPLimitEnabled:     "true",
+			SettingKeyRegistrationIPLimitCount:       "3",
+			SettingKeyRegistrationSubnetLimitEnabled: "true",
+			SettingKeyRegistrationSubnetLimitCount:   "5",
+		},
+		nil,
+	)
+
+	ctx := WithRegistrationClientIP(context.Background(), "103.151.173.206")
+	user, created, err := svc.createEmailOAuthUser(ctx, "oauthip@example.com", "oauthip", "github", "", "")
+	require.NoError(t, err)
+	require.True(t, created)
+	require.Equal(t, int64(101), user.ID)
+	require.Len(t, userRepo.guardedCalls, 1)
+	require.NotNil(t, userRepo.guardedCalls[0].IPLimit)
+	require.Equal(t, "103.151.173.206", userRepo.guardedCalls[0].IPLimit.IPKey)
+	require.Equal(t, "103.151.173.0/24", userRepo.guardedCalls[0].IPLimit.SubnetKey)
+	require.True(t, userRepo.guardedCalls[0].IPLimit.EnforceIP)
+	require.True(t, userRepo.guardedCalls[0].IPLimit.EnforceSubnet)
+
+	// Verify IP cap error propagates directly instead of being masked as ErrServiceUnavailable.
+	userRepo.guardErr = ErrRegistrationIPLimitExceeded
+	_, _, err = svc.createEmailOAuthUser(ctx, "oauthip2@example.com", "oauthip2", "github", "", "")
+	require.ErrorIs(t, err, ErrRegistrationIPLimitExceeded)
+
+	userRepo.guardErr = ErrRegistrationSubnetLimitExceeded
+	_, _, err = svc.createEmailOAuthUser(ctx, "oauthip3@example.com", "oauthip3", "github", "", "")
+	require.ErrorIs(t, err, ErrRegistrationSubnetLimitExceeded)
 }
 
 func TestEmailOAuthAuto_ConflictingCreateDoesNotClaimAnotherSignup(t *testing.T) {

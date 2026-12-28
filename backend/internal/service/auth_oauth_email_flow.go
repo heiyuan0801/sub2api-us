@@ -169,6 +169,10 @@ func (s *AuthService) RegisterOAuthEmailAccount(
 			return nil, nil, ErrEmailExists
 		case errors.Is(err, ErrEmailDomainRegistrationLimit):
 			return nil, nil, ErrEmailDomainRegistrationLimit
+		case errors.Is(err, ErrRegistrationIPLimitExceeded):
+			return nil, nil, ErrRegistrationIPLimitExceeded
+		case errors.Is(err, ErrRegistrationSubnetLimitExceeded):
+			return nil, nil, ErrRegistrationSubnetLimitExceeded
 		default:
 			slog.Error("oauth email register: userRepo.Create failed", "email", email, "signup_source", signupSource, "error", err.Error())
 			return nil, nil, ErrServiceUnavailable
@@ -256,6 +260,10 @@ func (s *AuthService) RegisterVerifiedOAuthEmailAccount(
 			return nil, nil, ErrEmailExists
 		case errors.Is(err, ErrEmailDomainRegistrationLimit):
 			return nil, nil, ErrEmailDomainRegistrationLimit
+		case errors.Is(err, ErrRegistrationIPLimitExceeded):
+			return nil, nil, ErrRegistrationIPLimitExceeded
+		case errors.Is(err, ErrRegistrationSubnetLimitExceeded):
+			return nil, nil, ErrRegistrationSubnetLimitExceeded
 		default:
 			return nil, nil, ErrServiceUnavailable
 		}

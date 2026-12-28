@@ -213,13 +213,19 @@ func (s *AuthService) createEmailOAuthUser(ctx context.Context, email, username,
 		Status:       StatusActive,
 		SignupSource: providerType,
 	}
-	if err := s.userRepo.Create(ctx, user); err != nil {
+	if err := s.createOAuthUserWithIPGuard(ctx, user); err != nil {
 		if errors.Is(err, ErrEmailExists) {
 			existing, loadErr := s.userRepo.GetByEmail(ctx, email)
 			if loadErr != nil {
 				return nil, false, ErrServiceUnavailable
 			}
 			return existing, false, nil
+		}
+		if errors.Is(err, ErrRegistrationIPLimitExceeded) {
+			return nil, false, ErrRegistrationIPLimitExceeded
+		}
+		if errors.Is(err, ErrRegistrationSubnetLimitExceeded) {
+			return nil, false, ErrRegistrationSubnetLimitExceeded
 		}
 		return nil, false, ErrServiceUnavailable
 	}

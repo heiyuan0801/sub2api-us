@@ -79,14 +79,17 @@ func (r *affiliateRepository) GetAffiliateByCode(ctx context.Context, code strin
 }
 
 // DetectSuspiciousSelfInvite checks if the invitee's registration IP or network
-// subnet (/24 IPv4, /48 IPv6) matches the inviter's registration IP/subnet or
-// repeats across >=2 other invitees of the same inviter in the last 24 hours.
+// subnet (/24 IPv4, /48 IPv6) matches:
+//  1. the inviter's own registration IP or subnet;
+//  2. any other user who registered from the same normalized IP in the last 24 hours; or
+//  3. any other invitee of the same inviter who registered from the same IP/subnet in the last 24 hours.
 func (r *affiliateRepository) DetectSuspiciousSelfInvite(ctx context.Context, inviterID, inviteeID int64, inviteeRawIP string) (bool, string) {
 	if r == nil || r.client == nil || inviterID <= 0 || inviteeID <= 0 {
 		return false, ""
 	}
 	inviteeIPKey := service.NormalizeRegistrationIPKey(inviteeRawIP)
 	inviteeSubnetKey := service.NormalizeRegistrationSubnetKey(inviteeRawIP)
+	inviteeCanonRaw := service.NormalizeRegistrationRawIP(inviteeRawIP)
 	if inviteeIPKey == "" {
 		return false, ""
 	}
@@ -117,7 +120,45 @@ func (r *affiliateRepository) DetectSuspiciousSelfInvite(ctx context.Context, in
 		}
 	}
 
-	// 2. Check if the same inviter already invited >=2 other accounts from this exact IP or subnet in 24h.
+	// 2. Suppress free signup bonus when any other account already registered from the
+	// same normalized IP within the last 24 hours (covers both user_registration_ips
+	// and pre-fix historical OAuth registrations stored in user_registration_attributions).
+	if rows, err := client.QueryContext(ctx, `
+		SELECT 1
+		FROM user_registration_ips
+		WHERE user_id <> $1
+		  AND ip_key = $2
+		  AND created_at >= NOW() - INTERVAL '24 hours'
+		LIMIT 1`,
+		inviteeID, inviteeIPKey,
+	); err == nil {
+		hasRepeat := rows.Next()
+		_ = rows.Close()
+		if hasRepeat {
+			return true, "same_ip_repeat_registration"
+		}
+	}
+	if inviteeCanonRaw != "" {
+		if rows, err := client.QueryContext(ctx, `
+			SELECT 1
+			FROM user_registration_attributions a
+			JOIN users u ON u.id = a.user_id
+			WHERE a.user_id <> $1
+			  AND a.registration_ip = $2
+			  AND u.created_at >= NOW() - INTERVAL '24 hours'
+			LIMIT 1`,
+			inviteeID, inviteeCanonRaw,
+		); err == nil {
+			hasRepeat := rows.Next()
+			_ = rows.Close()
+			if hasRepeat {
+				return true, "same_ip_repeat_registration"
+			}
+		}
+	}
+
+	// 3. Check if the same inviter already invited >=1 other account from this IP or subnet in 24h
+	// (checks both user_registration_ips and historical user_registration_attributions).
 	if inviteeSubnetKey != "" {
 		if rows, err := client.QueryContext(ctx, `
 			SELECT COUNT(DISTINCT ua.user_id)
@@ -134,7 +175,33 @@ func (r *affiliateRepository) DetectSuspiciousSelfInvite(ctx context.Context, in
 				_ = rows.Scan(&clusterCount)
 			}
 			_ = rows.Close()
-			if clusterCount >= 2 {
+			if clusterCount >= 1 {
+				return true, "same_subnet_invite_burst"
+			}
+		}
+		if rows, err := client.QueryContext(ctx, `
+			SELECT a.registration_ip
+			FROM user_affiliates ua
+			JOIN user_registration_attributions a ON a.user_id = ua.user_id
+			JOIN users u ON u.id = ua.user_id
+			WHERE ua.inviter_id = $1
+			  AND ua.user_id <> $2
+			  AND u.created_at >= NOW() - INTERVAL '24 hours'
+			  AND a.registration_ip <> ''`,
+			inviterID, inviteeID,
+		); err == nil {
+			matched := false
+			for rows.Next() {
+				var raw string
+				if rows.Scan(&raw) == nil && strings.TrimSpace(raw) != "" {
+					if service.NormalizeRegistrationIPKey(raw) == inviteeIPKey || service.NormalizeRegistrationSubnetKey(raw) == inviteeSubnetKey {
+						matched = true
+						break
+					}
+				}
+			}
+			_ = rows.Close()
+			if matched {
 				return true, "same_subnet_invite_burst"
 			}
 		}
