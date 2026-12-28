@@ -632,7 +632,7 @@
                 <span>{{ t('modelPlaza.table.billingLabel') }}:</span>
                 <code class="rounded bg-elevated px-1.5 py-px font-mono text-[10.5px] text-muted">{{ row.model.name }}</code>
               </div>
-              <!-- 分时倍率:相同倍率的时段合并成一个芯片,价格列只展示标准价;高于标准价用玫红,低于用翠绿 -->
+              <!-- 分时倍率:仅展示优惠时段芯片(multiplier < 1),隐藏加价高峰芯片;价格列始终展示标准价 -->
               <div v-if="row.timeGroups.length" class="mt-1.5 flex flex-wrap gap-1" data-testid="plaza-time-pricing">
                 <span
                   v-for="g in row.timeGroups"
@@ -1210,10 +1210,11 @@ interface TimeGroup {
   windows: string[]
 }
 
-/** 分时倍率分组(后端只给出倍率 ≠ 1 的时段,已按开始时间升序):相同倍率的时段合并。 */
+/** 分时倍率分组(后端只给出倍率 ≠ 1 的时段,已按开始时间升序):仅展示优惠时段(multiplier < 1),隐藏加价高峰芯片(multiplier > 1)。 */
 function timeGroups(m: PlazaModel): TimeGroup[] {
   const groups = new Map<number, TimeGroup>()
   for (const p of m.time_pricing?.periods ?? []) {
+    if (p.multiplier >= 1) continue
     let g = groups.get(p.multiplier)
     if (!g) {
       g = {
