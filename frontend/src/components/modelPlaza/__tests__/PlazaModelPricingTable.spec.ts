@@ -517,7 +517,7 @@ describe('PlazaModelPricingTable 分时计价芯片', () => {
     })
   }
 
-  it('以紧凑分时芯片展示同一模型的所有时段(保留一行标准价与高精度极小倍率)', () => {
+  it('以紧凑分时芯片仅展示优惠时段并隐藏加价高峰芯片(保留一行标准价与高精度极小倍率)', () => {
     const model = timePricedModel()
     model.time_pricing!.periods[0].multiplier = 0.25
     const wrapper = mountTable([model], 0.001)
@@ -526,13 +526,29 @@ describe('PlazaModelPricingTable 分时计价芯片', () => {
     expect(trs[0].findAll('td')[1].text()).toBe('$0.003')
 
     const chips = wrapper.findAll('[data-testid="plaza-time-chip"]')
-    expect(chips).toHaveLength(2)
+    expect(chips).toHaveLength(1)
     expect(chips[0].text()).toContain('0.00025x')
     expect(chips[0].text()).toContain('00:30–08:30')
     expect(chips[0].classes().join(' ')).toContain('emerald')
-    expect(chips[1].text()).toContain('0.0012x')
-    expect(chips[1].text()).toContain('18:00–22:00')
-    expect(chips[1].classes().join(' ')).toContain('rose')
+    expect(wrapper.text()).not.toContain('18:00–22:00')
+  })
+
+  it('仅配置加价高峰时段（如 DeepSeek 2x）时不渲染红色分时芯片', () => {
+    const model = tokenModel({
+      name: 'deepseek-v4.1-flash',
+      platform: 'deepseek',
+      time_pricing: {
+        timezone: 'Asia/Shanghai',
+        weekdays_only: true,
+        periods: [
+          { start_time: '09:00:00', end_time: '12:00:00', multiplier: 2 },
+          { start_time: '14:00:00', end_time: '18:00:00', multiplier: 2 }
+        ]
+      }
+    })
+    const wrapper = mountTable([model], 0.25)
+    expect(wrapper.find('[data-testid="plaza-time-pricing"]').exists()).toBe(false)
+    expect(wrapper.findAll('[data-testid="plaza-time-chip"]')).toHaveLength(0)
   })
 
   it('仅工作日生效时芯片带工作日前缀并换用工作日 tooltip,高峰开启时追加高峰披露', () => {
