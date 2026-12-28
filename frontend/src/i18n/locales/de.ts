@@ -519,6 +519,7 @@ export default {
       timePricingRowHint: 'Anfragen in diesem Zeitraum ({timezone}) werden nach dieser Zeile abgerechnet',
       timePricingRowHintWeekdays: 'Nur werktags (Mo–Fr) gelten in diesem Zeitraum ({timezone}) diese Preise; am Wochenende gelten Standardpreise',
       timePricingRowHintPeak: '; diese Preise schließen Spitzenzeiten aus — bei Überschneidung mit {window} wird zusätzlich mit ×{multiplier} multipliziert',
+      timePricingPeak: 'Spitzenzeit',
       timePricingWeekdays: 'Werktags',
       timePricingRateHint: 'Effektiver Faktor {rate} × Zeitraumfaktor {multiplier}',
       paidPrice: 'Ihr Preis (rabattiert)',

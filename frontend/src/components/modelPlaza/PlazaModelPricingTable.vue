@@ -165,7 +165,7 @@
           </div>
         </div>
 
-        <!-- 分时倍率芯片 -->
+        <!-- 分时倍率芯片:优惠时段展示折后倍率,高峰时段仅展示「高峰 + 时间段」不显示倍率 -->
         <div v-if="row.timeGroups.length" class="flex flex-wrap gap-1">
           <span
             v-for="g in row.timeGroups"
@@ -178,7 +178,8 @@
             ]"
             :title="timePricingHint(row.model, g)"
           >
-            <span class="font-mono font-bold">{{ g.rate }}x</span>
+            <span v-if="g.multiplier < 1" class="font-mono font-bold">{{ g.rate }}x</span>
+            <span v-else class="font-semibold">{{ t('modelPlaza.table.timePricingPeak') }}</span>
             <span v-if="row.model.time_pricing?.weekdays_only">{{ t('modelPlaza.table.timePricingWeekdays') }}</span>
             <span class="font-mono">{{ g.windows.join(' · ') }}</span>
           </span>
@@ -632,7 +633,7 @@
                 <span>{{ t('modelPlaza.table.billingLabel') }}:</span>
                 <code class="rounded bg-elevated px-1.5 py-px font-mono text-[10.5px] text-muted">{{ row.model.name }}</code>
               </div>
-              <!-- 分时倍率:仅展示优惠时段芯片(multiplier < 1),隐藏加价高峰芯片;价格列始终展示标准价 -->
+              <!-- 分时倍率:相同倍率的时段合并成一个芯片,优惠时段展示折后倍率,高峰时段仅展示「高峰 + 时间段」不显示倍率 -->
               <div v-if="row.timeGroups.length" class="mt-1.5 flex flex-wrap gap-1" data-testid="plaza-time-pricing">
                 <span
                   v-for="g in row.timeGroups"
@@ -646,7 +647,8 @@
                   ]"
                   :title="timePricingHint(row.model, g)"
                 >
-                  <span class="font-mono font-bold">{{ g.rate }}x</span>
+                  <span v-if="g.multiplier < 1" class="font-mono font-bold">{{ g.rate }}x</span>
+                  <span v-else class="font-semibold">{{ t('modelPlaza.table.timePricingPeak') }}</span>
                   <span v-if="row.model.time_pricing?.weekdays_only">{{ t('modelPlaza.table.timePricingWeekdays') }}</span>
                   <span class="font-mono">{{ g.windows.join(' · ') }}</span>
                 </span>
@@ -1210,11 +1212,10 @@ interface TimeGroup {
   windows: string[]
 }
 
-/** 分时倍率分组(后端只给出倍率 ≠ 1 的时段,已按开始时间升序):仅展示优惠时段(multiplier < 1),隐藏加价高峰芯片(multiplier > 1)。 */
+/** 分时倍率分组(后端只给出倍率 ≠ 1 的时段,已按开始时间升序):相同倍率的时段合并。 */
 function timeGroups(m: PlazaModel): TimeGroup[] {
   const groups = new Map<number, TimeGroup>()
   for (const p of m.time_pricing?.periods ?? []) {
-    if (p.multiplier >= 1) continue
     let g = groups.get(p.multiplier)
     if (!g) {
       g = {

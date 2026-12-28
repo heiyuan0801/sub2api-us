@@ -519,6 +519,7 @@ export default {
       "timePricingRowHint": "이 시간대({timezone} 기준)의 요청에는 이 행의 요금이 적용됩니다",
       "timePricingRowHintWeekdays": "평일(월~금)에만 이 시간대({timezone} 기준)의 요청에 이 행의 요금이 적용됩니다. 주말에는 일반 요금이 적용됩니다",
       "timePricingRowHintPeak": ". 이 행의 요금에는 피크 배율이 포함되지 않습니다. 피크 시간대 {window}와 겹치는 시간에는 ×{multiplier}가 추가로 적용됩니다",
+      "timePricingPeak": "피크",
       "timePricingWeekdays": "평일",
       "timePricingRateHint": "적용 요금 배율 {rate} × 시간대 배율 {multiplier}",
       "paidPrice": "적용 요금(할인 후)",

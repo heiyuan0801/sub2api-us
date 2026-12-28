@@ -519,6 +519,7 @@ export default {
       timePricingRowHint: 'Requisições neste horário ({timezone}) seguem os preços desta linha',
       timePricingRowHintWeekdays: 'Apenas em dias úteis (seg–sex), requisições neste horário ({timezone}) usam esta linha; fins de semana usam preços padrão',
       timePricingRowHintPeak: '; os preços desta linha não incluem pico — quando sobreposto a {window}, o trecho recebe adicional ×{multiplier}',
+      timePricingPeak: 'Horário de pico',
       timePricingWeekdays: 'Dias úteis',
       timePricingRateHint: 'Taxa efetiva {rate} × multiplicador de horário {multiplier}',
       paidPrice: 'Seu preço (com desconto)',

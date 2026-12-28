@@ -519,6 +519,7 @@ export default {
       timePricingRowHint: 'Las solicitudes en esta franja ({timezone}) se facturan según esta fila',
       timePricingRowHintWeekdays: 'Solo en días laborables (lun–vie), las solicitudes en esta franja ({timezone}) usan esta fila; los fines de semana aplican tarifas estándar',
       timePricingRowHintPeak: '; los precios de esta fila excluyen la hora pico — cuando coincide con {window}, el tramo solapado se multiplica además por ×{multiplier}',
+      timePricingPeak: 'Hora pico',
       timePricingWeekdays: 'Días laborables',
       timePricingRateHint: 'Tarifa efectiva {rate} × multiplicador de franja {multiplier}',
       paidPrice: 'Tu precio (con descuento)',

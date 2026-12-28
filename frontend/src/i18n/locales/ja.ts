@@ -519,6 +519,7 @@ export default {
       "timePricingRowHint": "この時間帯（{timezone}）のリクエストには、この行の料金が適用されます",
       "timePricingRowHintWeekdays": "平日（月～金）のこの時間帯（{timezone}）のリクエストに限り、この行の料金が適用されます。週末は通常料金です",
       "timePricingRowHintPeak": "。この行の料金にはピーク倍率を含みません。ピーク時間帯 {window} と重なる時間には、さらに ×{multiplier} が適用されます",
+      "timePricingPeak": "ピーク",
       "timePricingWeekdays": "平日",
       "timePricingRateHint": "適用料金倍率 {rate} × 時間帯倍率 {multiplier}",
       "paidPrice": "適用料金（割引後）",
