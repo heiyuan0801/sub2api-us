@@ -131,11 +131,13 @@ type RegistrationIPLimitPolicy struct {
 	SubnetMaxCount int
 }
 
-// RegistrationIPGuard carries resolved IP/subnet keys and caps into atomic registration.
+// RegistrationIPGuard carries resolved IP/subnet/device keys and caps into atomic registration.
 type RegistrationIPGuard struct {
 	IPKey          string
 	SubnetKey      string
 	RawIP          string
+	DeviceIDHash   string
+	DeviceFPHash   string
 	EnforceIP      bool
 	MaxCount       int
 	EnforceSubnet  bool
@@ -248,9 +250,16 @@ func (s *AuthService) resolveRegistrationIPGuard(ctx context.Context) (*Registra
 	if s == nil || s.settingService == nil {
 		return nil, nil
 	}
+	devSig := RegistrationDeviceSignalsFromContext(ctx)
 	rawIP, hasKey := registrationClientIPFromContextWithPresence(ctx)
 	if !hasKey {
-		return nil, nil
+		if !devSig.HasAny() {
+			return nil, nil
+		}
+		return &RegistrationIPGuard{
+			DeviceIDHash: devSig.DeviceIDHash,
+			DeviceFPHash: devSig.DeviceFPHash,
+		}, nil
 	}
 	policy, err := s.settingService.GetRegistrationIPLimitPolicy(ctx)
 	if err != nil {
@@ -262,14 +271,16 @@ func (s *AuthService) resolveRegistrationIPGuard(ctx context.Context) (*Registra
 	canonRaw := NormalizeRegistrationRawIP(rawIP)
 
 	if !policy.Enabled && !policy.SubnetEnabled {
-		if ipKey == "" {
+		if ipKey == "" && !devSig.HasAny() {
 			return nil, nil
 		}
-		// Record IP/subnet for future anti-self-invite & audit even when hard cap is disabled.
+		// Record IP/subnet/device signals for future anti-self-invite & audit even when hard cap is disabled.
 		return &RegistrationIPGuard{
-			IPKey:     ipKey,
-			SubnetKey: subnetKey,
-			RawIP:     canonRaw,
+			IPKey:        ipKey,
+			SubnetKey:    subnetKey,
+			RawIP:        canonRaw,
+			DeviceIDHash: devSig.DeviceIDHash,
+			DeviceFPHash: devSig.DeviceFPHash,
 		}, nil
 	}
 	if ipKey == "" {
@@ -280,6 +291,8 @@ func (s *AuthService) resolveRegistrationIPGuard(ctx context.Context) (*Registra
 		IPKey:          ipKey,
 		SubnetKey:      subnetKey,
 		RawIP:          canonRaw,
+		DeviceIDHash:   devSig.DeviceIDHash,
+		DeviceFPHash:   devSig.DeviceFPHash,
 		EnforceIP:      policy.Enabled,
 		MaxCount:       policy.MaxCount,
 		EnforceSubnet:  policy.SubnetEnabled,

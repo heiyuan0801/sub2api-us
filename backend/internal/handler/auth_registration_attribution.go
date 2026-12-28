@@ -113,11 +113,15 @@ func oauthRegistrationContext(c *gin.Context, pending *dbent.PendingAuthSession,
 	hasPromo := strings.TrimSpace(readOAuthPromoCode(c)) != ""
 	attribution = service.EnrichRegistrationAttribution(attribution, extractRegistrationRequestMeta(c, hasInvite, hasPromo))
 	clientIP := resolveRegistrationClientIP(c)
-	ctx := service.WithFestivalContext(c.Request.Context(), service.FestivalSignal{Device: c.GetHeader("X-Festival-Device")})
+	festivalDevice, devSig := resolveRegistrationDeviceSignals(c, true, isRequestHTTPS(c))
+	ctx := service.WithFestivalContext(c.Request.Context(), service.FestivalSignal{IP: clientIP, Device: festivalDevice})
 	ctx = service.WithRegistrationAttribution(ctx, attribution)
 	ctx = service.WithTrialCreditClientIP(ctx, clientIP)
 	if clientIP != "" {
 		ctx = service.WithRegistrationClientIP(ctx, clientIP)
+	}
+	if devSig.HasAny() {
+		ctx = service.WithRegistrationDeviceSignals(ctx, devSig)
 	}
 	return ctx
 }

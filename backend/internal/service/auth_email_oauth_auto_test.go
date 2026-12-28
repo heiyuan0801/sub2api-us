@@ -126,7 +126,12 @@ func TestEmailOAuthAuto_EnforcesAndRecordsRegistrationIPGuard(t *testing.T) {
 		nil,
 	)
 
-	ctx := WithRegistrationClientIP(context.Background(), "103.151.173.206")
+	didHash := HashRegistrationDeviceID("device-id-12345678")
+	fpHash := HashRegistrationDeviceFingerprint("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef")
+	ctx := WithRegistrationDeviceSignals(
+		WithRegistrationClientIP(context.Background(), "103.151.173.206"),
+		RegistrationDeviceSignals{DeviceIDHash: didHash, DeviceFPHash: fpHash},
+	)
 	user, created, err := svc.createEmailOAuthUser(ctx, "oauthip@example.com", "oauthip", "github", "", "")
 	require.NoError(t, err)
 	require.True(t, created)
@@ -135,6 +140,8 @@ func TestEmailOAuthAuto_EnforcesAndRecordsRegistrationIPGuard(t *testing.T) {
 	require.NotNil(t, userRepo.guardedCalls[0].IPLimit)
 	require.Equal(t, "103.151.173.206", userRepo.guardedCalls[0].IPLimit.IPKey)
 	require.Equal(t, "103.151.173.0/24", userRepo.guardedCalls[0].IPLimit.SubnetKey)
+	require.Equal(t, didHash, userRepo.guardedCalls[0].IPLimit.DeviceIDHash)
+	require.Equal(t, fpHash, userRepo.guardedCalls[0].IPLimit.DeviceFPHash)
 	require.True(t, userRepo.guardedCalls[0].IPLimit.EnforceIP)
 	require.True(t, userRepo.guardedCalls[0].IPLimit.EnforceSubnet)
 

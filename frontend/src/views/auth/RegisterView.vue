@@ -488,6 +488,7 @@ import {
 } from '@/utils/oauthAffiliate'
 import type { LoginAgreementDocument } from '@/types'
 import { getGrowthCopy } from '@/features/overseas/growthCopy'
+import { warmDeviceSignals } from '@/utils/deviceFingerprint'
 
 const { t, locale } = useI18n()
 const LOGIN_AGREEMENT_STORAGE_KEY = 'sub2api_login_agreement_consent'
@@ -1005,6 +1006,7 @@ async function acquireActionProof(): Promise<boolean> {
 
 async function handleOAuthStart(request: OAuthLoginStart): Promise<void> {
   if (registrationActionDisabled.value) return
+  await warmDeviceSignals()
 
   const attribution = buildRegistrationAttribution(source.value, sourceNote.value)
   if (attribution) {

@@ -226,7 +226,7 @@ func (r *userRepository) createWithOptions(ctx context.Context, userIn *service.
 			return err
 		}
 	}
-	if ipGuard != nil && ipGuard.IPKey != "" {
+	if ipGuard != nil && (ipGuard.IPKey != "" || ipGuard.DeviceIDHash != "" || ipGuard.DeviceFPHash != "") {
 		if err := insertRegistrationIPWithClient(txCtx, txClient, created.ID, ipGuard); err != nil {
 			return err
 		}
@@ -1539,14 +1539,14 @@ func countRegistrationsByIPKeyWithClient(ctx context.Context, client *dbent.Clie
 }
 
 func insertRegistrationIPWithClient(ctx context.Context, client *dbent.Client, userID int64, guard *service.RegistrationIPGuard) error {
-	if client == nil || guard == nil || guard.IPKey == "" || userID <= 0 {
+	if client == nil || guard == nil || (guard.IPKey == "" && guard.DeviceIDHash == "" && guard.DeviceFPHash == "") || userID <= 0 {
 		return nil
 	}
 	_, err := client.ExecContext(ctx, `
-		INSERT INTO user_registration_ips (user_id, ip_key, subnet_key, raw_ip)
-		VALUES ($1, $2, $3, $4)
+		INSERT INTO user_registration_ips (user_id, ip_key, subnet_key, raw_ip, device_id_hash, device_fp_hash)
+		VALUES ($1, $2, $3, $4, $5, $6)
 		ON CONFLICT (user_id) DO NOTHING`,
-		userID, guard.IPKey, guard.SubnetKey, guard.RawIP,
+		userID, guard.IPKey, guard.SubnetKey, guard.RawIP, guard.DeviceIDHash, guard.DeviceFPHash,
 	)
 	if err != nil {
 		return fmt.Errorf("insert user_registration_ips: %w", err)

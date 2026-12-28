@@ -25,6 +25,7 @@ import { ensureFullLocaleLoaded, getLocale } from '@/i18n'
 import { isLocaleCode } from '@/i18n/localeConfig'
 import { indexablePublicQuery, localizedSeoCopy, publicRouteSeo, writePageHead } from '@/utils/publicSeo'
 import { DEFAULT_BLOG_COVER } from '@/utils/blogMedia'
+import { warmDeviceSignals } from '@/utils/deviceFingerprint'
 
 // Lazy-load the persistent console shell and modal overlays so public landing/auth pages
 // never download sidebar/dialog bundles on initial load.
@@ -278,6 +279,7 @@ onBeforeUnmount(() => {
 
 onMounted(async () => {
   window.addEventListener('admin-compliance-required', onAdminComplianceRequired)
+  void warmDeviceSignals()
 
   // Check if setup is needed. When the backend injected window.__APP_CONFIG__,
   // setup is already complete so skip the redundant startup network round-trip.
