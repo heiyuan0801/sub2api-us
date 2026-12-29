@@ -2,142 +2,29 @@
   <div class="status-page min-h-screen flex flex-col">
     <PublicSiteHeader />
 
-    <main class="mx-auto w-full max-w-[1248px] flex-1 px-4 py-8 sm:px-6 lg:px-9 lg:py-12">
-      <!-- Primary Live Readiness Hero Band -->
+    <main class="mx-auto w-full max-w-[1248px] flex-1 px-4 py-6 sm:px-6 lg:px-9 lg:py-8">
+      <!-- Live Public Channel & Model Status Dashboard (Primary View) -->
       <section
-        data-testid="status-summary-card"
-        class="status-hero"
-        :class="`status-hero-${probeState}`"
-      >
-        <div class="status-hero-top">
-          <div class="min-w-0 space-y-2.5">
-            <div class="flex flex-wrap items-center gap-2">
-              <UBadge size="sm" color="primary" variant="subtle">{{ t('publicPortal.status.eyebrow') }}</UBadge>
-              <span
-                data-testid="status-badge"
-                class="status-pill"
-                :class="statePillClass"
-              >
-                <span
-                  class="size-2 shrink-0 rounded-full bg-current"
-                  :class="{ 'animate-pulse': probeState === 'checking' }"
-                  aria-hidden="true"
-                />
-                {{ stateCopy.badge }}
-              </span>
-              <UBadge v-if="scopeBadgeLabel" size="sm" color="neutral" variant="outline" data-testid="status-scope-badge">
-                {{ scopeBadgeLabel }}
-              </UBadge>
-            </div>
-
-            <div class="space-y-1">
-              <p class="text-xs font-medium uppercase tracking-wider text-muted">
-                {{ t('publicPortal.status.title') }}
-              </p>
-              <h1 class="text-2xl font-semibold tracking-tight text-highlighted sm:text-3xl">
-                {{ stateCopy.title }}
-              </h1>
-            </div>
-
-            <p class="max-w-3xl text-sm leading-6 text-default">
-              {{ stateCopy.description }}
-            </p>
-
-            <p
-              v-if="fallbackNotice"
-              class="inline-flex flex-wrap items-center gap-1.5 rounded-lg border border-default bg-muted px-3 py-1.5 text-xs text-default"
-            >
-              <UIcon name="i-kubai-info" class="size-3.5 shrink-0 text-primary" aria-hidden="true" />
-              <span>{{ fallbackNotice }}</span>
-            </p>
-          </div>
-
-          <div class="flex shrink-0 flex-wrap items-center gap-2.5">
-            <a
-              v-if="statusPageUrl"
-              :href="statusPageUrl"
-              target="_blank"
-              rel="noopener noreferrer"
-              data-testid="status-external-monitor-link"
-              class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-default bg-elevated px-3.5 text-sm font-medium text-highlighted transition-colors hover:border-primary hover:text-primary"
-            >
-              <span>{{ t('publicPortal.status.openExternalMonitor') }}</span>
-              <UIcon name="i-kubai-arrow-up-right" class="size-4" aria-hidden="true" />
-            </a>
-            <UButton
-              color="primary"
-              variant="solid"
-              size="md"
-              icon="i-kubai-rotate-cw"
-              data-testid="status-refresh-btn"
-              :loading="probeState === 'checking' || channelLoading"
-              :disabled="probeState === 'checking'"
-              @click="handleRefreshAll"
-            >
-              {{
-                probeState === 'checking'
-                  ? t('publicPortal.status.checking')
-                  : t('publicPortal.status.refresh')
-              }}
-            </UButton>
-          </div>
-        </div>
-
-        <!-- Inline Telemetry Strip -->
-        <dl class="status-telemetry">
-          <div class="status-telemetry-item">
-            <dt>{{ t('publicPortal.status.probeTarget') }}</dt>
-            <dd class="font-mono" data-testid="status-probe-target">
-              {{ probedEndpoint || t('publicPortal.status.notAvailable') }}
-            </dd>
-          </div>
-          <div class="status-telemetry-item">
-            <dt>{{ t('publicPortal.status.httpStatus') }}</dt>
-            <dd class="font-mono" data-testid="status-http-code">
-              {{ httpStatus !== null ? String(httpStatus) : t('publicPortal.status.notAvailable') }}
-            </dd>
-          </div>
-          <div class="status-telemetry-item">
-            <dt>{{ t('publicPortal.status.latency') }}</dt>
-            <dd class="font-mono">
-              {{ latencyMs !== null ? `${latencyMs} ms` : t('publicPortal.status.notAvailable') }}
-            </dd>
-          </div>
-          <div class="status-telemetry-item">
-            <dt>{{ t('publicPortal.status.lastChecked') }}</dt>
-            <dd>
-              {{ lastCheckedDisplay || t('publicPortal.status.notAvailable') }}
-            </dd>
-          </div>
-        </dl>
-      </section>
-
-      <!-- Live Public Channel & Model Status Dashboard (V1 active probes, sanitized) -->
-      <section
-        v-if="showPublicChannelSection"
+        v-if="showPublicChannelSection || !channelLoaded"
         data-testid="public-channel-status-section"
-        class="mt-8 space-y-4"
-        :aria-label="t('publicPortal.status.liveChannelsTitle')"
+        class="space-y-4"
+        :aria-label="t('publicPortal.status.title')"
       >
-        <div class="flex flex-wrap items-end justify-between gap-3">
-          <div class="min-w-0 space-y-1">
-            <div class="flex flex-wrap items-center gap-2">
-              <h2 class="text-lg font-semibold tracking-tight text-highlighted sm:text-xl">
-                {{ t('publicPortal.status.liveChannelsTitle') }}
-              </h2>
-              <span
-                v-if="channelSummary.total > 0"
-                data-testid="public-channel-overall-badge"
-                class="status-pill"
-                :class="channelOverallPillClass"
-              >
-                <span class="size-2 shrink-0 rounded-full bg-current" aria-hidden="true" />
-                {{ t(`channelStatus.overall.${channelOverallStatus}`) }}
-              </span>
-            </div>
-            <p class="max-w-3xl text-xs leading-5 text-muted sm:text-sm">
-              {{ t('publicPortal.status.liveChannelsSubtitle') }}
-            </p>
+        <!-- Compact Header Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex min-w-0 flex-wrap items-center gap-2.5">
+            <h1 class="text-xl font-semibold tracking-tight text-highlighted sm:text-2xl">
+              {{ t('publicPortal.status.title') }}
+            </h1>
+            <span
+              v-if="channelSummary.total > 0"
+              data-testid="public-channel-overall-badge"
+              class="status-pill"
+              :class="channelOverallPillClass"
+            >
+              <span class="size-2 shrink-0 rounded-full bg-current" aria-hidden="true" />
+              {{ t(`channelStatus.overall.${channelOverallStatus}`) }}
+            </span>
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
@@ -162,13 +49,30 @@
               </button>
             </div>
 
-            <RouterLink
-              :to="localizedPublicPath('/model-plaza', locale)"
+            <a
+              v-if="statusPageUrl"
+              :href="statusPageUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              data-testid="status-external-monitor-link"
               class="inline-flex h-8 items-center gap-1.5 rounded-lg border border-default bg-elevated px-3 text-xs font-medium text-highlighted transition-colors hover:border-primary hover:text-primary"
             >
-              <span>{{ t('publicPortal.status.modelPlazaCta') }}</span>
+              <span>{{ t('publicPortal.status.openExternalMonitor') }}</span>
               <UIcon name="i-kubai-arrow-up-right" class="size-3.5" aria-hidden="true" />
-            </RouterLink>
+            </a>
+
+            <UButton
+              color="neutral"
+              variant="outline"
+              size="sm"
+              icon="i-kubai-rotate-cw"
+              data-testid="status-refresh-btn"
+              :loading="channelLoading"
+              :disabled="channelLoading"
+              @click="handleRefreshAll"
+            >
+              {{ t('publicPortal.status.refresh') }}
+            </UButton>
           </div>
         </div>
 
@@ -419,7 +323,7 @@
           :has-active-filters="hasActiveChannelFilters"
           :window="currentWindow"
           :countdown-seconds="0"
-          :loading="channelLoading"
+          :loading="channelLoading && !channelLoaded"
           :detail-cache="detailCache"
           :view-mode="viewMode"
           :group-rates="groupRates"
@@ -438,182 +342,95 @@
         />
       </section>
 
-      <!-- Asymmetric 2-Column Observable Scope & Boundary Section -->
-      <div class="mt-8 grid gap-6 lg:grid-cols-12">
-        <!-- Left: Real Probe Breakdown Rows -->
-        <section class="status-panel self-start lg:col-span-7" :aria-label="t('publicPortal.status.probeBreakdownTitle')">
-          <div class="status-panel-header">
-            <h2 class="text-base font-semibold text-highlighted">
-              {{ t('publicPortal.status.probeBreakdownTitle') }}
-            </h2>
-            <p class="mt-1 text-xs leading-5 text-muted">
-              {{ t('publicPortal.status.subtitle') }}
-            </p>
-          </div>
-
-          <div class="divide-y divide-default">
-            <!-- Row 1: HA Edge Ingress -->
-            <div class="status-probe-row">
-              <div class="min-w-0 flex-1 space-y-1">
-                <div class="flex flex-wrap items-center gap-2">
-                  <span class="text-sm font-semibold text-highlighted">
-                    {{ t('publicPortal.status.probeRows.haIngressName') }}
-                  </span>
-                  <code class="status-endpoint-code">GET /ingress-ready</code>
-                </div>
-                <p class="text-xs leading-5 text-default">
-                  {{ t('publicPortal.status.observedItems.haIngress') }}
-                </p>
-              </div>
-              <div class="flex shrink-0 flex-col items-start gap-1 sm:items-end">
-                <UBadge size="sm" variant="subtle" :color="ingressRowBadge.color">
-                  {{ ingressRowBadge.label }}
-                </UBadge>
-                <span v-if="ingressAttempt?.latencyMs !== null && ingressAttempt?.latencyMs !== undefined" class="font-mono text-[11px] tabular-nums text-muted">
-                  {{ ingressAttempt.latencyMs }} ms
-                </span>
-              </div>
-            </div>
-
-            <!-- Row 2: Entry Node Status -->
-            <div class="status-probe-row">
-              <div class="min-w-0 flex-1 space-y-1">
-                <div class="flex flex-wrap items-center gap-2">
-                  <span class="text-sm font-semibold text-highlighted">
-                    {{ t('publicPortal.status.probeRows.nodeStatusName') }}
-                  </span>
-                  <code class="status-endpoint-code">GET /api/v1/status</code>
-                </div>
-                <p class="text-xs leading-5 text-default">
-                  {{ t('publicPortal.status.observedItems.nodeStatus') }}
-                </p>
-              </div>
-              <div class="flex shrink-0 flex-col items-start gap-1 sm:items-end">
-                <UBadge size="sm" variant="subtle" :color="nodeRowBadge.color">
-                  {{ nodeRowBadge.label }}
-                </UBadge>
-                <span v-if="nodeAttempt?.checked && nodeAttempt?.latencyMs !== null" class="font-mono text-[11px] tabular-nums text-muted">
-                  {{ nodeAttempt.latencyMs }} ms
-                </span>
-              </div>
-            </div>
-
-            <!-- Row 3: Live Upstream Channel & Model Probes (when published) -->
-            <div v-if="channelItems.length > 0" class="status-probe-row" data-testid="status-channel-probe-row">
-              <div class="min-w-0 flex-1 space-y-1">
-                <div class="flex flex-wrap items-center gap-2">
-                  <span class="text-sm font-semibold text-highlighted">
-                    {{ t('publicPortal.status.liveChannelsTitle') }}
-                  </span>
-                  <code class="status-endpoint-code">GET /api/v1/public/channel-monitors</code>
-                </div>
-                <p class="text-xs leading-5 text-default">
-                  {{ t('publicPortal.status.observedChannels') }}
-                </p>
-              </div>
-              <div class="flex shrink-0 flex-col items-start gap-1 sm:items-end">
-                <UBadge
-                  size="sm"
-                  variant="subtle"
-                  :color="channelOverallStatus === 'operational' ? 'success' : channelOverallStatus === 'degraded' ? 'warning' : channelOverallStatus === 'unavailable' ? 'error' : 'neutral'"
-                >
-                  {{ channelSummary.healthy }} / {{ channelSummary.total }} · {{ t(`channelStatus.overall.${channelOverallStatus}`) }}
-                </UBadge>
-                <span v-if="avgAvailabilityValue !== null" class="font-mono text-[11px] tabular-nums text-muted">
-                  {{ avgAvailabilityText }}%
-                </span>
-              </div>
+      <!-- Compact Readiness Fallback (only when no public channel monitors are configured) -->
+      <section
+        v-else
+        data-testid="status-summary-card"
+        class="status-hero"
+        :class="`status-hero-${probeState}`"
+      >
+        <div class="status-hero-top">
+          <div class="min-w-0 space-y-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <h1 class="text-xl font-semibold tracking-tight text-highlighted sm:text-2xl">
+                {{ stateCopy.title }}
+              </h1>
+              <span
+                data-testid="status-badge"
+                class="status-pill"
+                :class="statePillClass"
+              >
+                <span
+                  class="size-2 shrink-0 rounded-full bg-current"
+                  :class="{ 'animate-pulse': probeState === 'checking' }"
+                  aria-hidden="true"
+                />
+                {{ stateCopy.badge }}
+              </span>
+              <UBadge v-if="scopeBadgeLabel" size="sm" color="neutral" variant="outline" data-testid="status-scope-badge">
+                {{ scopeBadgeLabel }}
+              </UBadge>
             </div>
           </div>
-        </section>
 
-        <!-- Right: Explicit Measurement Boundaries & Next Actions -->
-        <aside class="space-y-5 lg:col-span-5">
-          <section class="status-panel" data-testid="status-unobserved-card">
-            <div class="status-panel-header">
-              <h2 class="flex items-center gap-2 text-base font-semibold text-highlighted">
-                <UIcon name="i-kubai-eye-off" class="size-4 text-muted" aria-hidden="true" />
-                {{ t('publicPortal.status.unobservedTitle') }}
-              </h2>
-            </div>
-            <ul class="divide-y divide-default px-5">
-              <li
-                v-for="item in unobservedItems"
-                :key="item.key"
-                class="flex items-start justify-between gap-3 py-3.5 text-xs leading-5 text-default"
-              >
-                <span>{{ item.text }}</span>
-                <UBadge size="sm" color="neutral" variant="subtle" class="shrink-0">{{ t('publicPortal.status.notObservedTag') }}</UBadge>
-              </li>
-            </ul>
-          </section>
+          <div class="flex shrink-0 flex-wrap items-center gap-2">
+            <a
+              v-if="statusPageUrl"
+              :href="statusPageUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              data-testid="status-external-monitor-link"
+              class="inline-flex h-8 items-center gap-1.5 rounded-lg border border-default bg-elevated px-3 text-xs font-medium text-highlighted transition-colors hover:border-primary hover:text-primary"
+            >
+              <span>{{ t('publicPortal.status.openExternalMonitor') }}</span>
+              <UIcon name="i-kubai-arrow-up-right" class="size-3.5" aria-hidden="true" />
+            </a>
+            <UButton
+              color="neutral"
+              variant="outline"
+              size="sm"
+              icon="i-kubai-rotate-cw"
+              data-testid="status-refresh-btn"
+              :loading="probeState === 'checking' || channelLoading"
+              :disabled="probeState === 'checking'"
+              @click="handleRefreshAll"
+            >
+              {{
+                probeState === 'checking'
+                  ? t('publicPortal.status.checking')
+                  : t('publicPortal.status.refresh')
+              }}
+            </UButton>
+          </div>
+        </div>
 
-          <section class="status-panel p-5">
-            <h2 class="text-sm font-semibold text-highlighted">
-              {{ t('publicPortal.status.nextStepsTitle') }}
-            </h2>
-            <div class="mt-3.5 flex flex-col gap-2.5">
-              <RouterLink
-                v-if="showMonitor"
-                to="/monitor"
-                class="status-action-link"
-              >
-                <span class="flex min-w-0 items-center gap-2.5">
-                  <UIcon name="i-kubai-activity" class="size-4 shrink-0 text-primary" aria-hidden="true" />
-                  <span class="min-w-0">
-                    <span class="block text-sm font-medium text-highlighted">
-                      {{ t('publicPortal.status.channelMonitorCta') }}
-                    </span>
-                    <span v-if="!authStore.isAuthenticated" class="block text-xs text-muted">
-                      {{ t('publicPortal.status.monitorAuthNote') }}
-                    </span>
-                  </span>
-                </span>
-                <UIcon name="i-kubai-arrow-up-right" class="size-4 shrink-0 text-muted" aria-hidden="true" />
-              </RouterLink>
-
-              <RouterLink
-                :to="localizedPublicPath('/model-plaza', locale)"
-                class="status-action-link"
-              >
-                <span class="flex min-w-0 items-center gap-2.5">
-                  <UIcon name="i-kubai-layers" class="size-4 shrink-0 text-primary" aria-hidden="true" />
-                  <span class="text-sm font-medium text-highlighted">
-                    {{ t('publicPortal.status.modelPlazaCta') }}
-                  </span>
-                </span>
-                <UIcon name="i-kubai-arrow-up-right" class="size-4 shrink-0 text-muted" aria-hidden="true" />
-              </RouterLink>
-
-              <RouterLink
-                :to="localizedPublicPath('/support', locale)"
-                class="status-action-link"
-              >
-                <span class="flex min-w-0 items-center gap-2.5">
-                  <UIcon name="i-kubai-lifebuoy" class="size-4 shrink-0 text-primary" aria-hidden="true" />
-                  <span class="text-sm font-medium text-highlighted">
-                    {{ t('publicPortal.status.supportCta') }}
-                  </span>
-                </span>
-                <UIcon name="i-kubai-arrow-up-right" class="size-4 shrink-0 text-muted" aria-hidden="true" />
-              </RouterLink>
-
-              <RouterLink
-                :to="localizedPublicPath('/quickstart', locale)"
-                class="status-action-link"
-              >
-                <span class="flex min-w-0 items-center gap-2.5">
-                  <UIcon name="i-kubai-book-open" class="size-4 shrink-0 text-primary" aria-hidden="true" />
-                  <span class="text-sm font-medium text-highlighted">
-                    {{ t('publicPortal.status.quickstartCta') }}
-                  </span>
-                </span>
-                <UIcon name="i-kubai-arrow-up-right" class="size-4 shrink-0 text-muted" aria-hidden="true" />
-              </RouterLink>
-            </div>
-          </section>
-        </aside>
-      </div>
+        <dl class="status-telemetry">
+          <div class="status-telemetry-item">
+            <dt>{{ t('publicPortal.status.probeTarget') }}</dt>
+            <dd class="font-mono" data-testid="status-probe-target">
+              {{ probedEndpoint || t('publicPortal.status.notAvailable') }}
+            </dd>
+          </div>
+          <div class="status-telemetry-item">
+            <dt>{{ t('publicPortal.status.httpStatus') }}</dt>
+            <dd class="font-mono" data-testid="status-http-code">
+              {{ httpStatus !== null ? String(httpStatus) : t('publicPortal.status.notAvailable') }}
+            </dd>
+          </div>
+          <div class="status-telemetry-item">
+            <dt>{{ t('publicPortal.status.latency') }}</dt>
+            <dd class="font-mono">
+              {{ latencyMs !== null ? `${latencyMs} ms` : t('publicPortal.status.notAvailable') }}
+            </dd>
+          </div>
+          <div class="status-telemetry-item">
+            <dt>{{ t('publicPortal.status.lastChecked') }}</dt>
+            <dd>
+              {{ lastCheckedDisplay || t('publicPortal.status.notAvailable') }}
+            </dd>
+          </div>
+        </dl>
+      </section>
     </main>
 
     <PublicSiteFooter />
@@ -622,7 +439,7 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
-import { RouterLink, useRoute } from 'vue-router'
+import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import PublicSiteHeader from '@/components/public/PublicSiteHeader.vue'
 import PublicSiteFooter from '@/components/public/PublicSiteFooter.vue'
@@ -646,15 +463,12 @@ import {
   providerIconTintClass,
 } from '@/composables/useChannelMonitorFormat'
 import { channelHealth, currentChannel, hasItemIssue, summarizeChannels } from '@/utils/channelHealth'
-import { isLocaleCode, localizedPublicPath } from '@/i18n/localeConfig'
+import { isLocaleCode } from '@/i18n/localeConfig'
 import { useAppStore } from '@/stores/app'
-import { useAuthStore } from '@/stores/auth'
-import { FeatureFlags, isFeatureFlagEnabled } from '@/utils/featureFlags'
 import { indexablePublicQuery, writePageHead } from '@/utils/publicSeo'
 import { sanitizeUrl } from '@/utils/url'
 import {
   runReadinessProbe,
-  type ProbeAttempt,
   type ProbeSource,
   type ReadinessProbeState,
 } from '@/utils/readinessProbe'
@@ -662,7 +476,6 @@ import {
 const { t, locale } = useI18n()
 const route = useRoute()
 const appStore = useAppStore()
-const authStore = useAuthStore()
 const { providerLabel, formatRelativeTime } = useChannelMonitorFormat()
 
 const MONITOR_WINDOWS: MonitorWindow[] = ['7d', '15d', '30d']
@@ -675,12 +488,11 @@ const probedEndpoint = ref('')
 const httpStatus = ref<number | null>(null)
 const latencyMs = ref<number | null>(null)
 const lastCheckedAt = ref<Date | null>(null)
-const ingressAttempt = ref<ProbeAttempt | null>(null)
-const nodeAttempt = ref<ProbeAttempt | null>(null)
 
 // ── Public V1 Channel Monitors State ──
 const channelSnapshot = ref<UserMonitorView[]>([])
 const channelLoading = ref(false)
+const channelLoaded = ref(false)
 const currentWindow = ref<MonitorWindow>('7d')
 const detailCache = reactive<Record<number, UserMonitorDetail>>({})
 const groupRates = ref<Record<string, number>>({})
@@ -853,12 +665,16 @@ async function loadPublicChannels() {
       await ensureDetailsForWindow(true)
     }
   } catch {
-    // Public channel monitors are additive; fail silently so readiness status always stays available.
+    channelSnapshot.value = []
   } finally {
     if (channelController === ctrl) {
       channelLoading.value = false
+      channelLoaded.value = true
       channelController = null
     }
+  }
+  if (channelItems.value.length === 0) {
+    await checkReadiness()
   }
 }
 
@@ -909,14 +725,11 @@ function closeDetail() {
 }
 
 function handleRefreshAll() {
-  void checkReadiness()
   void loadPublicChannels()
 }
 
-const DEFAULT_STATUS_PAGE_URL = 'https://status.weilai.chat/status/future'
 const siteName = computed(() => appStore.cachedPublicSettings?.site_name || appStore.siteName || 'Sub2API')
-const statusPageUrl = computed(() => sanitizeUrl(appStore.cachedPublicSettings?.status_page_url ?? DEFAULT_STATUS_PAGE_URL))
-const showMonitor = computed(() => isFeatureFlagEnabled(FeatureFlags.channelMonitor))
+const statusPageUrl = computed(() => sanitizeUrl(appStore.cachedPublicSettings?.status_page_url ?? ''))
 
 const lastCheckedDisplay = computed(() => {
   if (!lastCheckedAt.value) return ''
@@ -953,7 +766,6 @@ const stateCopy = computed(() => {
     return {
       badge: t('publicPortal.status.states.ready.badge'),
       title: t(`publicPortal.status.states.${key}.title`),
-      description: t(`publicPortal.status.states.${key}.description`),
     }
   }
   if (probeState.value === 'notReady') {
@@ -961,100 +773,12 @@ const stateCopy = computed(() => {
     return {
       badge: t('publicPortal.status.states.notReady.badge'),
       title: t(`publicPortal.status.states.${key}.title`),
-      description: t(`publicPortal.status.states.${key}.description`),
-    }
-  }
-  if (probeState.value === 'unobserved') {
-    return {
-      badge: t('publicPortal.status.states.unobserved.badge'),
-      title: t('publicPortal.status.states.unobserved.title'),
-      description: t('publicPortal.status.states.unobserved.description', {
-        status: httpStatus.value ?? t('publicPortal.status.notAvailable'),
-      }),
     }
   }
   return {
     badge: t(`publicPortal.status.states.${probeState.value}.badge`),
     title: t(`publicPortal.status.states.${probeState.value}.title`),
-    description: t(`publicPortal.status.states.${probeState.value}.description`),
   }
-})
-
-const fallbackNotice = computed(() => {
-  if (probeSource.value !== 'nodeStatus' || !ingressAttempt.value) return ''
-  if (ingressAttempt.value.status !== null) {
-    return t('publicPortal.status.fallbackTrace', { ingressStatus: ingressAttempt.value.status })
-  }
-  return t('publicPortal.status.fallbackTraceError')
-})
-
-type BadgeTone = 'primary' | 'success' | 'warning' | 'error' | 'neutral'
-
-const ingressRowBadge = computed<{ color: BadgeTone; label: string }>(() => {
-  if (probeState.value === 'checking' || !ingressAttempt.value) {
-    return { color: 'neutral', label: t('publicPortal.status.states.checking.badge') }
-  }
-  switch (ingressAttempt.value.outcome) {
-    case 'ready':
-      return { color: 'success', label: `${t('publicPortal.status.states.ready.badge')} · HTTP 200` }
-    case 'unavailable':
-      return { color: 'error', label: `${t('publicPortal.status.states.notReady.badge')} · HTTP 503` }
-    case 'not_configured':
-      return {
-        color: 'neutral',
-        label: t('publicPortal.status.probeRows.notConfiguredFallback', {
-          status: ingressAttempt.value.status ?? 404,
-        }),
-      }
-    case 'timeout':
-      return { color: 'warning', label: t('publicPortal.status.probeRows.timeout') }
-    case 'unexpected':
-      return {
-        color: 'warning',
-        label: t('publicPortal.status.probeRows.unexpected', {
-          status: ingressAttempt.value.status ?? t('publicPortal.status.notAvailable'),
-        }),
-      }
-    default:
-      return { color: 'warning', label: t('publicPortal.status.probeRows.failed') }
-  }
-})
-
-const nodeRowBadge = computed<{ color: BadgeTone; label: string }>(() => {
-  if (probeState.value === 'checking' || !nodeAttempt.value) {
-    return { color: 'neutral', label: t('publicPortal.status.states.checking.badge') }
-  }
-  if (!nodeAttempt.value.checked || nodeAttempt.value.outcome === 'skipped') {
-    return { color: 'primary', label: t('publicPortal.status.probeRows.skippedCovered') }
-  }
-  switch (nodeAttempt.value.outcome) {
-    case 'ready':
-      return { color: 'success', label: `${t('publicPortal.status.states.ready.badge')} · HTTP 200` }
-    case 'unavailable':
-      return { color: 'error', label: `${t('publicPortal.status.states.notReady.badge')} · HTTP 503` }
-    case 'timeout':
-      return { color: 'warning', label: t('publicPortal.status.probeRows.timeout') }
-    case 'unexpected':
-      return {
-        color: 'warning',
-        label: t('publicPortal.status.probeRows.unexpected', {
-          status: nodeAttempt.value.status ?? t('publicPortal.status.notAvailable'),
-        }),
-      }
-    default:
-      return { color: 'error', label: t('publicPortal.status.probeRows.failed') }
-  }
-})
-
-const unobservedItems = computed(() => {
-  if (channelItems.value.length > 0) {
-    return [{ key: 'regions', text: t('publicPortal.status.unobservedItems.regions') }]
-  }
-  return [
-    { key: 'history', text: t('publicPortal.status.unobservedItems.history') },
-    { key: 'upstreams', text: t('publicPortal.status.unobservedItems.upstreams') },
-    { key: 'regions', text: t('publicPortal.status.unobservedItems.regions') },
-  ]
 })
 
 let probeController: AbortController | null = null
@@ -1071,8 +795,6 @@ async function checkReadiness() {
   probedEndpoint.value = 'GET /ingress-ready'
   httpStatus.value = null
   latencyMs.value = null
-  ingressAttempt.value = null
-  nodeAttempt.value = null
 
   const result = await runReadinessProbe(controller.signal)
   if (!result || seq !== probeSeq) return
@@ -1082,8 +804,6 @@ async function checkReadiness() {
   httpStatus.value = result.httpStatus
   latencyMs.value = result.latencyMs
   lastCheckedAt.value = result.checkedAt
-  ingressAttempt.value = result.ingress
-  nodeAttempt.value = result.node
   probeState.value = result.state
 }
 
@@ -1115,7 +835,6 @@ onMounted(() => {
     void appStore.fetchPublicSettings()
   }
   clockTimer = setInterval(() => { nowMs.value = Date.now() + clockOffset }, 5000)
-  void checkReadiness()
   void loadPublicChannels()
   void loadPublicGroupRates()
 })
@@ -1151,13 +870,10 @@ onBeforeUnmount(() => {
 .status-hero-top {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: 1.25rem;
-  padding: 1.5rem 1.5rem 1.35rem;
-}
-@media (min-width: 640px) {
-  .status-hero-top { padding: 1.75rem 2rem 1.5rem; }
+  gap: 1rem;
+  padding: 1.25rem 1.5rem;
 }
 .status-pill {
   display: inline-flex;
@@ -1180,14 +896,14 @@ onBeforeUnmount(() => {
 }
 .status-telemetry-item {
   min-width: 0;
-  padding: .9rem 1.25rem;
+  padding: .85rem 1.25rem;
   border-right: 1px solid var(--ui-border);
   border-bottom: 1px solid var(--ui-border);
 }
 .status-telemetry-item:nth-child(2n) { border-right-color: transparent; }
 @media (min-width: 768px) {
   .status-telemetry-item {
-    padding: 1rem 1.5rem;
+    padding: .9rem 1.5rem;
     border-bottom: 0;
     border-right-color: var(--ui-border);
   }
@@ -1200,60 +916,11 @@ onBeforeUnmount(() => {
   color: var(--ui-text-muted);
 }
 .status-telemetry-item dd {
-  margin-top: .3rem;
+  margin-top: .25rem;
   font-size: .8125rem;
   font-weight: 600;
   color: var(--ui-text-highlighted);
   overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
-}
-
-.status-panel {
-  border: 1px solid var(--ui-border);
-  border-radius: 14px;
-  background: var(--ui-bg);
-  box-shadow: none;
-  overflow: hidden;
-}
-.status-panel-header {
-  border-bottom: 1px solid var(--ui-border);
-  padding: 1.1rem 1.25rem;
-}
-.status-probe-row {
-  display: flex;
-  flex-direction: column;
-  gap: .75rem;
-  padding: 1.15rem 1.25rem;
-}
-@media (min-width: 640px) {
-  .status-probe-row {
-    flex-direction: row;
-    align-items: flex-start;
-    justify-content: space-between;
-  }
-}
-.status-endpoint-code {
-  border: 1px solid var(--ui-border);
-  border-radius: 6px;
-  background: var(--ui-bg-muted);
-  padding: .1rem .45rem;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: .72rem;
-  color: var(--ui-text);
-}
-.status-action-link {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: .75rem;
-  border: 1px solid var(--ui-border);
-  border-radius: 10px;
-  background: var(--ui-bg-muted);
-  padding: .75rem .9rem;
-  transition: border-color .15s ease, background-color .15s ease;
-}
-.status-action-link:hover {
-  border-color: var(--ui-primary);
-  background: var(--ui-bg-elevated);
 }
 </style>
