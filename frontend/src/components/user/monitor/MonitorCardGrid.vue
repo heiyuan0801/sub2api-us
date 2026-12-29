@@ -105,12 +105,16 @@
         :key="group.key"
         :data-testid="`provider-group-${group.key}`"
       >
-        <!-- Platform Section Divider Bar -->
-        <div
-          class="flex flex-wrap items-center gap-2.5 border-b border-default/80 bg-muted/40 px-4 py-2.5 sm:px-5"
+        <!-- Platform Section Divider Bar (collapsible with aggregated health & latency) -->
+        <button
+          type="button"
+          :data-testid="`provider-group-toggle-${group.key}`"
+          :aria-expanded="!isGroupCollapsed(group.key)"
+          class="flex w-full flex-wrap items-center gap-2.5 border-b border-default/80 bg-muted/40 px-4 py-2.5 text-left transition-colors hover:bg-muted/70 sm:px-5"
           :class="[
             groupIdx > 0 ? 'border-t border-default' : 'rounded-t-2xl lg:rounded-t-none',
           ]"
+          @click="toggleGroupCollapsed(group.key)"
         >
           <span
             class="h-4 w-1 shrink-0 rounded-full"
@@ -131,13 +135,42 @@
             {{ t('channelStatus.table.groupSummary', { total: group.items.length, healthy: group.healthyCount }) }}
           </span>
           <span
+            v-if="group.issueCount > 0"
+            class="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-[10.5px] font-semibold text-rose-700 ring-1 ring-inset ring-rose-200 dark:bg-rose-500/15 dark:text-rose-300 dark:ring-rose-500/30"
+          >
+            <span class="h-1.5 w-1.5 rounded-full bg-rose-500" aria-hidden="true"></span>
+            {{ t('channelStatus.kpi.issuesBadge', { n: group.issueCount }) }}
+          </span>
+          <span
             class="hidden h-px flex-1 bg-default/90 sm:block"
             aria-hidden="true"
           ></span>
-        </div>
+          <span class="ml-auto flex items-center gap-2.5 text-xs tabular-nums sm:ml-0">
+            <span
+              v-if="group.avgAvailability != null"
+              class="font-mono font-semibold"
+              :style="sectionPctStyle(group.avgAvailability)"
+            >
+              {{ group.avgAvailability.toFixed(2) }}%
+            </span>
+            <span
+              v-if="group.avgLatencyMs != null"
+              class="hidden font-mono text-[11px] sm:inline"
+              :class="latencyToneClass(group.avgLatencyMs, 'dialog')"
+            >
+              {{ Math.round(group.avgLatencyMs) }} ms
+            </span>
+            <Icon
+              name="chevronDown"
+              size="xs"
+              class="text-muted transition-transform duration-150"
+              :class="isGroupCollapsed(group.key) ? '-rotate-90' : ''"
+            />
+          </span>
+        </button>
 
         <!-- Rows in Group -->
-        <div>
+        <div v-show="!isGroupCollapsed(group.key)">
           <MonitorCard
             v-for="item in group.items"
             :key="item.id"
@@ -145,6 +178,7 @@
             :item="item"
             :window="window"
             :availability-value="resolveAvailability(item)"
+            :rate-multiplier="resolveGroupRate(item)"
             :countdown-seconds="countdownSeconds"
             @click="emit('cardClick', item)"
           />
@@ -159,6 +193,15 @@
           <span>
             {{ t('channelStatus.table.showingCount', { shown: items.length, total: totalCount ?? items.length }) }}
           </span>
+          <button
+            v-if="providerGroups.length > 1"
+            type="button"
+            data-testid="toggle-all-groups-btn"
+            class="inline-flex items-center gap-1 rounded-md border border-default bg-default px-2 py-0.5 text-[11px] font-medium text-toned transition-colors hover:border-accented hover:text-highlighted"
+            @click="toggleAllGroups"
+          >
+            {{ allGroupsCollapsed ? t('channelStatus.table.expandAll') : t('channelStatus.table.collapseAll') }}
+          </button>
           <span v-if="countdownSeconds > 0" class="hidden text-muted/75 sm:inline">
             · {{ t('monitorCommon.nextUpdateIn', { n: countdownSeconds }) }}
           </span>
@@ -198,6 +241,7 @@
         :item="item"
         :window="window"
         :availability-value="resolveAvailability(item)"
+        :rate-multiplier="resolveGroupRate(item)"
         :countdown-seconds="countdownSeconds"
         @click="emit('cardClick', item)"
       />
@@ -206,14 +250,16 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { UserMonitorView, UserMonitorDetail } from '@/api/channelMonitor'
-import { channelHealth } from '@/utils/channelHealth'
+import { channelHealth, hasItemIssue } from '@/utils/channelHealth'
 import {
   useChannelMonitorFormat,
   providerAccentBarClass,
   providerIconTintClass,
+  hslForPct,
+  latencyToneClass,
 } from '@/composables/useChannelMonitorFormat'
 import EmptyState from '@/components/common/EmptyState.vue'
 import Icon from '@/components/icons/Icon.vue'
@@ -231,10 +277,12 @@ const props = withDefaults(defineProps<{
   viewMode?: MonitorViewMode
   totalCount?: number
   hasActiveFilters?: boolean
+  groupRates?: Record<string, number>
 }>(), {
   viewMode: 'rows',
   totalCount: undefined,
   hasActiveFilters: false,
+  groupRates: undefined,
 })
 
 const emit = defineEmits<{
@@ -245,11 +293,27 @@ const emit = defineEmits<{
 const { t } = useI18n()
 const { providerLabel } = useChannelMonitorFormat()
 
+const collapsedKeys = ref<Set<string>>(new Set())
+
+function isGroupCollapsed(key: string): boolean {
+  return collapsedKeys.value.has(key)
+}
+
+function toggleGroupCollapsed(key: string) {
+  const next = new Set(collapsedKeys.value)
+  if (next.has(key)) next.delete(key)
+  else next.add(key)
+  collapsedKeys.value = next
+}
+
 interface ProviderGroup {
   key: string
   provider: string
   items: UserMonitorView[]
   healthyCount: number
+  issueCount: number
+  avgAvailability: number | null
+  avgLatencyMs: number | null
 }
 
 const providerGroups = computed<ProviderGroup[]>(() => {
@@ -259,16 +323,73 @@ const providerGroups = computed<ProviderGroup[]>(() => {
     const key = provider || 'other'
     let group = map.get(key)
     if (!group) {
-      group = { key, provider, items: [], healthyCount: 0 }
+      group = {
+        key,
+        provider,
+        items: [],
+        healthyCount: 0,
+        issueCount: 0,
+        avgAvailability: null,
+        avgLatencyMs: null,
+      }
       map.set(key, group)
     }
     group.items.push(item)
     if (channelHealth(item) === 'operational') {
       group.healthyCount += 1
     }
+    if (hasItemIssue(item)) {
+      group.issueCount += 1
+    }
   }
-  return Array.from(map.values())
+  const groups = Array.from(map.values())
+  for (const group of groups) {
+    const avails = group.items
+      .filter(it => it.check_mode !== 'quota')
+      .map(resolveAvailability)
+      .filter((v): v is number => v !== null && !Number.isNaN(v))
+    if (avails.length > 0) {
+      group.avgAvailability = avails.reduce((sum, v) => sum + v, 0) / avails.length
+    }
+    const lats = group.items
+      .filter(it => it.check_mode !== 'quota')
+      .filter(it => it.primary_status === 'operational' || it.primary_status === 'degraded')
+      .map(it => it.primary_latency_ms)
+      .filter((v): v is number => v != null && !Number.isNaN(v))
+    if (lats.length > 0) {
+      group.avgLatencyMs = lats.reduce((sum, v) => sum + v, 0) / lats.length
+    }
+  }
+  return groups
 })
+
+const allGroupsCollapsed = computed(
+  () => providerGroups.value.length > 0 && providerGroups.value.every(g => collapsedKeys.value.has(g.key))
+)
+
+function toggleAllGroups() {
+  if (allGroupsCollapsed.value) {
+    collapsedKeys.value = new Set()
+  } else {
+    collapsedKeys.value = new Set(providerGroups.value.map(g => g.key))
+  }
+}
+
+function sectionPctStyle(pct: number | null): Record<string, string> {
+  const colour = hslForPct(pct)
+  return colour ? { color: colour } : { color: 'var(--ui-text-muted)' }
+}
+
+function resolveGroupRate(item: UserMonitorView): number | null {
+  if (!props.groupRates) return null
+  for (const candidate of [item.group_name, item.name]) {
+    const key = candidate?.trim().toLowerCase()
+    if (key && key in props.groupRates) {
+      return props.groupRates[key]
+    }
+  }
+  return null
+}
 
 function resolveAvailability(item: UserMonitorView): number | null {
   if (props.window === '7d') {

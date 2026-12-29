@@ -1176,6 +1176,10 @@ export default {
         "regions": "다중 리전 지연 시간 및 계정별 속도 제한 여유량은 여기서 관측되지 않습니다."
       },
       "channelMonitorCta": "채널 모니터 열기",
+      "modelPlazaCta": "모델 요금 보기",
+      "liveChannelsTitle": "실시간 채널 및 모델 상태",
+      "liveChannelsSubtitle": "공개 그룹과 주요 모델을 주기적으로 능동 점검하여 가용률, 응답 지연 및 최근 60회 점검 기록을 표시합니다. 행을 클릭하면 모델별 상세 추이를 확인할 수 있습니다.",
+      "observedChannels": "업스트림 채널·모델 프로브: 공개 그룹과 주요 모델의 연결성, 응답 지연 및 7/15/30일 가용률을 정기 점검합니다.",
       "supportCta": "Request ID로 문제 신고",
       "quickstartCta": "빠른 시작으로 돌아가기"
     },

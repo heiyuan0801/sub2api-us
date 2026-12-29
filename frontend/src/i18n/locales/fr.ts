@@ -1188,6 +1188,10 @@ export default {
         regions: 'La latence multirégion et les quotas par compte ne sont pas observés ici.'
       },
       channelMonitorCta: 'Ouvrir le moniteur de canaux',
+      modelPlazaCta: 'Voir les tarifs des modèles',
+      liveChannelsTitle: 'État en direct des canaux et modèles',
+      liveChannelsSubtitle: 'Des sondes actives surveillent la disponibilité, la latence et les 60 derniers contrôles des groupes publics et modèles principaux. Cliquez sur une ligne pour les détails.',
+      observedChannels: 'Sondes des canaux et modèles : des vérifications actives suivent la connectivité, la latence et la disponibilité sur 7/15/30 jours des groupes publics.',
       supportCta: 'Signaler un problème avec un Request ID',
       quickstartCta: 'Retour au démarrage rapide'
     },

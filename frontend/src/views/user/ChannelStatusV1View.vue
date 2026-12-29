@@ -278,6 +278,7 @@
       :loading="loading"
       :detail-cache="detailCache"
       :view-mode="viewMode"
+      :group-rates="groupRates"
       @card-click="openDetail"
       @reset-filters="resetFilters"
     />
@@ -304,6 +305,7 @@ import {
   type UserMonitorView,
   type UserMonitorDetail,
 } from '@/api/channelMonitor'
+import { getPublicGroups } from '@/api/modelPlaza'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import Icon from '@/components/icons/Icon.vue'
 import ProviderIcon from '@/components/user/monitor/ProviderIcon.vue'
@@ -355,6 +357,7 @@ const items = computed(() => snapshot.value.map(item => currentChannel(item, now
 const loading = ref(false)
 const currentWindow = ref<MonitorWindow>('7d')
 const detailCache = reactive<Record<number, UserMonitorDetail>>({})
+const groupRates = ref<Record<string, number>>({})
 const showDetail = ref(false)
 const selectedId = ref<number | null>(null)
 const detailTarget = computed(() => items.value.find(item => item.id === selectedId.value) ?? null)
@@ -625,9 +628,27 @@ watch(
   },
 )
 
+async function loadGroupRates() {
+  try {
+    const res = await getPublicGroups()
+    const next: Record<string, number> = {}
+    for (const g of res.groups ?? []) {
+      const rate = g.user_rate_multiplier ?? g.rate_multiplier
+      const key = g.name?.trim().toLowerCase()
+      if (key && typeof rate === 'number' && Number.isFinite(rate) && rate > 0) {
+        next[key] = rate
+      }
+    }
+    groupRates.value = next
+  } catch {
+    // Rate badges are optional enhancements; ignore failures silently.
+  }
+}
+
 onMounted(() => {
   clock = setInterval(() => { nowMs.value = Date.now() + clockOffset }, 5000)
   void reload(false)
+  void loadGroupRates()
   if (appStore.cachedPublicSettings?.channel_monitor_enabled !== false) {
     autoRefresh.setEnabled(autoRefresh.enabled.value)
   }

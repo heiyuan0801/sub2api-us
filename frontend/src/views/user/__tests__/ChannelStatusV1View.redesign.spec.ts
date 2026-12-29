@@ -6,12 +6,16 @@ import ChannelStatusV1View from '../ChannelStatusV1View.vue'
 const mocks = vi.hoisted(() => ({
   list: vi.fn(),
   status: vi.fn(),
+  getPublicGroups: vi.fn(),
   showError: vi.fn(),
 }))
 
 vi.mock('@/api/channelMonitor', () => ({
   list: mocks.list,
   status: mocks.status,
+}))
+vi.mock('@/api/modelPlaza', () => ({
+  getPublicGroups: mocks.getPublicGroups,
 }))
 vi.mock('@/stores/app', () => ({
   useAppStore: () => ({
@@ -122,6 +126,12 @@ beforeEach(() => {
   localStorage.clear()
   mocks.list.mockResolvedValue({ items: SAMPLE_ITEMS })
   mocks.status.mockResolvedValue(SAMPLE_DETAIL)
+  mocks.getPublicGroups.mockResolvedValue({
+    groups: [
+      { id: 1, name: 'ds-group', rate_multiplier: 0.25 },
+      { id: 2, name: 'vip-pool', rate_multiplier: 0.4 },
+    ],
+  })
 })
 
 afterEach(() => {
@@ -254,5 +264,24 @@ describe('ChannelStatusV1View redesigned row-by-row status view', () => {
     expect(wrapper.find('[data-testid="detail-dialog"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="detail-latency-stats"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="detail-latency-chart"]').exists()).toBe(true)
+  })
+
+  it('displays group rate badges and collapses/expands provider sections cleanly', async () => {
+    const wrapper = mountFullView()
+    await flushPromises()
+
+    const badges = wrapper.findAll('[data-testid="monitor-rate-badge"]').map((b) => b.text())
+    expect(badges).toContain('0.25x')
+    expect(badges).toContain('0.4x')
+
+    const deepseekToggle = wrapper.get('[data-testid="provider-group-toggle-deepseek"]')
+    expect(deepseekToggle.attributes('aria-expanded')).toBe('true')
+    await deepseekToggle.trigger('click')
+    expect(deepseekToggle.attributes('aria-expanded')).toBe('false')
+
+    await wrapper.get('[data-testid="toggle-all-groups-btn"]').trigger('click')
+    expect(wrapper.get('[data-testid="provider-group-toggle-openai"]').attributes('aria-expanded')).toBe('false')
+    await wrapper.get('[data-testid="toggle-all-groups-btn"]').trigger('click')
+    expect(wrapper.get('[data-testid="provider-group-toggle-deepseek"]').attributes('aria-expanded')).toBe('true')
   })
 })

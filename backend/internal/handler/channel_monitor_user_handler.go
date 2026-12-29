@@ -202,3 +202,44 @@ func (h *ChannelMonitorUserHandler) GetStatus(c *gin.Context) {
 	}
 	response.Success(c, userMonitorDetailToResponse(detail))
 }
+
+// PublicList GET /api/v1/public/channel-monitors
+// 匿名公开只读渠道监控列表：仅返回脱敏后的健康状态、延迟、可用率与心率时间轴，
+// 强制剥离账号配额/余额快照，不暴露端点地址、密钥或错误堆栈。
+func (h *ChannelMonitorUserHandler) PublicList(c *gin.Context) {
+	c.Header("Cache-Control", "public, max-age=15")
+	if !h.featureEnabled(c) {
+		response.Success(c, gin.H{"items": []channelMonitorUserListItem{}, "server_time": time.Now().UTC()})
+		return
+	}
+	views, err := h.monitorService.ListUserView(c.Request.Context())
+	if err != nil {
+		response.ErrorFrom(c, err)
+		return
+	}
+	items := make([]channelMonitorUserListItem, 0, len(views))
+	for _, v := range views {
+		items = append(items, userMonitorViewToItem(v, false))
+	}
+	response.Success(c, gin.H{"items": items, "server_time": time.Now().UTC()})
+}
+
+// PublicStatus GET /api/v1/public/channel-monitors/:id/status
+// 匿名公开只读单渠道多窗口可用率明细（7d/15d/30d）。
+func (h *ChannelMonitorUserHandler) PublicStatus(c *gin.Context) {
+	c.Header("Cache-Control", "public, max-age=15")
+	if !h.featureEnabled(c) {
+		response.ErrorFrom(c, service.ErrChannelMonitorNotFound)
+		return
+	}
+	id, ok := admin.ParseChannelMonitorID(c)
+	if !ok {
+		return
+	}
+	detail, err := h.monitorService.GetUserDetail(c.Request.Context(), id)
+	if err != nil {
+		response.ErrorFrom(c, err)
+		return
+	}
+	response.Success(c, userMonitorDetailToResponse(detail))
+}

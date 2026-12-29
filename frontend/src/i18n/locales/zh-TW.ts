@@ -1176,6 +1176,10 @@ export default {
         "regions": "不觀測跨區延遲或個別帳號限流配額。"
       },
       "channelMonitorCta": "開啟渠道監控",
+      "modelPlazaCta": "查看模型定價",
+      "liveChannelsTitle": "即時渠道與模型狀態",
+      "liveChannelsSubtitle": "定時主動探活各公開分組與主力模型，即時展示可用率、回應延遲及近 60 次心跳紀錄；點擊任一行可查看多模型趨勢詳情。",
+      "observedChannels": "上游渠道與模型探活：定時主動偵測各公開分組與主力模型的連通性、回應延遲及 7/15/30 天可用率。",
       "supportCta": "附上請求 ID 回報問題",
       "quickstartCta": "返回快速開始"
     },

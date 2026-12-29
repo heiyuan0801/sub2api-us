@@ -40,5 +40,9 @@ func RegisterModelPlazaRoutes(
 		if h.Payment != nil {
 			public.GET("/subscription-plans", h.Payment.GetPublicPlans)
 		}
+		if h.ChannelMonitor != nil {
+			public.GET("/channel-monitors", h.ChannelMonitor.PublicList)
+			public.GET("/channel-monitors/:id/status", h.ChannelMonitor.PublicStatus)
+		}
 	}
 }
