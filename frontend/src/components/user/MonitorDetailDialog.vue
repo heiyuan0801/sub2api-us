@@ -390,6 +390,7 @@ import { useAppStore } from '@/stores/app'
 import { extractApiErrorMessage } from '@/utils/apiError'
 import {
   status as fetchChannelMonitorDetail,
+  publicStatus as fetchPublicChannelMonitorDetail,
   type MonitorStatus,
   type MonitorTimelinePoint,
   type UserMonitorDetail,
@@ -412,6 +413,7 @@ const props = defineProps<{
   title: string
   monitor?: UserMonitorView | null
   nowMs?: number
+  publicMode?: boolean
 }>()
 
 defineEmits<{
@@ -648,7 +650,9 @@ async function load(id: number) {
   detail.value = null
   loading.value = true
   try {
-    const result = await fetchChannelMonitorDetail(id)
+    const result = props.publicMode
+      ? await fetchPublicChannelMonitorDetail(id)
+      : await fetchChannelMonitorDetail(id)
     if (version === requestVersion) detail.value = result
   } catch (err: unknown) {
     if (version !== requestVersion) return

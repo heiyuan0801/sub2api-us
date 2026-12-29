@@ -1188,6 +1188,10 @@ export default {
         regions: 'La latencia multirregión y los límites por cuenta no son observados aquí.'
       },
       channelMonitorCta: 'Abrir monitor de canales',
+      modelPlazaCta: 'Ver precios de modelos',
+      liveChannelsTitle: 'Estado en vivo de canales y modelos',
+      liveChannelsSubtitle: 'Las sondas activas supervisan disponibilidad, latencia y las últimas 60 comprobaciones de grupos públicos y modelos principales. Haz clic en una fila para ver tendencias por modelo.',
+      observedChannels: 'Sondas de canales y modelos: las comprobaciones activas supervisan conectividad, latencia y disponibilidad de 7/15/30 días en grupos públicos.',
       supportCta: 'Reportar un problema con un Request ID',
       quickstartCta: 'Volver al inicio rápido'
     },

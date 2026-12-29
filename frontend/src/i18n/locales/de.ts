@@ -1188,6 +1188,10 @@ export default {
         regions: 'Multiregions-Latenz und kontobezogene Rate-Limits werden hier nicht beobachtet.'
       },
       channelMonitorCta: 'Kanalmonitor öffnen',
+      modelPlazaCta: 'Modellpreise ansehen',
+      liveChannelsTitle: 'Live-Status der Kanäle & Modelle',
+      liveChannelsSubtitle: 'Aktive Prüfungen überwachen Verfügbarkeit, Antwortlatenz und die letzten 60 Checks für öffentliche Gruppen und Hauptmodelle. Klicken Sie auf eine Zeile für Modell-Trends.',
+      observedChannels: 'Upstream-Kanal- & Modellprüfungen: Aktive Checks überwachen Erreichbarkeit, Latenz und 7/15/30-Tage-Verfügbarkeit öffentlicher Gruppen.',
       supportCta: 'Problem mit Request ID melden',
       quickstartCta: 'Zurück zum Schnellstart'
     },

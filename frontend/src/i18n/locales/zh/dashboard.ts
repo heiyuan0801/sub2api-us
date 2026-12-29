@@ -704,7 +704,9 @@ export default {
       legendDegraded: '黄色降级',
       legendFailed: '红色失败',
       legendEmpty: '灰色无记录',
-      clickForDetails: '点击行查看多模型与延迟趋势详情'
+      clickForDetails: '点击行查看多模型与延迟趋势详情',
+      collapseAll: '全部折叠',
+      expandAll: '全部展开'
     },
     detail: {
       trendTitle: '近期延迟趋势（近 {n} 次）',

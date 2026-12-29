@@ -699,7 +699,9 @@ export default {
       legendDegraded: 'Degraded',
       legendFailed: 'Failed',
       legendEmpty: 'No record',
-      clickForDetails: 'Click row to inspect details'
+      clickForDetails: 'Click row to inspect details',
+      collapseAll: 'Collapse all',
+      expandAll: 'Expand all'
     },
     detail: {
       trendTitle: 'Recent Latency Trend ({n} probes)',

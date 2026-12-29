@@ -16,10 +16,19 @@
       <!-- Col 1: Channel / Group name (+ mobile status badge) -->
       <div class="flex min-w-0 items-center justify-between gap-2 lg:block">
         <div class="min-w-0">
-          <div
-            class="truncate text-[13.5px] font-semibold leading-snug text-highlighted transition-colors group-hover:text-primary"
-          >
-            {{ item.name }}
+          <div class="flex items-center gap-1.5 min-w-0">
+            <div
+              class="truncate text-[13.5px] font-semibold leading-snug text-highlighted transition-colors group-hover:text-primary"
+            >
+              {{ item.name }}
+            </div>
+            <span
+              v-if="rateBadgeText"
+              data-testid="monitor-rate-badge"
+              class="inline-flex shrink-0 items-center rounded-md bg-primary/10 px-1.5 py-0.5 font-mono text-[10.5px] font-semibold tabular-nums text-primary"
+            >
+              {{ rateBadgeText }}
+            </span>
           </div>
           <div
             v-if="item.group_name && item.group_name !== item.name"
@@ -195,6 +204,13 @@
           >
             {{ item.group_name }}
           </span>
+          <span
+            v-if="rateBadgeText"
+            data-testid="monitor-rate-badge"
+            class="inline-flex shrink-0 items-center rounded bg-primary/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-primary"
+          >
+            {{ rateBadgeText }}
+          </span>
         </div>
       </div>
       <span
@@ -323,8 +339,10 @@ const props = withDefaults(defineProps<{
   availabilityValue: number | null
   countdownSeconds: number
   layout?: 'row' | 'card'
+  rateMultiplier?: number | null
 }>(), {
   layout: 'card',
+  rateMultiplier: null,
 })
 
 const emit = defineEmits<{
@@ -376,6 +394,13 @@ onBeforeUnmount(() => {
 })
 
 const providerTintClass = computed(() => providerIconTintClass(props.item.provider))
+
+const rateBadgeText = computed(() => {
+  if (props.rateMultiplier == null || !Number.isFinite(props.rateMultiplier) || props.rateMultiplier <= 0) {
+    return ''
+  }
+  return `${Number(props.rateMultiplier.toPrecision(6))}x`
+})
 
 const quotaVisible = computed(
   () => isChannelMonitorQuotaVisible() && !!props.item.latest_quota

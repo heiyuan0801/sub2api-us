@@ -86,9 +86,29 @@ export async function status(id: number): Promise<UserMonitorDetail> {
   return data
 }
 
+/**
+ * List sanitized public channel monitors (no authentication required).
+ */
+export async function publicList(options?: { signal?: AbortSignal }): Promise<UserMonitorListResponse> {
+  const { data } = await apiClient.get<UserMonitorListResponse>('/public/channel-monitors', {
+    signal: options?.signal,
+  })
+  return data
+}
+
+/**
+ * Get sanitized multi-window status detail for a single public monitor (no authentication required).
+ */
+export async function publicStatus(id: number): Promise<UserMonitorDetail> {
+  const { data } = await apiClient.get<UserMonitorDetail>(`/public/channel-monitors/${id}/status`)
+  return data
+}
+
 export const channelMonitorUserAPI = {
   list,
   status,
+  publicList,
+  publicStatus,
 }
 
 export default channelMonitorUserAPI
