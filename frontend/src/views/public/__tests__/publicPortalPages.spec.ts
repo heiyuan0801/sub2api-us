@@ -178,14 +178,15 @@ describe('Public portal views & in-site status pill', () => {
     expect(wrapper.get('[data-testid="status-http-code"]').text()).toBe('200')
     expect(wrapper.get('[data-testid="status-scope-badge"]').text()).toContain('scopeBadges.nodeStatus')
     expect(wrapper.text()).toContain('states.readyNode.title')
-    expect(wrapper.text()).toContain('fallbackTrace ingressStatus=404')
+    expect(wrapper.find('[data-testid="status-unobserved-card"]').exists()).toBe(false)
     wrapper.unmount()
   })
 
-  it('ServiceStatusView recognizes HA ingress 503 unavailable strictly', async () => {
+  it('ServiceStatusView recognizes HA ingress 503 unavailable strictly and renders configured external status URL', async () => {
     globalThis.fetch = vi.fn(async () => {
       return new Response('unavailable', { status: 503, headers: { 'Content-Type': 'text/plain' } })
     }) as typeof fetch
+    mocks.publicSettings.status_page_url = 'https://status.example.invalid/live'
 
     const wrapper = mount(ServiceStatusView, {
       global: { stubs: { PublicSiteHeader: true, PublicSiteFooter: true } },
@@ -197,19 +198,26 @@ describe('Public portal views & in-site status pill', () => {
     expect(wrapper.get('[data-testid="status-scope-badge"]').text()).toContain('scopeBadges.haIngress')
     expect(wrapper.text()).toContain('states.notReadyIngress.title')
     const externalMonitorLink = wrapper.get('[data-testid="status-external-monitor-link"]')
-    expect(externalMonitorLink.attributes('href')).toBe('https://status.weilai.chat/status/future')
+    expect(externalMonitorLink.attributes('href')).toBe('https://status.example.invalid/live')
     expect(externalMonitorLink.attributes('target')).toBe('_blank')
     expect(externalMonitorLink.attributes('rel')).toBe('noopener noreferrer')
     wrapper.unmount()
   })
 
-  it('ServiceStatusView hides external monitor CTA when status_page_url is explicitly empty or unsafe', async () => {
+  it('ServiceStatusView hides external monitor CTA when status_page_url is unset, empty, or unsafe', async () => {
     globalThis.fetch = vi.fn(async () => {
       return new Response(JSON.stringify({ status: 'ready' }), {
         status: 200,
         headers: { 'Content-Type': 'application/json' },
       })
     }) as typeof fetch
+
+    const unsetWrapper = mount(ServiceStatusView, {
+      global: { stubs: { PublicSiteHeader: true, PublicSiteFooter: true } },
+    })
+    await flushPromises()
+    expect(unsetWrapper.find('[data-testid="status-external-monitor-link"]').exists()).toBe(false)
+    unsetWrapper.unmount()
 
     mocks.publicSettings.status_page_url = ''
     const emptyWrapper = mount(ServiceStatusView, {
@@ -310,7 +318,9 @@ describe('Public portal views & in-site status pill', () => {
     await flushPromises()
 
     expect(wrapper.find('[data-testid="public-channel-status-section"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="status-channel-probe-row"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="status-summary-card"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="status-unobserved-card"]').exists()).toBe(false)
+    expect(globalThis.fetch).not.toHaveBeenCalled()
     // Default sort on public /status puts issues first
     const rows = wrapper.findAll('[data-testid="monitor-row"]')
     expect(rows).toHaveLength(2)
