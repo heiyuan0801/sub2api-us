@@ -15,14 +15,15 @@ import (
 )
 
 const (
-	RequestTTL  = 5 * time.Minute
-	SessionTTL  = 30 * 24 * time.Hour
-	Pending     = "pending"
-	Approved    = "approved"
-	Denied      = "denied"
-	Expired     = "expired"
-	prefix      = "openmo:desktop:v1:"
-	tokenPrefix = "omd_"
+	RequestTTL       = 5 * time.Minute
+	SessionTTL       = 30 * 24 * time.Hour
+	Pending          = "pending"
+	Approved         = "approved"
+	Denied           = "denied"
+	Expired          = "expired"
+	prefix           = "openmo:desktop:v1:"
+	tokenPrefix      = "omd_"
+	ModelTokenPrefix = "omk."
 )
 
 var (
@@ -43,20 +44,23 @@ type Identity struct {
 	UserID       int64
 	TokenVersion int64
 	Generation   string
+	Model        *ModelGrant
 }
 
 type request struct {
-	Status    string
-	Code      string
-	Challenge string
-	Identity  Identity
+	Status      string
+	Code        string
+	Challenge   string
+	Identity    Identity
+	ModelAccess bool
 }
 
 type Ticket struct {
-	RequestID string `json:"request_id,omitempty"`
-	UserCode  string `json:"user_code"`
-	ExpiresIn int64  `json:"expires_in"`
-	Status    string `json:"status,omitempty"`
+	ModelAccess bool   `json:"-"`
+	RequestID   string `json:"request_id,omitempty"`
+	UserCode    string `json:"user_code"`
+	ExpiresIn   int64  `json:"expires_in"`
+	Status      string `json:"status,omitempty"`
 }
 
 func randomSecret() (string, error) {
@@ -87,7 +91,7 @@ func GenerationKey(userID int64) string {
 	return prefix + "generation:" + strconv.FormatInt(userID, 10)
 }
 
-func (s *Store) Start(ctx context.Context, challenge string) (Ticket, error) {
+func (s *Store) Start(ctx context.Context, challenge string, modelAccess bool) (Ticket, error) {
 	if !validSecret(challenge) {
 		return Ticket{}, ErrInvalid
 	}
@@ -96,7 +100,7 @@ func (s *Store) Start(ctx context.Context, challenge string) (Ticket, error) {
 		return Ticket{}, err
 	}
 	code := rand.Text()
-	req := request{Status: Pending, Code: code[:4] + "-" + code[4:8], Challenge: challenge}
+	req := request{Status: Pending, Code: code[:4] + "-" + code[4:8], Challenge: challenge, ModelAccess: modelAccess}
 	encoded, err := json.Marshal(req)
 	if err != nil {
 		return Ticket{}, err
@@ -132,7 +136,7 @@ func (s *Store) read(ctx context.Context, id string) (request, string, int64, er
 
 func (s *Store) Info(ctx context.Context, id string) (Ticket, error) {
 	req, _, expires, err := s.read(ctx, id)
-	return Ticket{UserCode: req.Code, Status: req.Status, ExpiresIn: expires}, err
+	return Ticket{UserCode: req.Code, Status: req.Status, ExpiresIn: expires, ModelAccess: req.ModelAccess && req.Status == Pending}, err
 }
 
 var generationScript = redis.NewScript(`
@@ -156,7 +160,7 @@ func (s *Store) Decide(ctx context.Context, id string, approval *Identity) (stri
 	}
 	req.Status = Denied
 	if approval != nil {
-		if approval.UserID <= 0 {
+		if approval.UserID <= 0 || (approval.Model != nil && !req.ModelAccess) {
 			return "", ErrInvalid
 		}
 		generation, err := randomSecret()
@@ -187,46 +191,61 @@ func (s *Store) Decide(ctx context.Context, id string, approval *Identity) (stri
 var redeemScript = redis.NewScript(`
 if redis.call('GET', KEYS[1]) ~= ARGV[1] then return 0 end
 if redis.call('GET', KEYS[2]) ~= ARGV[2] then return 0 end
+if #KEYS == 4 and redis.call('EXISTS', KEYS[4]) == 1 then return 0 end
 if not redis.call('SET', KEYS[3], ARGV[3], 'EX', ARGV[4], 'NX') then return 0 end
+if #KEYS == 4 then redis.call('SET', KEYS[4], KEYS[3], 'EX', ARGV[4]) end
 redis.call('DEL', KEYS[1])
 return 1
 `)
 
-func (s *Store) Exchange(ctx context.Context, id, verifier string, verify func(Identity) error) (string, string, error) {
+type Credentials struct {
+	Session string
+	Model   string
+}
+
+func (s *Store) Exchange(ctx context.Context, id, verifier string, verify func(Identity) error) (string, Credentials, error) {
 	if !validSecret(verifier) {
-		return "", "", ErrInvalid
+		return "", Credentials{}, ErrInvalid
 	}
 	req, raw, _, err := s.read(ctx, id)
 	if err != nil || req.Status == Expired {
-		return Expired, "", err
+		return Expired, Credentials{}, err
 	}
 	if subtle.ConstantTimeCompare([]byte(req.Challenge), []byte(digest(verifier))) != 1 {
-		return "", "", ErrUnauthorized
+		return "", Credentials{}, ErrUnauthorized
 	}
 	if req.Status != Approved {
-		return req.Status, "", nil
+		return req.Status, Credentials{}, nil
 	}
 	if err := verify(req.Identity); err != nil {
-		return "", "", err
+		return "", Credentials{}, err
 	}
 	encoded, err := json.Marshal(req.Identity)
 	if err != nil {
-		return "", "", err
+		return "", Credentials{}, err
 	}
 	secret, err := randomSecret()
 	if err != nil {
-		return "", "", err
+		return "", Credentials{}, err
 	}
-	token := tokenPrefix + secret
-	keys := []string{requestKey(id), GenerationKey(req.Identity.UserID), sessionKey(token)}
+	tokens := Credentials{Session: tokenPrefix + secret}
+	keys := []string{requestKey(id), GenerationKey(req.Identity.UserID), sessionKey(tokens.Session)}
+	if req.Identity.Model != nil {
+		modelSecret, err := randomSecret()
+		if err != nil {
+			return "", Credentials{}, err
+		}
+		tokens.Model = ModelTokenPrefix + modelSecret
+		keys = append(keys, modelKey(tokens.Model))
+	}
 	ok, err := redeemScript.Run(ctx, s.client, keys, raw, req.Identity.Generation, encoded, int64(SessionTTL/time.Second)).Int()
 	if err != nil {
-		return "", "", ErrUnavailable
+		return "", Credentials{}, ErrUnavailable
 	}
 	if ok != 1 {
-		return Expired, "", nil
+		return Expired, Credentials{}, nil
 	}
-	return Approved, token, nil
+	return Approved, tokens, nil
 }
 
 func validToken(token string) bool {
@@ -237,7 +256,11 @@ func (s *Store) Session(ctx context.Context, token string) (Identity, error) {
 	if !validToken(token) {
 		return Identity{}, ErrUnauthorized
 	}
-	raw, err := s.client.Get(ctx, sessionKey(token)).Bytes()
+	return s.readSession(ctx, sessionKey(token))
+}
+
+func (s *Store) readSession(ctx context.Context, key string) (Identity, error) {
+	raw, err := s.client.Get(ctx, key).Bytes()
 	if errors.Is(err, redis.Nil) {
 		return Identity{}, ErrUnauthorized
 	}

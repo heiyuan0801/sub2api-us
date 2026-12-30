@@ -16,17 +16,23 @@ import (
 type DesktopAuthHandler struct {
 	store *desktopauth.Store
 	users *service.UserService
+	keys  *service.APIKeyService
 }
 
-func (h *AuthHandler) DesktopAuth(store *desktopauth.Store) *DesktopAuthHandler {
-	return &DesktopAuthHandler{store: store, users: h.userService}
+func (h *Handlers) DesktopAuth(store *desktopauth.Store) *DesktopAuthHandler {
+	handler := &DesktopAuthHandler{store: store, users: h.Auth.userService}
+	if h.APIKey != nil {
+		handler.keys = h.APIKey.apiKeyService
+	}
+	return handler
 }
 
 type desktopUser struct {
-	ID       int64   `json:"id"`
-	Email    string  `json:"email"`
-	Username string  `json:"username"`
-	Balance  float64 `json:"balance"`
+	ID          int64         `json:"id"`
+	Email       string        `json:"email"`
+	Username    string        `json:"username"`
+	Balance     float64       `json:"balance"`
+	ModelAccess *desktopModel `json:"model_access,omitempty"`
 }
 
 func desktopError(c *gin.Context, err error) {
@@ -42,13 +48,14 @@ func desktopError(c *gin.Context, err error) {
 
 func (h *DesktopAuthHandler) Start(c *gin.Context) {
 	var input struct {
-		Challenge string `json:"challenge" binding:"required"`
+		Challenge   string `json:"challenge" binding:"required"`
+		ModelAccess bool   `json:"model_access"`
 	}
 	if c.ShouldBindJSON(&input) != nil {
 		desktopError(c, desktopauth.ErrInvalid)
 		return
 	}
-	ticket, err := h.store.Start(c.Request.Context(), input.Challenge)
+	ticket, err := h.store.Start(c.Request.Context(), input.Challenge, input.ModelAccess)
 	if err != nil {
 		desktopError(c, err)
 		return
@@ -66,7 +73,8 @@ func browserUser(c *gin.Context) (int64, bool) {
 }
 
 func (h *DesktopAuthHandler) Info(c *gin.Context) {
-	if _, ok := browserUser(c); !ok {
+	userID, ok := browserUser(c)
+	if !ok {
 		return
 	}
 	var input struct {
@@ -81,6 +89,18 @@ func (h *DesktopAuthHandler) Info(c *gin.Context) {
 		desktopError(c, err)
 		return
 	}
+	if data.ModelAccess {
+		choices, err := h.modelChoices(c.Request.Context(), input.RequestID, userID)
+		if err != nil {
+			desktopError(c, err)
+			return
+		}
+		response.Success(c, struct {
+			desktopauth.Ticket
+			Keys []desktopModel `json:"model_keys"`
+		}{data, choices})
+		return
+	}
 	response.Success(c, data)
 }
 
@@ -90,10 +110,11 @@ func (h *DesktopAuthHandler) Decision(c *gin.Context) {
 		return
 	}
 	var input struct {
-		RequestID string `json:"request_id" binding:"required"`
-		Approve   *bool  `json:"approve" binding:"required"`
+		RequestID  string `json:"request_id" binding:"required"`
+		Approve    *bool  `json:"approve" binding:"required"`
+		ModelKeyID *int64 `json:"model_key_id"`
 	}
-	if c.ShouldBindJSON(&input) != nil || input.Approve == nil {
+	if c.ShouldBindJSON(&input) != nil || input.Approve == nil || (input.ModelKeyID != nil && (!*input.Approve || *input.ModelKeyID <= 0)) {
 		desktopError(c, desktopauth.ErrInvalid)
 		return
 	}
@@ -110,6 +131,18 @@ func (h *DesktopAuthHandler) Decision(c *gin.Context) {
 			return
 		}
 		approval = &desktopauth.Identity{UserID: id, TokenVersion: user.TokenVersion}
+		if input.ModelKeyID != nil {
+			grant, err := h.store.Offered(ctx, input.RequestID, id, *input.ModelKeyID)
+			if err != nil {
+				desktopError(c, err)
+				return
+			}
+			approval.Model = &grant
+			if _, err = h.currentModel(ctx, *approval); err != nil {
+				desktopError(c, err)
+				return
+			}
+		}
 	}
 	status, err := h.store.Decide(ctx, input.RequestID, approval)
 	if err != nil {
@@ -140,9 +173,14 @@ func (h *DesktopAuthHandler) Exchange(c *gin.Context) {
 		return
 	}
 	var profile desktopUser
-	status, token, err := h.store.Exchange(c.Request.Context(), input.RequestID, input.Verifier, func(identity desktopauth.Identity) error {
+	var model *desktopModel
+	status, tokens, err := h.store.Exchange(c.Request.Context(), input.RequestID, input.Verifier, func(identity desktopauth.Identity) error {
 		var err error
 		profile, err = h.profile(c, identity)
+		if err != nil {
+			return err
+		}
+		model, err = h.currentModel(c.Request.Context(), identity)
 		return err
 	})
 	if err != nil {
@@ -151,7 +189,11 @@ func (h *DesktopAuthHandler) Exchange(c *gin.Context) {
 	}
 	data := gin.H{"status": status}
 	if status == desktopauth.Approved {
-		data["token"] = token
+		data["token"] = tokens.Session
+		if model != nil {
+			model.Token = tokens.Model
+			data["model_access"] = model
+		}
 		data["expires_in"] = int64(desktopauth.SessionTTL / time.Second)
 		data["user"] = profile
 	}
@@ -178,6 +220,11 @@ func (h *DesktopAuthHandler) Me(c *gin.Context) {
 		if errors.Is(err, desktopauth.ErrUnauthorized) || errors.Is(err, service.ErrUserNotFound) {
 			_ = h.store.Logout(c.Request.Context(), token)
 		}
+		desktopError(c, err)
+		return
+	}
+	profile.ModelAccess, err = h.currentModel(c.Request.Context(), identity)
+	if err != nil && !errors.Is(err, desktopauth.ErrInvalid) {
 		desktopError(c, err)
 		return
 	}

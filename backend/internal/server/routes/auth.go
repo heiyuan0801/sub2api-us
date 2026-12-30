@@ -49,7 +49,7 @@ func RegisterAuthRoutes(
 	})
 	blockBotRegUA := blockScriptedRegisterUA()
 
-	desktop := h.Auth.DesktopAuth(desktopauth.NewStore(redisClient))
+	desktop := h.DesktopAuth(desktopauth.NewStore(redisClient))
 	desktopLimit := func(name string, limit int) gin.HandlerFunc {
 		return rateLimiter.LimitWithOptions("desktop-"+name, limit, time.Minute, middleware.RateLimitOptions{
 			FailureMode: middleware.RateLimitFailClose, IPv6PrefixBits: 64,

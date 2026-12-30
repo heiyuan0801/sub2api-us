@@ -1,7 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('@/stores/auth', () => ({ useAuthStore: () => ({ checkAuth: vi.fn(), isAuthenticated: false, isAdmin: false, isSimpleMode: false }) }))
-vi.mock('@/stores/app', () => ({ useAppStore: () => ({ siteName: 'Sub2API', backendModeEnabled: false, cachedPublicSettings: null }) }))
+const state = vi.hoisted(() => ({ signedIn: false, payment: true }))
+vi.mock('@/stores/auth', () => ({ useAuthStore: () => ({ checkAuth: vi.fn(), isAuthenticated: state.signedIn, isAdmin: false, isSimpleMode: false }) }))
+vi.mock('@/stores/app', () => ({
+  useAppStore: () => ({
+    siteName: 'Sub2API', backendModeEnabled: false, publicSettingsLoaded: true,
+    cachedPublicSettings: { payment_enabled: state.payment }
+  })
+}))
 vi.mock('@/stores/adminSettings', () => ({ useAdminSettingsStore: () => ({ customMenuItems: [] }) }))
 vi.mock('@/stores/adminCompliance', () => ({ useAdminComplianceStore: () => ({}) }))
 vi.mock('@/composables/useNavigationLoading', () => ({
@@ -9,9 +15,15 @@ vi.mock('@/composables/useNavigationLoading', () => ({
 }))
 vi.mock('@/composables/useRoutePrefetch', () => ({ useRoutePrefetch: () => ({ triggerPrefetch: vi.fn() }) }))
 vi.mock('@/views/auth/LoginView.vue', () => ({ default: { template: '<div>Login</div>' } }))
+vi.mock('@/views/user/PaymentView.vue', () => ({ default: { template: '<div>Purchase</div>' } }))
+vi.mock('@/views/user/RedeemView.vue', () => ({ default: { template: '<div>Redeem</div>' } }))
 vi.mock('@/router/title', () => ({ resolveRouteDocumentTitle: () => 'MCP OAuth' }))
 
-afterEach(() => { vi.restoreAllMocks() })
+afterEach(() => {
+  state.signedIn = false
+  state.payment = true
+  vi.restoreAllMocks()
+})
 
 describe('MCP OAuth route', () => {
   it('requires login and preserves the entire authorization query in the login redirect', async () => {
@@ -33,6 +45,25 @@ describe('MCP OAuth route', () => {
 })
 
 describe('Desktop authorization route', () => {
+  it('requires sign-in before resolving the desktop recharge destination', async () => {
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+    const { default: router } = await import('@/router')
+    await router.push('/desktop/recharge')
+    expect(router.currentRoute.value.path).toBe('/login')
+    expect(router.currentRoute.value.query.redirect).toBe('/desktop/recharge')
+  })
+
+  it.each([[true, '/purchase'], [false, '/redeem']] as const)(
+    'opens the desktop recharge page when payment is %s', async (payment, target) => {
+      vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+      state.signedIn = true
+      state.payment = payment
+      const { default: router } = await import('@/router')
+      await router.push('/desktop/recharge?redirect=https://example.com/')
+      expect(router.currentRoute.value.fullPath).toBe(target)
+    }
+  )
+
   it('preserves the desktop authorization request on the login page', async () => {
     vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
     const { default: router } = await import('@/router')

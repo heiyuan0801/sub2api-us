@@ -48,6 +48,7 @@ type desktopFixture struct {
 	users  *desktopUsers
 	cache  *miniredis.Miniredis
 	client *redis.Client
+	keys   *desktopKeyRepo
 }
 
 func newDesktopFixture(t *testing.T) *desktopFixture {
@@ -67,8 +68,10 @@ func newDesktopFixture(t *testing.T) *desktopFixture {
 		c.Set(string(middleware.ContextKeyUser), middleware.AuthSubject{UserID: users.user.ID})
 		c.Next()
 	}
-	RegisterAuthRoutes(router.Group("/api/v1"), &handler.Handlers{Auth: auth, Setting: &handler.SettingHandler{}}, jwt, func(c *gin.Context) { c.Next() }, client, nil, nil)
-	return &desktopFixture{router, users, cache, client}
+	f := &desktopFixture{router: router, users: users, cache: cache, client: client}
+	keys := f.stubDesktopGateway()
+	RegisterAuthRoutes(router.Group("/api/v1"), &handler.Handlers{Auth: auth, Setting: &handler.SettingHandler{}, APIKey: handler.NewAPIKeyHandler(keys)}, jwt, func(c *gin.Context) { c.Next() }, client, nil, nil)
+	return f
 }
 
 func newDesktopSecrets(t *testing.T) (string, string) {
