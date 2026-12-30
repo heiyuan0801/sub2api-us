@@ -549,6 +549,23 @@ const routes: RouteRecordRaw[] = [
     }
   },
   {
+    path: '/desktop/recharge',
+    name: 'DesktopRecharge',
+    component: () => import('@/views/user/PaymentView.vue'),
+    meta: { requiresAuth: true, requiresAdmin: false, title: 'Recharge', titleKey: 'nav.recharge', requiresPayment: true }
+  },
+  {
+    path: '/desktop/authorize',
+    name: 'DesktopAuthorize',
+    component: () => import('@/views/auth/DesktopAuthorizeView.vue'),
+    meta: {
+      requiresAuth: true,
+      requiresAdmin: false,
+      title: 'Authorize OpenMo Desktop',
+      titleKey: 'desktopAuth.title'
+    }
+  },
+  {
     path: '/oauth/mcp/authorize',
     name: 'MCPOAuthAuthorize',
     component: () => import('@/views/auth/MCPOAuthAuthorizeView.vue'),
@@ -1311,6 +1328,12 @@ router.beforeEach(async (to, _from, next) => {
 
   // Only an explicit value from successfully loaded settings can disable a route.
   // A transient settings failure is unknown state, not a confirmed feature toggle.
+  if (to.name === 'DesktopRecharge') {
+    const redeemOnly = appStore.publicSettingsLoaded && appStore.cachedPublicSettings?.payment_enabled === false
+    next({ path: redeemOnly ? '/redeem' : '/purchase', replace: true })
+    return
+  }
+
   if (
     to.meta.requiresPayment &&
     appStore.publicSettingsLoaded &&

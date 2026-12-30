@@ -1,5 +1,6 @@
 import adminAccessKeys from './adminAccessKeys'
 import mcp from './mcp'
+import desktopAuth from './desktopAuth'
 import dashboard from './dashboard'
 import channelMonitorV2 from './channelMonitorV2'
 import batchImage from './batchImage'
@@ -18,6 +19,7 @@ export default {
   ...cluster,
   adminAccessKeys,
   mcp,
+  desktopAuth,
   ...dashboard,
   ...channelMonitorV2,
   ...batchImage,

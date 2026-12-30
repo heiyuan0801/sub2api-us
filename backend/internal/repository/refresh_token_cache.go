@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/Wei-Shaw/sub2api/internal/desktopauth"
 	"github.com/Wei-Shaw/sub2api/internal/service"
 	"github.com/redis/go-redis/v9"
 )
@@ -105,16 +106,12 @@ func (c *refreshTokenCache) DeleteUserRefreshTokens(ctx context.Context, userID 
 		return fmt.Errorf("get user token hashes: %w", err)
 	}
 
-	if len(tokenHashes) == 0 {
-		return nil
-	}
-
 	// Build keys to delete
-	keys := make([]string, 0, len(tokenHashes)+1)
+	keys := make([]string, 0, len(tokenHashes)+2)
 	for _, hash := range tokenHashes {
 		keys = append(keys, refreshTokenKey(hash))
 	}
-	keys = append(keys, userRefreshTokensKey(userID))
+	keys = append(keys, userRefreshTokensKey(userID), desktopauth.GenerationKey(userID))
 
 	// Delete all keys in a pipeline
 	pipe := c.rdb.Pipeline()
