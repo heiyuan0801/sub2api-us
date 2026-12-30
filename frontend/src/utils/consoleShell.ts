@@ -30,7 +30,7 @@ export function isConsoleLayoutRoute(
   isAuthenticated = false,
 ): boolean {
   const path = route?.path || ''
-  if (path === '/desktop/authorize' || path === '/oauth/mcp/authorize' || path === '/admin/festival/preview') {
+  if (path === '/desktop/authorize' || path === '/oauth/authorize' || path === '/oauth/mcp/authorize' || path === '/admin/festival/preview') {
     return false
   }
   if (path === '/admin/ops' && queryFlagTruthy(route?.query?.fullscreen)) {

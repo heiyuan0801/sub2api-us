@@ -566,6 +566,17 @@ const routes: RouteRecordRaw[] = [
     }
   },
   {
+    path: '/oauth/authorize',
+    name: 'MobileOAuthAuthorize',
+    component: () => import('@/views/auth/MobileOAuthAuthorizeView.vue'),
+    meta: {
+      requiresAuth: true,
+      requiresAdmin: false,
+      title: 'Authorize OpenMo Mobile',
+      titleKey: 'mobileAuth.title'
+    }
+  },
+  {
     path: '/oauth/mcp/authorize',
     name: 'MCPOAuthAuthorize',
     component: () => import('@/views/auth/MCPOAuthAuthorizeView.vue'),
