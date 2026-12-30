@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"math"
 	"strings"
 
 	dbent "github.com/Wei-Shaw/sub2api/ent"
@@ -31,9 +32,14 @@ func (s *PaymentConfigService) GetAvailableMethodLimits(ctx context.Context) (*M
 		if !ok {
 			continue
 		}
+		exchangeRate, ok := s.pcAggregateMethodExchangeRate(insts)
+		if !ok {
+			continue
+		}
 		ml := pcAggregateMethodLimits(pt, insts)
 		ml.DisplayName = s.pcAggregateMethodDisplayName(pt, insts)
 		ml.Currency = currency
+		ml.ExchangeRate = exchangeRate
 		resp.Methods[ml.PaymentType] = ml
 	}
 	resp.GlobalMin, resp.GlobalMax = pcComputeGlobalRange(resp.Methods)
@@ -94,44 +100,92 @@ func (s *PaymentConfigService) GetMethodLimits(ctx context.Context, types []stri
 		if !ok {
 			continue
 		}
+		exchangeRate, ok := s.pcAggregateMethodExchangeRate(matching)
+		if !ok {
+			continue
+		}
 		ml := pcAggregateMethodLimits(pt, matching)
 		ml.DisplayName = s.pcAggregateMethodDisplayName(pt, matching)
 		ml.Currency = currency
+		ml.ExchangeRate = exchangeRate
 		result = append(result, ml)
 	}
 	return result, nil
 }
 
 func (s *PaymentConfigService) ValidateMethodCurrencyConsistency(ctx context.Context, paymentType string) (string, error) {
+	currency, _, err := s.ValidateMethodCurrencyAndRateConsistency(ctx, paymentType)
+	return currency, err
+}
+
+func (s *PaymentConfigService) ValidateMethodCurrencyAndRateConsistency(ctx context.Context, paymentType string) (string, float64, error) {
 	method := NormalizeVisibleMethod(paymentType)
 	if method == payment.TypeBEpusdtLocal {
-		return "USD", nil
+		return "USD", 0, nil
 	}
 	if method == "" || s == nil || s.entClient == nil {
-		return payment.DefaultPaymentCurrency, nil
+		return payment.DefaultPaymentCurrency, 0, nil
 	}
 
 	instances, err := s.entClient.PaymentProviderInstance.Query().
 		Where(paymentproviderinstance.EnabledEQ(true)).All(ctx)
 	if err != nil {
-		return "", fmt.Errorf("query provider instances: %w", err)
+		return "", 0, fmt.Errorf("query provider instances: %w", err)
 	}
 
 	typeInstances := pcGroupByPaymentType(instances)
 	typeInstances = s.pcApplyEnabledVisibleMethodInstances(ctx, typeInstances, instances)
 	matching := typeInstances[method]
 	if len(matching) == 0 {
-		return payment.DefaultPaymentCurrency, nil
+		return payment.DefaultPaymentCurrency, 0, nil
 	}
 
 	currency, ok := s.pcAggregateMethodCurrency(matching)
 	if !ok {
-		return "", infraerrors.ServiceUnavailable(
+		return "", 0, infraerrors.ServiceUnavailable(
 			"PAYMENT_METHOD_CURRENCY_CONFLICT",
 			"payment method has enabled provider instances with mixed currencies",
 		).WithMetadata(map[string]string{"payment_type": method})
 	}
-	return currency, nil
+	exchangeRate, ok := s.pcAggregateMethodExchangeRate(matching)
+	if !ok {
+		return "", 0, infraerrors.ServiceUnavailable(
+			"PAYMENT_METHOD_EXCHANGE_RATE_CONFLICT",
+			"payment method has enabled provider instances with mixed exchange rates",
+		).WithMetadata(map[string]string{"payment_type": method})
+	}
+	return currency, exchangeRate, nil
+}
+
+func (s *PaymentConfigService) pcAggregateMethodExchangeRate(instances []*dbent.PaymentProviderInstance) (float64, bool) {
+	hasRate := false
+	rate := 0.0
+	for _, inst := range instances {
+		next := s.pcInstancePaymentExchangeRate(inst)
+		if !hasRate {
+			rate = next
+			hasRate = true
+			continue
+		}
+		if math.Abs(rate-next) > 1e-9 {
+			return 0, false
+		}
+	}
+	return rate, true
+}
+
+func (s *PaymentConfigService) pcInstancePaymentExchangeRate(inst *dbent.PaymentProviderInstance) float64 {
+	if inst == nil {
+		return 0
+	}
+	cfg := map[string]string{}
+	if s != nil {
+		decrypted, err := s.decryptConfig(inst.Config)
+		if err == nil && decrypted != nil {
+			cfg = decrypted
+		}
+	}
+	return paymentProviderConfigExchangeRate(inst.ProviderKey, cfg)
 }
 
 func (s *PaymentConfigService) pcAggregateMethodCurrency(instances []*dbent.PaymentProviderInstance) (string, bool) {

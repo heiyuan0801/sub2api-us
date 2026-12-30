@@ -77,11 +77,11 @@ type PaymentConfig struct {
 	FirstRechargeBonusAmount    float64 `json:"first_recharge_bonus_amount"`
 	FirstRechargeBonusPercent   float64 `json:"first_recharge_bonus_percent"`
 	LoadBalanceStrategy         string  `json:"load_balance_strategy"`
-	ProductNamePrefix    string `json:"product_name_prefix"`
-	ProductNameSuffix    string `json:"product_name_suffix"`
-	HelpImageURL         string `json:"help_image_url"`
-	HelpText             string `json:"help_text"`
-	StripePublishableKey string `json:"stripe_publishable_key,omitempty"`
+	ProductNamePrefix           string  `json:"product_name_prefix"`
+	ProductNameSuffix           string  `json:"product_name_suffix"`
+	HelpImageURL                string  `json:"help_image_url"`
+	HelpText                    string  `json:"help_text"`
+	StripePublishableKey        string  `json:"stripe_publishable_key,omitempty"`
 
 	// Cancel rate limit settings
 	CancelRateLimitEnabled bool   `json:"cancel_rate_limit_enabled"`
@@ -120,10 +120,10 @@ type UpdatePaymentConfigRequest struct {
 	FirstRechargeBonusAmount    *float64             `json:"first_recharge_bonus_amount"`
 	FirstRechargeBonusPercent   *float64             `json:"first_recharge_bonus_percent"`
 	LoadBalanceStrategy         *string              `json:"load_balance_strategy"`
-	ProductNamePrefix   *string              `json:"product_name_prefix"`
-	ProductNameSuffix   *string              `json:"product_name_suffix"`
-	HelpImageURL        *string              `json:"help_image_url"`
-	HelpText            *string              `json:"help_text"`
+	ProductNamePrefix           *string              `json:"product_name_prefix"`
+	ProductNameSuffix           *string              `json:"product_name_suffix"`
+	HelpImageURL                *string              `json:"help_image_url"`
+	HelpText                    *string              `json:"help_text"`
 
 	// Cancel rate limit settings
 	CancelRateLimitEnabled *bool   `json:"cancel_rate_limit_enabled"`
@@ -145,14 +145,15 @@ type UpdatePaymentConfigRequest struct {
 
 // MethodLimits holds per-payment-type limits.
 type MethodLimits struct {
-	Networks    []string `json:"networks,omitempty"`
-	PaymentType string   `json:"payment_type"`
-	DisplayName string   `json:"display_name,omitempty"`
-	Currency    string   `json:"currency"`
-	FeeRate     float64  `json:"fee_rate"`
-	DailyLimit  float64  `json:"daily_limit"`
-	SingleMin   float64  `json:"single_min"`
-	SingleMax   float64  `json:"single_max"`
+	Networks     []string `json:"networks,omitempty"`
+	PaymentType  string   `json:"payment_type"`
+	DisplayName  string   `json:"display_name,omitempty"`
+	Currency     string   `json:"currency"`
+	ExchangeRate float64  `json:"exchange_rate,omitempty"`
+	FeeRate      float64  `json:"fee_rate"`
+	DailyLimit   float64  `json:"daily_limit"`
+	SingleMin    float64  `json:"single_min"`
+	SingleMax    float64  `json:"single_max"`
 }
 
 // MethodLimitsResponse is the full response for the user-facing /limits API.
@@ -189,19 +190,19 @@ type UpdateProviderInstanceRequest struct {
 }
 type CreatePlanRequest struct {
 	PlanPresentation
-	GroupID       int64    `json:"group_id"`
-	Name          string   `json:"name"`
-	Description   string   `json:"description"`
-	Price         float64  `json:"price"`
-	OriginalPrice *float64 `json:"original_price"`
-	Currency      string   `json:"currency"`
-	ValidityDays  int      `json:"validity_days"`
-	ValidityUnit  string   `json:"validity_unit"`
+	GroupID        int64    `json:"group_id"`
+	Name           string   `json:"name"`
+	Description    string   `json:"description"`
+	Price          float64  `json:"price"`
+	OriginalPrice  *float64 `json:"original_price"`
+	Currency       string   `json:"currency"`
+	ValidityDays   int      `json:"validity_days"`
+	ValidityUnit   string   `json:"validity_unit"`
 	Features       string   `json:"features"`
 	ProductName    string   `json:"product_name"`
 	WaffoProductID string   `json:"waffo_product_id"`
 	ForSale        bool     `json:"for_sale"`
-	SortOrder     int      `json:"sort_order"`
+	SortOrder      int      `json:"sort_order"`
 }
 
 type UpdatePlanRequest struct {
@@ -277,16 +278,16 @@ func (s *PaymentConfigService) GetPaymentConfig(ctx context.Context) (*PaymentCo
 
 func (s *PaymentConfigService) parsePaymentConfig(vals map[string]string) *PaymentConfig {
 	cfg := &PaymentConfig{
-		Enabled:                   vals[SettingPaymentEnabled] == "true",
-		MinAmount:                 pcParseFloat(vals[SettingMinRechargeAmount], 1),
-		MaxAmount:                 pcParseFloat(vals[SettingMaxRechargeAmount], 0),
-		DailyLimit:                pcParseFloat(vals[SettingDailyRechargeLimit], 0),
-		OrderTimeoutMin:           pcParseInt(vals[SettingOrderTimeoutMinutes], defaultOrderTimeoutMin),
-		MaxPendingOrders:          pcParseInt(vals[SettingMaxPendingOrders], defaultMaxPendingOrders),
-		BalanceDisabled:           vals[SettingBalancePayDisabled] == "true",
-		BalanceRechargeMultiplier: normalizeBalanceRechargeMultiplier(pcParseFloat(vals[SettingBalanceRechargeMult], defaultBalanceRechargeMultiplier)),
-		SubscriptionUSDToCNYRate:  normalizeSubscriptionUSDToCNYRate(pcParseFloat(vals[SettingSubscriptionUSDToCNYRate], 0)),
-		RechargeFeeRate:           pcParseFloat(vals[SettingRechargeFeeRate], 0),
+		Enabled:                     vals[SettingPaymentEnabled] == "true",
+		MinAmount:                   pcParseFloat(vals[SettingMinRechargeAmount], 1),
+		MaxAmount:                   pcParseFloat(vals[SettingMaxRechargeAmount], 0),
+		DailyLimit:                  pcParseFloat(vals[SettingDailyRechargeLimit], 0),
+		OrderTimeoutMin:             pcParseInt(vals[SettingOrderTimeoutMinutes], defaultOrderTimeoutMin),
+		MaxPendingOrders:            pcParseInt(vals[SettingMaxPendingOrders], defaultMaxPendingOrders),
+		BalanceDisabled:             vals[SettingBalancePayDisabled] == "true",
+		BalanceRechargeMultiplier:   normalizeBalanceRechargeMultiplier(pcParseFloat(vals[SettingBalanceRechargeMult], defaultBalanceRechargeMultiplier)),
+		SubscriptionUSDToCNYRate:    normalizeSubscriptionUSDToCNYRate(pcParseFloat(vals[SettingSubscriptionUSDToCNYRate], 0)),
+		RechargeFeeRate:             pcParseFloat(vals[SettingRechargeFeeRate], 0),
 		RechargeBonusTiers:          parseRechargeBonusTiers(vals[SettingRechargeBonusTiers]),
 		RechargeBonusNotice:         vals[SettingRechargeBonusNotice],
 		FirstRechargeBonusEnabled:   vals[SettingFirstRechargeBonusEnabled] == "true",
@@ -295,10 +296,10 @@ func (s *PaymentConfigService) parsePaymentConfig(vals map[string]string) *Payme
 		FirstRechargeBonusAmount:    pcParseFloat(vals[SettingFirstRechargeBonusAmount], 0),
 		FirstRechargeBonusPercent:   pcParseFloat(vals[SettingFirstRechargeBonusPercent], 0),
 		LoadBalanceStrategy:         vals[SettingLoadBalanceStrategy],
-		ProductNamePrefix:         vals[SettingProductNamePrefix],
-		ProductNameSuffix:         vals[SettingProductNameSuffix],
-		HelpImageURL:              vals[SettingHelpImageURL],
-		HelpText:                  vals[SettingHelpText],
+		ProductNamePrefix:           vals[SettingProductNamePrefix],
+		ProductNameSuffix:           vals[SettingProductNameSuffix],
+		HelpImageURL:                vals[SettingHelpImageURL],
+		HelpText:                    vals[SettingHelpText],
 
 		CancelRateLimitEnabled: vals[SettingCancelRateLimitOn] == "true",
 		CancelRateLimitMax:     pcParseInt(vals[SettingCancelRateLimitMax], 10),

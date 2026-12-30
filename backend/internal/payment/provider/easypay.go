@@ -50,7 +50,8 @@ type easyPayCustomMethod struct {
 }
 
 // NewEasyPay creates a new EasyPay provider.
-// config keys: pid, pkey, apiBase, notifyUrl, returnUrl, cid, cidAlipay, cidWxpay,
+// config keys: pid, pkey, apiBase, backupApiBase (optional), usdToCnyRate (optional),
+// notifyUrl, returnUrl, cid, cidAlipay, cidWxpay,
 // refundSuccessCode (0 or 1; defaults to 1).
 func NewEasyPay(instanceID string, config map[string]string) (*EasyPay, error) {
 	for _, k := range []string{"pid", "pkey", "apiBase", "notifyUrl", "returnUrl"} {
@@ -65,12 +66,55 @@ func NewEasyPay(instanceID string, config map[string]string) (*EasyPay, error) {
 	if code := strings.TrimSpace(cfg["refundSuccessCode"]); code != "" && code != "0" && code != "1" {
 		return nil, fmt.Errorf("easypay refundSuccessCode must be 0 or 1")
 	}
+	if err := ValidateEasyPayBackupAPIBase(cfg["backupApiBase"]); err != nil {
+		return nil, err
+	}
+	if _, err := ParseEasyPayUSDToCNYRate(cfg["usdToCnyRate"]); err != nil {
+		return nil, err
+	}
 	cfg["apiBase"] = normalizeEasyPayAPIBase(cfg["apiBase"])
+	if cfg["backupApiBase"] != "" {
+		cfg["backupApiBase"] = normalizeEasyPayAPIBase(cfg["backupApiBase"])
+	}
 	return &EasyPay{
 		instanceID: instanceID,
 		config:     cfg,
 		httpClient: &http.Client{Timeout: easypayHTTPTimeout},
 	}, nil
+}
+
+// ValidateEasyPayBackupAPIBase validates the optional EasyPay failover gateway URL.
+func ValidateEasyPayBackupAPIBase(raw string) error {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return nil
+	}
+	parsed, err := url.Parse(trimmed)
+	if err != nil || parsed.Host == "" || (parsed.Scheme != "http" && parsed.Scheme != "https") {
+		return fmt.Errorf("easypay backupApiBase must be a valid http(s) URL")
+	}
+	return nil
+}
+
+// ParseEasyPayUSDToCNYRate parses the optional USD->CNY conversion rate for an EasyPay instance.
+// Empty or "0" means disabled (0). Up to 6 decimal places are allowed.
+func ParseEasyPayUSDToCNYRate(raw string) (float64, error) {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return 0, nil
+	}
+	rate, err := strconv.ParseFloat(trimmed, 64)
+	if err != nil || math.IsNaN(rate) || math.IsInf(rate, 0) || rate < 0 || rate > 1000 {
+		return 0, fmt.Errorf("easypay usdToCnyRate must be 0 or a positive number up to 1000")
+	}
+	if rate == 0 {
+		return 0, nil
+	}
+	scaled := rate * 1e6
+	if math.Abs(scaled-math.Round(scaled)) > 1e-6 {
+		return 0, fmt.Errorf("easypay usdToCnyRate allows at most 6 decimal places")
+	}
+	return rate, nil
 }
 
 func normalizeEasyPayAPIBase(apiBase string) string {
@@ -104,6 +148,28 @@ func (e *EasyPay) apiBase() string {
 		return ""
 	}
 	return normalizeEasyPayAPIBase(e.config["apiBase"])
+}
+
+func (e *EasyPay) apiBases() []string {
+	if e == nil {
+		return nil
+	}
+	primary := e.apiBase()
+	backup := normalizeEasyPayAPIBase(e.config["backupApiBase"])
+	if primary == "" {
+		if backup == "" {
+			return nil
+		}
+		return []string{backup}
+	}
+	if backup == "" || strings.EqualFold(backup, primary) {
+		return []string{primary}
+	}
+	return []string{primary, backup}
+}
+
+func isEasyPayFailoverStatus(status int) bool {
+	return status < http.StatusOK || status >= http.StatusInternalServerError
 }
 
 func (e *EasyPay) Name() string        { return "EasyPay" }
@@ -194,34 +260,44 @@ func (e *EasyPay) createAPIPayment(ctx context.Context, req payment.CreatePaymen
 	params["sign"] = easyPaySign(params, e.config["pkey"])
 	params["sign_type"] = signTypeMD5
 
-	body, err := e.post(ctx, e.apiBase()+"/mapi.php", params)
-	if err != nil {
-		return nil, fmt.Errorf("easypay create: %w", err)
+	bases := e.apiBases()
+	var lastErr error
+	for idx, base := range bases {
+		body, status, err := e.postRaw(ctx, base+"/mapi.php", params)
+		if err != nil {
+			lastErr = fmt.Errorf("easypay create: %w", err)
+			continue
+		}
+		if isEasyPayFailoverStatus(status) && idx+1 < len(bases) {
+			lastErr = fmt.Errorf("easypay create HTTP %d: %s", status, summarizeEasyPayResponse(body))
+			continue
+		}
+		var resp struct {
+			Code    int    `json:"code"`
+			Msg     string `json:"msg"`
+			TradeNo string `json:"trade_no"`
+			PayURL  string `json:"payurl"`
+			PayURL2 string `json:"payurl2"` // H5 mobile payment URL
+			QRCode  string `json:"qrcode"`
+		}
+		if err := json.Unmarshal(body, &resp); err != nil {
+			lastErr = fmt.Errorf("easypay parse: %w", err)
+			continue
+		}
+		if resp.Code != easypayCodeSuccess {
+			return nil, fmt.Errorf("easypay error: %s", resp.Msg)
+		}
+		payURL := resp.PayURL
+		if req.IsMobile && resp.PayURL2 != "" {
+			payURL = resp.PayURL2
+		}
+		return &payment.CreatePaymentResponse{
+			TradeNo: resp.TradeNo,
+			PayURL:  resolveEasyPayReturnedRef(base, payURL),
+			QRCode:  resolveEasyPayReturnedRef(base, resp.QRCode),
+		}, nil
 	}
-	var resp struct {
-		Code    int    `json:"code"`
-		Msg     string `json:"msg"`
-		TradeNo string `json:"trade_no"`
-		PayURL  string `json:"payurl"`
-		PayURL2 string `json:"payurl2"` // H5 mobile payment URL
-		QRCode  string `json:"qrcode"`
-	}
-	if err := json.Unmarshal(body, &resp); err != nil {
-		return nil, fmt.Errorf("easypay parse: %w", err)
-	}
-	if resp.Code != easypayCodeSuccess {
-		return nil, fmt.Errorf("easypay error: %s", resp.Msg)
-	}
-	payURL := resp.PayURL
-	if req.IsMobile && resp.PayURL2 != "" {
-		payURL = resp.PayURL2
-	}
-	base := e.apiBase()
-	return &payment.CreatePaymentResponse{
-		TradeNo: resp.TradeNo,
-		PayURL:  resolveEasyPayReturnedRef(base, payURL),
-		QRCode:  resolveEasyPayReturnedRef(base, resp.QRCode),
-	}, nil
+	return nil, lastErr
 }
 
 // resolveEasyPayReturnedRef absolutizes a payurl/payurl2/qrcode reference that
@@ -352,16 +428,6 @@ func (e *EasyPay) queryOrder(ctx context.Context, outTradeNo string) (*easyPayQu
 	for k, v := range params {
 		query.Set(k, v)
 	}
-	body, err := e.post(ctx, e.apiBase()+"/api.php?"+query.Encode(), params)
-	if err != nil {
-		// The request URL carries the merchant key; never let it reach logs
-		// or audit records through *url.Error.
-		var urlErr *url.Error
-		if errors.As(err, &urlErr) {
-			err = urlErr.Err
-		}
-		return nil, fmt.Errorf("easypay query: %w", err)
-	}
 	// Scalars are decoded leniently: PHP deployments commonly serialize
 	// integer columns as strings ("status":"1").
 	type easyPayQueryData struct {
@@ -371,14 +437,47 @@ func (e *EasyPay) queryOrder(ctx context.Context, outTradeNo string) (*easyPayQu
 		TradeNo     json.RawMessage `json:"trade_no"`
 		OutTradeNo  json.RawMessage `json:"out_trade_no"`
 	}
-	var resp struct {
+	type easyPayQueryEnvelope struct {
 		easyPayQueryData
 		Code any              `json:"code"`
 		Msg  string           `json:"msg"`
 		Data easyPayQueryData `json:"data"`
 	}
-	if err := json.Unmarshal(body, &resp); err != nil {
-		return nil, fmt.Errorf("easypay parse query: %w", err)
+
+	bases := e.apiBases()
+	var (
+		body    []byte
+		resp    easyPayQueryEnvelope
+		lastErr error
+	)
+	for idx, base := range bases {
+		rawBody, status, err := e.postRaw(ctx, base+"/api.php?"+query.Encode(), params)
+		if err != nil {
+			// The request URL carries the merchant key; never let it reach logs
+			// or audit records through *url.Error.
+			var urlErr *url.Error
+			if errors.As(err, &urlErr) {
+				err = urlErr.Err
+			}
+			lastErr = fmt.Errorf("easypay query: %w", err)
+			continue
+		}
+		if isEasyPayFailoverStatus(status) && idx+1 < len(bases) {
+			lastErr = fmt.Errorf("easypay query HTTP %d: %s", status, summarizeEasyPayResponse(rawBody))
+			continue
+		}
+		var parsed easyPayQueryEnvelope
+		if err := json.Unmarshal(rawBody, &parsed); err != nil {
+			lastErr = fmt.Errorf("easypay parse query: %w", err)
+			continue
+		}
+		body = rawBody
+		resp = parsed
+		lastErr = nil
+		break
+	}
+	if lastErr != nil {
+		return nil, lastErr
 	}
 	// An explicit failure code wins over any paid-looking status field that
 	// may accompany it.
@@ -529,11 +628,8 @@ func (e *EasyPay) Refund(ctx context.Context, req payment.RefundRequest) (*payme
 	}
 	var firstErr error
 	for i, attempt := range attempts {
-		body, status, err := e.postRaw(ctx, e.apiBase()+"/api.php?act=refund", attempt.params)
+		err := e.executeEasyPayRefundAttempt(ctx, attempt.params, successCode)
 		if err != nil {
-			return nil, fmt.Errorf("easypay refund request: %w", err)
-		}
-		if err := parseEasyPayRefundResponse(status, body, successCode); err != nil {
 			if firstErr == nil {
 				firstErr = err
 			}
@@ -545,6 +641,39 @@ func (e *EasyPay) Refund(ctx context.Context, req payment.RefundRequest) (*payme
 		return &payment.RefundResponse{RefundID: attempt.refundID, Status: payment.ProviderStatusSuccess}, nil
 	}
 	return nil, firstErr
+}
+
+func (e *EasyPay) executeEasyPayRefundAttempt(ctx context.Context, params map[string]string, successCode int) error {
+	bases := e.apiBases()
+	var lastErr error
+	for idx, base := range bases {
+		body, status, err := e.postRaw(ctx, base+"/api.php?act=refund", params)
+		if err != nil {
+			lastErr = fmt.Errorf("easypay refund request: %w", err)
+			continue
+		}
+		if err := parseEasyPayRefundResponse(status, body, successCode); err != nil {
+			lastErr = err
+			if idx+1 < len(bases) && isEasyPayRefundFailoverError(status, err) {
+				continue
+			}
+			return err
+		}
+		return nil
+	}
+	return lastErr
+}
+
+func isEasyPayRefundFailoverError(status int, err error) bool {
+	if isEasyPayFailoverStatus(status) {
+		return true
+	}
+	if err == nil {
+		return false
+	}
+	msg := err.Error()
+	return strings.Contains(msg, "easypay refund non-JSON response") ||
+		strings.Contains(msg, "easypay refund empty response")
 }
 
 type easyPayRefundAttempt struct {

@@ -435,4 +435,25 @@ describe('PaymentStatusPanel', () => {
     Object.defineProperty(window, 'location', { configurable: true, value: originalLocation })
     if (originalHidden) Object.defineProperty(document, 'hidden', originalHidden)
   })
+
+  it('displays converted CNY pay amount and USD credited balance above the QR code', async () => {
+    const wrapper = mount(PaymentStatusPanel, {
+      props: {
+        orderId: 55,
+        amount: 10,
+        payAmount: 72,
+        currency: 'CNY',
+        qrCode: 'https://api.ndow.cn/pay/checkpay/demo',
+        expiresAt: '2099-01-01T12:30:00Z',
+        paymentType: 'alipay',
+        orderType: 'balance',
+      },
+      global: { stubs: { Icon: true } },
+    })
+
+    await flushPromises()
+    expect(wrapper.get('[data-testid="qr-payment-amount"]').text()).toContain('¥72.00')
+    expect(wrapper.get('[data-testid="qr-credited-amount"]').text()).toContain('$10.00')
+    wrapper.unmount()
+  })
 })

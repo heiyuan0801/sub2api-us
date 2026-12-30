@@ -206,6 +206,20 @@
             </span>
             <span>{{ scanTitle }}</span>
           </p>
+          <div
+            v-if="!isLocalUSDT && hasDisplayPaymentAmount"
+            data-testid="qr-payment-amount"
+            class="flex flex-col items-center gap-0.5 text-center"
+          >
+            <p class="text-2xl font-bold tracking-tight tabular-nums text-highlighted">{{ displayPaymentAmount }}</p>
+            <p
+              v-if="showCreditedAmountUnderQr"
+              data-testid="qr-credited-amount"
+              class="text-xs tabular-nums text-muted"
+            >
+              {{ t('payment.creditedBalance') }}: {{ creditedAmountSymbol }}{{ Number(props.amount).toFixed(2) }}
+            </p>
+          </div>
           <div v-if="!qrFailed" :class="['max-w-full rounded-2xl border-2 bg-white p-1.5', qrBorderClass]">
             <canvas ref="qrCanvas" class="mx-auto block max-w-full" :aria-label="scanTitle"></canvas>
           </div>
@@ -391,7 +405,14 @@ const countdownDisplay = computed(() => {
   return m.toString().padStart(2, '0') + ':' + s.toString().padStart(2, '0')
 })
 
+const hasDisplayPaymentAmount = computed(() => (props.payAmount ?? props.amount ?? 0) > 0)
 const displayPaymentAmount = computed(() => formatGatewayAmount(props.payAmount || props.amount || 0))
+const showCreditedAmountUnderQr = computed(() =>
+  props.orderType !== 'subscription'
+  && (props.amount ?? 0) > 0
+  && paymentCurrency.value !== 'USD'
+  && Math.abs((props.payAmount ?? 0) - (props.amount ?? 0)) > 0.001
+)
 const displayOrderNumber = computed(() => props.outTradeNo || `#${props.orderId}`)
 
 function formatGatewayAmount(value: number, currency?: string | null): string {
