@@ -1066,4 +1066,60 @@ describe('PaymentView overseas top-up UX', () => {
     expect(wrapperWithStripe.findComponent(AutoTopUpCard).exists()).toBe(true)
     wrapperWithStripe.unmount()
   })
+
+  it('converts USD balance recharge preview to CNY when selected method has exchange_rate', async () => {
+    routeState.path = '/purchase'
+    routeState.query = {}
+    getCheckoutInfo.mockReset().mockResolvedValue(checkoutInfoFixture({
+      methods: {
+        alipay: {
+          currency: 'CNY',
+          exchange_rate: 7.2,
+          daily_limit: 0,
+          daily_used: 0,
+          daily_remaining: 0,
+          single_min: 0,
+          single_max: 0,
+          fee_rate: 0,
+          available: true,
+        },
+        waffo: {
+          currency: 'USD',
+          daily_limit: 0,
+          daily_used: 0,
+          daily_remaining: 0,
+          single_min: 0,
+          single_max: 0,
+          fee_rate: 0,
+          available: true,
+        },
+      },
+      balance_recharge_multiplier: 1,
+      recharge_fee_rate: 0,
+    }))
+
+    const wrapper = shallowMount(PaymentView, {
+      global: {
+        stubs: {
+          AppLayout: { template: '<div><slot /></div>' },
+          Teleport: true,
+          Transition: false,
+        },
+      },
+    })
+    await flushPromises()
+
+    // Default selected method is alipay (first in METHOD_ORDER)
+    const amountInput = wrapper.getComponent(AmountInput)
+    expect(amountInput.props('currency')).toBe('USD')
+    amountInput.vm.$emit('update:modelValue', 10)
+    await flushPromises()
+
+    const exchangeRow = wrapper.get('[data-testid="recharge-exchange-rate-row"]')
+    expect(exchangeRow.text()).toContain('1 USD = ¥7.20')
+    expect(wrapper.get('[data-testid="recharge-credited-row"]').text()).toContain('$10.00')
+    expect(wrapper.text()).toContain('¥72.00')
+    expect(wrapper.find('button.btn-alipay').text()).toContain('¥72.00')
+    wrapper.unmount()
+  })
 })

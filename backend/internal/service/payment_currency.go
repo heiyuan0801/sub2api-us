@@ -5,6 +5,7 @@ import (
 
 	dbent "github.com/Wei-Shaw/sub2api/ent"
 	"github.com/Wei-Shaw/sub2api/internal/payment"
+	"github.com/Wei-Shaw/sub2api/internal/payment/provider"
 )
 
 func paymentProviderConfigCurrency(providerKey string, cfg map[string]string) string {
@@ -27,6 +28,23 @@ func paymentProviderConfigCurrency(providerKey string, cfg map[string]string) st
 		}
 	}
 	return payment.DefaultPaymentCurrency
+}
+
+// paymentProviderConfigExchangeRate returns the configured USD->CNY conversion rate
+// for CNY-settled gateways that support per-instance currency conversion (e.g. EasyPay).
+// Returns 0 when conversion is disabled.
+func paymentProviderConfigExchangeRate(providerKey string, cfg map[string]string) float64 {
+	if strings.TrimSpace(providerKey) != payment.TypeEasyPay {
+		return 0
+	}
+	if paymentProviderConfigCurrency(providerKey, cfg) != payment.DefaultPaymentCurrency {
+		return 0
+	}
+	rate, err := provider.ParseEasyPayUSDToCNYRate(cfg["usdToCnyRate"])
+	if err != nil || rate <= 0 {
+		return 0
+	}
+	return rate
 }
 
 func PaymentOrderCurrency(order *dbent.PaymentOrder) string {

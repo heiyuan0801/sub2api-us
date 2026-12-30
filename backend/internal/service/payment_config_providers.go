@@ -193,6 +193,9 @@ func (s *PaymentConfigService) CreateProviderInstance(ctx context.Context, req C
 		if err := validateEasyPayCustomMethods(req.Config, typesStr); err != nil {
 			return nil, err
 		}
+		if err := validateEasyPayOptionalConfig(req.Config); err != nil {
+			return nil, err
+		}
 	}
 	if err := s.validateVisibleMethodEnablementConflicts(ctx, 0, req.ProviderKey, typesStr, req.Enabled); err != nil {
 		return nil, err
@@ -308,6 +311,19 @@ func easyPayCustomMethodTypeConflictsWithBuiltin(methodType string) bool {
 	return strings.HasPrefix(methodType, payment.TypeAlipay) || strings.HasPrefix(methodType, payment.TypeWxpay)
 }
 
+func validateEasyPayOptionalConfig(config map[string]string) error {
+	if config == nil {
+		return nil
+	}
+	if err := provider.ValidateEasyPayBackupAPIBase(config["backupApiBase"]); err != nil {
+		return infraerrors.BadRequest("VALIDATION_ERROR", err.Error())
+	}
+	if _, err := provider.ParseEasyPayUSDToCNYRate(config["usdToCnyRate"]); err != nil {
+		return infraerrors.BadRequest("VALIDATION_ERROR", err.Error())
+	}
+	return nil
+}
+
 // UpdateProviderInstance updates a provider instance by ID (patch semantics).
 // NOTE: This function exceeds 30 lines due to per-field nil-check patch update
 // boilerplate and pending-order safety checks.
@@ -395,6 +411,9 @@ func (s *PaymentConfigService) UpdateProviderInstance(ctx context.Context, id in
 	}
 	if current.ProviderKey == payment.TypeEasyPay {
 		if err := validateEasyPayCustomMethods(configToValidate, nextSupportedTypes); err != nil {
+			return nil, err
+		}
+		if err := validateEasyPayOptionalConfig(configToValidate); err != nil {
 			return nil, err
 		}
 	}

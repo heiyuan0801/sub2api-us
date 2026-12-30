@@ -52,6 +52,7 @@ export interface PaymentConfig {
 export interface MethodLimit {
   networks?: string[]
   currency?: string
+  exchange_rate?: number
   display_name?: string
   daily_limit: number
   daily_used: number

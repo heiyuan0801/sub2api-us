@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"fmt"
+	"math"
 	"strconv"
 	"strings"
 
@@ -18,6 +19,7 @@ type paymentOrderProviderSnapshot struct {
 	MerchantAppID      string
 	MerchantID         string
 	Currency           string
+	ExchangeRate       float64
 }
 
 func psOrderProviderSnapshot(order *dbent.PaymentOrder) *paymentOrderProviderSnapshot {
@@ -33,6 +35,7 @@ func psOrderProviderSnapshot(order *dbent.PaymentOrder) *paymentOrderProviderSna
 		MerchantAppID:      psSnapshotStringValue(order.ProviderSnapshot["merchant_app_id"]),
 		MerchantID:         psSnapshotStringValue(order.ProviderSnapshot["merchant_id"]),
 		Currency:           psSnapshotStringValue(order.ProviderSnapshot["currency"]),
+		ExchangeRate:       psSnapshotFloatValue(order.ProviderSnapshot["exchange_rate"]),
 	}
 	if snapshot.SchemaVersion == 0 &&
 		snapshot.ProviderInstanceID == "" &&
@@ -40,10 +43,37 @@ func psOrderProviderSnapshot(order *dbent.PaymentOrder) *paymentOrderProviderSna
 		snapshot.PaymentMode == "" &&
 		snapshot.MerchantAppID == "" &&
 		snapshot.MerchantID == "" &&
-		snapshot.Currency == "" {
+		snapshot.Currency == "" &&
+		snapshot.ExchangeRate == 0 {
 		return nil
 	}
 	return snapshot
+}
+
+func psSnapshotFloatValue(value any) float64 {
+	var out float64
+	switch typed := value.(type) {
+	case float64:
+		out = typed
+	case float32:
+		out = float64(typed)
+	case int:
+		out = float64(typed)
+	case int64:
+		out = float64(typed)
+	case string:
+		v, err := strconv.ParseFloat(strings.TrimSpace(typed), 64)
+		if err != nil {
+			return 0
+		}
+		out = v
+	default:
+		return 0
+	}
+	if math.IsNaN(out) || math.IsInf(out, 0) || out <= 0 {
+		return 0
+	}
+	return out
 }
 
 func psSnapshotStringValue(value any) string {

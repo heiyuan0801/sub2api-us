@@ -60,11 +60,16 @@ func (s *PaymentService) CreateOrder(ctx context.Context, req CreateOrderRequest
 	}
 	feeRate := cfg.RechargeFeeRate
 	methodCurrency := payment.DefaultPaymentCurrency
+	methodExchangeRate := 0.0
 	if s.configService != nil {
-		methodCurrency, err = s.configService.ValidateMethodCurrencyConsistency(ctx, req.PaymentType)
+		methodCurrency, methodExchangeRate, err = s.configService.ValidateMethodCurrencyAndRateConsistency(ctx, req.PaymentType)
 		if err != nil {
 			return nil, err
 		}
+	}
+	quoteCurrency := methodCurrency
+	if methodExchangeRate > 0 && methodCurrency == payment.DefaultPaymentCurrency {
+		quoteCurrency = "USD"
 	}
 	orderAmount := req.Amount
 	limitAmount := req.Amount
@@ -75,7 +80,7 @@ func (s *PaymentService) CreateOrder(ctx context.Context, req CreateOrderRequest
 	} else if req.OrderType == payment.OrderTypeBalance {
 		// 阈值按支付金额命中。赠金模式：到账 = 基数 + 赠送；折扣模式：到账 = 基数，实付基数按折扣减少。
 		if req.WithoutFestival && cfg.festival != nil {
-			if festivalCents(quoteRechargeBonus(cfg, req.Amount, methodCurrency).Bonus) <= cfg.festival.Available {
+			if festivalCents(quoteRechargeBonus(cfg, req.Amount, quoteCurrency).Bonus) <= cfg.festival.Available {
 				return nil, ErrFestivalChanged
 			}
 			cfg, err = s.configService.GetPaymentConfig(ctx)
@@ -83,12 +88,12 @@ func (s *PaymentService) CreateOrder(ctx context.Context, req CreateOrderRequest
 				return nil, err
 			}
 		}
-		quote := quoteRechargeBonus(cfg, req.Amount, methodCurrency)
+		quote := quoteRechargeBonus(cfg, req.Amount, quoteCurrency)
 		limitAmount = quote.PayBase
 		bonusAmount = quote.Bonus
 		orderAmount = quote.Credited
 	}
-	payAmountStr, payAmount, err := calculateCreateOrderPayAmountForOrderType(limitAmount, feeRate, methodCurrency, req.OrderType, cfg.SubscriptionUSDToCNYRate)
+	payAmountStr, payAmount, err := calculateCreateOrderPayAmountWithRate(limitAmount, feeRate, methodCurrency, req.OrderType, cfg.SubscriptionUSDToCNYRate, methodExchangeRate)
 	if err != nil {
 		return nil, err
 	}
@@ -103,11 +108,13 @@ func (s *PaymentService) CreateOrder(ctx context.Context, req CreateOrderRequest
 		return nil, infraerrors.BadRequest("VALIDATION_ERROR", "BEpusdt requires an order timeout between 3 and 60 minutes")
 	}
 	selectedCurrency := payment.DefaultPaymentCurrency
+	selectedExchangeRate := 0.0
 	if sel != nil {
 		selectedCurrency = paymentProviderConfigCurrency(sel.ProviderKey, sel.Config)
+		selectedExchangeRate = paymentProviderConfigExchangeRate(sel.ProviderKey, sel.Config)
 	}
-	if selectedCurrency != methodCurrency {
-		payAmountStr, payAmount, err = calculateCreateOrderPayAmountForOrderType(limitAmount, feeRate, selectedCurrency, req.OrderType, cfg.SubscriptionUSDToCNYRate)
+	if selectedCurrency != methodCurrency || math.Abs(selectedExchangeRate-methodExchangeRate) > 1e-9 {
+		payAmountStr, payAmount, err = calculateCreateOrderPayAmountWithRate(limitAmount, feeRate, selectedCurrency, req.OrderType, cfg.SubscriptionUSDToCNYRate, selectedExchangeRate)
 		if err != nil {
 			return nil, err
 		}
@@ -437,6 +444,10 @@ func buildPaymentOrderProviderSnapshot(sel *payment.InstanceSelection, req Creat
 		if merchantID := strings.TrimSpace(sel.Config["pid"]); merchantID != "" {
 			snapshot["merchant_id"] = merchantID
 		}
+		snapshot["currency"] = payment.DefaultPaymentCurrency
+		if rate := paymentProviderConfigExchangeRate(providerKey, sel.Config); rate > 0 {
+			snapshot["exchange_rate"] = rate
+		}
 	}
 	if providerKey == payment.TypeBEpusdt {
 		snapshot["merchant_id"] = "1000"
@@ -488,7 +499,7 @@ func (s *PaymentService) checkDailyLimit(ctx context.Context, tx *dbent.Tx, user
 	var used float64
 	for _, o := range orders {
 		if o.OrderType == payment.OrderTypeBalance {
-			used += o.PayAmount
+			used += paymentOrderDailyLimitContribution(o)
 			continue
 		}
 		used += o.Amount
@@ -775,13 +786,30 @@ func (s *PaymentService) buildPaymentSubject(plan *dbent.SubscriptionPlan, limit
 	}
 	currency := payment.DefaultPaymentCurrency
 	if sel != nil {
-		currency = paymentProviderConfigCurrency(sel.ProviderKey, sel.Config)
+		if paymentProviderConfigExchangeRate(sel.ProviderKey, sel.Config) > 0 {
+			currency = "USD"
+		} else {
+			currency = paymentProviderConfigCurrency(sel.ProviderKey, sel.Config)
+		}
 	}
 	amountStr := payment.FormatAmountForCurrency(limitAmount, currency)
 	if hasPaymentProductNameAffix(cfg) {
 		return applyPaymentProductNameAffix(amountStr, cfg)
 	}
 	return "Sub2API " + amountStr + " " + currency
+}
+
+func paymentOrderDailyLimitContribution(o *dbent.PaymentOrder) float64 {
+	if o == nil {
+		return 0
+	}
+	if snapshot := psOrderProviderSnapshot(o); snapshot != nil && snapshot.ExchangeRate > 0 {
+		return decimal.NewFromFloat(o.PayAmount).
+			Div(decimal.NewFromFloat(snapshot.ExchangeRate)).
+			Round(2).
+			InexactFloat64()
+	}
+	return o.PayAmount
 }
 
 func hasPaymentProductNameAffix(cfg *PaymentConfig) bool {
@@ -878,9 +906,22 @@ func calculateCreateOrderPayAmount(limitAmount, feeRate float64, currency string
 }
 
 func calculateCreateOrderPayAmountForOrderType(limitAmount, feeRate float64, currency, orderType string, usdToCnyRate float64) (string, float64, error) {
+	return calculateCreateOrderPayAmountWithRate(limitAmount, feeRate, currency, orderType, usdToCnyRate, 0)
+}
+
+func calculateCreateOrderPayAmountWithRate(limitAmount, feeRate float64, currency, orderType string, subscriptionUSDToCNYRate, methodExchangeRate float64) (string, float64, error) {
 	paymentAmount := limitAmount
-	if orderType == payment.OrderTypeSubscription {
-		paymentAmount = calculateSubscriptionGatewayBaseAmount(limitAmount, usdToCnyRate, currency)
+	switch orderType {
+	case payment.OrderTypeSubscription:
+		effectiveRate := normalizeSubscriptionUSDToCNYRate(subscriptionUSDToCNYRate)
+		if effectiveRate <= 0 {
+			effectiveRate = normalizeSubscriptionUSDToCNYRate(methodExchangeRate)
+		}
+		paymentAmount = calculateSubscriptionGatewayBaseAmount(limitAmount, effectiveRate, currency)
+	case payment.OrderTypeBalance:
+		if methodExchangeRate > 0 && currency == payment.DefaultPaymentCurrency {
+			paymentAmount = calculateSubscriptionGatewayBaseAmount(limitAmount, methodExchangeRate, currency)
+		}
 	}
 	return calculateCreateOrderPayAmount(paymentAmount, feeRate, currency)
 }
@@ -977,6 +1018,10 @@ func buildCreateOrderResponse(order *dbent.PaymentOrder, req CreateOrderRequest,
 			mode = "qrcode"
 		}
 	}
+	respCurrency := strings.TrimSpace(pr.Currency)
+	if respCurrency == "" && order != nil {
+		respCurrency = PaymentOrderCurrency(order)
+	}
 	return &CreateOrderResponse{
 		OrderID:      order.ID,
 		Amount:       order.Amount,
@@ -991,7 +1036,7 @@ func buildCreateOrderResponse(order *dbent.PaymentOrder, req CreateOrderRequest,
 		QRCode:       qr,
 		ClientSecret: pr.ClientSecret,
 		IntentID:     pr.IntentID,
-		Currency:     pr.Currency,
+		Currency:     respCurrency,
 		CountryCode:  pr.CountryCode,
 		PaymentEnv:   pr.PaymentEnv,
 		OAuth:        pr.OAuth,

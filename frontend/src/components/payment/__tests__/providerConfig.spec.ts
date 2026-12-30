@@ -150,6 +150,24 @@ describe('PROVIDER_CONFIG_FIELDS.waffo', () => {
   })
 })
 
+describe('PROVIDER_CONFIG_FIELDS.easypay', () => {
+  it('exposes optional clearable backupApiBase and usdToCnyRate fields with hints', () => {
+    expect(findField('easypay', 'backupApiBase')).toMatchObject({
+      sensitive: false,
+      optional: true,
+      clearable: true,
+      hintKey: 'admin.settings.payment.field_backupApiBaseHint',
+    })
+    expect(findField('easypay', 'usdToCnyRate')).toMatchObject({
+      sensitive: false,
+      optional: true,
+      clearable: true,
+      placeholder: '7.2',
+      hintKey: 'admin.settings.payment.field_usdToCnyRateHint',
+    })
+  })
+})
+
 describe('EasyPay custom methods config', () => {
   it('parses customMethods from the JSON string stored in provider config', () => {
     expect(parseEasyPayCustomMethods(

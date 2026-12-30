@@ -99,7 +99,7 @@
                 :bonus-mode="rechargeBonusMode"
                 :first-recharge-bonus="firstRechargeBonusOption"
                 :multiplier="balanceRechargeMultiplier"
-                :currency="selectedCurrency"
+                :currency="inputCurrency"
               />
               <p v-if="amountError" class="mt-2 text-xs text-amber-600 dark:text-amber-400">{{ amountError }}</p>
               <div
@@ -131,11 +131,15 @@
               <div class="space-y-2.5 text-sm">
                 <div class="flex items-center justify-between gap-4">
                   <span class="text-muted-foreground">{{ t('payment.paymentAmount') }}</span>
-                  <span class="tabular-nums" :class="discountAmount > 0 ? 'text-muted-foreground line-through' : 'font-medium text-foreground'">{{ formatSelectedPaymentAmount(validAmount) }}</span>
+                  <span class="tabular-nums" :class="discountAmount > 0 ? 'text-muted-foreground line-through' : 'font-medium text-foreground'">{{ formatInputPaymentAmount(validAmount) }}</span>
                 </div>
                 <div v-if="discountAmount > 0" class="flex items-center justify-between gap-4" data-testid="recharge-discount-row">
                   <span class="text-muted-foreground">{{ t('payment.rechargeBonus.discountLabelWithPercent', { percent: formatRechargeBonusNumber(bonusQuote.percent) }) }}</span>
-                  <span class="font-medium tabular-nums text-red-600 dark:text-red-400">-{{ formatSelectedPaymentAmount(discountAmount) }}</span>
+                  <span class="font-medium tabular-nums text-red-600 dark:text-red-400">-{{ formatInputPaymentAmount(discountAmount) }}</span>
+                </div>
+                <div v-if="usesExchangeRate" class="flex items-center justify-between gap-4" data-testid="recharge-exchange-rate-row">
+                  <span class="text-muted-foreground">{{ t('payment.exchangeRate') }}</span>
+                  <span class="tabular-nums text-foreground">1 USD = {{ formattedExchangeRate }}</span>
                 </div>
                 <div v-if="feeRate > 0" class="flex items-center justify-between gap-4">
                   <span class="text-muted-foreground">{{ t('payment.fee') }} ({{ feeRate }}%)</span>
@@ -398,7 +402,7 @@ import SubscriptionPlanCard from '@/components/payment/SubscriptionPlanCard.vue'
 import LocalUSDTNetworkPicker from '@/components/payment/LocalUSDTNetworkPicker.vue'
 import PaymentStatusPanel from '@/components/payment/PaymentStatusPanel.vue'
 import Icon from '@/components/icons/Icon.vue'
-import { DEFAULT_PAYMENT_CURRENCY, formatPaymentAmount, normalizePaymentCurrency } from '@/components/payment/currency'
+import { DEFAULT_PAYMENT_CURRENCY, currencySymbol, formatPaymentAmount, normalizePaymentCurrency } from '@/components/payment/currency'
 import { planValiditySuffix as validitySuffixOf } from '@/components/payment/validity'
 import type { PaymentMethodOption } from '@/components/payment/PaymentMethodSelector.vue'
 import { buildPaymentErrorToastMessage, describePaymentScenarioError } from './paymentUx'
@@ -703,9 +707,9 @@ const firstRechargeBonusOption = computed<FirstRechargeBonusOption>(() => ({
 const showFirstRechargeBanner = computed(() => hasActiveFirstRechargeBonus(firstRechargeBonusOption.value))
 const firstRechargeBannerText = computed(() => {
   const opt = firstRechargeBonusOption.value
-  const minText = formatSelectedPaymentAmount(opt.minAmount || 0)
+  const minText = formatInputPaymentAmount(opt.minAmount || 0)
   const maxAmt = Number(opt.maxAmount ?? 0) || 0
-  const maxText = formatSelectedPaymentAmount(maxAmt)
+  const maxText = formatInputPaymentAmount(maxAmt)
   if (normalizeFirstRechargeBonusMode(opt.mode) === 'percent') {
     const pctText = formatRechargeBonusNumber(opt.percent || 0)
     return maxAmt > 0
@@ -748,18 +752,38 @@ function amountFitsMethod(amt: number, methodType: string): boolean {
   return true
 }
 
+function methodExchangeRate(methodType: string): number {
+  const ml = visibleMethods.value[methodType]
+  if (!ml) return 0
+  const currency = normalizePaymentCurrency(ml.currency)
+  const rate = Number(ml.exchange_rate ?? 0)
+  return currency === DEFAULT_PAYMENT_CURRENCY && Number.isFinite(rate) && rate > 0 ? rate : 0
+}
+
+function balanceGatewayAmountForMethod(payBase: number, methodType: string): number {
+  const rate = methodExchangeRate(methodType)
+  if (rate <= 0) return payBase
+  return roundPaymentAmount(payBase * rate, DEFAULT_PAYMENT_CURRENCY)
+}
+
 // Visible methods decide the amount range shown to users.
 const globalMinAmount = computed(() => {
-  const limits = Object.values(visibleMethods.value)
-  if (limits.length === 0) return 0
-  if (limits.some(limit => limit.single_min <= 0)) return 0
-  return Math.min(...limits.map(limit => limit.single_min))
+  const entries = Object.entries(visibleMethods.value)
+  if (entries.length === 0) return 0
+  if (entries.some(([, limit]) => limit.single_min <= 0)) return 0
+  return Math.min(...entries.map(([method, limit]) => {
+    const rate = methodExchangeRate(method)
+    return rate > 0 ? Math.ceil((limit.single_min / rate) * 100) / 100 : limit.single_min
+  }))
 })
 const globalMaxAmount = computed(() => {
-  const limits = Object.values(visibleMethods.value)
-  if (limits.length === 0) return 0
-  if (limits.some(limit => limit.single_max <= 0)) return 0
-  return Math.max(...limits.map(limit => limit.single_max))
+  const entries = Object.entries(visibleMethods.value)
+  if (entries.length === 0) return 0
+  if (entries.some(([, limit]) => limit.single_max <= 0)) return 0
+  return Math.max(...entries.map(([method, limit]) => {
+    const rate = methodExchangeRate(method)
+    return rate > 0 ? Math.floor((limit.single_max / rate) * 100) / 100 : limit.single_max
+  }))
 })
 
 // Selected method's limits (for validation and error messages)
@@ -775,6 +799,17 @@ const hasNetwork = computed(() =>
   selectedMethod.value !== 'bepusdt_local' || availableChains.value.includes(usdtChain.value)
 )
 const selectedCurrency = computed(() => normalizePaymentCurrency(selectedLimit.value?.currency))
+const selectedExchangeRate = computed(() => methodExchangeRate(selectedMethod.value))
+const usesExchangeRate = computed(() => selectedExchangeRate.value > 0)
+const inputCurrency = computed(() => (usesExchangeRate.value ? 'USD' : selectedCurrency.value))
+const formattedExchangeRate = computed(() => {
+  const rate = selectedExchangeRate.value
+  if (rate <= 0) return ''
+  if (Math.abs(rate * 100 - Math.round(rate * 100)) < 1e-6) {
+    return formatPaymentAmount(rate, selectedCurrency.value, localeCode.value)
+  }
+  return `${currencySymbol(selectedCurrency.value)}${rate.toFixed(6).replace(/0+$/, '').replace(/\.$/, '')}`
+})
 const localeCode = computed(() => {
   const raw = i18n.locale as unknown
   if (typeof raw === 'string') return raw
@@ -808,10 +843,16 @@ function ceilPaymentAmount(value: number, currency: string): number {
   return Math.ceil(value * factor) / factor
 }
 
-function subscriptionPaymentAmountForCurrency(value: number, currency: string): number {
-  const rate = subscriptionUsdToCnyRate.value
-  if (rate <= 0 || currency !== DEFAULT_PAYMENT_CURRENCY) return roundPaymentAmount(value, currency)
-  return roundPaymentAmount(value * rate, currency)
+function subscriptionPaymentAmountForCurrency(value: number, currency: string, fallbackMethodRate = 0): number {
+  const effectiveRate = subscriptionUsdToCnyRate.value > 0
+    ? subscriptionUsdToCnyRate.value
+    : (Number.isFinite(fallbackMethodRate) && fallbackMethodRate > 0 ? fallbackMethodRate : 0)
+  if (effectiveRate <= 0 || currency !== DEFAULT_PAYMENT_CURRENCY) return roundPaymentAmount(value, currency)
+  return roundPaymentAmount(value * effectiveRate, currency)
+}
+
+function formatInputPaymentAmount(value: number): string {
+  return formatPaymentAmount(value, inputCurrency.value, localeCode.value)
 }
 
 function formatSelectedPaymentAmount(value: number): string {
@@ -819,7 +860,7 @@ function formatSelectedPaymentAmount(value: number): string {
 }
 
 function formatSelectedSubscriptionPaymentAmount(value: number): string {
-  return formatSelectedPaymentAmount(subscriptionPaymentAmountForCurrency(value, selectedCurrency.value))
+  return formatSelectedPaymentAmount(subscriptionPaymentAmountForCurrency(value, selectedCurrency.value, selectedExchangeRate.value))
 }
 
 // 充值优惠：阈值按输入金额命中；赠金模式按到账基数（输入 × 倍率）加赠送，折扣模式按百分比减实付。
@@ -827,11 +868,12 @@ function formatSelectedSubscriptionPaymentAmount(value: number): string {
 const bonusQuote = computed(() => quoteRechargeBonus(rechargeBonusTiers.value, validAmount.value, {
   multiplier: balanceRechargeMultiplier.value,
   mode: rechargeBonusMode.value,
-  currencyDigits: currencyFractionDigits(selectedCurrency.value),
+  currencyDigits: currencyFractionDigits(inputCurrency.value),
   firstRechargeBonus: firstRechargeBonusOption.value,
 }))
 const payBaseAmount = computed(() => bonusQuote.value.payBase)
-const discountAmount = computed(() => roundPaymentAmount(validAmount.value - payBaseAmount.value, selectedCurrency.value))
+const discountAmount = computed(() => roundPaymentAmount(validAmount.value - payBaseAmount.value, inputCurrency.value))
+const gatewayPayBaseAmount = computed(() => balanceGatewayAmountForMethod(payBaseAmount.value, selectedMethod.value))
 const creditedAmount = computed(() => bonusQuote.value.credited)
 const tierBonusAmount = computed(() =>
   bonusQuote.value.mode !== 'discount'
@@ -841,59 +883,60 @@ const tierBonusAmount = computed(() =>
 const showBonusRow = computed(() => tierBonusAmount.value > 0)
 const showFirstRechargeBonusRow = computed(() => bonusQuote.value.firstRechargeBonus > 0)
 const showCreditedBalance = computed(() =>
-  balanceRechargeMultiplier.value !== 1 || bonusQuote.value.percent > 0 || bonusQuote.value.firstRechargeBonus > 0
+  balanceRechargeMultiplier.value !== 1 || bonusQuote.value.percent > 0 || bonusQuote.value.firstRechargeBonus > 0 || usesExchangeRate.value
 )
 
 const methodOptions = computed<PaymentMethodOption[]>(() =>
   enabledMethods.value.map((type) => {
     const ml = visibleMethods.value[type]
+    const methodPayBase = balanceGatewayAmountForMethod(payBaseAmount.value, type)
     return {
       type,
       display_name: ml?.display_name,
       fee_rate: ml?.fee_rate ?? 0,
-      available: ml?.available !== false && amountFitsMethod(payBaseAmount.value, type),
+      available: ml?.available !== false && amountFitsMethod(methodPayBase, type),
     }
   })
 )
 
 const feeRate = computed(() => checkout.value?.recharge_fee_rate ?? 0)
 const feeAmount = computed(() =>
-  feeRate.value > 0 && payBaseAmount.value > 0
-    ? Math.ceil(((payBaseAmount.value * feeRate.value) / 100) * 100) / 100
+  feeRate.value > 0 && gatewayPayBaseAmount.value > 0
+    ? ceilPaymentAmount((gatewayPayBaseAmount.value * feeRate.value) / 100, selectedCurrency.value)
     : 0
 )
 const totalAmount = computed(() =>
-  feeRate.value > 0 && payBaseAmount.value > 0
-    ? Math.round((payBaseAmount.value + feeAmount.value) * 100) / 100
-    : payBaseAmount.value
+  feeRate.value > 0 && gatewayPayBaseAmount.value > 0
+    ? roundPaymentAmount(gatewayPayBaseAmount.value + feeAmount.value, selectedCurrency.value)
+    : gatewayPayBaseAmount.value
 )
-const showActualPay = computed(() => feeRate.value > 0 || discountAmount.value > 0)
+const showActualPay = computed(() => feeRate.value > 0 || discountAmount.value > 0 || usesExchangeRate.value)
 
 const amountError = computed(() => {
   if (validAmount.value <= 0) return ''
   // No method can handle this amount
-  if (!enabledMethods.value.some((m) => amountFitsMethod(payBaseAmount.value, m))) {
+  if (!enabledMethods.value.some((m) => amountFitsMethod(balanceGatewayAmountForMethod(payBaseAmount.value, m), m))) {
     return t('payment.amountNoMethod')
   }
   // Selected method can't handle this amount (but others can)
   const ml = selectedLimit.value
   if (ml) {
-    if (ml.single_min > 0 && payBaseAmount.value < ml.single_min) return t('payment.amountTooLow', { min: formatSelectedPaymentAmount(ml.single_min) })
-    if (ml.single_max > 0 && payBaseAmount.value > ml.single_max) return t('payment.amountTooHigh', { max: formatSelectedPaymentAmount(ml.single_max) })
+    if (ml.single_min > 0 && gatewayPayBaseAmount.value < ml.single_min) return t('payment.amountTooLow', { min: formatSelectedPaymentAmount(ml.single_min) })
+    if (ml.single_max > 0 && gatewayPayBaseAmount.value > ml.single_max) return t('payment.amountTooHigh', { max: formatSelectedPaymentAmount(ml.single_max) })
   }
   return ''
 })
 
 const canSubmit = computed(() =>
   validAmount.value > 0
-    && amountFitsMethod(payBaseAmount.value, selectedMethod.value)
+    && amountFitsMethod(gatewayPayBaseAmount.value, selectedMethod.value)
     && hasNetwork.value
     && selectedLimit.value?.available !== false
 )
 
 const subPaymentAmount = computed(() => {
   const price = selectedPlan.value?.price ?? 0
-  return subscriptionPaymentAmountForCurrency(price, selectedCurrency.value)
+  return subscriptionPaymentAmountForCurrency(price, selectedCurrency.value, selectedExchangeRate.value)
 })
 
 const subFeeAmount = computed(() => {
@@ -906,8 +949,8 @@ const subTotalAmount = computed(() => {
   return roundPaymentAmount(subPaymentAmount.value + subFeeAmount.value, selectedCurrency.value)
 })
 
-function subscriptionTotalAmountForCurrency(value: number, currency: string): number {
-  const paymentAmount = subscriptionPaymentAmountForCurrency(value, currency)
+function subscriptionTotalAmountForCurrency(value: number, currency: string, fallbackMethodRate = 0): number {
+  const paymentAmount = subscriptionPaymentAmountForCurrency(value, currency, fallbackMethodRate)
   if (feeRate.value <= 0 || paymentAmount <= 0) return paymentAmount
   const fee = ceilPaymentAmount((paymentAmount * feeRate.value) / 100, currency)
   return roundPaymentAmount(paymentAmount + fee, currency)
@@ -923,7 +966,7 @@ const subMethodOptions = computed<PaymentMethodOption[]>(() => {
       type,
       display_name: ml?.display_name,
       fee_rate: ml?.fee_rate ?? 0,
-      available: ml?.available !== false && amountFitsMethod(subscriptionTotalAmountForCurrency(price, currency), type),
+      available: ml?.available !== false && amountFitsMethod(subscriptionTotalAmountForCurrency(price, currency, methodExchangeRate(type)), type),
     }
   })
 })
@@ -937,8 +980,8 @@ const canSubmitSubscription = computed(() =>
 
 // Auto-switch to first available method when current selection can't handle the amount
 watch(() => [payBaseAmount.value, selectedMethod.value] as const, ([amt, method]) => {
-  if (amt <= 0 || amountFitsMethod(amt, method)) return
-  const available = enabledMethods.value.find((m) => amountFitsMethod(amt, m))
+  if (amt <= 0 || amountFitsMethod(balanceGatewayAmountForMethod(amt, method), method)) return
+  const available = enabledMethods.value.find((m) => amountFitsMethod(balanceGatewayAmountForMethod(amt, m), m))
   if (available) selectedMethod.value = available
 })
 
