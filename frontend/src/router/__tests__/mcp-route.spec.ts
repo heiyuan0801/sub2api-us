@@ -31,3 +31,18 @@ describe('MCP OAuth route', () => {
     expect(router.currentRoute.value.query.redirect).toBe(path)
   })
 })
+
+describe('Desktop authorization route', () => {
+  it('preserves the desktop authorization request on the login page', async () => {
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+    const { default: router } = await import('@/router')
+    const record = router.getRoutes().find(route => route.name === 'DesktopAuthorize')
+    expect(record?.path).toBe('/desktop/authorize')
+    expect(record?.meta.requiresAuth).toBe(true)
+    expect(record?.meta.requiresAdmin).toBe(false)
+    const path = '/desktop/authorize?request_id=' + 'a'.repeat(43)
+    await router.push(path)
+    expect(router.currentRoute.value.path).toBe('/login')
+    expect(router.currentRoute.value.query.redirect).toBe(path)
+  })
+})

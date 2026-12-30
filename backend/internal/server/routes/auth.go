@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Wei-Shaw/sub2api/internal/desktopauth"
 	"github.com/Wei-Shaw/sub2api/internal/handler"
 	"github.com/Wei-Shaw/sub2api/internal/middleware"
 	servermiddleware "github.com/Wei-Shaw/sub2api/internal/server/middleware"
@@ -47,6 +48,23 @@ func RegisterAuthRoutes(
 		IPv6PrefixBits: 64,
 	})
 	blockBotRegUA := blockScriptedRegisterUA()
+
+	desktop := h.Auth.DesktopAuth(desktopauth.NewStore(redisClient))
+	desktopLimit := func(name string, limit int) gin.HandlerFunc {
+		return rateLimiter.LimitWithOptions("desktop-"+name, limit, time.Minute, middleware.RateLimitOptions{
+			FailureMode: middleware.RateLimitFailClose, IPv6PrefixBits: 64,
+		})
+	}
+	desktopHeaders := func(c *gin.Context) {
+		c.Header("Cache-Control", "no-store")
+		c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 2048)
+		c.Next()
+	}
+	device := v1.Group("/auth/desktop", desktopHeaders, servermiddleware.BackendModeAuthGuard(settingService))
+	device.POST("/start", desktopLimit("start", 20), desktop.Start)
+	device.POST("/exchange", desktopLimit("exchange", 240), desktop.Exchange)
+	device.POST("/me", desktopLimit("me", 120), desktop.Me)
+	device.POST("/logout", desktopLimit("logout", 30), desktop.Logout)
 
 	// 公开接口
 	auth := v1.Group("/auth")
@@ -329,6 +347,8 @@ func RegisterAuthRoutes(
 	authenticated.Use(panelRateLimiter.Global())
 	{
 		authenticated.GET("/auth/me", h.Auth.GetCurrentUser)
+		authenticated.POST("/auth/desktop/info", desktopHeaders, desktopLimit("info", 120), desktop.Info)
+		authenticated.POST("/auth/desktop/decision", desktopHeaders, desktopLimit("decision", 30), gin.HandlerFunc(auditLog), desktop.Decision)
 		// 撤销所有会话（需要认证）
 		authenticated.POST("/auth/revoke-all-sessions", h.Auth.RevokeAllSessions)
 		authenticated.POST("/auth/oauth/bind-token", h.Auth.PrepareOAuthBindAccessTokenCookie)

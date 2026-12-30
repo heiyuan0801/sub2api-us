@@ -21,6 +21,7 @@ describe('consoleShell route host matching', () => {
   })
 
   it('excludes standalone/fullscreen sub2api-us authenticated routes from AppLayout host', () => {
+    expect(isConsoleLayoutRoute({ requiresAuth: true }, { path: '/desktop/authorize' }, true)).toBe(false)
     expect(isConsoleLayoutRoute({ requiresAuth: true }, { path: '/oauth/mcp/authorize' }, true)).toBe(false)
     expect(isConsoleLayoutRoute({ requiresAuth: true }, { path: '/admin/festival/preview' }, true)).toBe(false)
     expect(
