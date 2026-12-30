@@ -59,10 +59,12 @@ type Ticket struct {
 	Status    string `json:"status,omitempty"`
 }
 
-func randomSecret() string {
+func randomSecret() (string, error) {
 	var b [32]byte
-	rand.Read(b[:])
-	return base64.RawURLEncoding.EncodeToString(b[:])
+	if _, err := rand.Read(b[:]); err != nil {
+		return "", ErrUnavailable
+	}
+	return base64.RawURLEncoding.EncodeToString(b[:]), nil
 }
 
 func digest(value string) string {
@@ -89,7 +91,10 @@ func (s *Store) Start(ctx context.Context, challenge string) (Ticket, error) {
 	if !validSecret(challenge) {
 		return Ticket{}, ErrInvalid
 	}
-	id := randomSecret()
+	id, err := randomSecret()
+	if err != nil {
+		return Ticket{}, err
+	}
 	code := rand.Text()
 	req := request{Status: Pending, Code: code[:4] + "-" + code[4:8], Challenge: challenge}
 	encoded, err := json.Marshal(req)
@@ -154,9 +159,13 @@ func (s *Store) Decide(ctx context.Context, id string, approval *Identity) (stri
 		if approval.UserID <= 0 {
 			return "", ErrInvalid
 		}
+		generation, err := randomSecret()
+		if err != nil {
+			return "", err
+		}
 		req.Status = Approved
 		req.Identity = *approval
-		req.Identity.Generation, err = generationScript.Run(ctx, s.client, []string{GenerationKey(approval.UserID)}, randomSecret(), int64((SessionTTL+RequestTTL)/time.Second)).Text()
+		req.Identity.Generation, err = generationScript.Run(ctx, s.client, []string{GenerationKey(approval.UserID)}, generation, int64((SessionTTL+RequestTTL)/time.Second)).Text()
 		if err != nil {
 			return "", ErrUnavailable
 		}
@@ -204,7 +213,11 @@ func (s *Store) Exchange(ctx context.Context, id, verifier string, verify func(I
 	if err != nil {
 		return "", "", err
 	}
-	token := tokenPrefix + randomSecret()
+	secret, err := randomSecret()
+	if err != nil {
+		return "", "", err
+	}
+	token := tokenPrefix + secret
 	keys := []string{requestKey(id), GenerationKey(req.Identity.UserID), sessionKey(token)}
 	ok, err := redeemScript.Run(ctx, s.client, keys, raw, req.Identity.Generation, encoded, int64(SessionTTL/time.Second)).Int()
 	if err != nil {

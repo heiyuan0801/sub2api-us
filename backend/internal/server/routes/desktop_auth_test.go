@@ -71,9 +71,11 @@ func newDesktopFixture(t *testing.T) *desktopFixture {
 	return &desktopFixture{router, users, cache, client}
 }
 
-func newDesktopSecrets() (string, string) {
+func newDesktopSecrets(t *testing.T) (string, string) {
+	t.Helper()
 	var entropy [32]byte
-	rand.Read(entropy[:])
+	_, err := rand.Read(entropy[:])
+	require.NoError(t, err)
 	verifier := base64.RawURLEncoding.EncodeToString(entropy[:])
 	hash := sha256.Sum256([]byte(verifier))
 	return verifier, base64.RawURLEncoding.EncodeToString(hash[:])
@@ -106,12 +108,13 @@ func (f *desktopFixture) call(t *testing.T, action, bearer string, body gin.H, s
 
 func (f *desktopFixture) start(t *testing.T) (string, string) {
 	t.Helper()
-	verifier, challenge := newDesktopSecrets()
+	verifier, challenge := newDesktopSecrets(t)
 	data := f.call(t, "start", "", gin.H{"challenge": challenge}, 200)
 	require.Equal(t, float64(300), data["expires_in"])
 	require.Regexp(t, "^[A-Z2-7]{4}-[A-Z2-7]{4}$", data["user_code"])
 	require.Regexp(t, "^[a-zA-Z0-9_-]{43}$", data["request_id"])
-	id := data["request_id"].(string)
+	id, ok := data["request_id"].(string)
+	require.True(t, ok)
 	info := f.call(t, "info", desktopBrowser, gin.H{"request_id": id}, 200)
 	require.Equal(t, data["user_code"], info["user_code"])
 	require.Equal(t, "pending", info["status"])
@@ -127,7 +130,9 @@ func (f *desktopFixture) issue(t *testing.T) string {
 	require.Equal(t, "approved", data["status"])
 	require.Equal(t, float64(30*86400), data["expires_in"])
 	require.Equal(t, map[string]any{"id": float64(42), "email": "demo@example.test", "username": "OpenMo Demo", "balance": f.users.user.Balance}, data["user"])
-	return data["token"].(string)
+	token, ok := data["token"].(string)
+	require.True(t, ok)
+	return token
 }
 
 func TestDesktopAuthScopedSession(t *testing.T) {
@@ -204,11 +209,13 @@ func TestDesktopAuthBrowserApprovalAndProof(t *testing.T) {
 	require.Equal(t, "approved", f.call(t, "decision", desktopBrowser, decision, 200)["status"])
 	decision["approve"] = false
 	require.Equal(t, "expired", f.call(t, "decision", desktopBrowser, decision, 200)["status"])
-	wrong, _ := newDesktopSecrets()
+	wrong, _ := newDesktopSecrets(t)
 	f.call(t, "exchange", "", gin.H{"request_id": id, "verifier": wrong}, 401)
 	result := f.call(t, "exchange", "", proof, 200)
 	require.Equal(t, "approved", result["status"])
-	require.Equal(t, float64(f.users.user.ID), result["user"].(map[string]any)["id"])
+	user, ok := result["user"].(map[string]any)
+	require.True(t, ok)
+	require.Equal(t, float64(f.users.user.ID), user["id"])
 	require.Equal(t, map[string]any{"status": "expired"}, f.call(t, "exchange", "", proof, 200))
 }
 
@@ -255,7 +262,7 @@ func TestDesktopAuthValidationAndLimits(t *testing.T) {
 	f.call(t, "info", desktopBrowser, gin.H{"request_id": "bogus"}, 400)
 	f.call(t, "exchange", "", gin.H{"request_id": "bogus", "verifier": "bogus"}, 400)
 	f.call(t, "logout", "", nil, 401)
-	_, challenge := newDesktopSecrets()
+	_, challenge := newDesktopSecrets(t)
 	for range 15 {
 		f.call(t, "start", "", gin.H{"challenge": challenge}, 200)
 	}
