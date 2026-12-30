@@ -808,7 +808,7 @@ async function checkReadiness() {
 }
 
 watch(
-  [locale, siteName, () => appStore.siteLogo, () => appStore.backendModeEnabled, () => route.fullPath],
+  [() => locale.value, siteName, () => appStore.siteLogo, () => appStore.backendModeEnabled, () => route.fullPath],
   () => {
     const activeLocale = isLocaleCode(locale.value) ? locale.value : undefined
     const urlLocale = isLocaleCode(route.query.lang) ? route.query.lang : undefined
@@ -828,6 +828,18 @@ watch(
     })
   },
   { immediate: true }
+)
+
+watch(
+  () => locale.value,
+  (nextLocale, prevLocale) => {
+    if (!nextLocale || nextLocale === prevLocale) return
+    for (const key of Object.keys(detailCache)) {
+      delete detailCache[Number(key)]
+    }
+    void loadPublicChannels()
+    void loadPublicGroupRates()
+  }
 )
 
 onMounted(() => {

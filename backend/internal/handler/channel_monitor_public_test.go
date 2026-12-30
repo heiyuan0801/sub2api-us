@@ -211,3 +211,152 @@ func TestChannelMonitorPublicEndpoints_SanitizedAndModeGated(t *testing.T) {
 	rV2.ServeHTTP(wV2Detail, httptest.NewRequest(http.MethodGet, "/api/v1/public/channel-monitors/11/status", nil))
 	require.Equal(t, http.StatusNotFound, wV2Detail.Code)
 }
+
+type stubMonitorGroupReader struct {
+	groups []service.Group
+}
+
+func (s stubMonitorGroupReader) ListActive(context.Context) ([]service.Group, error) {
+	return s.groups, nil
+}
+
+func TestChannelMonitorUserHandler_LocalizesGroupNames(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	now := time.Now().UTC()
+	lat := 900
+
+	repo := &publicChannelMonitorRepoStub{
+		monitors: []*service.ChannelMonitor{
+			{
+				ID:           1,
+				Name:         "中国大模型",
+				Provider:     "openai",
+				PrimaryModel: "deepseek-v4.1-flash",
+				GroupName:    "中国大模型",
+				Enabled:      true,
+				CheckMode:    service.MonitorCheckModeProbe,
+			},
+			{
+				ID:           2,
+				Name:         "DeepSeek Official API",
+				Provider:     "deepseek",
+				PrimaryModel: "deepseek-v4.1-flash",
+				GroupName:    "DeepSeek Official API",
+				Enabled:      true,
+				CheckMode:    service.MonitorCheckModeProbe,
+			},
+			{
+				ID:           3,
+				Name:         "Custom Edge Probe",
+				Provider:     "deepseek",
+				PrimaryModel: "deepseek-v4.1-flash",
+				GroupName:    "DeepSeek 自部署",
+				Enabled:      true,
+				CheckMode:    service.MonitorCheckModeProbe,
+			},
+		},
+		latestByID: map[int64][]*service.ChannelMonitorLatest{
+			1: {{Model: "deepseek-v4.1-flash", Status: "operational", LatencyMs: &lat, CheckedAt: now}},
+			2: {{Model: "deepseek-v4.1-flash", Status: "operational", LatencyMs: &lat, CheckedAt: now}},
+			3: {{Model: "deepseek-v4.1-flash", Status: "operational", LatencyMs: &lat, CheckedAt: now}},
+		},
+		availByID:   map[int64][]*service.ChannelMonitorAvailability{},
+		historyByID: map[int64][]*service.ChannelMonitorHistoryEntry{},
+		availWindows: map[int][]*service.ChannelMonitorAvailability{
+			7:  {{Model: "deepseek-v4.1-flash", WindowDays: 7, TotalChecks: 10, OperationalChecks: 10, AvailabilityPct: 100}},
+			15: {{Model: "deepseek-v4.1-flash", WindowDays: 15, TotalChecks: 10, OperationalChecks: 10, AvailabilityPct: 100}},
+			30: {{Model: "deepseek-v4.1-flash", WindowDays: 30, TotalChecks: 10, OperationalChecks: 10, AvailabilityPct: 100}},
+		},
+	}
+
+	monSvc := service.NewChannelMonitorService(repo, nil)
+	monSvc.SetGroupReader(stubMonitorGroupReader{
+		groups: []service.Group{
+			{
+				ID:   12,
+				Name: "中国大模型",
+				I18n: domain.GroupI18n{
+					"en": {Name: "Chinese AI Models"},
+					"zh": {Name: "中国 AI 模型"},
+					"ja": {Name: "中国AIモデル"},
+				},
+			},
+			{
+				ID:   2,
+				Name: "DeepSeek Official API",
+				I18n: domain.GroupI18n{
+					"en": {Name: "DeepSeek Official API"},
+					"zh": {Name: "DeepSeek 官方 API"},
+				},
+			},
+			{
+				ID:   11,
+				Name: "DeepSeek 自部署  ", // trailing spaces in DB
+				I18n: domain.GroupI18n{
+					"en": {Name: "DeepSeek Self-Deployment"},
+					"zh": {Name: "DeepSeek 自部署"},
+				},
+			},
+		},
+	})
+
+	settingsV1 := service.NewSettingService(publicMonitorSettingRepoStub{
+		values: map[string]string{
+			service.SettingKeyChannelMonitorEnabled: "true",
+			service.SettingKeyChannelMonitorMode:    service.ChannelMonitorModeV1,
+		},
+	}, &config.Config{})
+	h := NewChannelMonitorUserHandler(monSvc, settingsV1)
+
+	r := gin.New()
+	r.GET("/api/v1/public/channel-monitors", h.PublicList)
+	r.GET("/api/v1/public/channel-monitors/:id/status", h.PublicStatus)
+	r.GET("/api/v1/channel-monitors", h.List)
+
+	// 1) English Accept-Language localizes Chinese group names & preserves custom monitor title
+	reqEn := httptest.NewRequest(http.MethodGet, "/api/v1/public/channel-monitors", nil)
+	reqEn.Header.Set("Accept-Language", "en")
+	wEn := httptest.NewRecorder()
+	r.ServeHTTP(wEn, reqEn)
+	require.Equal(t, http.StatusOK, wEn.Code)
+	require.Contains(t, wEn.Header().Values("Vary"), "Accept-Language")
+
+	var listEn struct {
+		Data struct {
+			Items []channelMonitorUserListItem `json:"items"`
+		} `json:"data"`
+	}
+	require.NoError(t, json.Unmarshal(wEn.Body.Bytes(), &listEn))
+	require.Len(t, listEn.Data.Items, 3)
+	require.Equal(t, "Chinese AI Models", listEn.Data.Items[0].Name)
+	require.Equal(t, "Chinese AI Models", listEn.Data.Items[0].GroupName)
+	require.Equal(t, "DeepSeek Official API", listEn.Data.Items[1].Name)
+	require.Equal(t, "Custom Edge Probe", listEn.Data.Items[2].Name)
+	require.Equal(t, "DeepSeek Self-Deployment", listEn.Data.Items[2].GroupName)
+
+	// 2) Chinese Accept-Language localizes English group name on authenticated List too
+	reqZh := httptest.NewRequest(http.MethodGet, "/api/v1/channel-monitors", nil)
+	reqZh.Header.Set("Accept-Language", "zh-CN,zh;q=0.9")
+	wZh := httptest.NewRecorder()
+	r.ServeHTTP(wZh, reqZh)
+	require.Equal(t, http.StatusOK, wZh.Code)
+	var listZh struct {
+		Data struct {
+			Items []channelMonitorUserListItem `json:"items"`
+		} `json:"data"`
+	}
+	require.NoError(t, json.Unmarshal(wZh.Body.Bytes(), &listZh))
+	require.Equal(t, "中国 AI 模型", listZh.Data.Items[0].Name)
+	require.Equal(t, "DeepSeek 官方 API", listZh.Data.Items[1].Name)
+
+	// 3) Query ?lang=ja overrides and localizes detail endpoint too
+	wJa := httptest.NewRecorder()
+	r.ServeHTTP(wJa, httptest.NewRequest(http.MethodGet, "/api/v1/public/channel-monitors/1/status?lang=ja", nil))
+	require.Equal(t, http.StatusOK, wJa.Code)
+	var detJa struct {
+		Data channelMonitorUserDetailResponse `json:"data"`
+	}
+	require.NoError(t, json.Unmarshal(wJa.Body.Bytes(), &detJa))
+	require.Equal(t, "中国AIモデル", detJa.Data.Name)
+	require.Equal(t, "中国AIモデル", detJa.Data.GroupName)
+}

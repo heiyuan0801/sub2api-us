@@ -68,6 +68,12 @@ type channelMonitorRuntimeReader interface {
 	GetChannelMonitorRuntime(ctx context.Context) ChannelMonitorRuntime
 }
 
+// channelMonitorGroupReader is the optional group list reader used to localize
+// monitor display/group names according to Accept-Language on user & public views.
+type channelMonitorGroupReader interface {
+	ListActive(ctx context.Context) ([]Group, error)
+}
+
 // ChannelMonitorService 渠道监控管理服务。
 type ChannelMonitorService struct {
 	repo      ChannelMonitorRepository
@@ -75,6 +81,9 @@ type ChannelMonitorService struct {
 	// settings is optional; when nil, RunCheck fails closed for active probes
 	// (mode defaults to v2 / retired) so tests without settings never hit upstream.
 	settings channelMonitorRuntimeReader
+	// groupReader is optional; when set, user/public monitor responses localize
+	// matching group & monitor names using groups.i18n.
+	groupReader channelMonitorGroupReader
 	// scheduler 由 wire 通过 SetScheduler 注入；CRUD 后调用对应钩子即时同步任务。
 	// 测试或未注入场景下保持 nil，所有钩子调用变为 no-op。
 	scheduler MonitorScheduler
@@ -104,6 +113,81 @@ func (s *ChannelMonitorService) SetRuntimeReader(r channelMonitorRuntimeReader) 
 		return
 	}
 	s.settings = r
+}
+
+// SetGroupReader injects the optional active-group reader used to localize
+// monitor and group display names on user-facing and public status endpoints.
+func (s *ChannelMonitorService) SetGroupReader(r channelMonitorGroupReader) {
+	if s == nil {
+		return
+	}
+	s.groupReader = r
+}
+
+// ResolveGroupLocalizer returns a best-effort localizer that maps monitor
+// (name, groupName) pairs to the matching active group's i18n display name for
+// acceptLanguage. Failures or missing groupReader degrade silently to identity.
+func (s *ChannelMonitorService) ResolveGroupLocalizer(ctx context.Context, acceptLanguage string) func(name, groupName string) (string, string) {
+	identity := func(name, groupName string) (string, string) { return name, groupName }
+	if s == nil || s.groupReader == nil || strings.TrimSpace(acceptLanguage) == "" {
+		return identity
+	}
+	groups, err := s.groupReader.ListActive(ctx)
+	if err != nil || len(groups) == 0 {
+		return identity
+	}
+
+	type localizedEntry struct {
+		localized string
+		aliases   map[string]struct{}
+	}
+	byAlias := make(map[string]*localizedEntry, len(groups)*2)
+	for i := range groups {
+		g := &groups[i]
+		baseName := strings.TrimSpace(g.Name)
+		if baseName == "" {
+			continue
+		}
+		localized := strings.TrimSpace(g.I18n.LocalizeName(acceptLanguage, baseName))
+		if localized == "" {
+			localized = baseName
+		}
+		aliases := make(map[string]struct{}, len(g.I18n)+1)
+		aliases[strings.ToLower(baseName)] = struct{}{}
+		for _, text := range g.I18n {
+			if alias := strings.TrimSpace(text.Name); alias != "" {
+				aliases[strings.ToLower(alias)] = struct{}{}
+			}
+		}
+		entry := &localizedEntry{localized: localized, aliases: aliases}
+		// Raw group name wins on collision; i18n aliases fill remaining slots.
+		byAlias[strings.ToLower(baseName)] = entry
+		for alias := range aliases {
+			if _, exists := byAlias[alias]; !exists {
+				byAlias[alias] = entry
+			}
+		}
+	}
+
+	return func(name, groupName string) (string, string) {
+		normGroup := strings.ToLower(strings.TrimSpace(groupName))
+		normName := strings.ToLower(strings.TrimSpace(name))
+		entry := byAlias[normGroup]
+		if entry == nil {
+			entry = byAlias[normName]
+		}
+		if entry == nil {
+			return name, groupName
+		}
+		outName, outGroup := name, groupName
+		if _, ok := entry.aliases[normGroup]; ok {
+			outGroup = entry.localized
+		}
+		if _, ok := entry.aliases[normName]; ok {
+			outName = entry.localized
+		}
+		return outName, outGroup
+	}
 }
 
 func (s *ChannelMonitorService) probeRuntime(ctx context.Context) ChannelMonitorRuntime {
