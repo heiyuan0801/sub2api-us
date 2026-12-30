@@ -343,7 +343,7 @@ function readStoredViewMode(): MonitorViewMode {
   return 'rows'
 }
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const appStore = useAppStore()
 const { providerLabel, formatRelativeTime } = useChannelMonitorFormat()
 
@@ -644,6 +644,18 @@ async function loadGroupRates() {
     // Rate badges are optional enhancements; ignore failures silently.
   }
 }
+
+watch(
+  () => locale?.value,
+  (nextLocale, prevLocale) => {
+    if (!nextLocale || nextLocale === prevLocale) return
+    for (const key of Object.keys(detailCache)) {
+      delete detailCache[Number(key)]
+    }
+    void refresh(true)
+    void loadGroupRates()
+  },
+)
 
 onMounted(() => {
   clock = setInterval(() => { nowMs.value = Date.now() + clockOffset }, 5000)

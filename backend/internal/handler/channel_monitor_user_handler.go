@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"strings"
 	"time"
 
 	"github.com/Wei-Shaw/sub2api/internal/domain"
@@ -165,8 +166,16 @@ func userMonitorDetailToResponse(d *service.UserMonitorDetail) *channelMonitorUs
 
 // --- Handlers ---
 
+func monitorRequestLanguage(c *gin.Context) string {
+	if lang := strings.TrimSpace(c.Query("lang")); lang != "" {
+		return lang
+	}
+	return strings.TrimSpace(c.GetHeader("Accept-Language"))
+}
+
 // List GET /api/v1/channel-monitors
 func (h *ChannelMonitorUserHandler) List(c *gin.Context) {
+	c.Writer.Header().Add("Vary", "Accept-Language")
 	if !h.featureEnabled(c) {
 		response.Success(c, gin.H{"items": []channelMonitorUserListItem{}})
 		return
@@ -176,16 +185,20 @@ func (h *ChannelMonitorUserHandler) List(c *gin.Context) {
 		response.ErrorFrom(c, err)
 		return
 	}
+	localize := h.monitorService.ResolveGroupLocalizer(c.Request.Context(), monitorRequestLanguage(c))
 	includeQuota := h.quotaVisible(c)
 	items := make([]channelMonitorUserListItem, 0, len(views))
 	for _, v := range views {
-		items = append(items, userMonitorViewToItem(v, includeQuota))
+		item := userMonitorViewToItem(v, includeQuota)
+		item.Name, item.GroupName = localize(item.Name, item.GroupName)
+		items = append(items, item)
 	}
 	response.Success(c, gin.H{"items": items, "server_time": time.Now().UTC()})
 }
 
 // GetStatus GET /api/v1/channel-monitors/:id/status
 func (h *ChannelMonitorUserHandler) GetStatus(c *gin.Context) {
+	c.Writer.Header().Add("Vary", "Accept-Language")
 	if !h.featureEnabled(c) {
 		response.ErrorFrom(c, service.ErrChannelMonitorNotFound)
 		return
@@ -200,13 +213,17 @@ func (h *ChannelMonitorUserHandler) GetStatus(c *gin.Context) {
 		response.ErrorFrom(c, err)
 		return
 	}
-	response.Success(c, userMonitorDetailToResponse(detail))
+	out := userMonitorDetailToResponse(detail)
+	localize := h.monitorService.ResolveGroupLocalizer(c.Request.Context(), monitorRequestLanguage(c))
+	out.Name, out.GroupName = localize(out.Name, out.GroupName)
+	response.Success(c, out)
 }
 
 // PublicList GET /api/v1/public/channel-monitors
 // 匿名公开只读渠道监控列表：仅返回脱敏后的健康状态、延迟、可用率与心率时间轴，
 // 强制剥离账号配额/余额快照，不暴露端点地址、密钥或错误堆栈。
 func (h *ChannelMonitorUserHandler) PublicList(c *gin.Context) {
+	c.Writer.Header().Add("Vary", "Accept-Language")
 	c.Header("Cache-Control", "public, max-age=15")
 	if !h.featureEnabled(c) {
 		response.Success(c, gin.H{"items": []channelMonitorUserListItem{}, "server_time": time.Now().UTC()})
@@ -217,9 +234,12 @@ func (h *ChannelMonitorUserHandler) PublicList(c *gin.Context) {
 		response.ErrorFrom(c, err)
 		return
 	}
+	localize := h.monitorService.ResolveGroupLocalizer(c.Request.Context(), monitorRequestLanguage(c))
 	items := make([]channelMonitorUserListItem, 0, len(views))
 	for _, v := range views {
-		items = append(items, userMonitorViewToItem(v, false))
+		item := userMonitorViewToItem(v, false)
+		item.Name, item.GroupName = localize(item.Name, item.GroupName)
+		items = append(items, item)
 	}
 	response.Success(c, gin.H{"items": items, "server_time": time.Now().UTC()})
 }
@@ -227,6 +247,7 @@ func (h *ChannelMonitorUserHandler) PublicList(c *gin.Context) {
 // PublicStatus GET /api/v1/public/channel-monitors/:id/status
 // 匿名公开只读单渠道多窗口可用率明细（7d/15d/30d）。
 func (h *ChannelMonitorUserHandler) PublicStatus(c *gin.Context) {
+	c.Writer.Header().Add("Vary", "Accept-Language")
 	c.Header("Cache-Control", "public, max-age=15")
 	if !h.featureEnabled(c) {
 		response.ErrorFrom(c, service.ErrChannelMonitorNotFound)
@@ -241,5 +262,8 @@ func (h *ChannelMonitorUserHandler) PublicStatus(c *gin.Context) {
 		response.ErrorFrom(c, err)
 		return
 	}
-	response.Success(c, userMonitorDetailToResponse(detail))
+	out := userMonitorDetailToResponse(detail)
+	localize := h.monitorService.ResolveGroupLocalizer(c.Request.Context(), monitorRequestLanguage(c))
+	out.Name, out.GroupName = localize(out.Name, out.GroupName)
+	response.Success(c, out)
 }
