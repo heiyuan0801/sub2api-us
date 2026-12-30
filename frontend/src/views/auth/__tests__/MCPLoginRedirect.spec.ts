@@ -53,9 +53,16 @@ afterEach(() => {
   Object.defineProperty(window, 'location', { configurable: true, value: originalLocation })
 })
 
+const mobileAuthorizationPath = '/oauth/authorize?' + new URLSearchParams({
+  response_type: 'code', client_id: 'openmo-ios', redirect_uri: 'openmo://auth',
+  state: 'mobile-state', code_challenge: 'a'.repeat(43), code_challenge_method: 'S256',
+  scope: 'profile offline_access devices billing:read'
+}).toString()
+
 describe.each([
   ['MCP', mcpAuthorizationPath],
-  ['Desktop', '/desktop/authorize?request_id=' + 'a'.repeat(43)]
+  ['Desktop', '/desktop/authorize?request_id=' + 'a'.repeat(43)],
+  ['Mobile', mobileAuthorizationPath]
 ])('%s authorization through existing sign-in flows', (_name, authorizationPath) => {
   beforeEach(() => {
     route.query = { redirect: authorizationPath }

@@ -76,4 +76,25 @@ describe('Desktop authorization route', () => {
     expect(router.currentRoute.value.path).toBe('/login')
     expect(router.currentRoute.value.query.redirect).toBe(path)
   })
+
+  it('preserves the mobile OAuth authorization query on the login page', async () => {
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+    const { default: router } = await import('@/router')
+    const record = router.getRoutes().find(route => route.name === 'MobileOAuthAuthorize')
+    expect(record?.path).toBe('/oauth/authorize')
+    expect(record?.meta.requiresAuth).toBe(true)
+    expect(record?.meta.requiresAdmin).toBe(false)
+    const path = '/oauth/authorize?' + new URLSearchParams({
+      response_type: 'code',
+      client_id: 'openmo-ios',
+      redirect_uri: 'openmo://auth',
+      state: 'mobile-state',
+      code_challenge: 'a'.repeat(43),
+      code_challenge_method: 'S256',
+      scope: 'profile offline_access devices billing:read'
+    }).toString()
+    await router.push(path)
+    expect(router.currentRoute.value.path).toBe('/login')
+    expect(router.currentRoute.value.query.redirect).toBe(path)
+  })
 })
