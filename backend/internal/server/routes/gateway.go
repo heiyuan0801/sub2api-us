@@ -5,10 +5,12 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/Wei-Shaw/sub2api/internal/config"
 	"github.com/Wei-Shaw/sub2api/internal/domain"
 	"github.com/Wei-Shaw/sub2api/internal/handler"
+	ratelimit "github.com/Wei-Shaw/sub2api/internal/middleware"
 	pkghttputil "github.com/Wei-Shaw/sub2api/internal/pkg/httputil"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/openaivideo"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/requestmodel"
@@ -16,6 +18,7 @@ import (
 	"github.com/Wei-Shaw/sub2api/internal/service"
 
 	"github.com/gin-gonic/gin"
+	"github.com/redis/go-redis/v9"
 	"github.com/tidwall/gjson"
 )
 
@@ -30,6 +33,7 @@ func RegisterGatewayRoutes(
 	settingService *service.SettingService,
 	compositeResolver *service.CompositeRouteResolver,
 	cfg *config.Config,
+	billingRedis ...*redis.Client,
 ) {
 	bodyMemoryBudget := pkghttputil.NewBodyMemoryBudget(cfg.Gateway.RequestBodyMemoryBudgetBytes)
 	bodyLimit := middleware.RequestBodyLimit(cfg.Gateway.MaxBodySize, bodyMemoryBudget)
@@ -53,12 +57,16 @@ func RegisterGatewayRoutes(
 		"/backend-api/codex/alpha/search": true,
 	}
 	toolBodyLimits := map[string]gin.HandlerFunc{
-		"/v1/tools/search": deepSeekSearchBodyLimit,
-		"/v1/tools/asr":    deepSeekASRBodyLimit,
-		"/v1/tools/ocr":    deepSeekOCRBodyLimit,
-		"/v1/tools/tts":    deepSeekTTSBodyLimit,
+		middleware.BillingRequestsPath: cappedToolLimit(16 << 10),
+		"/v1/tools/search":             deepSeekSearchBodyLimit,
+		"/v1/tools/asr":                deepSeekASRBodyLimit,
+		"/v1/tools/ocr":                deepSeekOCRBodyLimit,
+		"/v1/tools/tts":                deepSeekTTSBodyLimit,
 	}
 	groupBodyLimit := func(c *gin.Context) {
+		if c.FullPath() == middleware.BillingRequestsPath {
+			c.Header("Cache-Control", "no-store")
+		}
 		if limitFn, ok := toolBodyLimits[c.FullPath()]; ok {
 			limitFn(c)
 			return
@@ -234,6 +242,11 @@ func RegisterGatewayRoutes(
 	gateway.Use(endpointNorm)
 	gateway.Use(gin.HandlerFunc(apiKeyAuth), clusterOperations)
 	gateway.GET("/sub2api/billing", h.Gateway.KeyBillingInfo)
+	var limiter *ratelimit.RateLimiter
+	if len(billingRedis) > 0 && billingRedis[0] != nil {
+		limiter = ratelimit.NewRateLimiter(billingRedis[0])
+	}
+	gateway.POST("/sub2api/billing/requests", billingLookupLimit(limiter), h.Gateway.KeyBillingRequests)
 	gateway.Use(groupModelAllowlist)
 	gateway.Use(rejectConflictingFields)
 	gateway.Use(compositeTarget)
@@ -1041,5 +1054,28 @@ func compositeRouteEndpointForPath(path string) string {
 		return service.CompositeRouteEndpointGemini
 	default:
 		return service.CompositeRouteEndpointAny
+	}
+}
+
+func billingLookupLimit(limiter *ratelimit.RateLimiter) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		key, ok := middleware.GetAPIKeyFromContext(c)
+		if !ok || key == nil || key.ID <= 0 {
+			middleware.AbortWithError(c, http.StatusUnauthorized, "UNAUTHORIZED", "Invalid API key")
+			return
+		}
+		if limiter != nil {
+			result, err := limiter.Allow(c.Request.Context(), fmt.Sprintf("billing-requests:key:%d", key.ID), 120, time.Minute)
+			if err != nil {
+				middleware.AbortWithError(c, http.StatusServiceUnavailable, "UNAVAILABLE", "Billing lookup unavailable")
+				return
+			}
+			if !result.Allowed {
+				c.Header("Retry-After", fmt.Sprint(max(1, int(result.RetryAfter.Seconds())+1)))
+				middleware.AbortWithError(c, http.StatusTooManyRequests, "RATE_LIMIT_EXCEEDED", "Too many billing requests")
+				return
+			}
+		}
+		c.Next()
 	}
 }

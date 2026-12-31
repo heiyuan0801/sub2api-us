@@ -13,7 +13,8 @@ import (
 // ClusterGatewayOperations runs after authentication on every gateway alias.
 func ClusterGatewayOperations(m *clusterops.Manager) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		if !m.Enabled() || (c.Request.Method == http.MethodGet && !strings.EqualFold(c.GetHeader("Upgrade"), "websocket")) || strings.HasSuffix(c.Request.URL.Path, "/count_tokens") {
+		billingLookup := c.Request.Method == http.MethodPost && c.Request.URL.Path == BillingRequestsPath
+		if !m.Enabled() || billingLookup || (c.Request.Method == http.MethodGet && !strings.EqualFold(c.GetHeader("Upgrade"), "websocket")) || strings.HasSuffix(c.Request.URL.Path, "/count_tokens") {
 			c.Next()
 			return
 		}

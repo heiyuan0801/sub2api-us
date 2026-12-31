@@ -270,3 +270,7 @@ func TestAccountUsageService_OpenAIQueriesPreserveRefreshError(t *testing.T) {
 		}
 	}
 }
+
+func (*usageBatchLogRepoStub) ListByAPIKeyAndRequestIDs(context.Context, int64, int64, []string) ([]*UsageLog, error) {
+	return nil, nil
+}
