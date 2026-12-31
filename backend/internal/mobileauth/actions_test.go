@@ -13,7 +13,7 @@ import (
 func TestMobileActionsAreBoundToOneSessionAndPurpose(t *testing.T) {
 	cache := miniredis.RunT(t)
 	client := redis.NewClient(&redis.Options{Addr: cache.Addr(), MaxRetries: -1})
-	defer client.Close()
+	t.Cleanup(func() { require.NoError(t, client.Close()) })
 	s := NewStore(client)
 	ctx := context.Background()
 	session := Session{SessionID: "one", UserID: 42, ClientID: ClientIOS, TokenVersion: 5}
