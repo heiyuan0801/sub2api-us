@@ -196,7 +196,8 @@ func apiKeyAuthWithSubscription(apiKeyService *service.APIKeyService, subscripti
 		// authenticated key and must remain available after the completed
 		// generation consumes the key's remaining balance.
 		aggregateDiscovery := apiKey.IsAggregate && c.Request.Method == http.MethodGet && strings.HasSuffix(c.Request.URL.Path, "/models")
-		skipBilling := aggregateDiscovery ||
+		billingLookup := c.Request.Method == http.MethodPost && c.Request.URL.Path == BillingRequestsPath
+		skipBilling := billingLookup || aggregateDiscovery ||
 			c.Request.URL.Path == "/v1/usage" ||
 			billingInfoRequest ||
 			isAsyncImageTaskRead(c.Request.Method, c.Request.URL.Path) ||
@@ -212,7 +213,7 @@ func apiKeyAuthWithSubscription(apiKeyService *service.APIKeyService, subscripti
 			})
 			c.Set(string(ContextKeyUserRole), apiKey.User.Role)
 			setGroupContext(c, apiKey.Group)
-			if !billingInfoRequest {
+			if !billingInfoRequest && !billingLookup {
 				_ = apiKeyService.TouchLastUsed(c.Request.Context(), apiKey.ID)
 			}
 			c.Next()
@@ -225,7 +226,7 @@ func apiKeyAuthWithSubscription(apiKeyService *service.APIKeyService, subscripti
 		isSubscriptionType := apiKey.Group != nil && apiKey.Group.IsSubscriptionType()
 
 		// 倍率自省不需要订阅数据；/v1/usage 仍保留原有订阅读取行为。
-		if isSubscriptionType && subscriptionService != nil && !billingInfoRequest {
+		if isSubscriptionType && subscriptionService != nil && !billingInfoRequest && !billingLookup {
 			sub, subErr := subscriptionService.GetActiveSubscription(
 				c.Request.Context(),
 				apiKey.User.ID,
@@ -319,7 +320,7 @@ func apiKeyAuthWithSubscription(apiKeyService *service.APIKeyService, subscripti
 		})
 		c.Set(string(ContextKeyUserRole), apiKey.User.Role)
 		setGroupContext(c, apiKey.Group)
-		if !billingInfoRequest {
+		if !billingInfoRequest && !billingLookup {
 			_ = apiKeyService.TouchLastUsed(c.Request.Context(), apiKey.ID)
 		}
 

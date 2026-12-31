@@ -29,6 +29,7 @@ import (
 )
 
 type UsageLogRepository interface {
+	ListByAPIKeyAndRequestIDs(ctx context.Context, userID, apiKeyID int64, requestIDs []string) ([]*UsageLog, error)
 	// Create creates a usage log and returns whether it was actually inserted.
 	// inserted is false when the insert was skipped due to conflict (idempotent retries).
 	Create(ctx context.Context, log *UsageLog) (inserted bool, err error)

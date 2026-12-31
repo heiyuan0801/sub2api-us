@@ -3129,3 +3129,17 @@ var (
 	_ service.UsageLogRepository         = (*stubUsageLogRepo)(nil)
 	_ service.SettingRepository          = (*stubSettingRepo)(nil)
 )
+
+func (r *stubUsageLogRepo) ListByAPIKeyAndRequestIDs(_ context.Context, userID, apiKeyID int64, ids []string) ([]*service.UsageLog, error) {
+	var result []*service.UsageLog
+	for i := range r.userLogs[userID] {
+		log := &r.userLogs[userID][i]
+		for _, id := range ids {
+			if log.APIKeyID == apiKeyID && log.RequestID == id {
+				result = append(result, log)
+				break
+			}
+		}
+	}
+	return result, nil
+}

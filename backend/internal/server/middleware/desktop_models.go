@@ -16,12 +16,17 @@ func ProvideAPIKeyAuthMiddleware(keys *service.APIKeyService, subscriptions *ser
 	return APIKeyAuthMiddleware(apiKeyAuthWithSubscription(keys, subscriptions, cfg, desktopauth.NewStore(redisClient)))
 }
 
+const BillingRequestsPath = "/v1/sub2api/billing/requests"
+
 func desktopModelRoute(r *http.Request, platform string) bool {
 	if r.Method == http.MethodGet && r.URL.Path == "/v1/models" {
 		return true
 	}
 	if r.Method != http.MethodPost {
 		return false
+	}
+	if r.URL.Path == BillingRequestsPath {
+		return platform == service.PlatformOpenAI || platform == service.PlatformAnthropic
 	}
 	switch platform {
 	case service.PlatformOpenAI:

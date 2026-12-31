@@ -464,3 +464,14 @@ func (s *UsageService) GetStatsWithFilters(ctx context.Context, filters usagesta
 	stats.PopulateSavings()
 	return stats, nil
 }
+
+func (s *UsageService) ListByAPIKeyAndRequestIDs(ctx context.Context, userID, apiKeyID int64, ids []string) ([]*UsageLog, error) {
+	if userID <= 0 || apiKeyID <= 0 || len(ids) == 0 || len(ids) > 50 {
+		return nil, errors.New("invalid billing lookup scope")
+	}
+	requestIDs := make([]string, len(ids))
+	for i, id := range ids {
+		requestIDs[i] = "client:" + id
+	}
+	return s.usageRepo.ListByAPIKeyAndRequestIDs(ctx, userID, apiKeyID, requestIDs)
+}
