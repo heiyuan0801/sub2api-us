@@ -66,6 +66,11 @@ func RegisterAuthRoutes(
 	device.POST("/me", desktopLimit("me", 120), desktop.Me)
 	device.POST("/logout", desktopLimit("logout", 30), desktop.Logout)
 
+	relay := h.RelayTickets(redisClient)
+	deviceRelay := v1.Group("/relay", desktopHeaders, servermiddleware.BackendModeAuthGuard(settingService))
+	deviceRelay.POST("/ticket", desktopLimit("relay-ticket", 120), relay.Issue)
+	deviceRelay.POST("/redeem", desktopLimit("relay-redeem", 3000), relay.Redeem)
+
 	// 公开接口
 	auth := v1.Group("/auth")
 	auth.Use(servermiddleware.BackendModeAuthGuard(settingService))

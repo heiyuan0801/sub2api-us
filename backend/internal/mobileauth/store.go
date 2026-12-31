@@ -601,7 +601,16 @@ func (s *Store) AccessSession(ctx context.Context, accessToken string) (Session,
 	if !validPrefixedToken(accessToken, AccessPrefix) {
 		return Session{}, ErrUnauthorized
 	}
-	d := digest(accessToken)
+	return s.AccessSessionByDigest(ctx, digest(accessToken))
+}
+
+func (s *Store) AccessSessionByDigest(ctx context.Context, d string) (Session, error) {
+	if s == nil || s.client == nil {
+		return Session{}, ErrUnavailable
+	}
+	if !validPrefixedToken(d, "") {
+		return Session{}, ErrUnauthorized
+	}
 	sessionID, err := s.client.Get(ctx, accessKeyByDigest(d)).Result()
 	if errors.Is(err, redis.Nil) {
 		return Session{}, ErrUnauthorized
