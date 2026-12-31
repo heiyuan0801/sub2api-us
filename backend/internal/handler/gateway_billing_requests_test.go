@@ -55,9 +55,15 @@ func TestBillingRequestsZeroCostAndBalanceFailure(t *testing.T) {
 			var result map[string]any
 			require.NoError(t, json.Unmarshal(w.Body.Bytes(), &result))
 			require.Equal(t, []any{}, result["pending_client_request_ids"])
-			require.Equal(t, 0.0, result["items"].([]any)[0].(map[string]any)["actual_cost"])
+			items, ok := result["items"].([]any)
+			require.True(t, ok)
+			require.Len(t, items, 1)
+			first, ok := items[0].(map[string]any)
+			require.True(t, ok)
+			require.Equal(t, 0.0, first["actual_cost"])
 			if test.subscription {
-				balance := result["balance"].(map[string]any)
+				balance, ok := result["balance"].(map[string]any)
+				require.True(t, ok)
 				require.Equal(t, "subscription", balance["scope"])
 				require.Nil(t, balance["remaining"])
 			} else {

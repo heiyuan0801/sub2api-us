@@ -257,11 +257,11 @@ type UserDashboardStats struct {
 	TotalCacheCreationTokens int64   `json:"total_cache_creation_tokens"`
 	TotalCacheReadTokens     int64   `json:"total_cache_read_tokens"`
 	TotalTokens              int64   `json:"total_tokens"`
-	TotalCost                float64 `json:"total_cost"`         // 累计标准计费
-	TotalActualCost          float64 `json:"total_actual_cost"`  // 累计实际扣除
-	ActualCost               float64 `json:"actual_cost"`        // 累计实际扣除（别名）
-	SavedCost                float64 `json:"saved_cost"`         // 累计节省费用
-	SavedPercent             float64 `json:"saved_percent"`      // 累计节省百分比 (0-100, 1位小数)
+	TotalCost                float64 `json:"total_cost"`        // 累计标准计费
+	TotalActualCost          float64 `json:"total_actual_cost"` // 累计实际扣除
+	ActualCost               float64 `json:"actual_cost"`       // 累计实际扣除（别名）
+	SavedCost                float64 `json:"saved_cost"`        // 累计节省费用
+	SavedPercent             float64 `json:"saved_percent"`     // 累计节省百分比 (0-100, 1位小数)
 
 	// 今日 Token 使用统计
 	TodayRequests            int64   `json:"today_requests"`

@@ -514,11 +514,6 @@ func sanitizeEmailHeader(s string) string {
 	return strings.NewReplacer("\r", "", "\n", "").Replace(s)
 }
 
-// buildBalanceLowEmailBody builds HTML email for balance low notification.
-func (s *BalanceNotifyService) buildBalanceLowEmailBody(userName string, balance, threshold float64, siteName, rechargeURL string) string {
-	return s.buildBalanceLowEmailBodyWithContext(context.Background(), userName, balance, threshold, siteName, rechargeURL)
-}
-
 func (s *BalanceNotifyService) buildBalanceLowEmailBodyWithContext(ctx context.Context, userName string, balance, threshold float64, siteName, rechargeURL string) string {
 	var repo SettingRepository
 	if s != nil {
@@ -530,16 +525,16 @@ func (s *BalanceNotifyService) buildBalanceLowEmailBodyWithContext(ctx context.C
 	safeRechargeURL := sanitizeEmailLinkURL(rechargeURL)
 
 	var body strings.Builder
-	body.WriteString(`<p style="margin:0 0 8px 0;">Hello <strong style="color:#09090b;">` + escapedUser + `</strong>, your account balance is running low.</p>`)
-	body.WriteString(`<p style="margin:0 0 4px 0;color:#71717a;">` + escapedUser + `，您好，您的账户余额已低于提醒阈值。</p>`)
-	body.WriteString(emailKVTableHTML([]emailKVRow{
+	_, _ = body.WriteString(`<p style="margin:0 0 8px 0;">Hello <strong style="color:#09090b;">` + escapedUser + `</strong>, your account balance is running low.</p>`)
+	_, _ = body.WriteString(`<p style="margin:0 0 4px 0;color:#71717a;">` + escapedUser + `，您好，您的账户余额已低于提醒阈值。</p>`)
+	_, _ = body.WriteString(emailKVTableHTML([]emailKVRow{
 		{Label: "Current Balance / 当前余额", Value: fmt.Sprintf("$%.2f", balance), Emphasized: true},
 		{Label: "Alert Threshold / 提醒阈值", Value: fmt.Sprintf("$%.2f", threshold)},
 	}, false))
-	body.WriteString(`<p style="margin:0 0 6px 0;">Please top up to avoid service interruption.</p>`)
-	body.WriteString(`<p style="margin:0;color:#71717a;font-size:13px;">请及时充值以免服务中断。</p>`)
+	_, _ = body.WriteString(`<p style="margin:0 0 6px 0;">Please top up to avoid service interruption.</p>`)
+	_, _ = body.WriteString(`<p style="margin:0;color:#71717a;font-size:13px;">请及时充值以免服务中断。</p>`)
 	if safeRechargeURL != "" {
-		body.WriteString(emailDarkButtonHTML(html.EscapeString(safeRechargeURL), "Top Up Now / 立即充值"))
+		_, _ = body.WriteString(emailDarkButtonHTML(html.EscapeString(safeRechargeURL), "Top Up Now / 立即充值"))
 	}
 
 	return renderBrandedEmailFrame(brandedEmailFrameOptions{
@@ -552,11 +547,6 @@ func (s *BalanceNotifyService) buildBalanceLowEmailBodyWithContext(ctx context.C
 		FooterNoteHTML: "This email was sent automatically by " + escapedSite + ". 此邮件由系统自动发送，请勿回复。",
 		BrandFooter:    buildEmailBrandFooterHTML(brand),
 	})
-}
-
-// buildQuotaAlertEmailBody builds HTML email for account quota alert.
-func (s *BalanceNotifyService) buildQuotaAlertEmailBody(accountID int64, accountName, platform, dimLabel string, used, limit, remaining float64, thresholdDisplay, siteName string) string {
-	return s.buildQuotaAlertEmailBodyWithContext(context.Background(), accountID, accountName, platform, dimLabel, used, limit, remaining, thresholdDisplay, siteName)
 }
 
 func (s *BalanceNotifyService) buildQuotaAlertEmailBodyWithContext(ctx context.Context, accountID int64, accountName, platform, dimLabel string, used, limit, remaining float64, thresholdDisplay, siteName string) string {

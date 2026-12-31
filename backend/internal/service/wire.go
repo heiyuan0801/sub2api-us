@@ -500,7 +500,7 @@ func ProvideSubscriptionExpiryService(
 	authCacheInvalidator APIKeyAuthCacheInvalidator,
 	userRepo UserRepository,
 	groupRepo GroupRepository,
-	redisClient *redis.Client,
+	paymentLocks AutoPaymentLockCache,
 ) *SubscriptionExpiryService {
 	svc := NewSubscriptionExpiryService(userSubRepo, time.Minute)
 	svc.SetSettingRepository(settingRepo)
@@ -515,7 +515,7 @@ func ProvideSubscriptionExpiryService(
 		authCacheInvalidator,
 		userRepo,
 		groupRepo,
-		redisClient,
+		paymentLocks,
 		lockCache,
 		db,
 	)
@@ -1168,8 +1168,8 @@ func ProvidePaymentService(entClient *dbent.Client, registry *payment.Registry, 
 }
 
 // ProvideAutoTopUpService creates AutoTopUpService and hooks it into BalanceNotifyService for post-deduction triggers.
-func ProvideAutoTopUpService(entClient *dbent.Client, paymentService *PaymentService, loadBalancer payment.LoadBalancer, userRepo UserRepository, redisClient *redis.Client, balanceNotifyService *BalanceNotifyService) *AutoTopUpService {
-	svc := NewAutoTopUpService(entClient, paymentService, loadBalancer, userRepo, redisClient)
+func ProvideAutoTopUpService(entClient *dbent.Client, paymentService *PaymentService, loadBalancer payment.LoadBalancer, userRepo UserRepository, paymentLocks AutoPaymentLockCache, balanceNotifyService *BalanceNotifyService) *AutoTopUpService {
+	svc := NewAutoTopUpService(entClient, paymentService, loadBalancer, userRepo, paymentLocks)
 	if balanceNotifyService != nil {
 		balanceNotifyService.SetAutoTopUpService(svc)
 	}

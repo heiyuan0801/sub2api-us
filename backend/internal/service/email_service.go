@@ -447,11 +447,6 @@ func verifyCodeWithAttempts(
 	return nil
 }
 
-// buildVerifyCodeEmailBody 构建验证码邮件HTML内容
-func (s *EmailService) buildVerifyCodeEmailBody(code, siteName string) string {
-	return s.buildVerifyCodeEmailBodyWithContext(context.Background(), code, siteName)
-}
-
 func (s *EmailService) buildVerifyCodeEmailBodyWithContext(ctx context.Context, code, siteName string) string {
 	var repo SettingRepository
 	if s != nil {
@@ -641,11 +636,6 @@ func (s *EmailService) ConsumePasswordResetToken(ctx context.Context, email, tok
 	return nil
 }
 
-// buildPasswordResetEmailBody builds the HTML content for password reset email
-func (s *EmailService) buildPasswordResetEmailBody(resetURL, siteName string) string {
-	return s.buildPasswordResetEmailBodyWithContext(context.Background(), resetURL, siteName)
-}
-
 func (s *EmailService) buildPasswordResetEmailBodyWithContext(ctx context.Context, resetURL, siteName string) string {
 	var repo SettingRepository
 	if s != nil {
@@ -656,16 +646,16 @@ func (s *EmailService) buildPasswordResetEmailBodyWithContext(ctx context.Contex
 	safeResetURL := sanitizeEmailLinkURL(resetURL)
 
 	var body strings.Builder
-	body.WriteString(`<p style="margin:0 0 12px 0;">We received a request to reset the password for your account. Click the button below to choose a new password.</p>`)
+	_, _ = body.WriteString(`<p style="margin:0 0 12px 0;">We received a request to reset the password for your account. Click the button below to choose a new password.</p>`)
 	if safeResetURL != "" {
 		escapedURL := html.EscapeString(safeResetURL)
-		body.WriteString(emailDarkButtonHTML(escapedURL, "Reset password"))
-		body.WriteString(`<p style="margin:0 0 14px 0;">This link will expire in <strong style="color:#09090b;">30 minutes</strong>. If you did not request a password reset, you can safely ignore this email and your password will remain unchanged.</p>`)
-		body.WriteString(`<div style="padding:12px 14px;background-color:#fafafa;border:1px solid #e4e4e7;border-radius:8px;font-size:12px;line-height:1.5;color:#71717a;word-break:break-all;">If the button does not work, copy and paste this link into your browser:<br><span style="color:#18181b;">`)
-		body.WriteString(escapedURL)
-		body.WriteString(`</span></div>`)
+		_, _ = body.WriteString(emailDarkButtonHTML(escapedURL, "Reset password"))
+		_, _ = body.WriteString(`<p style="margin:0 0 14px 0;">This link will expire in <strong style="color:#09090b;">30 minutes</strong>. If you did not request a password reset, you can safely ignore this email and your password will remain unchanged.</p>`)
+		_, _ = body.WriteString(`<div style="padding:12px 14px;background-color:#fafafa;border:1px solid #e4e4e7;border-radius:8px;font-size:12px;line-height:1.5;color:#71717a;word-break:break-all;">If the button does not work, copy and paste this link into your browser:<br><span style="color:#18181b;">`)
+		_, _ = body.WriteString(escapedURL)
+		_, _ = body.WriteString(`</span></div>`)
 	} else {
-		body.WriteString(`<p style="margin:0;font-size:13px;color:#71717a;">This link will expire in <strong style="color:#09090b;">30 minutes</strong>. If you did not request a password reset, please ignore this email.</p>`)
+		_, _ = body.WriteString(`<p style="margin:0;font-size:13px;color:#71717a;">This link will expire in <strong style="color:#09090b;">30 minutes</strong>. If you did not request a password reset, please ignore this email.</p>`)
 	}
 
 	return renderBrandedEmailFrame(brandedEmailFrameOptions{

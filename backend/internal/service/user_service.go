@@ -7,9 +7,9 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"fmt"
-	"html"
 	infraerrors "github.com/Wei-Shaw/sub2api/internal/pkg/errors"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/pagination"
+	"html"
 	"image"
 	"image/color"
 	stddraw "image/draw"
@@ -260,10 +260,10 @@ const (
 
 // UpdateProfileRequest 更新用户资料请求
 type UpdateProfileRequest struct {
-	Email                  *string  `json:"email"`
-	Username               *string  `json:"username"`
-	AvatarURL              *string  `json:"avatar_url"`
-	Concurrency            *int     `json:"concurrency"`
+	Email                   *string  `json:"email"`
+	Username                *string  `json:"username"`
+	AvatarURL               *string  `json:"avatar_url"`
+	Concurrency             *int     `json:"concurrency"`
 	BalanceNotifyEnabled    *bool    `json:"balance_notify_enabled"`
 	BalanceNotifyThreshold  *float64 `json:"balance_notify_threshold"`
 	BalanceNotifyWebhookURL *string  `json:"balance_notify_webhook_url"`
@@ -1540,11 +1540,6 @@ func (s *UserService) ToggleNotifyEmail(ctx context.Context, userID int64, email
 	}
 
 	return s.userRepo.Update(ctx, user, UserUpdateFields{BalanceNotifyExtraEmails: true})
-}
-
-// buildNotifyVerifyEmailBody builds the HTML email body for notify email verification.
-func buildNotifyVerifyEmailBody(code, siteName string) string {
-	return buildNotifyVerifyEmailBodyWithBrand(code, EmailBrandMeta{SiteName: siteName})
 }
 
 func buildNotifyVerifyEmailBodyWithBrand(code string, brand EmailBrandMeta) string {

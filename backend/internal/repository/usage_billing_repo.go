@@ -277,10 +277,6 @@ const clampTrialCreditBalanceCTE = `
 	)
 `
 
-func deductUsageBillingBalance(ctx context.Context, tx *sql.Tx, userID int64, amount float64) (float64, bool, error) {
-	return deductUsageBillingBalanceWithTrial(ctx, tx, userID, amount, true)
-}
-
 func deductUsageBillingBalanceWithTrial(ctx context.Context, tx *sql.Tx, userID int64, amount float64, trialCreditDeductible bool) (float64, bool, error) {
 	trialCTE := clampTrialCreditBalanceCTE
 	if trialCreditDeductible {

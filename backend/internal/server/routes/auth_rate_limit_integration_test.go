@@ -38,11 +38,11 @@ func TestAuthRegisterRateLimitThresholdHitReturns429(t *testing.T) {
 		w := httptest.NewRecorder()
 		router.ServeHTTP(w, req)
 
-		if i <= 5 {
+		if i <= 3 {
 			require.Equal(t, http.StatusBadRequest, w.Code, "第 %d 次请求应先进入业务校验", i)
 			continue
 		}
-		require.Equal(t, http.StatusTooManyRequests, w.Code, "第 6 次请求应命中限流")
+		require.Equal(t, http.StatusTooManyRequests, w.Code, "第 %d 次请求应命中限流", i)
 		require.Contains(t, w.Body.String(), "rate limit exceeded")
 	}
 }

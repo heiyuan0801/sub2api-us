@@ -81,11 +81,11 @@ func translateBlogPost(ctx context.Context, post BlogPost, locale string, comple
 				return nil, errTranslationOutput
 			}
 			translated := decoded.Segments[i]
-			markdown.WriteString(post.Markdown[lastByte:span.start])
+			_, _ = markdown.WriteString(post.Markdown[lastByte:span.start])
 			if translated == span.text {
-				markdown.WriteString(post.Markdown[span.start:span.end])
+				_, _ = markdown.WriteString(post.Markdown[span.start:span.end])
 			} else {
-				markdown.WriteString(blogMarkdownLiteral.Replace(translated))
+				_, _ = markdown.WriteString(blogMarkdownLiteral.Replace(translated))
 			}
 			lastByte = span.end
 		}
@@ -94,7 +94,7 @@ func translateBlogPost(ctx context.Context, post BlogPost, locale string, comple
 		}
 		start = end
 	}
-	markdown.WriteString(post.Markdown[lastByte:])
+	_, _ = markdown.WriteString(post.Markdown[lastByte:])
 	output.Markdown = markdown.String()
 	if len(output.Markdown) > maxTranslatedBlogBytes || !slices.Equal(blogMarkdownProtected(post.Markdown), blogMarkdownProtected(output.Markdown)) {
 		return nil, errTranslationOutput
@@ -179,9 +179,9 @@ func blogURLWords(value string, ascii bool) string {
 		switch {
 		case (!ascii || char <= unicode.MaxASCII) && (unicode.IsLetter(char) || unicode.IsNumber(char)):
 			if hyphen {
-				slug.WriteByte('-')
+				_ = slug.WriteByte('-')
 			}
-			slug.WriteRune(char)
+			_, _ = slug.WriteRune(char)
 			hyphen = false
 		case !unicode.Is(unicode.Mn, char) && slug.Len() > 0:
 			hyphen = true
@@ -272,7 +272,16 @@ func blogMarkdownProtected(markdown string) []string {
 		case *ast.AutoLink:
 			protected = append(protected, "autolink:"+string(node.URL(src)))
 		case *ast.CodeSpan:
-			protected = append(protected, "code:"+string(node.Text(src)))
+			var code strings.Builder
+			for child := node.FirstChild(); child != nil; child = child.NextSibling() {
+				if text, ok := child.(*ast.Text); ok {
+					_, _ = code.Write(text.Value(src))
+					if text.SoftLineBreak() {
+						_ = code.WriteByte('\n')
+					}
+				}
+			}
+			protected = append(protected, "code:"+code.String())
 			return ast.WalkSkipChildren, nil
 		case *ast.FencedCodeBlock, *ast.CodeBlock:
 			protected = append(protected, "block:"+string(node.Lines().Value(src)))

@@ -278,16 +278,16 @@ const (
 	SettingKeyLoginAgreementDocuments             = "login_agreement_documents"        // 条款文档列表（JSON，Markdown 内容）
 
 	// 邮件服务设置
-	EmailProviderSMTP         = "smtp"
-	EmailProviderResend       = "resend"
-	SettingKeyEmailProvider   = "email_provider"    // 邮件服务提供商（"smtp" | "resend"，默认 "smtp"）
-	SettingKeySMTPHost        = "smtp_host"         // SMTP服务器地址
-	SettingKeySMTPPort        = "smtp_port"         // SMTP端口
-	SettingKeySMTPUsername    = "smtp_username"     // SMTP用户名
-	SettingKeySMTPPassword    = "smtp_password"     // SMTP密码（加密存储）
-	SettingKeySMTPFrom        = "smtp_from"         // 发件人地址
-	SettingKeySMTPFromName    = "smtp_from_name"    // 发件人名称
-	SettingKeySMTPUseTLS      = "smtp_use_tls"      // 是否使用TLS
+	EmailProviderSMTP                  = "smtp"
+	EmailProviderResend                = "resend"
+	SettingKeyEmailProvider            = "email_provider"              // 邮件服务提供商（"smtp" | "resend"，默认 "smtp"）
+	SettingKeySMTPHost                 = "smtp_host"                   // SMTP服务器地址
+	SettingKeySMTPPort                 = "smtp_port"                   // SMTP端口
+	SettingKeySMTPUsername             = "smtp_username"               // SMTP用户名
+	SettingKeySMTPPassword             = "smtp_password"               // SMTP密码（加密存储）
+	SettingKeySMTPFrom                 = "smtp_from"                   // 发件人地址
+	SettingKeySMTPFromName             = "smtp_from_name"              // 发件人名称
+	SettingKeySMTPUseTLS               = "smtp_use_tls"                // 是否使用TLS
 	SettingKeyResendAPIKey             = "resend_api_key"              // Resend API Key（敏感凭据，不回显）
 	SettingKeyResendFromEmail          = "resend_from_email"           // Resend 发件人邮箱
 	SettingKeyResendFromName           = "resend_from_name"            // Resend 发件人名称（可选）
@@ -417,14 +417,14 @@ const (
 	SettingKeyGoogleOAuthFrontendRedirectURL = "google_oauth_frontend_redirect_url"
 
 	// OEM设置
-	SettingKeySiteName                    = "site_name"                     // 网站名称
-	SettingKeySiteLogo                    = "site_logo"                     // 网站Logo (base64)
-	SettingKeySiteSubtitle                = "site_subtitle"                 // 网站副标题
-	SettingKeyAPIBaseURL                  = "api_base_url"                  // API端点地址（用于客户端配置和导入）
-	SettingKeyContactInfo                 = "contact_info"                  // 客服联系方式
-	SettingKeySupportEmail                = "support_email"                 // 海外客服邮箱
-	SettingKeySupportDiscordURL           = "support_discord_url"           // Discord 社区/支持链接
-	SettingKeyStatusPageURL               = "status_page_url"               // 外部服务状态监控页 URL（留空回退内置 /status）
+	SettingKeySiteName                    = "site_name"           // 网站名称
+	SettingKeySiteLogo                    = "site_logo"           // 网站Logo (base64)
+	SettingKeySiteSubtitle                = "site_subtitle"       // 网站副标题
+	SettingKeyAPIBaseURL                  = "api_base_url"        // API端点地址（用于客户端配置和导入）
+	SettingKeyContactInfo                 = "contact_info"        // 客服联系方式
+	SettingKeySupportEmail                = "support_email"       // 海外客服邮箱
+	SettingKeySupportDiscordURL           = "support_discord_url" // Discord 社区/支持链接
+	SettingKeyStatusPageURL               = "status_page_url"     // 外部服务状态监控页 URL（留空回退内置 /status）
 	DefaultStatusPageURL                  = "https://status.weilai.chat/status/future"
 	SettingKeyReceiptMerchantName         = "receipt_merchant_name"         // 收据卖方名称（为空则回退 site_name）
 	SettingKeyReceiptMerchantAddress      = "receipt_merchant_address"      // 收据卖方地址

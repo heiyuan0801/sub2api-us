@@ -58,14 +58,14 @@ type SystemSettings struct {
 	LoginAgreementUpdatedAt             string                   `json:"login_agreement_updated_at"`
 	LoginAgreementDocuments             []LoginAgreementDocument `json:"login_agreement_documents"`
 
-	EmailProvider          string `json:"email_provider"`
-	SMTPHost               string `json:"smtp_host"`
-	SMTPPort               int    `json:"smtp_port"`
-	SMTPUsername           string `json:"smtp_username"`
-	SMTPPasswordConfigured bool   `json:"smtp_password_configured"`
-	SMTPFrom               string `json:"smtp_from_email"`
-	SMTPFromName           string `json:"smtp_from_name"`
-	SMTPUseTLS             bool   `json:"smtp_use_tls"`
+	EmailProvider            string `json:"email_provider"`
+	SMTPHost                 string `json:"smtp_host"`
+	SMTPPort                 int    `json:"smtp_port"`
+	SMTPUsername             string `json:"smtp_username"`
+	SMTPPasswordConfigured   bool   `json:"smtp_password_configured"`
+	SMTPFrom                 string `json:"smtp_from_email"`
+	SMTPFromName             string `json:"smtp_from_name"`
+	SMTPUseTLS               bool   `json:"smtp_use_tls"`
 	ResendAPIKeyConfigured   bool   `json:"resend_api_key_configured"`
 	ResendFromEmail          string `json:"resend_from_email"`
 	ResendFromName           string `json:"resend_from_name"`
@@ -314,11 +314,11 @@ type SystemSettings struct {
 	PaymentFirstRechargeBonusMaxAmount float64             `json:"payment_first_recharge_bonus_max_amount"`
 	PaymentFirstRechargeBonusAmount    float64             `json:"payment_first_recharge_bonus_amount"`
 	PaymentFirstRechargeBonusPercent   float64             `json:"payment_first_recharge_bonus_percent"`
-	PaymentLoadBalanceStrat    string              `json:"payment_load_balance_strategy"`
-	PaymentProductNamePrefix   string              `json:"payment_product_name_prefix"`
-	PaymentProductNameSuffix   string              `json:"payment_product_name_suffix"`
-	PaymentHelpImageURL        string              `json:"payment_help_image_url"`
-	PaymentHelpText            string              `json:"payment_help_text"`
+	PaymentLoadBalanceStrat            string              `json:"payment_load_balance_strategy"`
+	PaymentProductNamePrefix           string              `json:"payment_product_name_prefix"`
+	PaymentProductNameSuffix           string              `json:"payment_product_name_suffix"`
+	PaymentHelpImageURL                string              `json:"payment_help_image_url"`
+	PaymentHelpText                    string              `json:"payment_help_text"`
 
 	// Cancel rate limit
 	PaymentCancelRateLimitEnabled bool   `json:"payment_cancel_rate_limit_enabled"`

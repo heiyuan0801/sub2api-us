@@ -285,12 +285,12 @@ func seoEncodeModelID(name string) string {
 			(c >= 'a' && c <= 'z') ||
 			(c >= '0' && c <= '9') ||
 			c == '-' || c == '_' || c == '.' || c == '!' || c == '~' || c == '*' || c == '\'' || c == '(' || c == ')' {
-			b.WriteByte(c)
+			_ = b.WriteByte(c)
 			continue
 		}
-		b.WriteByte('%')
-		b.WriteByte(hex[c>>4])
-		b.WriteByte(hex[c&0x0F])
+		_ = b.WriteByte('%')
+		_ = b.WriteByte(hex[c>>4])
+		_ = b.WriteByte(hex[c&0x0F])
 	}
 	return b.String()
 }

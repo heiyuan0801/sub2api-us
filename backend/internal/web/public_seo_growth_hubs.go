@@ -74,13 +74,13 @@ type seoToolGuidePage struct {
 
 var seoCompareCompetitors = []seoCompareCompetitor{
 	{
-		Slug:            "openrouter",
-		Name:            "OpenRouter",
-		OfficialURL:     "https://openrouter.ai",
-		TaglineEN:       "Discounted direct-rate unified API vs standard pass-through list pricing",
-		TaglineZH:       "官方折扣直连统一 API 对比标准原价聚合路由",
-		SummaryEN:       "OpenRouter is a well-known model router charging official list prices plus credit top-up fees. OpenMo is a unified OpenAI & Anthropic compatible gateway focused on discounted pay-as-you-go rates (30%–80% off official list rates on Claude, GPT, DeepSeek, GLM, Kimi, and MiniMax) with Zero Data Retention and 1:1 USD billing.",
-		SummaryZH:       "OpenRouter 按模型官方原价计费并收取充值手续费；OpenMo 是兼容 OpenAI 与 Anthropic 协议的统一 API 网关，聚焦 Claude、GPT、DeepSeek、GLM、Kimi、MiniMax 等主流模型官方 2–7 折直连，提供零数据留存、1:1 美元计费与支付宝/微信/银行卡充值。",
+		Slug:        "openrouter",
+		Name:        "OpenRouter",
+		OfficialURL: "https://openrouter.ai",
+		TaglineEN:   "Discounted direct-rate unified API vs standard pass-through list pricing",
+		TaglineZH:   "官方折扣直连统一 API 对比标准原价聚合路由",
+		SummaryEN:   "OpenRouter is a well-known model router charging official list prices plus credit top-up fees. OpenMo is a unified OpenAI & Anthropic compatible gateway focused on discounted pay-as-you-go rates (30%–80% off official list rates on Claude, GPT, DeepSeek, GLM, Kimi, and MiniMax) with Zero Data Retention and 1:1 USD billing.",
+		SummaryZH:   "OpenRouter 按模型官方原价计费并收取充值手续费；OpenMo 是兼容 OpenAI 与 Anthropic 协议的统一 API 网关，聚焦 Claude、GPT、DeepSeek、GLM、Kimi、MiniMax 等主流模型官方 2–7 折直连，提供零数据留存、1:1 美元计费与支付宝/微信/银行卡充值。",
 		BestForOpenMoEN: []string{
 			"Teams and coding-agent users (Claude Code, Codex CLI, OpenCode, Cline) who want 30%–80% lower token bills on frontier models.",
 			"Developers needing native Anthropic /v1/messages + prompt caching alongside OpenAI /v1/responses and /v1/chat/completions.",
@@ -148,13 +148,13 @@ var seoCompareCompetitors = []seoCompareCompetitor{
 		},
 	},
 	{
-		Slug:            "siliconflow",
-		Name:            "SiliconFlow",
-		OfficialURL:     "https://siliconflow.cn",
-		TaglineEN:       "Global frontier models (Claude + GPT + DeepSeek) in one USD gateway vs open-weight inference",
-		TaglineZH:       "一站式覆盖 Claude + GPT + DeepSeek 全球旗舰模型，对比开源模型推理平台",
-		SummaryEN:       "SiliconFlow focuses primarily on hosting open-weight Chinese and international models. OpenMo complements or replaces SiliconFlow when you need both discounted open-weight models (DeepSeek, GLM, Kimi, MiniMax) AND closed frontier models (Claude Sonnet/Opus, OpenAI GPT-6.x) under one API key and one USD balance.",
-		SummaryZH:       "SiliconFlow（硅基流动）以开源权重推理托管见长；如果你不仅需要低价 DeepSeek、GLM、Kimi、MiniMax，还希望在同一把 API Key 下以官方 2–3 折直接调用 Claude、GPT-6 等闭源旗舰模型，OpenMo 是更省心的统一替代方案。",
+		Slug:        "siliconflow",
+		Name:        "SiliconFlow",
+		OfficialURL: "https://siliconflow.cn",
+		TaglineEN:   "Global frontier models (Claude + GPT + DeepSeek) in one USD gateway vs open-weight inference",
+		TaglineZH:   "一站式覆盖 Claude + GPT + DeepSeek 全球旗舰模型，对比开源模型推理平台",
+		SummaryEN:   "SiliconFlow focuses primarily on hosting open-weight Chinese and international models. OpenMo complements or replaces SiliconFlow when you need both discounted open-weight models (DeepSeek, GLM, Kimi, MiniMax) AND closed frontier models (Claude Sonnet/Opus, OpenAI GPT-6.x) under one API key and one USD balance.",
+		SummaryZH:   "SiliconFlow（硅基流动）以开源权重推理托管见长；如果你不仅需要低价 DeepSeek、GLM、Kimi、MiniMax，还希望在同一把 API Key 下以官方 2–3 折直接调用 Claude、GPT-6 等闭源旗舰模型，OpenMo 是更省心的统一替代方案。",
 		BestForOpenMoEN: []string{
 			"Developers who switch between Claude, GPT-6.3 Astra, DeepSeek V4.1, GLM 5.4, and Kimi K3.1 inside one coding IDE.",
 			"Users wanting discounted DeepSeek Official API rates (0.31x) alongside native Anthropic /v1/messages support.",
@@ -203,13 +203,13 @@ var seoCompareCompetitors = []seoCompareCompetitor{
 		},
 	},
 	{
-		Slug:            "together-ai",
-		Name:            "Together AI",
-		OfficialURL:     "https://www.together.ai",
-		TaglineEN:       "Unified closed + open frontier models at 30%–80% off vs open-source GPU cloud",
-		TaglineZH:       "统一闭源 + 开源旗舰低价网关对比开源 GPU 推理云",
-		SummaryEN:       "Together AI specializes in open-source model hosting, fine-tuning, and dedicated GPU clusters. OpenMo is a lightweight, lower-cost API alternative when your main goal is calling frontier models (Claude, GPT-6, DeepSeek, GLM, Kimi, MiniMax) via OpenAI/Anthropic SDKs with zero infrastructure setup.",
-		SummaryZH:       "Together AI 主打开源模型托管、微调与专属 GPU 集群；如果你的核心需求是免运维、低成本调用 Claude、GPT-6、DeepSeek、GLM、Kimi 等前沿大模型，OpenMo 提供更直接的 2–4 折按量付费网关。",
+		Slug:        "together-ai",
+		Name:        "Together AI",
+		OfficialURL: "https://www.together.ai",
+		TaglineEN:   "Unified closed + open frontier models at 30%–80% off vs open-source GPU cloud",
+		TaglineZH:   "统一闭源 + 开源旗舰低价网关对比开源 GPU 推理云",
+		SummaryEN:   "Together AI specializes in open-source model hosting, fine-tuning, and dedicated GPU clusters. OpenMo is a lightweight, lower-cost API alternative when your main goal is calling frontier models (Claude, GPT-6, DeepSeek, GLM, Kimi, MiniMax) via OpenAI/Anthropic SDKs with zero infrastructure setup.",
+		SummaryZH:   "Together AI 主打开源模型托管、微调与专属 GPU 集群；如果你的核心需求是免运维、低成本调用 Claude、GPT-6、DeepSeek、GLM、Kimi 等前沿大模型，OpenMo 提供更直接的 2–4 折按量付费网关。",
 		BestForOpenMoEN: []string{
 			"Teams that need Anthropic Claude and OpenAI GPT alongside DeepSeek and GLM in one endpoint.",
 			"Cost-sensitive coding agents and production apps looking for lower per-million-token rates without minimum spend.",
@@ -248,13 +248,13 @@ var seoCompareCompetitors = []seoCompareCompetitor{
 		},
 	},
 	{
-		Slug:            "packyapi",
-		Name:            "PackyAPI",
-		OfficialURL:     "",
-		TaglineEN:       "Transparent public pricing catalog, 1:1 USD billing, and zero-retention gateway alternative",
-		TaglineZH:       "公开透明实时报价、1:1 美元计费与零数据留存的中转替代方案",
-		SummaryEN:       "Developers comparing PackyAPI alternatives usually want transparent per-token pricing before signing up, reliable Claude Code / Codex CLI / OpenCode support, and clean billing with receipts. OpenMo publishes live input, output, and cache-read prices per model with no hidden exchange-rate markups.",
-		SummaryZH:       "寻找 PackyAPI 替代方案的开发者通常最关注三点：注册前即可核验实时 Token 价格、Claude Code / Codex / OpenCode 稳定兼容、以及透明账单与收据。OpenMo 在模型广场公开每个模型的实时输入/输出/缓存单价与官方对比折扣，坚持 1:1 美元计费。",
+		Slug:        "packyapi",
+		Name:        "PackyAPI",
+		OfficialURL: "",
+		TaglineEN:   "Transparent public pricing catalog, 1:1 USD billing, and zero-retention gateway alternative",
+		TaglineZH:   "公开透明实时报价、1:1 美元计费与零数据留存的中转替代方案",
+		SummaryEN:   "Developers comparing PackyAPI alternatives usually want transparent per-token pricing before signing up, reliable Claude Code / Codex CLI / OpenCode support, and clean billing with receipts. OpenMo publishes live input, output, and cache-read prices per model with no hidden exchange-rate markups.",
+		SummaryZH:   "寻找 PackyAPI 替代方案的开发者通常最关注三点：注册前即可核验实时 Token 价格、Claude Code / Codex / OpenCode 稳定兼容、以及透明账单与收据。OpenMo 在模型广场公开每个模型的实时输入/输出/缓存单价与官方对比折扣，坚持 1:1 美元计费。",
 		BestForOpenMoEN: []string{
 			"Developers who want publicly auditable live pricing per model before depositing funds.",
 			"Users needing global USD billing, downloadable PDF receipts, and team spend limits.",
@@ -293,13 +293,13 @@ var seoCompareCompetitors = []seoCompareCompetitor{
 		},
 	},
 	{
-		Slug:            "opencode-go",
-		Name:            "OpenCode Go",
-		OfficialURL:     "",
-		TaglineEN:       "Pay-as-you-go multi-model API gateway without fixed monthly subscription caps",
-		TaglineZH:       "按量付费多模型 API 网关，告别固定月费与配额封顶",
-		SummaryEN:       "OpenCode Go bundles hosted access for OpenCode users under fixed subscription tiers. If you prefer pure pay-as-you-go billing with no expiring monthly quota — plus full access to discounted Claude, GPT-6.3 Astra, DeepSeek V4.1, GLM 5.4, and Kimi K3.1 across OpenCode, Claude Code, Codex CLI, and Cline — OpenMo works directly as a custom OpenCode provider.",
-		SummaryZH:       "OpenCode Go 面向 OpenCode 用户提供托管订阅套餐；如果你更希望纯按量付费、余额永不过期、不吃固定月费与周限额，并且能用同一把密钥同时驱动 OpenCode、Claude Code、Codex CLI 与 Cline，OpenMo 可直接作为 OpenCode 的自定义 Provider 接入。",
+		Slug:        "opencode-go",
+		Name:        "OpenCode Go",
+		OfficialURL: "",
+		TaglineEN:   "Pay-as-you-go multi-model API gateway without fixed monthly subscription caps",
+		TaglineZH:   "按量付费多模型 API 网关，告别固定月费与配额封顶",
+		SummaryEN:   "OpenCode Go bundles hosted access for OpenCode users under fixed subscription tiers. If you prefer pure pay-as-you-go billing with no expiring monthly quota — plus full access to discounted Claude, GPT-6.3 Astra, DeepSeek V4.1, GLM 5.4, and Kimi K3.1 across OpenCode, Claude Code, Codex CLI, and Cline — OpenMo works directly as a custom OpenCode provider.",
+		SummaryZH:   "OpenCode Go 面向 OpenCode 用户提供托管订阅套餐；如果你更希望纯按量付费、余额永不过期、不吃固定月费与周限额，并且能用同一把密钥同时驱动 OpenCode、Claude Code、Codex CLI 与 Cline，OpenMo 可直接作为 OpenCode 的自定义 Provider 接入。",
 		BestForOpenMoEN: []string{
 			"Developers who want pay-as-you-go credits that never expire instead of recurring monthly subscriptions.",
 			"Users switching across OpenCode, Claude Code, Codex CLI, Cline, and Roo Code with one shared balance.",
@@ -1014,63 +1014,63 @@ func renderSEOCompareBody(ctx seoBodyContext) string {
 	}
 
 	var b strings.Builder
-	b.WriteString(`<main data-ssr-seo="true" data-ssr-shell="model-detail" data-ssr-page="compare-hub">`)
+	_, _ = b.WriteString(`<main data-ssr-seo="true" data-ssr-shell="model-detail" data-ssr-page="compare-hub">`)
 	writeSSRSiteHeader(&b, siteName, langSuffix)
-	b.WriteString(`<div class="ssr-model-shell">`)
+	_, _ = b.WriteString(`<div class="ssr-model-shell">`)
 
 	// Breadcrumb
-	b.WriteString(`<nav class="ssr-model-breadcrumb" aria-label="Breadcrumb"><ol>`)
-	b.WriteString(`<li><a href="` + html.EscapeString(seoHomePath+langSuffix) + `">` + html.EscapeString(labels.homeLabel) + `</a></li>`)
-	b.WriteString(`<li class="ssr-crumb-sep" aria-hidden="true">/</li>`)
-	b.WriteString(`<li><a href="` + html.EscapeString(seoComparePath("openrouter")+langSuffix) + `">Compare</a></li>`)
-	b.WriteString(`<li class="ssr-crumb-sep" aria-hidden="true">/</li>`)
-	b.WriteString(`<li aria-current="page" class="ssr-crumb-current">` + html.EscapeString(comp.Name) + `</li>`)
-	b.WriteString(`</ol></nav>`)
+	_, _ = b.WriteString(`<nav class="ssr-model-breadcrumb" aria-label="Breadcrumb"><ol>`)
+	_, _ = b.WriteString(`<li><a href="` + html.EscapeString(seoHomePath+langSuffix) + `">` + html.EscapeString(labels.homeLabel) + `</a></li>`)
+	_, _ = b.WriteString(`<li class="ssr-crumb-sep" aria-hidden="true">/</li>`)
+	_, _ = b.WriteString(`<li><a href="` + html.EscapeString(seoComparePath("openrouter")+langSuffix) + `">Compare</a></li>`)
+	_, _ = b.WriteString(`<li class="ssr-crumb-sep" aria-hidden="true">/</li>`)
+	_, _ = b.WriteString(`<li aria-current="page" class="ssr-crumb-current">` + html.EscapeString(comp.Name) + `</li>`)
+	_, _ = b.WriteString(`</ol></nav>`)
 
 	// Hero
-	b.WriteString(`<header class="ssr-model-hero"><div class="ssr-model-hero-top"><div class="ssr-model-hero-copy">`)
-	b.WriteString(`<div class="ssr-model-badges">`)
-	b.WriteString(`<span class="ssr-badge ssr-badge-provider">` + html.EscapeString(siteName+" vs "+comp.Name) + `</span>`)
-	b.WriteString(`<span class="ssr-badge ssr-badge-billing">` + html.EscapeString("Verified "+today) + `</span>`)
-	b.WriteString(`</div>`)
+	_, _ = b.WriteString(`<header class="ssr-model-hero"><div class="ssr-model-hero-top"><div class="ssr-model-hero-copy">`)
+	_, _ = b.WriteString(`<div class="ssr-model-badges">`)
+	_, _ = b.WriteString(`<span class="ssr-badge ssr-badge-provider">` + html.EscapeString(siteName+" vs "+comp.Name) + `</span>`)
+	_, _ = b.WriteString(`<span class="ssr-badge ssr-badge-billing">` + html.EscapeString("Verified "+today) + `</span>`)
+	_, _ = b.WriteString(`</div>`)
 	writeTag(&b, "h1", h1)
-	b.WriteString(`<p class="ssr-model-subtitle">` + html.EscapeString(summary) + `</p>`)
-	b.WriteString(`<p>` + html.EscapeString(disclosure) + `</p>`)
-	b.WriteString(`</div></div><div class="ssr-model-ctas">`)
-	b.WriteString(`<a class="ssr-cta ssr-cta-primary" href="/register">` + html.EscapeString(mc.navGetAPIKey) + `</a>`)
-	b.WriteString(`<a class="ssr-cta ssr-cta-secondary" href="` + html.EscapeString(seoMarketPath+langSuffix) + `">` + html.EscapeString(mc.navAllModels) + `</a>`)
-	b.WriteString(`<a class="ssr-cta ssr-cta-outline" href="` + html.EscapeString(seoQuickstartPath+langSuffix) + `">` + html.EscapeString(labels.ctaQuickstart) + `</a>`)
-	b.WriteString(`</div></header>`)
+	_, _ = b.WriteString(`<p class="ssr-model-subtitle">` + html.EscapeString(summary) + `</p>`)
+	_, _ = b.WriteString(`<p>` + html.EscapeString(disclosure) + `</p>`)
+	_, _ = b.WriteString(`</div></div><div class="ssr-model-ctas">`)
+	_, _ = b.WriteString(`<a class="ssr-cta ssr-cta-primary" href="/register">` + html.EscapeString(mc.navGetAPIKey) + `</a>`)
+	_, _ = b.WriteString(`<a class="ssr-cta ssr-cta-secondary" href="` + html.EscapeString(seoMarketPath+langSuffix) + `">` + html.EscapeString(mc.navAllModels) + `</a>`)
+	_, _ = b.WriteString(`<a class="ssr-cta ssr-cta-outline" href="` + html.EscapeString(seoQuickstartPath+langSuffix) + `">` + html.EscapeString(labels.ctaQuickstart) + `</a>`)
+	_, _ = b.WriteString(`</div></header>`)
 
 	// Feature Comparison Table
-	b.WriteString(`<section class="ssr-model-card">`)
+	_, _ = b.WriteString(`<section class="ssr-model-card">`)
 	writeTag(&b, "h2", matrixHeading)
-	b.WriteString(`<div class="ssr-table-scroll"><table><thead><tr>`)
+	_, _ = b.WriteString(`<div class="ssr-table-scroll"><table><thead><tr>`)
 	writeTag(&b, "th", "Dimension")
 	writeTag(&b, "th", siteName)
 	writeTag(&b, "th", comp.Name)
-	b.WriteString(`</tr></thead><tbody>`)
+	_, _ = b.WriteString(`</tr></thead><tbody>`)
 	for _, row := range comp.Rows {
-		b.WriteString(`<tr>`)
+		_, _ = b.WriteString(`<tr>`)
 		writeTag(&b, "td", row.Feature)
 		writeTag(&b, "td", row.OpenMo)
 		writeTag(&b, "td", row.Competitor)
-		b.WriteString(`</tr>`)
+		_, _ = b.WriteString(`</tr>`)
 	}
-	b.WriteString(`</tbody></table></div></section>`)
+	_, _ = b.WriteString(`</tbody></table></div></section>`)
 
 	// Live Model Pricing Sample
 	if len(page.Models) > 0 {
-		b.WriteString(`<section class="ssr-model-card">`)
+		_, _ = b.WriteString(`<section class="ssr-model-card">`)
 		writeTag(&b, "h2", livePricingHeading)
-		b.WriteString(`<div class="ssr-table-scroll"><table><thead><tr>`)
+		_, _ = b.WriteString(`<div class="ssr-table-scroll"><table><thead><tr>`)
 		writeTag(&b, "th", "Model")
 		writeTag(&b, "th", "Official (In / Out per 1M)")
 		writeTag(&b, "th", siteName+" (In / Out per 1M)")
 		writeTag(&b, "th", "Savings")
-		b.WriteString(`</tr></thead><tbody>`)
+		_, _ = b.WriteString(`</tr></thead><tbody>`)
 		for _, m := range page.Models {
-			b.WriteString(`<tr><td><a href="` + html.EscapeString(seoModelPath(m.Name)+langSuffix) + `">` + html.EscapeString(m.Name) + `</a></td>`)
+			_, _ = b.WriteString(`<tr><td><a href="` + html.EscapeString(seoModelPath(m.Name)+langSuffix) + `">` + html.EscapeString(m.Name) + `</a></td>`)
 			writeTag(&b, "td", formatModelPricePair(m.BaseInputPrice, m.BaseOutputPrice, m.BaseRequestPrice, m.BillingMode))
 			writeTag(&b, "td", formatModelPricePair(m.InputPrice, m.OutputPrice, m.PerRequestPrice, m.BillingMode))
 			if pct := seoModelSavingsPercent(m); pct > 0 {
@@ -1078,47 +1078,47 @@ func renderSEOCompareBody(ctx seoBodyContext) string {
 			} else {
 				writeTag(&b, "td", "—")
 			}
-			b.WriteString(`</tr>`)
+			_, _ = b.WriteString(`</tr>`)
 		}
-		b.WriteString(`</tbody></table></div></section>`)
+		_, _ = b.WriteString(`</tbody></table></div></section>`)
 	}
 
 	// Migration snippet
-	b.WriteString(`<section class="ssr-model-card">`)
+	_, _ = b.WriteString(`<section class="ssr-model-card">`)
 	writeTag(&b, "h2", migrationHeading)
 	migrationCode := fmt.Sprintf("from openai import OpenAI\n\nclient = OpenAI(\n    base_url=\"%s/v1\",  # Previously: %s\n    api_key=\"sk-your-openmo-api-key\",\n)\n\nresp = client.chat.completions.create(\n    model=\"%s\",\n    messages=[{\"role\": \"user\", \"content\": \"Hello!\"}],\n)", origin, comp.MigrationOldURL, comp.MigrationSampleID)
-	b.WriteString(`<div class="ssr-code-scroll"><pre><code>` + html.EscapeString(migrationCode) + `</code></pre></div></section>`)
+	_, _ = b.WriteString(`<div class="ssr-code-scroll"><pre><code>` + html.EscapeString(migrationCode) + `</code></pre></div></section>`)
 
 	// Balanced Pros / Fit
-	b.WriteString(`<section class="ssr-model-card">`)
+	_, _ = b.WriteString(`<section class="ssr-model-card">`)
 	writeTag(&b, "h2", chooseOpenMoHeading)
-	b.WriteString(`<ul>`)
+	_, _ = b.WriteString(`<ul>`)
 	for _, item := range bestOpenMo {
 		writeTag(&b, "li", item)
 	}
-	b.WriteString(`</ul>`)
+	_, _ = b.WriteString(`</ul>`)
 	writeTag(&b, "h2", chooseOtherHeading)
-	b.WriteString(`<ul>`)
+	_, _ = b.WriteString(`<ul>`)
 	for _, item := range bestOther {
 		writeTag(&b, "li", item)
 	}
-	b.WriteString(`</ul></section>`)
+	_, _ = b.WriteString(`</ul></section>`)
 
 	// FAQ
 	if len(faqs) > 0 {
-		b.WriteString(`<section class="ssr-model-card">`)
+		_, _ = b.WriteString(`<section class="ssr-model-card">`)
 		writeTag(&b, "h2", faqHeading)
 		for _, f := range faqs {
 			writeTag(&b, "h3", f.Question)
 			writeTag(&b, "p", f.Answer)
 		}
-		b.WriteString(`</section>`)
+		_, _ = b.WriteString(`</section>`)
 	}
 
 	// Sibling & Hub Internal Links
-	b.WriteString(`<section class="ssr-model-card">`)
+	_, _ = b.WriteString(`<section class="ssr-model-card">`)
 	writeTag(&b, "h2", otherCompareHeading)
-	b.WriteString(`<nav class="ssr-shell-nav" aria-label="Related comparisons and hubs"><ul>`)
+	_, _ = b.WriteString(`<nav class="ssr-shell-nav" aria-label="Related comparisons and hubs"><ul>`)
 	for _, sib := range page.Siblings {
 		writeNavLink(&b, seoComparePath(sib.Slug)+langSuffix, siteName+" vs "+sib.Name)
 	}
@@ -1127,7 +1127,7 @@ func renderSEOCompareBody(ctx seoBodyContext) string {
 	writeNavLink(&b, seoGuidePath("codex")+langSuffix, "Codex Custom API Guide")
 	writeNavLink(&b, seoGuidePath("opencode")+langSuffix, "OpenCode API Provider Guide")
 	writeNavLink(&b, seoMarketPath+langSuffix, mc.navAllModels)
-	b.WriteString(`</ul></nav></section></div></main>`)
+	_, _ = b.WriteString(`</ul></nav></section></div></main>`)
 	return b.String()
 }
 
@@ -1177,63 +1177,63 @@ func renderSEOToolGuideBody(ctx seoBodyContext) string {
 	envCode := formatGuideSnippet(guide.EnvSnippetFmt, origin)
 
 	var b strings.Builder
-	b.WriteString(`<main data-ssr-seo="true" data-ssr-shell="model-detail" data-ssr-page="tool-guide">`)
+	_, _ = b.WriteString(`<main data-ssr-seo="true" data-ssr-shell="model-detail" data-ssr-page="tool-guide">`)
 	writeSSRSiteHeader(&b, siteName, langSuffix)
-	b.WriteString(`<div class="ssr-model-shell">`)
+	_, _ = b.WriteString(`<div class="ssr-model-shell">`)
 
 	// Breadcrumb
-	b.WriteString(`<nav class="ssr-model-breadcrumb" aria-label="Breadcrumb"><ol>`)
-	b.WriteString(`<li><a href="` + html.EscapeString(seoHomePath+langSuffix) + `">` + html.EscapeString(labels.homeLabel) + `</a></li>`)
-	b.WriteString(`<li class="ssr-crumb-sep" aria-hidden="true">/</li>`)
-	b.WriteString(`<li><a href="` + html.EscapeString(seoQuickstartPath+langSuffix) + `">` + html.EscapeString(labels.ctaQuickstart) + `</a></li>`)
-	b.WriteString(`<li class="ssr-crumb-sep" aria-hidden="true">/</li>`)
-	b.WriteString(`<li aria-current="page" class="ssr-crumb-current">` + html.EscapeString(guide.Name) + `</li>`)
-	b.WriteString(`</ol></nav>`)
+	_, _ = b.WriteString(`<nav class="ssr-model-breadcrumb" aria-label="Breadcrumb"><ol>`)
+	_, _ = b.WriteString(`<li><a href="` + html.EscapeString(seoHomePath+langSuffix) + `">` + html.EscapeString(labels.homeLabel) + `</a></li>`)
+	_, _ = b.WriteString(`<li class="ssr-crumb-sep" aria-hidden="true">/</li>`)
+	_, _ = b.WriteString(`<li><a href="` + html.EscapeString(seoQuickstartPath+langSuffix) + `">` + html.EscapeString(labels.ctaQuickstart) + `</a></li>`)
+	_, _ = b.WriteString(`<li class="ssr-crumb-sep" aria-hidden="true">/</li>`)
+	_, _ = b.WriteString(`<li aria-current="page" class="ssr-crumb-current">` + html.EscapeString(guide.Name) + `</li>`)
+	_, _ = b.WriteString(`</ol></nav>`)
 
 	// Hero
-	b.WriteString(`<header class="ssr-model-hero"><div class="ssr-model-hero-top"><div class="ssr-model-hero-copy">`)
-	b.WriteString(`<div class="ssr-model-badges">`)
-	b.WriteString(`<span class="ssr-badge ssr-badge-provider">` + html.EscapeString(guide.Name) + `</span>`)
-	b.WriteString(`<span class="ssr-badge ssr-badge-billing">` + html.EscapeString("Verified "+today) + `</span>`)
-	b.WriteString(`</div>`)
+	_, _ = b.WriteString(`<header class="ssr-model-hero"><div class="ssr-model-hero-top"><div class="ssr-model-hero-copy">`)
+	_, _ = b.WriteString(`<div class="ssr-model-badges">`)
+	_, _ = b.WriteString(`<span class="ssr-badge ssr-badge-provider">` + html.EscapeString(guide.Name) + `</span>`)
+	_, _ = b.WriteString(`<span class="ssr-badge ssr-badge-billing">` + html.EscapeString("Verified "+today) + `</span>`)
+	_, _ = b.WriteString(`</div>`)
 	writeTag(&b, "h1", h1)
-	b.WriteString(`<p class="ssr-model-subtitle">` + html.EscapeString(summary) + `</p>`)
-	b.WriteString(`</div></div><div class="ssr-model-ctas">`)
-	b.WriteString(`<a class="ssr-cta ssr-cta-primary" href="/register">` + html.EscapeString(mc.navGetAPIKey) + `</a>`)
-	b.WriteString(`<a class="ssr-cta ssr-cta-secondary" href="` + html.EscapeString(seoMarketPath+langSuffix) + `">` + html.EscapeString(mc.navAllModels) + `</a>`)
-	b.WriteString(`<a class="ssr-cta ssr-cta-outline" href="` + html.EscapeString(seoPricingPrefix+seoClaudeCodePricingKey+langSuffix) + `">Claude Code Pricing</a>`)
-	b.WriteString(`</div></header>`)
+	_, _ = b.WriteString(`<p class="ssr-model-subtitle">` + html.EscapeString(summary) + `</p>`)
+	_, _ = b.WriteString(`</div></div><div class="ssr-model-ctas">`)
+	_, _ = b.WriteString(`<a class="ssr-cta ssr-cta-primary" href="/register">` + html.EscapeString(mc.navGetAPIKey) + `</a>`)
+	_, _ = b.WriteString(`<a class="ssr-cta ssr-cta-secondary" href="` + html.EscapeString(seoMarketPath+langSuffix) + `">` + html.EscapeString(mc.navAllModels) + `</a>`)
+	_, _ = b.WriteString(`<a class="ssr-cta ssr-cta-outline" href="` + html.EscapeString(seoPricingPrefix+seoClaudeCodePricingKey+langSuffix) + `">Claude Code Pricing</a>`)
+	_, _ = b.WriteString(`</div></header>`)
 
 	// Config block
-	b.WriteString(`<section class="ssr-model-card">`)
+	_, _ = b.WriteString(`<section class="ssr-model-card">`)
 	writeTag(&b, "h2", configHeading)
-	b.WriteString(`<div class="ssr-code-scroll"><pre><code>` + html.EscapeString(configCode) + `</code></pre></div>`)
+	_, _ = b.WriteString(`<div class="ssr-code-scroll"><pre><code>` + html.EscapeString(configCode) + `</code></pre></div>`)
 	if envCode != "" {
-		b.WriteString(`<div class="ssr-code-scroll"><pre><code>` + html.EscapeString(envCode) + `</code></pre></div>`)
+		_, _ = b.WriteString(`<div class="ssr-code-scroll"><pre><code>` + html.EscapeString(envCode) + `</code></pre></div>`)
 	}
-	b.WriteString(`</section>`)
+	_, _ = b.WriteString(`</section>`)
 
 	// Steps
-	b.WriteString(`<section class="ssr-model-card">`)
+	_, _ = b.WriteString(`<section class="ssr-model-card">`)
 	writeTag(&b, "h2", stepsHeading)
-	b.WriteString(`<ol>`)
+	_, _ = b.WriteString(`<ol>`)
 	for _, step := range steps {
 		writeTag(&b, "li", step)
 	}
-	b.WriteString(`</ol></section>`)
+	_, _ = b.WriteString(`</ol></section>`)
 
 	// Live Recommended Models
 	if len(page.Models) > 0 {
-		b.WriteString(`<section class="ssr-model-card">`)
+		_, _ = b.WriteString(`<section class="ssr-model-card">`)
 		writeTag(&b, "h2", modelsHeading)
-		b.WriteString(`<div class="ssr-table-scroll"><table><thead><tr>`)
+		_, _ = b.WriteString(`<div class="ssr-table-scroll"><table><thead><tr>`)
 		writeTag(&b, "th", "Model")
 		writeTag(&b, "th", "Official (In / Out per 1M)")
 		writeTag(&b, "th", siteName+" (In / Out per 1M)")
 		writeTag(&b, "th", "Savings")
-		b.WriteString(`</tr></thead><tbody>`)
+		_, _ = b.WriteString(`</tr></thead><tbody>`)
 		for _, m := range page.Models {
-			b.WriteString(`<tr><td><a href="` + html.EscapeString(seoModelPath(m.Name)+langSuffix) + `">` + html.EscapeString(m.Name) + `</a></td>`)
+			_, _ = b.WriteString(`<tr><td><a href="` + html.EscapeString(seoModelPath(m.Name)+langSuffix) + `">` + html.EscapeString(m.Name) + `</a></td>`)
 			writeTag(&b, "td", formatModelPricePair(m.BaseInputPrice, m.BaseOutputPrice, m.BaseRequestPrice, m.BillingMode))
 			writeTag(&b, "td", formatModelPricePair(m.InputPrice, m.OutputPrice, m.PerRequestPrice, m.BillingMode))
 			if pct := seoModelSavingsPercent(m); pct > 0 {
@@ -1241,26 +1241,26 @@ func renderSEOToolGuideBody(ctx seoBodyContext) string {
 			} else {
 				writeTag(&b, "td", "—")
 			}
-			b.WriteString(`</tr>`)
+			_, _ = b.WriteString(`</tr>`)
 		}
-		b.WriteString(`</tbody></table></div></section>`)
+		_, _ = b.WriteString(`</tbody></table></div></section>`)
 	}
 
 	// FAQs
 	if len(faqs) > 0 {
-		b.WriteString(`<section class="ssr-model-card">`)
+		_, _ = b.WriteString(`<section class="ssr-model-card">`)
 		writeTag(&b, "h2", faqHeading)
 		for _, f := range faqs {
 			writeTag(&b, "h3", f.Question)
 			writeTag(&b, "p", f.Answer)
 		}
-		b.WriteString(`</section>`)
+		_, _ = b.WriteString(`</section>`)
 	}
 
 	// Cross links
-	b.WriteString(`<section class="ssr-model-card">`)
+	_, _ = b.WriteString(`<section class="ssr-model-card">`)
 	writeTag(&b, "h2", moreGuidesHeading)
-	b.WriteString(`<nav class="ssr-shell-nav" aria-label="Related tool guides"><ul>`)
+	_, _ = b.WriteString(`<nav class="ssr-shell-nav" aria-label="Related tool guides"><ul>`)
 	for _, sib := range page.Siblings {
 		writeNavLink(&b, seoGuidePath(sib.Slug)+langSuffix, sib.Name+" API Guide")
 	}
@@ -1268,7 +1268,7 @@ func renderSEOToolGuideBody(ctx seoBodyContext) string {
 	writeNavLink(&b, seoPricingPrefix+"deepseek"+langSuffix, "DeepSeek API Pricing")
 	writeNavLink(&b, seoPricingPrefix+seoClaudeCodePricingKey+langSuffix, "Claude Code API Pricing")
 	writeNavLink(&b, seoQuickstartPath+langSuffix, mc.navQuickstart)
-	b.WriteString(`</ul></nav></section></div></main>`)
+	_, _ = b.WriteString(`</ul></nav></section></div></main>`)
 	return b.String()
 }
 

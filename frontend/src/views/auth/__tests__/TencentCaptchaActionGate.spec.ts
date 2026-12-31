@@ -175,7 +175,7 @@ describe('Tencent captcha action gate', () => {
     await flushPromises()
 
     await wrapper.get('[data-testid="oauth-start"]').trigger('click')
-    await flushPromises()
+    await vi.waitFor(() => expect(captchaResetMock).toHaveBeenCalledOnce())
 
     expect(verifyActionMock).toHaveBeenCalledOnce()
     expect(startOAuthLoginMock).toHaveBeenCalledWith(
@@ -186,7 +186,6 @@ describe('Tencent captcha action gate', () => {
       }
     )
     expect(locationState.href).toBe('https://github.example/authorize')
-    expect(captchaResetMock).toHaveBeenCalledOnce()
   })
 
   it('does not start OAuth when Tencent captcha is closed', async () => {
@@ -195,8 +194,9 @@ describe('Tencent captcha action gate', () => {
     await flushPromises()
 
     await wrapper.get('[data-testid="oauth-start"]').trigger('click')
-    await flushPromises()
+    await vi.waitFor(() => expect(captchaResetMock).toHaveBeenCalledOnce())
 
+    expect(verifyActionMock).toHaveBeenCalledOnce()
     expect(startOAuthLoginMock).not.toHaveBeenCalled()
     expect(locationState.href).toBe('http://localhost/login')
   })

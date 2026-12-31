@@ -78,10 +78,10 @@ type Group struct {
 	// nil 表示默认全部启用（向后兼容），空切片 []string{} 表示全部关闭。
 	EnabledDeepSeekTools []string
 	ToolRateIndependent  bool
-	ToolRateMultiplier  float64
-	SearchPricePer1k    *float64
-	FetchPricePer1k     *float64
-	OCRPricePer1kPages  *float64
+	ToolRateMultiplier   float64
+	SearchPricePer1k     *float64
+	FetchPricePer1k      *float64
+	OCRPricePer1kPages   *float64
 	// 独立搜索服务凭据（DeepSeek /v1/tools/search 与 /v1/tools/fetch）；
 	// 为空表示回落到账号自带 base_url / api_key。
 	SearchProviderBaseURL *string

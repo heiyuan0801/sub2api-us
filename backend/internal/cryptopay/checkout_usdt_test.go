@@ -195,7 +195,13 @@ func TestLocalUSDTCheckoutBSCRequiresFinalized(t *testing.T) {
 				case "eth_blockNumber":
 					return checkoutReply(map[string]any{"jsonrpc": "2.0", "id": call.ID, "result": "0x67"})
 				case "eth_getBlockByNumber":
-					tag := call.Params[0].(string)
+					if len(call.Params) == 0 {
+						return nil, fmt.Errorf("missing block tag")
+					}
+					tag, ok := call.Params[0].(string)
+					if !ok {
+						return nil, fmt.Errorf("invalid block tag type %T", call.Params[0])
+					}
 					if tag == "finalized" {
 						if mode == "finalized-unsupported" {
 							return checkoutReply(map[string]any{"jsonrpc": "2.0", "id": call.ID, "error": map[string]any{"code": -32602, "message": "invalid tag"}})

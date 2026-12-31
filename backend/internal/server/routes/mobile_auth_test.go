@@ -229,7 +229,7 @@ func TestMobileOAuthFullLifecycleAndSecurity(t *testing.T) {
 	// GET /api/v1/mobile/me and /api/v1/mobile/billing/summary succeed with access1.
 	wMe, meBody := f.getWithBearer(t, "/api/v1/mobile/me", access1)
 	require.Equal(t, http.StatusOK, wMe.Code)
-	meUser := meBody["user"].(map[string]any)
+	meUser := requireJSONValue[map[string]any](t, meBody["user"])
 	require.Equal(t, "42", meUser["id"])
 	require.Equal(t, "42", meUser["sub"])
 
@@ -246,8 +246,8 @@ func TestMobileOAuthFullLifecycleAndSecurity(t *testing.T) {
 		"device_id":     {"dev-ios-1"},
 	})
 	require.Equal(t, http.StatusOK, wRef.Code)
-	access2 := refBody["access_token"].(string)
-	refresh2 := refBody["refresh_token"].(string)
+	access2 := requireJSONValue[string](t, refBody["access_token"])
+	refresh2 := requireJSONValue[string](t, refBody["refresh_token"])
 	require.NotEqual(t, access1, access2)
 	require.NotEqual(t, refresh1, refresh2)
 	require.Equal(t, sessionID1, refBody["session_id"])
@@ -335,12 +335,12 @@ func TestMobileOAuthDenyWrongVerifierScopeAndRevokeIsolation(t *testing.T) {
 	})
 
 	// Device A lacks billing:read -> 403.
-	wForbidden, _ := f.getWithBearer(t, "/api/v1/mobile/billing/summary", tokA["access_token"].(string))
+	wForbidden, _ := f.getWithBearer(t, "/api/v1/mobile/billing/summary", requireJSONValue[string](t, tokA["access_token"]))
 	require.Equal(t, http.StatusForbidden, wForbidden.Code)
 
 	// Revoking Device A does not affect Device B, and revoking unknown token still returns 200.
 	wRevA, _ := f.postForm(t, "/oauth/revoke", url.Values{
-		"client_id": {mobileauth.ClientAndroid}, "token": {tokA["refresh_token"].(string)}, "token_type_hint": {"refresh_token"},
+		"client_id": {mobileauth.ClientAndroid}, "token": {requireJSONValue[string](t, tokA["refresh_token"])}, "token_type_hint": {"refresh_token"},
 	})
 	require.Equal(t, http.StatusOK, wRevA.Code)
 	wRevUnknown, _ := f.postForm(t, "/oauth/revoke", url.Values{
@@ -348,15 +348,15 @@ func TestMobileOAuthDenyWrongVerifierScopeAndRevokeIsolation(t *testing.T) {
 	})
 	require.Equal(t, http.StatusOK, wRevUnknown.Code)
 
-	wAMe, _ := f.getWithBearer(t, "/api/v1/mobile/me", tokA["access_token"].(string))
+	wAMe, _ := f.getWithBearer(t, "/api/v1/mobile/me", requireJSONValue[string](t, tokA["access_token"]))
 	require.Equal(t, http.StatusUnauthorized, wAMe.Code)
-	wBMe, _ := f.getWithBearer(t, "/api/v1/mobile/me", tokB["access_token"].(string))
+	wBMe, _ := f.getWithBearer(t, "/api/v1/mobile/me", requireJSONValue[string](t, tokB["access_token"]))
 	require.Equal(t, http.StatusOK, wBMe.Code)
 
 	// Global revoke-all-sessions (DeleteUserRefreshTokens) invalidates Device B immediately.
 	cache := repository.NewRefreshTokenCache(f.client)
 	require.NoError(t, cache.DeleteUserRefreshTokens(context.Background(), 42))
-	wBMeAfter, _ := f.getWithBearer(t, "/api/v1/mobile/me", tokB["access_token"].(string))
+	wBMeAfter, _ := f.getWithBearer(t, "/api/v1/mobile/me", requireJSONValue[string](t, tokB["access_token"]))
 	require.Equal(t, http.StatusUnauthorized, wBMeAfter.Code)
 }
 
@@ -368,7 +368,7 @@ func TestMobileOAuthConcurrentDoubleRefreshRevokesFamily(t *testing.T) {
 		"code": {code}, "code_verifier": {verifier}, "redirect_uri": {mobileauth.RedirectURI}, "device_id": {"dev-race"},
 	})
 	require.Equal(t, http.StatusOK, wTok.Code)
-	refresh := tok["refresh_token"].(string)
+	refresh := requireJSONValue[string](t, tok["refresh_token"])
 
 	var wg sync.WaitGroup
 	results := make([]int, 2)

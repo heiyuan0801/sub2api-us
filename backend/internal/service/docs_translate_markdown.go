@@ -72,11 +72,11 @@ func translateDocArticle(ctx context.Context, article DocArticle, locale string,
 				return nil, errTranslationOutput
 			}
 			translated := decoded.Segments[i]
-			markdown.WriteString(article.Markdown[lastByte:span.start])
+			_, _ = markdown.WriteString(article.Markdown[lastByte:span.start])
 			if translated == span.text {
-				markdown.WriteString(article.Markdown[span.start:span.end])
+				_, _ = markdown.WriteString(article.Markdown[span.start:span.end])
 			} else {
-				markdown.WriteString(blogMarkdownLiteral.Replace(translated))
+				_, _ = markdown.WriteString(blogMarkdownLiteral.Replace(translated))
 			}
 			lastByte = span.end
 		}
@@ -85,7 +85,7 @@ func translateDocArticle(ctx context.Context, article DocArticle, locale string,
 		}
 		start = end
 	}
-	markdown.WriteString(article.Markdown[lastByte:])
+	_, _ = markdown.WriteString(article.Markdown[lastByte:])
 	output.Markdown = markdown.String()
 	if len(output.Markdown) > maxTranslatedBlogBytes || !slices.Equal(blogMarkdownProtected(article.Markdown), blogMarkdownProtected(output.Markdown)) {
 		return nil, errTranslationOutput

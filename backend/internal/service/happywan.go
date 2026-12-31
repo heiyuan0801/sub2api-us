@@ -17,9 +17,9 @@ import (
 )
 
 const (
-	HappyWanEndpointCreate          GrokMediaEndpoint        = "happywan_create"
-	HappyWanEndpointStatus          GrokMediaEndpoint        = "happywan_status"
-	HappyWanEndpointCancel          GrokMediaEndpoint        = "happywan_cancel"
+	HappyWanEndpointCreate           GrokMediaEndpoint        = "happywan_create"
+	HappyWanEndpointStatus           GrokMediaEndpoint        = "happywan_status"
+	HappyWanEndpointCancel           GrokMediaEndpoint        = "happywan_cancel"
 	OpenAIEndpointCapabilityHappyWan OpenAIEndpointCapability = "happywan"
 )
 

@@ -9,6 +9,7 @@ import (
 
 	"github.com/Wei-Shaw/sub2api/internal/handler"
 	servermiddleware "github.com/Wei-Shaw/sub2api/internal/server/middleware"
+	"github.com/alicebob/miniredis/v2"
 	"github.com/gin-gonic/gin"
 	"github.com/redis/go-redis/v9"
 	"github.com/stretchr/testify/require"
@@ -70,4 +71,29 @@ func TestAuthRoutesRateLimitFailCloseWhenRedisUnavailable(t *testing.T) {
 		require.Equal(t, http.StatusTooManyRequests, w.Code, "path=%s", path)
 		require.Contains(t, w.Body.String(), "rate limit exceeded", "path=%s", path)
 	}
+}
+
+func TestAuthRegisterLimitSurvivesMinuteWindow(t *testing.T) {
+	cache := miniredis.RunT(t)
+	client := redis.NewClient(&redis.Options{Addr: cache.Addr()})
+	t.Cleanup(func() { _ = client.Close() })
+	router := newAuthRoutesTestRouter(client)
+	register := func(addr string) int {
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/register", strings.NewReader("{}"))
+		req.Header.Set("Content-Type", "application/json")
+		req.RemoteAddr = addr
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, req)
+		return w.Code
+	}
+	const origin = "198.51.100.10:23456"
+	for i := 0; i < 3; i++ {
+		require.Equal(t, http.StatusBadRequest, register(origin))
+	}
+	require.Equal(t, http.StatusTooManyRequests, register(origin))
+	cache.FastForward(2 * time.Minute)
+	require.Equal(t, http.StatusTooManyRequests, register(origin))
+	require.Equal(t, http.StatusBadRequest, register("198.51.100.11:23456"))
+	cache.FastForward(24 * time.Hour)
+	require.Equal(t, http.StatusBadRequest, register(origin))
 }

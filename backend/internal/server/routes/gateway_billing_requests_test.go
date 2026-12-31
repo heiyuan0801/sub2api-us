@@ -83,9 +83,9 @@ func TestBillingRequestsGatewayScope(t *testing.T) {
 		require.Equal(t, []string{"client:00000001", "client:00000002", "client:00000003"}, logs.got)
 		require.Equal(t, "USD", data["currency"])
 		require.Equal(t, []any{"00000002", "00000003"}, data["pending_client_request_ids"])
-		items := data["items"].([]any)
+		items := requireJSONValue[[]any](t, data["items"])
 		require.Len(t, items, 1)
-		first := items[0].(map[string]any)
+		first := requireJSONValue[map[string]any](t, items[0])
 		require.Equal(t, "00000001", first["client_request_id"])
 		require.Equal(t, "balance", first["billing_type"])
 		require.Equal(t, "token", first["billing_mode"])
@@ -94,14 +94,14 @@ func TestBillingRequestsGatewayScope(t *testing.T) {
 		require.Equal(t, 0.5, first["rate_multiplier"])
 		require.Equal(t, 0.1, first["cache_read_cost"])
 		require.Equal(t, 0.0, first["cache_creation_cost"])
-		require.Equal(t, 12.34, data["balance"].(map[string]any)["remaining"])
-		require.Equal(t, "user_balance", data["balance"].(map[string]any)["scope"])
+		require.Equal(t, 12.34, requireJSONValue[map[string]any](t, data["balance"])["remaining"])
+		require.Equal(t, "user_balance", requireJSONValue[map[string]any](t, data["balance"])["scope"])
 	}
 	data := lookupCall(t, r, otherToken, lookupBody, 200)
 	require.Equal(t, []any{"00000001", "00000002"}, data["pending_client_request_ids"])
-	require.Equal(t, "subscription", data["items"].([]any)[0].(map[string]any)["billing_type"])
+	require.Equal(t, "subscription", requireJSONValue[map[string]any](t, requireJSONValue[[]any](t, data["items"])[0])["billing_type"])
 	f.users.user.Balance = 0
-	require.Equal(t, 0.0, lookupCall(t, r, f.keys.records[0].Key, lookupBody, 200)["balance"].(map[string]any)["remaining"])
+	require.Equal(t, 0.0, requireJSONValue[map[string]any](t, lookupCall(t, r, f.keys.records[0].Key, lookupBody, 200)["balance"])["remaining"])
 	logs.err = errors.New("hidden")
 	lookupCall(t, r, modelToken, lookupBody, 503)
 }
@@ -128,15 +128,15 @@ func TestBillingRequestsLimitedKey(t *testing.T) {
 	key.Quota = 10
 	key.QuotaUsed = 7
 	r := lookupRouter(f, &lookupLogs{})
-	b := lookupCall(t, r, key.Key, lookupBody, 200)["balance"].(map[string]any)
+	b := requireJSONValue[map[string]any](t, lookupCall(t, r, key.Key, lookupBody, 200)["balance"])
 	require.Equal(t, "key_quota", b["scope"])
 	require.Equal(t, 3.0, b["remaining"])
 	require.Equal(t, 7.0, b["quota_used"])
 	key.QuotaUsed = 12
-	b = lookupCall(t, r, key.Key, lookupBody, 200)["balance"].(map[string]any)
+	b = requireJSONValue[map[string]any](t, lookupCall(t, r, key.Key, lookupBody, 200)["balance"])
 	require.Equal(t, 0.0, b["remaining"])
 	key.Quota, key.QuotaUsed, key.RateLimit1d = 0, 0, 1
-	b = lookupCall(t, r, key.Key, lookupBody, 200)["balance"].(map[string]any)
+	b = requireJSONValue[map[string]any](t, lookupCall(t, r, key.Key, lookupBody, 200)["balance"])
 	require.Equal(t, "key_quota", b["scope"])
 	require.Nil(t, b["remaining"])
 }

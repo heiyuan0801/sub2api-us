@@ -85,7 +85,7 @@ func TestOpenMoRelayMobile(t *testing.T) {
 		code, verifier := f.issueCode(t, mobileauth.ClientAndroid, scope, "test-state")
 		w, b := f.postForm(t, "/oauth/token", url.Values{"grant_type": {"authorization_code"}, "client_id": {mobileauth.ClientAndroid}, "code": {code}, "code_verifier": {verifier}, "redirect_uri": {mobileauth.RedirectURI}, "device_id": {"phone"}})
 		require.Equal(t, 200, w.Code)
-		return b["access_token"].(string)
+		return requireJSONValue[string](t, b["access_token"])
 	}
 	require.Equal(t, 403, relayPost(f.router, "ticket", login("profile offline_access"), "phone").Code)
 	token := login("profile offline_access devices")

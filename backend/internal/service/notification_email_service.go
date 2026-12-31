@@ -591,17 +591,6 @@ func (s *NotificationEmailService) runtimeVariables(ctx context.Context, event, 
 	return variables
 }
 
-func (s *NotificationEmailService) siteName(ctx context.Context) string {
-	if s == nil || s.settingRepo == nil {
-		return defaultSiteName
-	}
-	name, err := s.settingRepo.GetValue(ctx, SettingKeySiteName)
-	if err != nil || strings.TrimSpace(name) == "" {
-		return defaultSiteName
-	}
-	return strings.TrimSpace(name)
-}
-
 func (s *NotificationEmailService) baseURL(ctx context.Context) string {
 	if s == nil || s.settingRepo == nil {
 		return ""

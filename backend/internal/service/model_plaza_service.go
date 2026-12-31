@@ -334,7 +334,8 @@ func (s *ModelPlazaService) ListModelsForSubscriptionGroups(
 				}
 				targetPlatform := strings.TrimSpace(route.TargetPlatform)
 				matchType := strings.ToLower(strings.TrimSpace(route.MatchType))
-				if matchType == "" || matchType == CompositeRouteMatchExact {
+				switch matchType {
+				case "", CompositeRouteMatchExact:
 					if strings.Contains(publicModel, "*") {
 						continue
 					}
@@ -462,11 +463,12 @@ func resolveSubscriptionModelPlatform(g *Group, entryPlatform, modelName string,
 			continue
 		}
 		matchType := strings.ToLower(strings.TrimSpace(route.MatchType))
-		if matchType == "" || matchType == CompositeRouteMatchExact {
+		switch matchType {
+		case "", CompositeRouteMatchExact:
 			if pubLower == modelLower {
 				return target
 			}
-		} else if matchType == CompositeRouteMatchPrefix {
+		case CompositeRouteMatchPrefix:
 			prefix := strings.TrimSuffix(pubLower, "*")
 			if prefix != "" && strings.HasPrefix(modelLower, prefix) && len(prefix) > bestPrefixLen {
 				bestPrefixLen = len(prefix)

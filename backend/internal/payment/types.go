@@ -120,7 +120,7 @@ type CreatePaymentRequest struct {
 	// AlipayMobilePrecreate routes a mobile Alipay request through
 	// alipay.trade.precreate instead of alipay.trade.wap.pay.
 	AlipayMobilePrecreate bool
-	InstanceSubMethods    string // Comma-separated sub-methods from instance supported_types (for Stripe)
+	InstanceSubMethods    string            // Comma-separated sub-methods from instance supported_types (for Stripe)
 	ReceiptEmail          string            // Optional customer email for provider receipt delivery (e.g. Stripe ReceiptEmail)
 	UserID                int64             // Optional internal user ID for provider fraud/analytics signals (e.g. Stripe Radar metadata)
 	CustomerID            string            // Optional provider customer ID (e.g. Stripe Customer ID for the same provider instance)
