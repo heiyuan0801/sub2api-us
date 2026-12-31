@@ -140,6 +140,16 @@ const routes: RouteRecordRaw[] = [
     }
   },
   {
+    path: '/download',
+    name: 'Download',
+    component: () => import('@/views/public/DownloadView.vue'),
+    meta: {
+      requiresAuth: false,
+      title: 'Download',
+      titleKey: 'publicPortal.download.documentTitle'
+    }
+  },
+  {
     path: '/status',
     name: 'ServiceStatus',
     component: () => import('@/views/public/ServiceStatusView.vue'),

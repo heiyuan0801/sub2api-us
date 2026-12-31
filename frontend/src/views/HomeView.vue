@@ -52,6 +52,18 @@
             <Icon name="book" size="md" />
           </RouterLink>
           <RouterLink
+            :to="localizedPublicPath('/download', locale)"
+            data-testid="compact-nav-download"
+            :title="t('publicPortal.nav.download')"
+            :aria-label="t('publicPortal.nav.download')"
+            class="flex h-10 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-muted transition-colors hover:bg-elevated hover:text-highlighted"
+            @pointerenter="prefetchPath(localizedPublicPath('/download', locale))"
+            @focus="prefetchPath(localizedPublicPath('/download', locale))"
+          >
+            <Icon name="download" size="md" />
+            <span class="hidden sm:inline">{{ t('publicPortal.nav.download') }}</span>
+          </RouterLink>
+          <RouterLink
             :to="localizedPublicPath('/blog', locale)"
             :title="t('blog.title')"
             :aria-label="t('blog.title')"

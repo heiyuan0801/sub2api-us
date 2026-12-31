@@ -26,13 +26,14 @@ beforeEach(() => {
 afterEach(() => { document.head.innerHTML = initialHead })
 
 describe('public page SEO', () => {
-  it('registers all 11 public routes so App.vue never clobbers portal/trust pages to noindex', () => {
+  it('registers public routes so App.vue never clobbers portal/trust pages to noindex', () => {
     const expected: Record<string, { key: string; path: string; type: string; translated: boolean }> = {
       Home: { key: 'home', path: '/home', type: 'WebPage', translated: true },
       ModelPlaza: { key: 'market', path: '/model-plaza', type: 'CollectionPage', translated: true },
       DocsIndex: { key: 'docs', path: '/docs', type: 'CollectionPage', translated: true },
       BlogIndex: { key: 'blog', path: '/blog', type: 'Blog', translated: false },
       Quickstart: { key: 'quickstart', path: '/quickstart', type: 'WebPage', translated: true },
+      Download: { key: 'download', path: '/download', type: 'WebPage', translated: true },
       ServiceStatus: { key: 'status', path: '/status', type: 'WebPage', translated: true },
       Support: { key: 'support', path: '/support', type: 'WebPage', translated: true },
       CustomerTerms: { key: 'terms', path: '/terms', type: 'WebPage', translated: true },

@@ -43,6 +43,9 @@
           <RouterLink v-if="showSubscriptions" :to="localizedPublicPath('/plans', locale)">
             {{ t('publicSite.nav.subscriptions') }}
           </RouterLink>
+          <RouterLink :to="localizedPublicPath('/download', locale)" data-testid="footer-download-link">
+            {{ t('publicPortal.nav.download') }}
+          </RouterLink>
           <RouterLink v-if="showModels" :to="localizedPublicPath('/pricing/deepseek', locale)">
             DeepSeek API Pricing
           </RouterLink>

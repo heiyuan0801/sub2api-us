@@ -7,7 +7,7 @@
       <!-- Left: Brand -->
       <RouterLink
         :to="localizedPublicPath('/home', locale)"
-        class="inline-flex min-w-0 shrink-0 items-center gap-2.5 text-[15px] font-semibold tracking-tight text-highlighted transition-opacity hover:opacity-85 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        class="inline-flex min-w-0 items-center gap-2.5 text-[15px] font-semibold tracking-tight text-highlighted transition-opacity hover:opacity-85 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         :aria-label="t('publicSite.nav.homeLabel', { siteName })"
         @pointerenter="onPrefetch(localizedPublicPath('/home', locale))"
         @focus="onPrefetch(localizedPublicPath('/home', locale))"
@@ -19,7 +19,7 @@
       <!-- Center: Utility Navigation (Desktop) -->
       <nav
         id="public-navigation"
-        class="hidden items-center gap-1 lg:flex"
+        class="hidden items-center gap-1 xl:flex"
         :aria-label="t('publicSite.nav.mainNavigation')"
       >
         <RouterLink
@@ -55,6 +55,15 @@
           @focus="onPrefetch(localizedPublicPath('/quickstart', locale))"
         >
           {{ t('publicPortal.nav.quickstart') }}
+        </RouterLink>
+        <RouterLink
+          :to="localizedPublicPath('/download', locale)"
+          data-testid="public-nav-download"
+          class="nav-link"
+          @pointerenter="onPrefetch(localizedPublicPath('/download', locale))"
+          @focus="onPrefetch(localizedPublicPath('/download', locale))"
+        >
+          {{ t('publicPortal.nav.download') }}
         </RouterLink>
         <a
           v-if="docUrl"
@@ -163,7 +172,7 @@
           </RouterLink>
           <RouterLink
             :to="primaryCtaTarget"
-            class="inline-flex h-8 items-center justify-center rounded-full bg-primary px-4 text-[13px] font-medium text-inverted transition-colors hover:bg-primary/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            class="hidden min-[380px]:inline-flex h-8 items-center justify-center rounded-full bg-primary px-4 text-[13px] font-medium text-inverted transition-colors hover:bg-primary/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             @pointerenter="onPrefetch(primaryCtaTarget)"
             @focus="onPrefetch(primaryCtaTarget)"
           >
@@ -174,7 +183,7 @@
         <button
           ref="menuButton"
           type="button"
-          class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted transition-colors hover:bg-elevated hover:text-highlighted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary lg:hidden"
+          class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted transition-colors hover:bg-elevated hover:text-highlighted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary xl:hidden"
           :aria-expanded="mobileOpen"
           aria-controls="public-mobile-navigation"
           :aria-label="mobileOpen ? t('publicSite.nav.closeNavigation') : t('publicSite.nav.openNavigation')"
@@ -190,7 +199,7 @@
     <div
       v-if="mobileOpen"
       id="public-mobile-navigation"
-      class="border-t border-default bg-default px-4 pb-5 pt-3 lg:hidden"
+      class="max-h-[calc(100dvh-3.5rem)] overflow-y-auto border-t border-default bg-default px-4 pb-5 pt-3 xl:hidden"
     >
       <nav class="flex flex-col gap-1" :aria-label="t('publicSite.nav.mainNavigation')">
         <RouterLink
@@ -230,6 +239,16 @@
           @click="mobileOpen = false"
         >
           {{ t('publicPortal.nav.quickstart') }}
+        </RouterLink>
+        <RouterLink
+          :to="localizedPublicPath('/download', locale)"
+          data-testid="public-mobile-nav-download"
+          class="mobile-nav-link"
+          @pointerenter="onPrefetch(localizedPublicPath('/download', locale))"
+          @focus="onPrefetch(localizedPublicPath('/download', locale))"
+          @click="mobileOpen = false"
+        >
+          {{ t('publicPortal.nav.download') }}
         </RouterLink>
         <RouterLink
           :to="localizedPublicPath('/docs', locale)"

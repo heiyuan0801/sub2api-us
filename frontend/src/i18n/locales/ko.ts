@@ -997,6 +997,7 @@ export default {
   "publicPortal": {
     "nav": {
       "quickstart": "빠른 시작",
+      "download": "다운로드",
       "serviceStatus": "서비스 상태",
       "partners": "파트너 제휴",
       "support": "지원",

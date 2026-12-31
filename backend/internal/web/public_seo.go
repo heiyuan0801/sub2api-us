@@ -23,6 +23,7 @@ const (
 	seoDocsPath          = "/docs"
 	seoBlogPath          = "/blog"
 	seoQuickstartPath    = "/quickstart"
+	seoDownloadPath      = "/download"
 	seoStatusPath        = "/status"
 	seoSupportPath       = "/support"
 	seoPartnersPath      = "/partners"
@@ -53,6 +54,7 @@ var knownSPARoutes = map[string]struct{}{
 	seoDocsPath:                       {},
 	seoBlogPath:                       {},
 	seoQuickstartPath:                 {},
+	seoDownloadPath:                   {},
 	seoStatusPath:                     {},
 	seoSupportPath:                    {},
 	seoPartnersPath:                   {},
@@ -435,6 +437,9 @@ func (s *PublicSEO) PageMetadata(request *http.Request) (PageMetadata, bool) {
 	case seoQuickstartPath:
 		translated = true
 		meta.Title, meta.Description = language.quickstart.title, language.quickstart.description
+	case seoDownloadPath:
+		translated = true
+		meta.Title, meta.Description = language.download.title, language.download.description
 	case seoStatusPath:
 		translated = true
 		meta.Title, meta.Description = language.status.title, language.status.description
@@ -1007,6 +1012,7 @@ func seoJSONLD(settings PublicSEOSettings, language seoLanguage, path string, me
 	switch {
 	case path == seoHomePath,
 		path == seoQuickstartPath,
+		path == seoDownloadPath,
 		path == seoStatusPath,
 		path == seoSupportPath,
 		path == seoPartnersPath,
@@ -1177,6 +1183,7 @@ func (s *PublicSEO) Sitemap(w http.ResponseWriter, request *http.Request) {
 		paths = append(paths,
 			seoPlansPath,
 			seoQuickstartPath,
+			seoDownloadPath,
 			seoStatusPath,
 			seoSupportPath,
 			seoPartnersPath,

@@ -997,6 +997,7 @@ export default {
   "publicPortal": {
     "nav": {
       "quickstart": "クイックスタート",
+      "download": "ダウンロード",
       "serviceStatus": "サービスステータス",
       "partners": "パートナー募集",
       "support": "サポート",
