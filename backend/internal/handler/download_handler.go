@@ -257,7 +257,11 @@ func (h *DownloadHandler) getCatalog(ctx context.Context) (DownloadsCatalog, err
 	if err != nil {
 		return DownloadsCatalog{}, err
 	}
-	return val.(DownloadsCatalog), nil
+	catalog, ok := val.(DownloadsCatalog)
+	if !ok {
+		return DownloadsCatalog{}, errors.New("unexpected downloads catalog type")
+	}
+	return catalog, nil
 }
 
 func (h *DownloadHandler) onFetchFailure(cached *cachedDownloads, now time.Time, err error) (DownloadsCatalog, error) {

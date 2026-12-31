@@ -252,7 +252,7 @@ func TestChannelPricing_TagStripMustNotMatchUnrelated(t *testing.T) {
 }
 
 // TestApplyChannelOverrides_TaggedModelInheritsLookup B2-① 第 4 条：渠道覆盖
-// applyChannelOverrides 内部走 lookupChannelPricingNormalized，自动继承剥 tag 重试。
+// Resolve 通过 lookupChannelPricingNormalized 重试去除版本后缀的模型名。
 func TestApplyChannelOverrides_TaggedModelInheritsLookup(t *testing.T) {
 	groupID := int64(891)
 	cs := newChannelServiceWithPricings(groupID, []ChannelModelPricing{
@@ -260,9 +260,7 @@ func TestApplyChannelOverrides_TaggedModelInheritsLookup(t *testing.T) {
 	})
 	resolver := NewModelPricingResolver(cs, newTestBillingService())
 
-	resolved := &ResolvedPricing{Mode: BillingModeToken, Source: PricingSourceFallback}
-	resolved.BasePricing = &ModelPricing{InputPricePerToken: 0.15e-6, OutputPricePerToken: 0.6e-6}
-	resolver.applyChannelOverrides(context.Background(), groupID, "deepseek-v4-flash:0731", resolved)
+	resolved := resolver.Resolve(context.Background(), PricingInput{GroupID: &groupID, Model: "deepseek-v4-flash:0731"})
 
 	require.Equal(t, PricingSourceChannel, resolved.Source)
 	require.NotNil(t, resolved.BasePricing)

@@ -16,7 +16,6 @@ type docsRepository struct{ db *sql.DB }
 
 func NewDocsRepository(db *sql.DB) service.DocsRepository { return &docsRepository{db: db} }
 
-const docPublicFields = "p.article_id, p.category_id, p.slug, p.title, p.description, p.visibility"
 const docsWriteLock int64 = 581296024761532515
 
 type docsScanner interface{ Scan(...any) error }

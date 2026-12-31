@@ -793,11 +793,6 @@ func (e *EasyPay) resolveCID(paymentType string) string {
 	return e.config["cid"]
 }
 
-func (e *EasyPay) post(ctx context.Context, endpoint string, params map[string]string) ([]byte, error) {
-	body, _, err := e.postRaw(ctx, endpoint, params)
-	return body, err
-}
-
 func (e *EasyPay) postRaw(ctx context.Context, endpoint string, params map[string]string) ([]byte, int, error) {
 	form := url.Values{}
 	for k, v := range params {

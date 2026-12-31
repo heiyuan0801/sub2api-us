@@ -240,8 +240,8 @@ func (s *PaymentService) createOrderInTx(ctx context.Context, req CreateOrderReq
 		}
 		firstRechargeBonus = calculateFirstRechargeBonus(cfg, req.Amount, eligible)
 		if firstRechargeBonus > 0 {
-			bonusAmount = addRechargeBonus(bonusAmount, firstRechargeBonus)
-			orderAmount = addRechargeBonus(orderAmount, firstRechargeBonus)
+			quote := applyFirstRechargeBonus(rechargeBonusQuote{Bonus: bonusAmount, Credited: orderAmount}, firstRechargeBonus)
+			bonusAmount, orderAmount = quote.Bonus, quote.Credited
 		}
 	}
 	tm := cfg.OrderTimeoutMin

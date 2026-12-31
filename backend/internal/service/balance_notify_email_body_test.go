@@ -3,6 +3,7 @@
 package service
 
 import (
+	"context"
 	"strings"
 	"testing"
 
@@ -17,7 +18,7 @@ import (
 
 func TestBuildBalanceLowEmailBody_ContainsRequiredFields(t *testing.T) {
 	s := &BalanceNotifyService{}
-	body := s.buildBalanceLowEmailBody("Alice", 3.14, 10.0, "MySite", "")
+	body := s.buildBalanceLowEmailBodyWithContext(context.Background(), "Alice", 3.14, 10.0, "MySite", "")
 
 	// All substituted values should appear in the output.
 	require.Contains(t, body, "MySite")
@@ -33,7 +34,7 @@ func TestBuildBalanceLowEmailBody_ContainsRequiredFields(t *testing.T) {
 
 func TestBuildBalanceLowEmailBody_WithRechargeURL(t *testing.T) {
 	s := &BalanceNotifyService{}
-	body := s.buildBalanceLowEmailBody("Bob", 5.0, 20.0, "Site", "https://example.com/pay")
+	body := s.buildBalanceLowEmailBodyWithContext(context.Background(), "Bob", 5.0, 20.0, "Site", "https://example.com/pay")
 
 	// The recharge anchor element should appear with the URL.
 	require.Contains(t, body, `href="https://example.com/pay"`)
@@ -44,7 +45,7 @@ func TestBuildBalanceLowEmailBody_WithRechargeURL(t *testing.T) {
 func TestBuildBalanceLowEmailBody_RechargeURLEscaped(t *testing.T) {
 	s := &BalanceNotifyService{}
 	// Try a URL with characters that need HTML escaping.
-	body := s.buildBalanceLowEmailBody("u", 1.0, 5.0, "Site", `https://example.com/?a=1&b=<script>`)
+	body := s.buildBalanceLowEmailBodyWithContext(context.Background(), "u", 1.0, 5.0, "Site", `https://example.com/?a=1&b=<script>`)
 
 	// `&` and `<` should be escaped in the href.
 	require.Contains(t, body, "&amp;")
@@ -54,7 +55,7 @@ func TestBuildBalanceLowEmailBody_RechargeURLEscaped(t *testing.T) {
 
 func TestBuildBalanceLowEmailBody_NoRechargeURLOmitsButton(t *testing.T) {
 	s := &BalanceNotifyService{}
-	body := s.buildBalanceLowEmailBody("u", 1.0, 5.0, "Site", "")
+	body := s.buildBalanceLowEmailBodyWithContext(context.Background(), "u", 1.0, 5.0, "Site", "")
 	// The anchor element should not be rendered (style class may still appear).
 	require.NotContains(t, body, `<a href`)
 	require.NotContains(t, body, "立即充值")
@@ -64,7 +65,7 @@ func TestBuildBalanceLowEmailBody_NoRechargeURLOmitsButton(t *testing.T) {
 
 func TestBuildQuotaAlertEmailBody_AllFieldsPresent(t *testing.T) {
 	s := &BalanceNotifyService{}
-	body := s.buildQuotaAlertEmailBody(
+	body := s.buildQuotaAlertEmailBodyWithContext(context.Background(),
 		42,            // accountID
 		"acc-foo",     // accountName
 		"anthropic",   // platform
@@ -93,7 +94,7 @@ func TestBuildQuotaAlertEmailBody_AllFieldsPresent(t *testing.T) {
 
 func TestBuildQuotaAlertEmailBody_UnlimitedDisplay(t *testing.T) {
 	s := &BalanceNotifyService{}
-	body := s.buildQuotaAlertEmailBody(
+	body := s.buildQuotaAlertEmailBodyWithContext(context.Background(),
 		1, "n", "p", "dim",
 		100.0, 0.0, // limit=0 triggers unlimited branch
 		0.0, "30%", "Site",
@@ -104,7 +105,7 @@ func TestBuildQuotaAlertEmailBody_UnlimitedDisplay(t *testing.T) {
 
 func TestBuildQuotaAlertEmailBody_PercentageThresholdDisplay(t *testing.T) {
 	s := &BalanceNotifyService{}
-	body := s.buildQuotaAlertEmailBody(
+	body := s.buildQuotaAlertEmailBodyWithContext(context.Background(),
 		1, "n", "p", "dim",
 		700.0, 1000.0, 300.0,
 		"30%", // percentage-formatted threshold
@@ -118,7 +119,7 @@ func TestBuildQuotaAlertEmailBody_RemainingClampedAtZero(t *testing.T) {
 	// Even though caller is responsible for clamping, this test documents the
 	// display behavior with remaining=0.
 	s := &BalanceNotifyService{}
-	body := s.buildQuotaAlertEmailBody(
+	body := s.buildQuotaAlertEmailBodyWithContext(context.Background(),
 		1, "n", "p", "dim",
 		1500.0, 1000.0, 0.0, // used > limit (over-quota)
 		"$100.00", "Site",
@@ -130,21 +131,21 @@ func TestBuildQuotaAlertEmailBody_RemainingClampedAtZero(t *testing.T) {
 
 func TestBuildBalanceLowEmailBody_NoCSSFormatError(t *testing.T) {
 	s := &BalanceNotifyService{}
-	body := s.buildBalanceLowEmailBody("u", 1.0, 5.0, "Site", "")
+	body := s.buildBalanceLowEmailBodyWithContext(context.Background(), "u", 1.0, 5.0, "Site", "")
 	require.True(t, strings.Contains(body, `width="100%"`), "expected table-based layout")
 	require.Contains(t, body, "#f4f4f5")
 	require.NotContains(t, body, "linear-gradient")
 	require.NotContains(t, body, "%!")
 
 	// Unsafe recharge URL schemes must be rejected.
-	unsafeBody := s.buildBalanceLowEmailBody("u", 1.0, 5.0, "Site", "javascript:alert(1)")
+	unsafeBody := s.buildBalanceLowEmailBodyWithContext(context.Background(), "u", 1.0, 5.0, "Site", "javascript:alert(1)")
 	require.NotContains(t, unsafeBody, "javascript:")
 	require.NotContains(t, unsafeBody, `<a href`)
 }
 
 func TestBuildQuotaAlertEmailBody_NoCSSFormatError(t *testing.T) {
 	s := &BalanceNotifyService{}
-	body := s.buildQuotaAlertEmailBody(1, "<b>n</b>", "p", "d", 0, 0, 0, "$0.00", "Site<X>")
+	body := s.buildQuotaAlertEmailBodyWithContext(context.Background(), 1, "<b>n</b>", "p", "d", 0, 0, 0, "$0.00", "Site<X>")
 	require.True(t, strings.Contains(body, `width="100%"`), "expected table-based layout")
 	require.Contains(t, body, "&lt;b&gt;n&lt;/b&gt;")
 	require.Contains(t, body, "Site&lt;X&gt;")
