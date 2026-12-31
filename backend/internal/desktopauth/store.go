@@ -259,6 +259,13 @@ func (s *Store) Session(ctx context.Context, token string) (Identity, error) {
 	return s.readSession(ctx, sessionKey(token))
 }
 
+func (s *Store) SessionByDigest(ctx context.Context, d string) (Identity, error) {
+	if !validSecret(d) {
+		return Identity{}, ErrUnauthorized
+	}
+	return s.readSession(ctx, prefix+"session:"+d)
+}
+
 func (s *Store) readSession(ctx context.Context, key string) (Identity, error) {
 	raw, err := s.client.Get(ctx, key).Bytes()
 	if errors.Is(err, redis.Nil) {
