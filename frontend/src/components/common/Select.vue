@@ -497,7 +497,7 @@ let localSearchTimer: ReturnType<typeof setTimeout> | null = null
 
 const isSearchable = computed(() => {
   if (props.remote) return true
-  if (props.searchable === 'auto') return props.options.length > 5
+  if (props.searchable === 'auto') return props.creatable || props.options.length > 5
   return props.searchable
 })
 
@@ -669,6 +669,9 @@ const filteredOptions = computed(() => {
       const query = localSearchQuery.value.toLowerCase()
       opts = opts.filter((opt) => {
         if (getOptionLabel(opt).toLowerCase().includes(query)) return true
+        // Match string value (e.g. model ID when display_name uses spaces)
+        const rawValue = getOptionValue(opt)
+        if (typeof rawValue === 'string' && rawValue.toLowerCase().includes(query)) return true
         if (opt.description && String(opt.description).toLowerCase().includes(query)) return true
         return false
       })
