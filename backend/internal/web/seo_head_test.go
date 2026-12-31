@@ -62,15 +62,15 @@ func TestEmbeddedPublicSEOHead(t *testing.T) {
 	zh := get("/model-plaza?lang=zh")
 	require.Empty(t, zh.Header().Get("X-Robots-Tag"))
 	require.Contains(t, zh.Body.String(), `<html lang="zh-Hans">`)
-	require.Contains(t, zh.Body.String(), `<title>AI 模型价格与 API 定价对比 · Brand &lt;/script&gt;</title>`)
+	require.Contains(t, zh.Body.String(), `<title>统一 AI API 模型定价与低价大模型价格对比 · Brand &lt;/script&gt;</title>`)
 	require.Contains(t, zh.Body.String(), `<link rel="canonical" href="https://gateway.example/model-plaza?lang=zh" data-public-seo>`)
 	require.Contains(t, zh.Body.String(), `name="public-site-origin" content="https://gateway.example" data-public-seo`)
-	require.Contains(t, zh.Body.String(), `property="og:title" content="AI 模型价格与 API 定价对比 · Brand &lt;/script&gt;" data-public-seo`)
+	require.Contains(t, zh.Body.String(), `property="og:title" content="统一 AI API 模型定价与低价大模型价格对比 · Brand &lt;/script&gt;" data-public-seo`)
 	require.Contains(t, zh.Body.String(), `property="og:image" content="https://gateway.example/og-default.png" data-public-seo`)
 	require.Contains(t, zh.Body.String(), `property="og:image:width" content="1200" data-public-seo`)
 	require.Contains(t, zh.Body.String(), `property="og:image:height" content="630" data-public-seo`)
 	require.Contains(t, zh.Body.String(), `name="twitter:card" content="summary_large_image" data-public-seo`)
-	require.Contains(t, zh.Body.String(), `name="twitter:title" content="AI 模型价格与 API 定价对比 · Brand &lt;/script&gt;" data-public-seo`)
+	require.Contains(t, zh.Body.String(), `name="twitter:title" content="统一 AI API 模型定价与低价大模型价格对比 · Brand &lt;/script&gt;" data-public-seo`)
 	require.Contains(t, zh.Body.String(), `name="twitter:description"`)
 	require.Contains(t, zh.Body.String(), `name="twitter:image" content="https://gateway.example/og-default.png" data-public-seo`)
 	require.Contains(t, zh.Body.String(), `<link rel="alternate" type="application/rss+xml" title="Blog RSS" href="https://gateway.example/blog/rss.xml" data-public-seo>`)
@@ -80,7 +80,7 @@ func TestEmbeddedPublicSEOHead(t *testing.T) {
 	en := get("/home")
 	require.Empty(t, en.Header().Get("X-Robots-Tag"))
 	require.Contains(t, en.Body.String(), `<html lang="en">`)
-	require.Contains(t, en.Body.String(), `<title>Unified AI API Gateway for Claude, GPT &amp; Gemini · Brand &lt;/script&gt;</title>`)
+	require.Contains(t, en.Body.String(), `<title>Unified AI API Gateway — Claude, GPT-6 &amp; DeepSeek · Brand &lt;/script&gt;</title>`)
 	require.Contains(t, en.Body.String(), `"@type":"Organization"`)
 	require.Contains(t, en.Body.String(), `"@type":"SoftwareApplication"`)
 	require.Contains(t, en.Body.String(), `"@type":"FAQPage"`)
@@ -372,8 +372,8 @@ func TestEmbeddedModelPlazaVisibleShellDescriptionsAndPreloads(t *testing.T) {
 	r := gin.New()
 	r.Use(frontend.Middleware(seo.PageMetadata))
 
-	const wantEnDesc = "Compare input, output, and cache token prices for public AI models. Sign in to see which models and rates are available to your account."
-	const wantZhDesc = "对比公开 AI 模型的输入、输出和缓存 Token 价格。登录后可查看账户所属分组的可用模型和费率。"
+	const wantEnDesc = "Compare live unified AI API input, output, and cache token prices across public models — transparent 1:1 USD pay-as-you-go rates, real-time discounts, and Zero Data Retention."
+	const wantZhDesc = "实时对比公开模型的统一 AI API 输入、输出与缓存 Token 单价，公开透明 1:1 美元按量计费与折扣倍率。"
 
 	// English /model-plaza
 	wEn := httptest.NewRecorder()

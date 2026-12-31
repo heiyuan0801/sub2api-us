@@ -57,7 +57,7 @@ func billingAccess(t *testing.T, f *mobileFixture, scope string) string {
 		"code": {code}, "code_verifier": {verifier}, "redirect_uri": {mobileauth.RedirectURI}, "device_id": {"phone"},
 	})
 	require.Equal(t, http.StatusOK, w.Code)
-	return body["access_token"].(string)
+	return requireJSONValue[string](t, body["access_token"])
 }
 
 func TestMobileBillingRecords(t *testing.T) {
@@ -77,7 +77,7 @@ func TestMobileBillingRecords(t *testing.T) {
 	for _, q := range []string{"page=0", "page=1001", "page_size=51", "page_size=0", "days=-1", "days=91", "page=2&page=3", "page=%2B1", "days=", "days=1.0", "page=01", "user_id=43", "days=7;page=1"} {
 		w, b := f.getWithBearer(t, recordsPath+"?"+q, token)
 		require.Equal(t, 400, w.Code, q)
-		require.Equal(t, "INVALID_REQUEST", b["error"].(map[string]any)["code"])
+		require.Equal(t, "INVALID_REQUEST", requireJSONValue[map[string]any](t, b["error"])["code"])
 	}
 	require.Zero(t, repo.owner)
 	w, b := f.getWithBearer(t, recordsPath, token)
@@ -89,19 +89,19 @@ func TestMobileBillingRecords(t *testing.T) {
 	require.WithinDuration(t, time.Now().AddDate(0, 0, -30), repo.since, 5*time.Second)
 	require.Equal(t, true, b["has_more"])
 	require.Equal(t, "USD", b["currency"])
-	summary := b["summary"].(map[string]any)
+	summary := requireJSONValue[map[string]any](t, b["summary"])
 	require.Equal(t, 18.75, summary["balance"])
 	require.Equal(t, .61, summary["today_actual_cost"])
 	require.Equal(t, float64(8), summary["today_requests"])
-	items := b["items"].([]any)
+	items := requireJSONValue[[]any](t, b["items"])
 	require.Len(t, items, 2)
-	one := items[0].(map[string]any)
+	one := requireJSONValue[map[string]any](t, items[0])
 	require.Len(t, one, 15)
 	require.Equal(t, "00000001", one["client_request_id"])
 	require.Equal(t, "balance", one["billing_type"])
 	require.Equal(t, .61, one["actual_cost"])
 	require.Equal(t, .5, one["rate_multiplier"])
-	two := items[1].(map[string]any)
+	two := requireJSONValue[map[string]any](t, items[1])
 	require.Nil(t, two["client_request_id"])
 	require.Equal(t, "subscription", two["billing_type"])
 	for _, field := range []string{"upstream_model", "account_id", "channel_id", "api_key", "ip_address", "user_agent", "account_rate_multiplier", "model_mapping_chain", "private"} {
@@ -112,9 +112,9 @@ func TestMobileBillingRecords(t *testing.T) {
 	require.Equal(t, 200, w.Code)
 	require.Equal(t, 1000, repo.page)
 	require.Equal(t, 50, repo.size)
-	require.False(t, b["has_more"].(bool))
-	require.Nil(t, b["summary"].(map[string]any)["today_actual_cost"])
-	require.Nil(t, b["summary"].(map[string]any)["today_requests"])
+	require.False(t, requireJSONValue[bool](t, b["has_more"]))
+	require.Nil(t, requireJSONValue[map[string]any](t, b["summary"])["today_actual_cost"])
+	require.Nil(t, requireJSONValue[map[string]any](t, b["summary"])["today_requests"])
 	require.Len(t, b["items"], 2)
 	repo.badScope = true
 	w, _ = f.getWithBearer(t, recordsPath, token)
