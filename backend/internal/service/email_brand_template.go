@@ -349,9 +349,9 @@ func emailKVTableHTML(rows []emailKVRow, fixedLayout bool) string {
 		tableStyle += `table-layout:fixed;`
 	}
 	var b strings.Builder
-	b.WriteString(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="`)
-	b.WriteString(tableStyle)
-	b.WriteString(`">`)
+	_, _ = b.WriteString(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="`)
+	_, _ = b.WriteString(tableStyle)
+	_, _ = b.WriteString(`">`)
 	for i, row := range rows {
 		border := `border-bottom:1px solid #e4e4e7;`
 		if i == len(rows)-1 {
@@ -372,17 +372,17 @@ func emailKVTableHTML(rows []emailKVRow, fixedLayout bool) string {
 		if row.Emphasized {
 			valueStyle += `color:#b91c1c;`
 		}
-		b.WriteString(`<tr><td style="`)
-		b.WriteString(labelStyle)
-		b.WriteString(`">`)
-		b.WriteString(row.Label)
-		b.WriteString(`</td><td style="`)
-		b.WriteString(valueStyle)
-		b.WriteString(`">`)
-		b.WriteString(row.Value)
-		b.WriteString(`</td></tr>`)
+		_, _ = b.WriteString(`<tr><td style="`)
+		_, _ = b.WriteString(labelStyle)
+		_, _ = b.WriteString(`">`)
+		_, _ = b.WriteString(row.Label)
+		_, _ = b.WriteString(`</td><td style="`)
+		_, _ = b.WriteString(valueStyle)
+		_, _ = b.WriteString(`">`)
+		_, _ = b.WriteString(row.Value)
+		_, _ = b.WriteString(`</td></tr>`)
 	}
-	b.WriteString(`</table>`)
+	_, _ = b.WriteString(`</table>`)
 	return b.String()
 }
 

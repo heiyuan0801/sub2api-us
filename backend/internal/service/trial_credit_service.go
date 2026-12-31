@@ -100,8 +100,8 @@ type TrialCreditStatus struct {
 // TrialCreditService manages admin-configurable trial credit grants with strict
 // anti-abuse deduplication across (user_id, grant_type) and (provider, provider_subject).
 type TrialCreditService struct {
-	entClient           *dbent.Client
-	settingService      *SettingService
+	entClient            *dbent.Client
+	settingService       *SettingService
 	billingCacheService  *BillingCacheService
 	authCacheInvalidator APIKeyAuthCacheInvalidator
 }

@@ -51,14 +51,14 @@ type UpdateSettingsRequest struct {
 	LoginAgreementDocuments             []dto.LoginAgreementDocument `json:"login_agreement_documents"`
 
 	// 邮件服务设置
-	EmailProvider     string `json:"email_provider"`
-	SMTPHost          string `json:"smtp_host"`
-	SMTPPort          int    `json:"smtp_port"`
-	SMTPUsername      string `json:"smtp_username"`
-	SMTPPassword      string `json:"smtp_password"`
-	SMTPFrom          string `json:"smtp_from_email"`
-	SMTPFromName      string `json:"smtp_from_name"`
-	SMTPUseTLS        bool   `json:"smtp_use_tls"`
+	EmailProvider            string `json:"email_provider"`
+	SMTPHost                 string `json:"smtp_host"`
+	SMTPPort                 int    `json:"smtp_port"`
+	SMTPUsername             string `json:"smtp_username"`
+	SMTPPassword             string `json:"smtp_password"`
+	SMTPFrom                 string `json:"smtp_from_email"`
+	SMTPFromName             string `json:"smtp_from_name"`
+	SMTPUseTLS               bool   `json:"smtp_use_tls"`
 	ResendAPIKey             string `json:"resend_api_key"`
 	ClearResendAPIKey        *bool  `json:"clear_resend_api_key"`
 	ResendFromEmail          string `json:"resend_from_email"`
@@ -349,11 +349,11 @@ type UpdateSettingsRequest struct {
 	PaymentFirstRechargeBonusMaxAmount *float64                 `json:"payment_first_recharge_bonus_max_amount"`
 	PaymentFirstRechargeBonusAmount    *float64                 `json:"payment_first_recharge_bonus_amount"`
 	PaymentFirstRechargeBonusPercent   *float64                 `json:"payment_first_recharge_bonus_percent"`
-	PaymentLoadBalanceStrat    *string                  `json:"payment_load_balance_strategy"`
-	PaymentProductNamePrefix   *string                  `json:"payment_product_name_prefix"`
-	PaymentProductNameSuffix   *string                  `json:"payment_product_name_suffix"`
-	PaymentHelpImageURL        *string                  `json:"payment_help_image_url"`
-	PaymentHelpText            *string                  `json:"payment_help_text"`
+	PaymentLoadBalanceStrat            *string                  `json:"payment_load_balance_strategy"`
+	PaymentProductNamePrefix           *string                  `json:"payment_product_name_prefix"`
+	PaymentProductNameSuffix           *string                  `json:"payment_product_name_suffix"`
+	PaymentHelpImageURL                *string                  `json:"payment_help_image_url"`
+	PaymentHelpText                    *string                  `json:"payment_help_text"`
 
 	// Cancel rate limit
 	PaymentCancelRateLimitEnabled *bool   `json:"payment_cancel_rate_limit_enabled"`
@@ -2828,10 +2828,10 @@ func (h *SettingHandler) UpdateSettings(c *gin.Context) {
 
 		AffiliateEnabled: updatedSettings.AffiliateEnabled,
 
-		RiskControlEnabled:          updatedSettings.RiskControlEnabled,
-		CyberSessionBlockEnabled:    updatedSettings.CyberSessionBlockEnabled,
-		CyberPolicyUserAllowlist:    updatedSettings.CyberPolicyUserAllowlist,
-		CyberSessionBlockTTLSeconds: updatedSettings.CyberSessionBlockTTLSeconds,
+		RiskControlEnabled:              updatedSettings.RiskControlEnabled,
+		CyberSessionBlockEnabled:        updatedSettings.CyberSessionBlockEnabled,
+		CyberPolicyUserAllowlist:        updatedSettings.CyberPolicyUserAllowlist,
+		CyberSessionBlockTTLSeconds:     updatedSettings.CyberSessionBlockTTLSeconds,
 		AccountSchedulingThresholds:     updatedSettings.AccountSchedulingThresholds,
 		AllowUserViewErrorRequests:      updatedSettings.AllowUserViewErrorRequests,
 		TrialCreditEnabled:              updatedSettings.TrialCreditEnabled,

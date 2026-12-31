@@ -29,10 +29,10 @@ const (
 )
 
 var (
-	ErrInvalid      = errors.New("invalid mobile oauth request")
+	ErrInvalid       = errors.New("invalid mobile oauth request")
 	ErrInvalidClient = errors.New("invalid mobile oauth client")
-	ErrUnauthorized = errors.New("invalid or expired mobile oauth grant")
-	ErrUnavailable  = errors.New("mobile oauth temporarily unavailable")
+	ErrUnauthorized  = errors.New("invalid or expired mobile oauth grant")
+	ErrUnavailable   = errors.New("mobile oauth temporarily unavailable")
 )
 
 var allowedScopeOrder = []string{"profile", "offline_access", "devices", "billing:read"}
@@ -190,11 +190,11 @@ func GenerationKey(userID int64) string {
 	return prefix + "generation:" + strconv.FormatInt(userID, 10)
 }
 
-func codeKey(code string) string               { return prefix + "code:" + digest(code) }
-func familyKey(sessionID string) string        { return prefix + "family:" + sessionID }
-func refreshKeyByDigest(d string) string       { return prefix + "refresh:" + d }
-func usedRefreshKeyByDigest(d string) string   { return prefix + "used:" + d }
-func accessKeyByDigest(d string) string        { return prefix + "access:" + d }
+func codeKey(code string) string             { return prefix + "code:" + digest(code) }
+func familyKey(sessionID string) string      { return prefix + "family:" + sessionID }
+func refreshKeyByDigest(d string) string     { return prefix + "refresh:" + d }
+func usedRefreshKeyByDigest(d string) string { return prefix + "used:" + d }
+func accessKeyByDigest(d string) string      { return prefix + "access:" + d }
 
 var generationScript = redis.NewScript(`
 local generation = redis.call('GET', KEYS[1]) or ARGV[1]

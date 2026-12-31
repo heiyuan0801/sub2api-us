@@ -941,16 +941,16 @@ func UserSubscriptionFromServiceAdmin(sub *service.UserSubscription) *AdminUserS
 
 func userSubscriptionFromServiceBase(sub *service.UserSubscription) UserSubscription {
 	return UserSubscription{
-		ID:                 sub.ID,
-		UserID:             sub.UserID,
-		GroupID:            sub.GroupID,
-		StartsAt:           sub.StartsAt,
-		ExpiresAt:          sub.ExpiresAt,
-		Status:             sub.Status,
-		WindowStart:        sub.WindowStart,
-		DailyWindowStart:   sub.DailyWindowStart,
-		WeeklyWindowStart:  sub.WeeklyWindowStart,
-		MonthlyWindowStart: sub.MonthlyWindowStart,
+		ID:                      sub.ID,
+		UserID:                  sub.UserID,
+		GroupID:                 sub.GroupID,
+		StartsAt:                sub.StartsAt,
+		ExpiresAt:               sub.ExpiresAt,
+		Status:                  sub.Status,
+		WindowStart:             sub.WindowStart,
+		DailyWindowStart:        sub.DailyWindowStart,
+		WeeklyWindowStart:       sub.WeeklyWindowStart,
+		MonthlyWindowStart:      sub.MonthlyWindowStart,
 		WindowUsageUSD:          sub.WindowUsageUSD,
 		DailyUsageUSD:           sub.DailyUsageUSD,
 		WeeklyUsageUSD:          sub.WeeklyUsageUSD,
@@ -964,10 +964,10 @@ func userSubscriptionFromServiceBase(sub *service.UserSubscription) UserSubscrip
 		AutoRenewLastError:      sub.AutoRenewLastError,
 		AutoRenewLastAttemptAt:  sub.AutoRenewLastAttemptAt,
 		CreatedAt:               sub.CreatedAt,
-		UpdatedAt:          sub.UpdatedAt,
-		RevokedAt:          sub.DeletedAt,
-		User:               UserFromServiceShallow(sub.User),
-		Group:              GroupFromServiceShallow(sub.Group),
+		UpdatedAt:               sub.UpdatedAt,
+		RevokedAt:               sub.DeletedAt,
+		User:                    UserFromServiceShallow(sub.User),
+		Group:                   GroupFromServiceShallow(sub.Group),
 	}
 }
 

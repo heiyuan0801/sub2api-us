@@ -283,12 +283,12 @@ func (h *PaymentHandler) GetPlans(c *gin.Context) {
 	}
 	// Enrich plans with group platform for frontend color coding
 	type planWithPlatform struct {
-		ID                 int64    `json:"id"`
-		GroupID            int64    `json:"group_id"`
-		GroupPlatform      string   `json:"group_platform"`
-		GroupName          string   `json:"group_name"`
-		RateMultiplier     float64  `json:"rate_multiplier"`
-		PeakRateEnabled    bool     `json:"peak_rate_enabled"`
+		ID                   int64    `json:"id"`
+		GroupID              int64    `json:"group_id"`
+		GroupPlatform        string   `json:"group_platform"`
+		GroupName            string   `json:"group_name"`
+		RateMultiplier       float64  `json:"rate_multiplier"`
+		PeakRateEnabled      bool     `json:"peak_rate_enabled"`
 		PeakStart            string   `json:"peak_start"`
 		PeakEnd              string   `json:"peak_end"`
 		PeakRateMultiplier   float64  `json:"peak_rate_multiplier"`
@@ -299,18 +299,18 @@ func (h *PaymentHandler) GetPlans(c *gin.Context) {
 		WeeklyLimitUSD       *float64 `json:"weekly_limit_usd"`
 		MonthlyLimitUSD      *float64 `json:"monthly_limit_usd"`
 		Name                 string   `json:"name"`
-		Description        string   `json:"description"`
-		Price              float64  `json:"price"`
-		OriginalPrice      *float64 `json:"original_price,omitempty"`
-		Currency           string   `json:"currency,omitempty"`
-		ValidityDays       int      `json:"validity_days"`
-		ValidityUnit       string   `json:"validity_unit"`
-		Features           string   `json:"features"`
-		ProductName        string   `json:"product_name"`
-		WaffoRecurring     bool     `json:"waffo_recurring"`
-		ForSale            bool     `json:"for_sale"`
-		SortOrder          int      `json:"sort_order"`
-		DisplayTags        []string `json:"display_tags"`
+		Description          string   `json:"description"`
+		Price                float64  `json:"price"`
+		OriginalPrice        *float64 `json:"original_price,omitempty"`
+		Currency             string   `json:"currency,omitempty"`
+		ValidityDays         int      `json:"validity_days"`
+		ValidityUnit         string   `json:"validity_unit"`
+		Features             string   `json:"features"`
+		ProductName          string   `json:"product_name"`
+		WaffoRecurring       bool     `json:"waffo_recurring"`
+		ForSale              bool     `json:"for_sale"`
+		SortOrder            int      `json:"sort_order"`
+		DisplayTags          []string `json:"display_tags"`
 	}
 	groupInfo := h.configService.GetGroupInfoMap(c.Request.Context(), plans)
 	result := make([]planWithPlatform, 0, len(plans))
@@ -460,15 +460,15 @@ type checkoutInfoResponse struct {
 }
 
 type checkoutPlan struct {
-	DisplayTags        []string `json:"display_tags"`
-	ID                 int64    `json:"id"`
-	GroupID            int64    `json:"group_id"`
-	GroupPlatform      string   `json:"group_platform"`
-	GroupName          string   `json:"group_name"`
-	RateMultiplier     float64  `json:"rate_multiplier"`
-	PeakRateEnabled    bool     `json:"peak_rate_enabled"`
-	PeakStart          string   `json:"peak_start"`
-	PeakEnd            string   `json:"peak_end"`
+	DisplayTags          []string `json:"display_tags"`
+	ID                   int64    `json:"id"`
+	GroupID              int64    `json:"group_id"`
+	GroupPlatform        string   `json:"group_platform"`
+	GroupName            string   `json:"group_name"`
+	RateMultiplier       float64  `json:"rate_multiplier"`
+	PeakRateEnabled      bool     `json:"peak_rate_enabled"`
+	PeakStart            string   `json:"peak_start"`
+	PeakEnd              string   `json:"peak_end"`
 	PeakRateMultiplier   float64  `json:"peak_rate_multiplier"`
 	WindowHours          int      `json:"window_hours"`
 	WindowLimitUSD       *float64 `json:"window_limit_usd"`
@@ -476,17 +476,17 @@ type checkoutPlan struct {
 	DailyLimitUSD        *float64 `json:"daily_limit_usd"`
 	WeeklyLimitUSD       *float64 `json:"weekly_limit_usd"`
 	MonthlyLimitUSD      *float64 `json:"monthly_limit_usd"`
-	ModelScopes        []string `json:"supported_model_scopes"`
-	Name               string   `json:"name"`
-	Description        string   `json:"description"`
-	Price              float64  `json:"price"`
-	OriginalPrice      *float64 `json:"original_price,omitempty"`
-	Currency           string   `json:"currency,omitempty"`
-	ValidityDays       int      `json:"validity_days"`
-	ValidityUnit       string   `json:"validity_unit"`
-	Features           []string `json:"features"`
-	ProductName        string   `json:"product_name"`
-	WaffoRecurring     bool     `json:"waffo_recurring"`
+	ModelScopes          []string `json:"supported_model_scopes"`
+	Name                 string   `json:"name"`
+	Description          string   `json:"description"`
+	Price                float64  `json:"price"`
+	OriginalPrice        *float64 `json:"original_price,omitempty"`
+	Currency             string   `json:"currency,omitempty"`
+	ValidityDays         int      `json:"validity_days"`
+	ValidityUnit         string   `json:"validity_unit"`
+	Features             []string `json:"features"`
+	ProductName          string   `json:"product_name"`
+	WaffoRecurring       bool     `json:"waffo_recurring"`
 }
 
 // parseFeatures splits a newline-separated features string into a string slice.
@@ -973,27 +973,27 @@ func isMobile(c *gin.Context) bool {
 type PaymentOrderResult struct {
 	USDTInvoice         *service.LocalUSDTInvoice `json:"usdt_invoice,omitempty"`
 	ID                  int64                     `json:"id"`
-	UserID              int64      `json:"user_id"`
-	Amount              float64    `json:"amount"`
-	PayAmount           float64    `json:"pay_amount"`
-	FeeRate             float64    `json:"fee_rate"`
-	BonusAmount         float64    `json:"bonus_amount"`
-	Currency            string     `json:"currency"`
-	PaymentType         string     `json:"payment_type"`
-	OutTradeNo          string     `json:"out_trade_no"`
-	Status              string     `json:"status"`
-	OrderType           string     `json:"order_type"`
-	CreatedAt           time.Time  `json:"created_at"`
-	ExpiresAt           time.Time  `json:"expires_at"`
-	PaidAt              *time.Time `json:"paid_at,omitempty"`
-	CompletedAt         *time.Time `json:"completed_at,omitempty"`
-	RefundAmount        float64    `json:"refund_amount"`
-	RefundReason        *string    `json:"refund_reason,omitempty"`
-	RefundRequestedAt   *time.Time `json:"refund_requested_at,omitempty"`
-	RefundRequestedBy   *string    `json:"refund_requested_by,omitempty"`
-	RefundRequestReason *string    `json:"refund_request_reason,omitempty"`
-	PlanID              *int64     `json:"plan_id,omitempty"`
-	ProviderInstanceID  *string    `json:"provider_instance_id,omitempty"`
+	UserID              int64                     `json:"user_id"`
+	Amount              float64                   `json:"amount"`
+	PayAmount           float64                   `json:"pay_amount"`
+	FeeRate             float64                   `json:"fee_rate"`
+	BonusAmount         float64                   `json:"bonus_amount"`
+	Currency            string                    `json:"currency"`
+	PaymentType         string                    `json:"payment_type"`
+	OutTradeNo          string                    `json:"out_trade_no"`
+	Status              string                    `json:"status"`
+	OrderType           string                    `json:"order_type"`
+	CreatedAt           time.Time                 `json:"created_at"`
+	ExpiresAt           time.Time                 `json:"expires_at"`
+	PaidAt              *time.Time                `json:"paid_at,omitempty"`
+	CompletedAt         *time.Time                `json:"completed_at,omitempty"`
+	RefundAmount        float64                   `json:"refund_amount"`
+	RefundReason        *string                   `json:"refund_reason,omitempty"`
+	RefundRequestedAt   *time.Time                `json:"refund_requested_at,omitempty"`
+	RefundRequestedBy   *string                   `json:"refund_requested_by,omitempty"`
+	RefundRequestReason *string                   `json:"refund_request_reason,omitempty"`
+	PlanID              *int64                    `json:"plan_id,omitempty"`
+	ProviderInstanceID  *string                   `json:"provider_instance_id,omitempty"`
 }
 
 func sanitizePaymentOrdersForResponse(orders []*dbent.PaymentOrder) []PaymentOrderResult {

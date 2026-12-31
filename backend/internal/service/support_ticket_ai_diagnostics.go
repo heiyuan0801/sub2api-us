@@ -504,7 +504,7 @@ func (d *SupportTicketDiagnostics) FormatSummary() string {
 				d.MatchedUsage.CacheReadTokens, d.MatchedUsage.ttftLabel(), d.MatchedUsage.DurationMs, d.MatchedUsage.ActualCostUSD)
 		}
 		if d.MatchedError == nil && d.MatchedUsage == nil {
-			b.WriteString("  - No matching usage or error log found under this user account.\n")
+			_, _ = b.WriteString("  - No matching usage or error log found under this user account.\n")
 		}
 	}
 	if len(d.RecentErrors) > 0 {
@@ -515,7 +515,7 @@ func (d *SupportTicketDiagnostics) FormatSummary() string {
 				e.ErrorType, e.ErrorPhase, diagFirstNonEmpty(e.ErrorMessage, e.UpstreamErrorDetail))
 		}
 	} else {
-		b.WriteString("No recent error evidence available.\n")
+		_, _ = b.WriteString("No recent error evidence available.\n")
 	}
 	if len(d.RecentUsage) > 0 {
 		fmt.Fprintf(&b, "Recent Successful Usage Logs (last 72h, %d shown):\n", len(d.RecentUsage))
@@ -525,7 +525,7 @@ func (d *SupportTicketDiagnostics) FormatSummary() string {
 				u.ttftLabel(), u.DurationMs, u.ActualCostUSD)
 		}
 	} else {
-		b.WriteString("Recent Successful Usage Logs (last 72h): none found.\n")
+		_, _ = b.WriteString("Recent Successful Usage Logs (last 72h): none found.\n")
 	}
 	if len(d.RecentOrders) > 0 {
 		fmt.Fprintf(&b, "Recent Payment Orders (last 30d, %d shown):\n", len(d.RecentOrders))
@@ -542,7 +542,7 @@ func (d *SupportTicketDiagnostics) FormatSummary() string {
 				ch.Provider, ch.Model, ch.Status, ch.LatencyMs, ch.CheckedAt)
 		}
 	} else {
-		b.WriteString("Active Channel Monitor Alerts: all monitored channels operational.\n")
+		_, _ = b.WriteString("Active Channel Monitor Alerts: all monitored channels operational.\n")
 	}
 	return sanitizeDiagTextPreserveNewlines(b.String(), 4200)
 }

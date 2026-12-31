@@ -580,9 +580,9 @@ func (s *PaymentService) reconcileFirstRechargeBonusBeforeFulfillment(ctx contex
 	o.BonusAmount = newBonus
 	o.ProviderSnapshot = updatedSnapshot
 	s.writeAuditLog(ctx, o.ID, "FIRST_RECHARGE_BONUS_SKIPPED", "system", map[string]any{
-		"strippedBonus": firstBonus,
+		"strippedBonus":  firstBonus,
 		"adjustedAmount": newAmount,
-		"reason": "user already claimed or completed another balance recharge order",
+		"reason":         "user already claimed or completed another balance recharge order",
 	})
 	return nil
 }

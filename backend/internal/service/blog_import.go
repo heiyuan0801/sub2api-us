@@ -328,7 +328,7 @@ func stripInlineMarkdown(s string) string {
 				if after < len(s) && s[after] == '(' {
 					closeParen := strings.IndexByte(s[after+1:], ')')
 					if closeParen >= 0 {
-						out.WriteString(s[i+1 : i+1+closeBracket])
+						_, _ = out.WriteString(s[i+1 : i+1+closeBracket])
 						i = after + 1 + closeParen + 1
 						continue
 					}
@@ -339,7 +339,7 @@ func stripInlineMarkdown(s string) string {
 			i++
 			continue
 		}
-		out.WriteByte(s[i])
+		_ = out.WriteByte(s[i])
 		i++
 	}
 	return strings.Join(strings.Fields(out.String()), " ")
@@ -350,10 +350,10 @@ func slugifyBlogImport(raw string) string {
 	lastDash := true
 	for _, r := range strings.ToLower(raw) {
 		if (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') {
-			b.WriteRune(r)
+			_, _ = b.WriteRune(r)
 			lastDash = false
 		} else if !lastDash && (unicode.IsSpace(r) || r == '-' || r == '_' || r == '/' || r == '.') {
-			b.WriteByte('-')
+			_ = b.WriteByte('-')
 			lastDash = true
 		}
 	}

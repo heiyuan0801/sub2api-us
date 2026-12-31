@@ -283,7 +283,7 @@ type CreateGroupInput struct {
 	// DeepSeek 工具启用列表、独立倍率与单价配置
 	EnabledDeepSeekTools *[]string
 	ToolRateIndependent  bool
-	ToolRateMultiplier  *float64
+	ToolRateMultiplier   *float64
 	// 搜索/抓取/OCR 工具单价 per 1k
 	SearchPricePer1k   *float64
 	FetchPricePer1k    *float64
@@ -382,7 +382,7 @@ type UpdateGroupInput struct {
 	// DeepSeek 工具启用列表与独立倍率；nil 表示不修改，空切片表示全部关闭
 	EnabledDeepSeekTools *[]string
 	ToolRateIndependent  *bool
-	ToolRateMultiplier  *float64
+	ToolRateMultiplier   *float64
 	// 搜索/抓取/OCR 工具单价；nil 不修改，显式 null (*Set=true) 或负数清除
 	SearchPricePer1k      *float64
 	SearchPricePer1kSet   bool
@@ -399,8 +399,8 @@ type UpdateGroupInput struct {
 	AudioTTSPricePerMillionCharsSet bool
 	AudioSTTPricePerHour            *float64
 	AudioSTTPricePerHourSet         bool
-	ClaudeCodeOnly               *bool  // 仅允许 Claude Code 客户端
-	FallbackGroupID              *int64 // 降级分组 ID
+	ClaudeCodeOnly                  *bool  // 仅允许 Claude Code 客户端
+	FallbackGroupID                 *int64 // 降级分组 ID
 	// 无效请求兜底分组 ID（仅 anthropic 平台使用）
 	FallbackGroupIDOnInvalidRequest *int64
 	// 模型路由配置（仅 anthropic 平台使用）
