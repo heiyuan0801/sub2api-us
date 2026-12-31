@@ -246,7 +246,7 @@ func (s *Store) List(ctx context.Context, uid int64) ([]Summary, error) {
 func (s *Store) Detail(ctx context.Context, uid int64, id string) (Detail, error) {
 	out := Detail{Members: []Member{}, Companions: []Companion{}}
 	err := s.transaction(ctx, true, func(tx *sql.Tx) error {
-		err := out.Summary.scan(tx.QueryRowContext(ctx, summarySQL+` AND g.id=$2`, uid, id))
+		err := out.scan(tx.QueryRowContext(ctx, summarySQL+` AND g.id=$2`, uid, id))
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrMissing
 		}

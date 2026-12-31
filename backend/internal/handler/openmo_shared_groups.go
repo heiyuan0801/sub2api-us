@@ -18,7 +18,6 @@ import (
 	"github.com/Wei-Shaw/sub2api/internal/service"
 	"github.com/Wei-Shaw/sub2api/internal/sharedgroups"
 	"github.com/gin-gonic/gin"
-	"github.com/redis/go-redis/v9"
 )
 
 type SharedGroupHandler struct {
@@ -28,8 +27,8 @@ type SharedGroupHandler struct {
 	groups  *sharedgroups.Store
 }
 
-func (h *Handlers) SharedGroupAPI(client *redis.Client) *SharedGroupHandler {
-	api := &SharedGroupHandler{desktop: desktopauth.NewStore(client), mobile: mobileauth.NewStore(client), groups: h.SharedGroups}
+func (h *Handlers) SharedGroupAPI(desktop *desktopauth.Store, mobile *mobileauth.Store) *SharedGroupHandler {
+	api := &SharedGroupHandler{desktop: desktop, mobile: mobile, groups: h.SharedGroups}
 	if h.Auth != nil {
 		api.users = h.Auth.userService
 	}

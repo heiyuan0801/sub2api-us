@@ -4,8 +4,10 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/Wei-Shaw/sub2api/internal/desktopauth"
 	"github.com/Wei-Shaw/sub2api/internal/handler"
 	"github.com/Wei-Shaw/sub2api/internal/middleware"
+	"github.com/Wei-Shaw/sub2api/internal/mobileauth"
 	servermiddleware "github.com/Wei-Shaw/sub2api/internal/server/middleware"
 	"github.com/Wei-Shaw/sub2api/internal/service"
 	"github.com/gin-gonic/gin"
@@ -13,7 +15,7 @@ import (
 )
 
 func RegisterOpenMoSharedGroups(v1 *gin.RouterGroup, h *handler.Handlers, client *redis.Client, settings *service.SettingService) {
-	api := h.SharedGroupAPI(client)
+	api := h.SharedGroupAPI(desktopauth.NewStore(client), mobileauth.NewStore(client))
 	limiter := middleware.NewRateLimiter(client)
 	base := v1.Group("/openmo", func(c *gin.Context) {
 		c.Header("Cache-Control", "no-store")
