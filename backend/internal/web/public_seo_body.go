@@ -160,6 +160,7 @@ func buildSEOSSRBody(ctx seoBodyContext) string {
 	case ctx.path == seoDocsPath:
 		return renderSEODocsIndexBody(ctx)
 	case ctx.path == seoStatusPath,
+		ctx.path == seoDownloadPath,
 		ctx.path == seoSupportPath,
 		ctx.path == seoPartnersPath,
 		ctx.path == seoTermsPath,
@@ -1251,6 +1252,12 @@ func renderSEOPortalPageBody(ctx seoBodyContext) string {
 
 	var highlights []string
 	switch ctx.path {
+	case seoDownloadPath:
+		highlights = []string{
+			"Official OpenMo desktop installers for macOS (Apple Silicon & Intel), Windows, and Linux directly from GitHub Releases",
+			"SHA-256 verification digests and checksum files alongside release notes",
+			"Public release channel without requiring login to download",
+		}
 	case seoStatusPath:
 		highlights = []string{
 			"Live API gateway health, ingress readiness, and inference endpoint latency checks",
@@ -1407,6 +1414,7 @@ func writeSEOPublicNav(b *strings.Builder, marketPublic bool, siteName string) {
 		writeNavLink(b, seoMarketPath, "AI Model Pricing")
 	}
 	writeNavLink(b, seoQuickstartPath, "Quickstart Guide")
+	writeNavLink(b, seoDownloadPath, "Download")
 	writeNavLink(b, seoDocsPath, "API Documentation")
 	writeNavLink(b, seoBlogPath, "Blog")
 	writeNavLink(b, seoStatusPath, "Service Status")

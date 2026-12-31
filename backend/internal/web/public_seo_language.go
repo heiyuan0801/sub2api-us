@@ -40,6 +40,7 @@ type seoLanguage struct {
 	docs         seoText
 	blog         seoText
 	quickstart   seoText
+	download     seoText
 	status       seoText
 	support      seoText
 	partners     seoText
@@ -73,6 +74,7 @@ var seoLanguages = []seoLanguage{
 		docs:         seoText{"API Documentation", "Connect to the unified AI API, configure OpenAI, Anthropic, and Gemini SDKs, integrate coding agents, and manage scoped API keys."},
 		blog:         seoText{"Blog", "Product updates, AI engineering notes, benchmarks, and integration guides from our team."},
 		quickstart:   seoText{"Quickstart Guide — Claude Code, Cursor & Codex CLI", "Go from API key creation to your first streaming request in minutes. Drop-in setup guides for Claude Code, Cursor, Codex CLI, OpenAI, and Anthropic SDKs."},
+		download:     seoText{"Download OpenMo — Desktop & Mobile Apps", "Download OpenMo for macOS, Windows and Linux. Check mobile availability, installation instructions and SHA-256 checksums for official releases."},
 		status:       seoText{"Service Status", "Check live API gateway availability, ingress readiness, and latency status across inference endpoints."},
 		support:      seoText{"Support & Help Center", "Get technical and billing assistance with Request ID troubleshooting, documentation links, and support channels."},
 		partners:     seoText{"Partner & Reseller Program — Unified AI API Gateway", "Become an AI API reseller, channel distributor, or community partner with unified multi-model routing, live channel monitoring, Zero Data Retention, and dedicated onboarding support."},
@@ -107,6 +109,7 @@ var seoLanguages = []seoLanguage{
 		docs:         seoText{"API 文档", "了解如何接入统一 AI API、配置 OpenAI/Anthropic/Gemini SDK、连接编程助手并管理 API 密钥。"},
 		blog:         seoText{"博客", "查看产品更新、AI 工程实践、性能评测与开发者接入指南。"},
 		quickstart:   seoText{"快速开始指南 — Claude Code、Cursor 与 Codex CLI", "几分钟内完成创建 API 密钥到发送首个流式请求，提供 Claude Code、Cursor、Codex CLI 及主流 SDK 接入教程。"},
+		download:     seoText{"下载 OpenMo — 桌面端与移动端", "下载适用于 macOS、Windows 和 Linux 的 OpenMo 稳定版，查看移动端发布状态、安装说明及 SHA-256 校验值。"},
 		status:       seoText{"服务状态", "实时查看 AI API 网关可用性、入口就绪探针状态及推理端点响应延迟。"},
 		support:      seoText{"技术支持与帮助中心", "通过 Request ID 排查、文档指引与工单或社区支持渠道获取技术与账单帮助。"},
 		partners:     seoText{"代理商与渠道合作计划 — 统一 AI API 网关", "加入 AI API 代理商与渠道合作计划：一套接口覆盖主流前沿大模型，提供实时渠道状态监控、零数据留存（ZDR）保障与 1 对 1 商务技术对接。"},
@@ -141,6 +144,7 @@ var seoLanguages = []seoLanguage{
 		docs:         seoText{"API 文件", "了解如何串接統一 AI API、設定 OpenAI、Anthropic 與 Gemini SDK、整合開發代理並管理 API 金鑰。"},
 		blog:         seoText{"部落格", "瀏覽產品更新、AI 工程實踐、效能評測與開發者串接指南。"},
 		quickstart:   seoText{"快速開始指南 — Claude Code、Cursor 與 Codex CLI", "數分鐘內完成建立 API 金鑰到送出首個串流請求，提供 Claude Code、Cursor、Codex CLI 與各語言 SDK 範例。"},
+		download:     seoText{"下載 OpenMo — 桌面與行動裝置應用程式", "直接從官方 GitHub Releases 下載最新穩定版 OpenMo 安裝套件，支援 macOS（Apple Silicon 與 Intel）、Windows、Linux 與 Android，提供 SHA-256 校驗。"},
 		status:       seoText{"服務狀態", "即時檢查 AI API 閘道可用性、入口就緒狀態與推論端點回應延遲。"},
 		support:      seoText{"技術支援與說明中心", "透過 Request ID 排查、文件資源與客服支援管道取得技術與帳務協助。"},
 		partners:     seoText{"代理商與通路合作計畫 — 統一 AI API 閘道", "加入 AI API 代理商與通路合作計畫：一套介面涵蓋主流前沿大模型，提供即時渠道狀態監控、零資料留存（ZDR）保障與 1 對 1 商務技術對接。"},
@@ -175,6 +179,7 @@ var seoLanguages = []seoLanguage{
 		docs:         seoText{"APIドキュメント", "統合AI APIの接続手順、OpenAI/Anthropic/Gemini SDK設定、コーディングエージェント連携、APIキー管理方法を解説。"},
 		blog:         seoText{"ブログ", "製品アップデート、AIエンジニアリング記事、ベンチマーク、導入ガイドをお届けします。"},
 		quickstart:   seoText{"クイックスタート — Claude Code・Cursor・Codex CLI対応", "APIキー発行から最初のストリーミング呼び出しまで数分で完了。Claude Code・Cursor・Codex CLIや主要SDKの設定手順を掲載。"},
+		download:     seoText{"OpenMo をダウンロード — デスクトップ＆モバイルアプリ", "公式 GitHub Releases から最新の安定版 OpenMo インストーラー（macOS Apple Silicon・Intel、Windows、Linux、Android）を SHA-256 検証付きでダウンロードできます。"},
 		status:       seoText{"サービスステータス", "AI APIゲートウェイのリアルタイム稼働状況、イングレス準備状態、推論エンドポイントの応答レイテンシを確認できます。"},
 		support:      seoText{"サポート・ヘルプセンター", "Request IDを使ったトラブルシューティング、ドキュメント案内、技術・請求に関するお問い合わせ窓口をご案内します。"},
 		partners:     seoText{"パートナー・代理店プログラム — 統合AI APIゲートウェイ", "統合マルチモデルAPIゲートウェイの代理店・リセラー・コミュニティパートナーを募集。リアルタイム監視、ゼロデータ保持（ZDR）、専任オンボーディング支援を提供します。"},
@@ -209,6 +214,7 @@ var seoLanguages = []seoLanguage{
 		docs:         seoText{"API 문서", "통합 AI API 연동 방법, OpenAI·Anthropic·Gemini SDK 설정, 코딩 에이전트 구성 및 API 키 관리 가이드를 확인하세요."},
 		blog:         seoText{"블로그", "제품 업데이트, AI 엔지니어링 노트, 성능 분석 및 실전 연동 가이드를 확인하세요."},
 		quickstart:   seoText{"빠른 시작 가이드 — Claude Code·Cursor·Codex CLI", "API 키 생성부터 첫 스트리밍 요청까지 몇 분 만에 시작하세요. Claude Code, Cursor, Codex CLI 및 주요 SDK 설정 예제를 제공합니다."},
+		download:     seoText{"OpenMo 다운로드 — 데스크톱 및 모바일 앱", "공식 GitHub Releases에서 macOS(Apple Silicon 및 Intel), Windows, Linux, Android용 최신 안정 OpenMo 설치 파일을 SHA-256 검증과 함께 다운로드하세요."},
 		status:       seoText{"서비스 상태", "AI API 게이트웨이의 실시간 가용성, 인그레스 준비 상태 및 추론 엔드포인트 응답 지연을 확인하세요."},
 		support:      seoText{"지원 및 도움말 센터", "Request ID 기반 문제 해결, 문서 안내 및 기술·결제 문의 지원 채널을 확인하세요."},
 		partners:     seoText{"파트너 및 리셀러 프로그램 — 통합 AI API 게이트웨이", "통합 멀티모델 AI API 게이트웨이 파트너·리셀러·커뮤니티 제휴 프로그램. 실시간 채널 모니터링, 제로 데이터 보존(ZDR), 1:1 온보딩 지원을 제공합니다."},
@@ -243,6 +249,7 @@ var seoLanguages = []seoLanguage{
 		docs:         seoText{"Documentación de la API", "Conéctate a la API unificada de IA, configura los SDK de OpenAI, Anthropic y Gemini, integra agentes de código y gestiona claves API."},
 		blog:         seoText{"Blog", "Novedades del producto, notas de ingeniería de IA, comparativas y guías prácticas de integración."},
 		quickstart:   seoText{"Guía de Inicio Rápido — Claude Code, Cursor y Codex CLI", "Pasa de crear tu clave API a tu primera solicitud en streaming en minutos. Guías directas para Claude Code, Cursor, Codex CLI y SDKs."},
+		download:     seoText{"Descargar OpenMo — Apps de Escritorio y Móvil", "Descarga los instaladores estables más recientes de OpenMo para macOS (Apple Silicon e Intel), Windows, Linux y Android desde GitHub Releases con verificación SHA-256."},
 		status:       seoText{"Estado del Servicio", "Consulta la disponibilidad en vivo de la pasarela API, el estado de preparación del ingress y la latencia de los endpoints."},
 		support:      seoText{"Soporte y Centro de Ayuda", "Obtén asistencia técnica y de facturación con diagnóstico por Request ID, documentación y canales de soporte."},
 		partners:     seoText{"Programa de Socios y Distribuidores — Pasarela API de IA Unificada", "Únete como distribuidor de API de IA, operador de canal o socio comunitario con enrutamiento multimodelo, monitoreo en vivo, Cero Retención de Datos y soporte dedicado."},
@@ -277,6 +284,7 @@ var seoLanguages = []seoLanguage{
 		docs:         seoText{"Documentation de l’API", "Connectez-vous à l’API IA unifiée, configurez les SDK OpenAI, Anthropic et Gemini, intégrez des agents de code et gérez vos clés API."},
 		blog:         seoText{"Blog", "Actualités produit, notes d’ingénierie IA, benchmarks et guides d’intégration de notre équipe."},
 		quickstart:   seoText{"Guide de Démarrage Rapide — Claude Code, Cursor & Codex CLI", "Créez votre clé API et envoyez votre première requête en streaming en quelques minutes. Configuration directe pour Claude Code, Cursor, Codex CLI et SDK."},
+		download:     seoText{"Télécharger OpenMo — Applications Bureau et Mobile", "Téléchargez les derniers installeurs stables d’OpenMo pour macOS (Apple Silicon et Intel), Windows, Linux et Android depuis GitHub Releases avec vérification SHA-256."},
 		status:       seoText{"État du Service", "Vérifiez en direct la disponibilité de la passerelle API, l’état de préparation de l’ingress et la latence des points de terminaison."},
 		support:      seoText{"Support et Centre d’Aide", "Obtenez une assistance technique et de facturation grâce au suivi par Request ID, à la documentation et à nos canaux de support."},
 		partners:     seoText{"Programme Partenaires & Revendeurs — Passerelle API IA Unifiée", "Devenez revendeur API IA, distributeur ou partenaire communautaire avec routage multi-modèles, supervision en direct, Zéro Rétention de Données et accompagnement dédié."},
@@ -311,6 +319,7 @@ var seoLanguages = []seoLanguage{
 		docs:         seoText{"API-Dokumentation", "Verbinden Sie sich mit dem einheitlichen KI-API-Gateway, konfigurieren Sie OpenAI-, Anthropic- und Gemini-SDKs sowie Coding-Agenten und API-Schlüssel."},
 		blog:         seoText{"Blog", "Produkt-Updates, KI-Engineering-Notizen, Benchmarks und Integrationsleitfäden von unserem Team."},
 		quickstart:   seoText{"Schnellstart-Anleitung — Claude Code, Cursor & Codex CLI", "Vom API-Schlüssel bis zur ersten Streaming-Anfrage in wenigen Minuten. Direkte Einrichtung für Claude Code, Cursor, Codex CLI und SDKs."},
+		download:     seoText{"OpenMo herunterladen — Desktop- & Mobile-Apps", "Laden Sie die neuesten stabilen OpenMo-Installer für macOS (Apple Silicon & Intel), Windows, Linux und Android direkt von GitHub Releases mit SHA-256-Prüfung herunter."},
 		status:       seoText{"Dienststatus", "Prüfen Sie die Live-Verfügbarkeit des KI-API-Gateways, den Ingress-Bereitschaftsstatus und die Latenz der Inferenz-Endpunkte."},
 		support:      seoText{"Support & Hilfe-Center", "Erhalten Sie technische Hilfe und Abrechnungs-Support mit Request-ID-Diagnose, Dokumentation und direkten Support-Kanälen."},
 		partners:     seoText{"Partner- & Reseller-Programm — Einheitliches KI-API-Gateway", "Werden Sie KI-API-Reseller, Kanalpartner oder Community-Partner mit einheitlichem Multi-Modell-Routing, Live-Monitoring, Zero Data Retention und direktem Onboarding."},
@@ -345,6 +354,7 @@ var seoLanguages = []seoLanguage{
 		docs:         seoText{"Documentação da API", "Conecte-se à API unificada de IA, configure os SDKs OpenAI, Anthropic e Gemini, integre agentes de código e gerencie chaves de API."},
 		blog:         seoText{"Blog", "Novidades do produto, notas de engenharia de IA, comparativos e guias de integração da nossa equipe."},
 		quickstart:   seoText{"Guia de Início Rápido — Claude Code, Cursor e Codex CLI", "Vá da criação da chave de API à primeira requisição em streaming em minutos. Guias prontos para Claude Code, Cursor, Codex CLI e SDKs."},
+		download:     seoText{"Baixar OpenMo — Apps para Desktop e Celular", "Baixe os instaladores estáveis mais recentes do OpenMo para macOS (Apple Silicon e Intel), Windows, Linux e Android direto do GitHub Releases com verificação SHA-256."},
 		status:       seoText{"Status do Serviço", "Acompanhe em tempo real a disponibilidade do gateway de API, a prontidão do ingress e a latência dos endpoints de inferência."},
 		support:      seoText{"Suporte e Central de Ajuda", "Obtenha suporte técnico e de cobrança com diagnóstico por Request ID, links de documentação e canais de atendimento."},
 		partners:     seoText{"Programa de Parceiros e Revendedores — Gateway de API de IA Unificado", "Torne-se revendedor de API de IA, distribuidor ou parceiro comunitário com roteamento multimodelo, monitoramento ao vivo, Zero Retenção de Dados e onboarding dedicado."},

@@ -31,6 +31,10 @@ export default {
       title: '快速开始指南 — Claude Code、Cursor 与 Codex CLI',
       description: '几分钟内完成创建 API 密钥到发送首个流式请求，提供 Claude Code、Cursor、Codex CLI 及主流 SDK 接入教程。',
     },
+    download: {
+      title: '下载 OpenMo — 桌面端与移动端',
+      description: '下载适用于 macOS、Windows 和 Linux 的 OpenMo 稳定版，查看移动端发布状态、安装说明及 SHA-256 校验值。',
+    },
     status: {
       title: '服务状态',
       description: '实时查看 AI API 网关可用性、入口就绪探针状态及推理端点响应延迟。',

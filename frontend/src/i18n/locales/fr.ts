@@ -1009,6 +1009,7 @@ export default {
   publicPortal: {
     nav: {
       quickstart: 'Démarrage rapide',
+      download: 'Télécharger',
       serviceStatus: 'État du service',
       partners: "Partenaires",
       support: 'Support',

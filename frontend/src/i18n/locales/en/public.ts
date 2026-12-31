@@ -31,6 +31,10 @@ export default {
       title: 'Quickstart Guide — Claude Code, Cursor & Codex CLI',
       description: 'Go from API key creation to your first streaming request in minutes. Drop-in setup guides for Claude Code, Cursor, Codex CLI, OpenAI, and Anthropic SDKs.',
     },
+    download: {
+      title: 'Download OpenMo — Desktop & Mobile Apps',
+      description: 'Download OpenMo for macOS, Windows and Linux. Check mobile availability, installation instructions and SHA-256 checksums for official releases.',
+    },
     status: {
       title: 'Service Status',
       description: 'Check live API gateway availability, ingress readiness, and latency status across inference endpoints.',

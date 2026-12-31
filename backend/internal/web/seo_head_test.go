@@ -86,8 +86,8 @@ func TestEmbeddedPublicSEOHead(t *testing.T) {
 	require.Contains(t, en.Body.String(), `"@type":"FAQPage"`)
 	require.NotContains(t, en.Body.String(), `<title>AI 模型价格`)
 
-	// All 8 public portal & trust pages are indexable with canonical, hreflang, OG, Twitter, RSS & JSON-LD
-	for _, portalPath := range []string{"/quickstart", "/status", "/support", "/partners", "/terms", "/privacy", "/refund-policy", "/legal/tokushoho"} {
+	// Public portal & trust pages are indexable with canonical, hreflang, OG, Twitter, RSS & JSON-LD
+	for _, portalPath := range []string{"/quickstart", "/download", "/status", "/support", "/partners", "/terms", "/privacy", "/refund-policy", "/legal/tokushoho"} {
 		res := get(portalPath)
 		require.Empty(t, res.Header().Get("X-Robots-Tag"), portalPath)
 		require.NotContains(t, res.Body.String(), `name="robots" content="noindex"`, portalPath)
@@ -558,4 +558,25 @@ func TestEmbeddedDocsBlogAndModelDetailVisibleShellsAndCoverPreloads(t *testing.
 	r.ServeHTTP(wCover, httptest.NewRequest(http.MethodGet, "/blog-assets/default-cover.webp", nil))
 	require.Equal(t, http.StatusOK, wCover.Code)
 	require.Equal(t, publicMediaCacheControl, wCover.Header().Get("Cache-Control"))
+}
+
+func TestEmbeddedDownloadPublicPage(t *testing.T) {
+	frontend, err := NewFrontendServer(&mockSettingsProvider{settings: map[string]string{"site_name": "OpenMo"}})
+	require.NoError(t, err)
+	seo := NewPublicSEO(func(context.Context) (PublicSEOSettings, error) {
+		return PublicSEOSettings{SiteName: "OpenMo", FrontendURL: "https://gateway.example"}, nil
+	}, "", nil, nil)
+	router := gin.New()
+	router.Use(frontend.Middleware(seo.PageMetadata))
+	for _, path := range []string{"/download", "/download?lang=zh"} {
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, httptest.NewRequest(http.MethodGet, path, nil))
+		require.Equal(t, http.StatusOK, w.Code)
+		require.Empty(t, w.Header().Get("X-Robots-Tag"))
+		body := w.Body.String()
+		require.Contains(t, body, `rel="canonical" href="https://gateway.example`+path+`"`)
+		require.Contains(t, body, `rel="modulepreload" href="/assets/DownloadView-`)
+		require.Contains(t, body, `hreflang="x-default"`)
+		require.NotContains(t, body, `name="robots" content="noindex"`)
+	}
 }

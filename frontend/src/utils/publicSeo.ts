@@ -13,6 +13,7 @@ const pages = {
   DocsIndex: { key: 'docs', path: '/docs', type: 'CollectionPage', translated: true },
   BlogIndex: { key: 'blog', path: '/blog', type: 'Blog', translated: false },
   Quickstart: { key: 'quickstart', path: '/quickstart', type: 'WebPage', translated: true },
+  Download: { key: 'download', path: '/download', type: 'WebPage', translated: true },
   ServiceStatus: { key: 'status', path: '/status', type: 'WebPage', translated: true },
   Support: { key: 'support', path: '/support', type: 'WebPage', translated: true },
   CustomerTerms: { key: 'terms', path: '/terms', type: 'WebPage', translated: true },
