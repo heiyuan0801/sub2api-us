@@ -8,7 +8,10 @@ const session = vi.hoisted(() => ({
   logout: vi.fn(),
   replace: vi.fn()
 }))
-vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
+vi.mock('vue-i18n', () => ({
+  createI18n: () => ({ global: { t: (key: string) => key } }),
+  useI18n: () => ({ t: (key: string) => key })
+}))
 vi.mock('@/stores/auth', () => ({ useAuthStore: () => ({ user: { id: 42 }, logout: session.logout }) }))
 vi.mock('@/api/mobileAuth', () => ({ mobileAuthAPI: { deletionReauth: session.reauth } }))
 vi.mock('vue-router', () => ({
