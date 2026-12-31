@@ -70,48 +70,51 @@ const DefaultUpstreamResponseReadMaxBytes int64 = 128 * 1024 * 1024
 const DefaultModelsListReadMaxBytes int64 = 8 * 1024 * 1024
 
 type Config struct {
-	Cluster                 ClusterConfig                 `mapstructure:"cluster"`
-	Server                  ServerConfig                  `mapstructure:"server"`
-	Log                     LogConfig                     `mapstructure:"log"`
-	CORS                    CORSConfig                    `mapstructure:"cors"`
-	MCP                     MCPConfig                     `mapstructure:"mcp"`
-	Security                SecurityConfig                `mapstructure:"security"`
-	Billing                 BillingConfig                 `mapstructure:"billing"`
-	Turnstile               TurnstileConfig               `mapstructure:"turnstile"`
-	Database                DatabaseConfig                `mapstructure:"database"`
-	Redis                   RedisConfig                   `mapstructure:"redis"`
-	Ops                     OpsConfig                     `mapstructure:"ops"`
-	JWT                     JWTConfig                     `mapstructure:"jwt"`
-	Totp                    TotpConfig                    `mapstructure:"totp"`
-	WebAuthn                WebAuthnConfig                `mapstructure:"webauthn"`
-	LinuxDo                 LinuxDoConnectConfig          `mapstructure:"linuxdo_connect"`
-	WeChat                  WeChatConnectConfig           `mapstructure:"wechat_connect"`
-	OIDC                    OIDCConnectConfig             `mapstructure:"oidc_connect"`
-	DingTalk                DingTalkConnectConfig         `mapstructure:"dingtalk_connect"`
-	GitHubOAuth             EmailOAuthProviderConfig      `mapstructure:"github_oauth"`
-	GoogleOAuth             EmailOAuthProviderConfig      `mapstructure:"google_oauth"`
-	Default                 DefaultConfig                 `mapstructure:"default"`
-	RateLimit               RateLimitConfig               `mapstructure:"rate_limit"`
-	Pricing                 PricingConfig                 `mapstructure:"pricing"`
-	Gateway                 GatewayConfig                 `mapstructure:"gateway"`
-	APIKeyAuth              APIKeyAuthCacheConfig         `mapstructure:"api_key_auth_cache"`
-	APIKeyCreate            APIKeyCreateConfig            `mapstructure:"api_key_create"`
-	SubscriptionCache       SubscriptionCacheConfig       `mapstructure:"subscription_cache"`
-	SubscriptionMaintenance SubscriptionMaintenanceConfig `mapstructure:"subscription_maintenance"`
-	Dashboard               DashboardCacheConfig          `mapstructure:"dashboard_cache"`
-	DashboardAgg            DashboardAggregationConfig    `mapstructure:"dashboard_aggregation"`
-	UsageCleanup            UsageCleanupConfig            `mapstructure:"usage_cleanup"`
-	Concurrency             ConcurrencyConfig             `mapstructure:"concurrency"`
-	TokenRefresh            TokenRefreshConfig            `mapstructure:"token_refresh"`
-	SimpleMode              SimpleModeConfig              `mapstructure:"simple_mode" yaml:"simple_mode"`
-	RunMode                 string                        `mapstructure:"run_mode" yaml:"run_mode"`
-	Timezone                string                        `mapstructure:"timezone"` // e.g. "Asia/Shanghai", "UTC"
-	Gemini                  GeminiConfig                  `mapstructure:"gemini"`
-	Update                  UpdateConfig                  `mapstructure:"update"`
-	Idempotency             IdempotencyConfig             `mapstructure:"idempotency"`
-	BatchImage              BatchImageConfig              `mapstructure:"batch_image"`
-	ImageStorage            ImageStorageConfig            `mapstructure:"image_storage"`
-	Plugins                 PluginConfig                  `mapstructure:"plugins"`
+	Cluster                   ClusterConfig                 `mapstructure:"cluster"`
+	Server                    ServerConfig                  `mapstructure:"server"`
+	Log                       LogConfig                     `mapstructure:"log"`
+	CORS                      CORSConfig                    `mapstructure:"cors"`
+	MCP                       MCPConfig                     `mapstructure:"mcp"`
+	Security                  SecurityConfig                `mapstructure:"security"`
+	Billing                   BillingConfig                 `mapstructure:"billing"`
+	Turnstile                 TurnstileConfig               `mapstructure:"turnstile"`
+	Database                  DatabaseConfig                `mapstructure:"database"`
+	Redis                     RedisConfig                   `mapstructure:"redis"`
+	Ops                       OpsConfig                     `mapstructure:"ops"`
+	JWT                       JWTConfig                     `mapstructure:"jwt"`
+	Totp                      TotpConfig                    `mapstructure:"totp"`
+	MobileApple               MobileAppleConfig             `mapstructure:"mobile_apple"`
+	OpenMoRelayPushCleanupURL string                        `mapstructure:"openmo_relay_push_cleanup_url"`
+	OpenMoRelayInternalToken  string                        `mapstructure:"openmo_relay_internal_token" json:"-"`
+	WebAuthn                  WebAuthnConfig                `mapstructure:"webauthn"`
+	LinuxDo                   LinuxDoConnectConfig          `mapstructure:"linuxdo_connect"`
+	WeChat                    WeChatConnectConfig           `mapstructure:"wechat_connect"`
+	OIDC                      OIDCConnectConfig             `mapstructure:"oidc_connect"`
+	DingTalk                  DingTalkConnectConfig         `mapstructure:"dingtalk_connect"`
+	GitHubOAuth               EmailOAuthProviderConfig      `mapstructure:"github_oauth"`
+	GoogleOAuth               EmailOAuthProviderConfig      `mapstructure:"google_oauth"`
+	Default                   DefaultConfig                 `mapstructure:"default"`
+	RateLimit                 RateLimitConfig               `mapstructure:"rate_limit"`
+	Pricing                   PricingConfig                 `mapstructure:"pricing"`
+	Gateway                   GatewayConfig                 `mapstructure:"gateway"`
+	APIKeyAuth                APIKeyAuthCacheConfig         `mapstructure:"api_key_auth_cache"`
+	APIKeyCreate              APIKeyCreateConfig            `mapstructure:"api_key_create"`
+	SubscriptionCache         SubscriptionCacheConfig       `mapstructure:"subscription_cache"`
+	SubscriptionMaintenance   SubscriptionMaintenanceConfig `mapstructure:"subscription_maintenance"`
+	Dashboard                 DashboardCacheConfig          `mapstructure:"dashboard_cache"`
+	DashboardAgg              DashboardAggregationConfig    `mapstructure:"dashboard_aggregation"`
+	UsageCleanup              UsageCleanupConfig            `mapstructure:"usage_cleanup"`
+	Concurrency               ConcurrencyConfig             `mapstructure:"concurrency"`
+	TokenRefresh              TokenRefreshConfig            `mapstructure:"token_refresh"`
+	SimpleMode                SimpleModeConfig              `mapstructure:"simple_mode" yaml:"simple_mode"`
+	RunMode                   string                        `mapstructure:"run_mode" yaml:"run_mode"`
+	Timezone                  string                        `mapstructure:"timezone"` // e.g. "Asia/Shanghai", "UTC"
+	Gemini                    GeminiConfig                  `mapstructure:"gemini"`
+	Update                    UpdateConfig                  `mapstructure:"update"`
+	Idempotency               IdempotencyConfig             `mapstructure:"idempotency"`
+	BatchImage                BatchImageConfig              `mapstructure:"batch_image"`
+	ImageStorage              ImageStorageConfig            `mapstructure:"image_storage"`
+	Plugins                   PluginConfig                  `mapstructure:"plugins"`
 
 	ImageTaskResultTTLSeconds int `mapstructure:"image_task_result_ttl_seconds"`
 
@@ -2577,6 +2580,13 @@ func setDefaults() {
 
 	// TOTP
 	viper.SetDefault("totp.encryption_key", "")
+	viper.SetDefault("mobile_apple.enabled", false)
+	viper.SetDefault("openmo_relay_push_cleanup_url", "")
+	viper.SetDefault("openmo_relay_internal_token", "")
+	viper.SetDefault("mobile_apple.team_id", "")
+	viper.SetDefault("mobile_apple.key_id", "")
+	viper.SetDefault("mobile_apple.client_id", "")
+	viper.SetDefault("mobile_apple.private_key_pem", "")
 
 	// Default
 	// Admin credentials are created via the setup flow (web wizard / CLI / AUTO_SETUP).

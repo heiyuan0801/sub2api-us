@@ -271,6 +271,10 @@ func TestAccountUsageService_OpenAIQueriesPreserveRefreshError(t *testing.T) {
 	}
 }
 
+func (*usageBatchLogRepoStub) ListMobileBillingRecords(context.Context, int64, time.Time, int, int) ([]*UsageLog, bool, error) {
+	return nil, false, nil
+}
+
 func (*usageBatchLogRepoStub) ListByAPIKeyAndRequestIDs(context.Context, int64, int64, []string) ([]*UsageLog, error) {
 	return nil, nil
 }

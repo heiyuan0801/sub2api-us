@@ -57,6 +57,7 @@ func TestEveryGatewayPOSTRouteIsClassifiedForPromptAuditCoverage(t *testing.T) {
 		"/tools/tts":                {"openai_deepseek_tools.go"},
 	}
 	excluded := map[string]string{
+		"/sub2api/billing/requests":  "read-only billing lookup accepts request IDs only and never invokes a model",
 		"/messages/count_tokens":     "tokenization only; it does not execute a model request",
 		"/images/batches/:id/cancel": "control-plane cancellation with no user prompt",
 		"/stt":                       "speech transcription is not a text-generation prompt",

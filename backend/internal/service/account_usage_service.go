@@ -29,6 +29,7 @@ import (
 )
 
 type UsageLogRepository interface {
+	ListMobileBillingRecords(ctx context.Context, userID int64, since time.Time, page, pageSize int) ([]*UsageLog, bool, error)
 	ListByAPIKeyAndRequestIDs(ctx context.Context, userID, apiKeyID int64, requestIDs []string) ([]*UsageLog, error)
 	// Create creates a usage log and returns whether it was actually inserted.
 	// inserted is false when the insert was skipped due to conflict (idempotent retries).

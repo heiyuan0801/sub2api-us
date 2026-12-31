@@ -114,6 +114,7 @@ func TestBillingRequestsValidation(t *testing.T) {
 	for _, body := range []string{`{}`, `{"client_request_ids":[]}`, `{"client_request_ids":null}`, `{"client_request_ids":["client:abc12345"]}`,
 		`{"client_request_ids":["web_search:abc12345"]}`, `{"client_request_ids":["x?badinput"]}`, `{"client_request_ids":["short"]}`,
 		`{"client_request_ids":["00000001"],"user_id":42}`, `{"client_request_ids":["00000001"],"api_key_id":1}`,
+		`{"client_request_ids":["00000001"],"prompt":"not a lookup"}`, `{"messages":[{"role":"user","content":"not a lookup"}]}`,
 		`{"client_request_ids":["00000001"],"client_request_ids":["00000002"]}`, lookupBody + "{}", lookupBody + strings.Repeat(" ", 16384),
 		`{"client_request_ids":[` + strings.Repeat(`"00000001",`, 50) + `"00000001"]}`} {
 		lookupCall(t, r, f.keys.records[0].Key, body, 400)

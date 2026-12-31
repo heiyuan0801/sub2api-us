@@ -13,6 +13,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/Wei-Shaw/sub2api/internal/config"
 	"github.com/Wei-Shaw/sub2api/internal/handler"
 	"github.com/Wei-Shaw/sub2api/internal/mobileauth"
 	"github.com/Wei-Shaw/sub2api/internal/repository"
@@ -34,6 +35,10 @@ type mobileFixture struct {
 }
 
 func newMobileFixture(t *testing.T) *mobileFixture {
+	return newMobileFixtureWithUsage(t, nil, nil)
+}
+
+func newMobileFixtureWithUsage(t *testing.T, cfg *config.Config, usage *service.UsageService) *mobileFixture {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
 	cache := miniredis.RunT(t)
@@ -51,7 +56,7 @@ func newMobileFixture(t *testing.T) *mobileFixture {
 			TokenVersion: 1,
 		},
 	}
-	auth := handler.NewAuthHandler(nil, nil, service.NewUserService(users, nil, nil, nil), nil, nil, nil, nil, nil)
+	auth := handler.NewAuthHandler(cfg, nil, service.NewUserService(users, nil, nil, nil), nil, nil, nil, nil, nil)
 	router := gin.New()
 	jwt := func(c *gin.Context) {
 		if c.GetHeader("Authorization") != "Bearer "+mobileBrowserJWT {
@@ -64,7 +69,7 @@ func newMobileFixture(t *testing.T) *mobileFixture {
 	RegisterMobileAuthRoutes(
 		router,
 		router.Group("/api/v1"),
-		&handler.Handlers{Auth: auth, Setting: &handler.SettingHandler{}},
+		&handler.Handlers{Auth: auth, Setting: &handler.SettingHandler{}, Usage: handler.NewUsageHandler(usage, nil, nil, nil, nil)},
 		jwt,
 		func(c *gin.Context) { c.Next() },
 		client,

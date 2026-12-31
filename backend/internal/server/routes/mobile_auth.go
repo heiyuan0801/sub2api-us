@@ -33,7 +33,11 @@ func RegisterMobileAuthRoutes(
 	}
 	mobileHeaders := func(c *gin.Context) {
 		c.Header("Cache-Control", "no-store")
-		c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 4096)
+		limit := int64(4096)
+		if c.FullPath() == "/api/v1/mobile/apple/bind" {
+			limit = 12288
+		}
+		c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, limit)
 		c.Next()
 	}
 
@@ -44,6 +48,20 @@ func RegisterMobileAuthRoutes(
 	mobileAPI := v1.Group("/mobile", mobileHeaders, servermiddleware.BackendModeAuthGuard(settingService))
 	mobileAPI.GET("/me", mobileLimit("me", 120), mobile.Me)
 	mobileAPI.GET("/billing/summary", mobileLimit("billing", 60), mobile.BillingSummary)
+	mobileAPI.GET("/billing/records", mobileLimit("billing-records", 60), mobile.BillingRecords)
+	mobileAPI.GET("/account", mobileLimit("account", 60), mobile.Account)
+	mobileAPI.POST("/apple/challenge", mobileLimit("apple-challenge", 10), mobile.AppleChallenge)
+	mobileAPI.POST("/apple/bind", mobileLimit("apple-bind", 8), mobile.AppleBind)
+	mobileAPI.POST("/apple/unbind", mobileLimit("apple-unbind", 5), mobile.AppleUnbind)
+	mobileAPI.POST("/account/deletion/start", mobileLimit("delete-start", 5), mobile.StartDeletion)
+	mobileAPI.POST("/account/deletion", mobileLimit("delete-confirm", 5), mobile.ConfirmDeletion)
+	mobileAPI.GET("/account/deletion/:request_id", mobileLimit("delete-status", 15), mobile.DeletionStatus)
+
+	reauth := v1.Group("/mobile/account/deletion", mobileHeaders, gin.HandlerFunc(jwtAuth), servermiddleware.BackendModeUserGuard(settingService))
+	if panelRateLimiter != nil {
+		reauth.Use(panelRateLimiter.Global())
+	}
+	reauth.POST("/reauth", mobileLimit("delete-reauth", 6), gin.HandlerFunc(auditLog), mobile.DeletionReauth)
 
 	decision := v1.Group("/mobile/oauth")
 	decision.Use(gin.HandlerFunc(jwtAuth))

@@ -18,7 +18,7 @@ func (r *usageLogRepository) ListByAPIKeyAndRequestIDs(ctx context.Context, user
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	items := make([]*service.UsageLog, 0, len(requestIDs))
 	for rows.Next() {
 		row := &service.UsageLog{UserID: userID, APIKeyID: apiKeyID}
