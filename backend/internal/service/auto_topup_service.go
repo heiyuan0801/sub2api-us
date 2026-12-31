@@ -2,8 +2,6 @@ package service
 
 import (
 	"context"
-	"crypto/rand"
-	"encoding/hex"
 	"fmt"
 	"log/slog"
 	"math"
@@ -19,7 +17,6 @@ import (
 	"github.com/Wei-Shaw/sub2api/internal/payment"
 	"github.com/Wei-Shaw/sub2api/internal/payment/provider"
 	infraerrors "github.com/Wei-Shaw/sub2api/internal/pkg/errors"
-	"github.com/redis/go-redis/v9"
 )
 
 const (
@@ -86,7 +83,7 @@ type AutoTopUpService struct {
 	paymentService *PaymentService
 	loadBalancer   payment.LoadBalancer
 	userRepo       UserRepository
-	redisClient    *redis.Client
+	paymentLocks   AutoPaymentLockCache
 	workers        *usageNotificationWorker
 	localLocks     sync.Map // map[int64]*sync.Mutex fallback when Redis is unavailable
 
@@ -101,14 +98,14 @@ func NewAutoTopUpService(
 	paymentService *PaymentService,
 	loadBalancer payment.LoadBalancer,
 	userRepo UserRepository,
-	redisClient *redis.Client,
+	paymentLocks AutoPaymentLockCache,
 ) *AutoTopUpService {
 	s := &AutoTopUpService{
 		entClient:      entClient,
 		paymentService: paymentService,
 		loadBalancer:   loadBalancer,
 		userRepo:       userRepo,
-		redisClient:    redisClient,
+		paymentLocks:   paymentLocks,
 		workers:        newUsageNotificationWorker(),
 		nowFn:          time.Now,
 	}
@@ -677,15 +674,15 @@ func (s *AutoTopUpService) ChargeSubscriptionRenewal(ctx context.Context, user *
 
 	prov, resolvedInstID, currency, err := s.providerFactory(ctx, cfg.ProviderInstanceID)
 	if err != nil {
-		return true, fmt.Errorf("Stripe provider unavailable: %w", err)
+		return true, fmt.Errorf("stripe provider unavailable: %w", err)
 	}
 	if resolvedInstID != cfg.ProviderInstanceID {
-		return true, fmt.Errorf("Stripe provider instance mismatch")
+		return true, fmt.Errorf("stripe provider instance mismatch")
 	}
 
 	pm, err := prov.RetrievePaymentMethod(ctx, cfg.StripePaymentMethodID)
 	if err != nil || pm == nil || pm.CustomerID != cfg.StripeCustomerID {
-		return true, fmt.Errorf("Saved payment method is invalid or detached")
+		return true, fmt.Errorf("saved payment method is invalid or detached")
 	}
 
 	now := s.now()
@@ -843,40 +840,8 @@ func isAutoTopUpOrder(o *dbent.PaymentOrder) bool {
 	}
 }
 
-var autoTopUpUnlockScript = redis.NewScript(`
-if redis.call("GET", KEYS[1]) == ARGV[1] then
-	return redis.call("DEL", KEYS[1])
-end
-return 0
-`)
-
 func (s *AutoTopUpService) acquireUserLock(ctx context.Context, userID int64) (func(), bool) {
-	if s.redisClient != nil {
-		key := fmt.Sprintf("autotopup:lock:user:%d", userID)
-		tokenBytes := make([]byte, 16)
-		_, _ = rand.Read(tokenBytes)
-		token := hex.EncodeToString(tokenBytes)
-		ok, err := s.redisClient.SetNX(ctx, key, token, autoTopUpLockTTL).Result()
-		if err != nil {
-			slog.Warn("auto top-up redis lock error; skipping trigger to stay safe", "user_id", userID, "error", err)
-			return func() {}, false
-		}
-		if !ok {
-			return func() {}, false
-		}
-		return func() {
-			unlockCtx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-			defer cancel()
-			_ = autoTopUpUnlockScript.Run(unlockCtx, s.redisClient, []string{key}, token).Err()
-		}, true
-	}
-
-	val, _ := s.localLocks.LoadOrStore(userID, &sync.Mutex{})
-	mu := val.(*sync.Mutex)
-	if !mu.TryLock() {
-		return func() {}, false
-	}
-	return mu.Unlock, true
+	return acquireAutoPaymentLock(ctx, s.paymentLocks, &s.localLocks, userID, fmt.Sprintf("autotopup:lock:user:%d", userID), autoTopUpLockTTL)
 }
 
 func validateAutoTopUpAmounts(threshold, topup, monthlyCap float64) error {

@@ -2,7 +2,6 @@ package service
 
 import (
 	"context"
-	"crypto/rand"
 	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
@@ -28,7 +27,6 @@ import (
 	"github.com/Wei-Shaw/sub2api/internal/payment/provider"
 	infraerrors "github.com/Wei-Shaw/sub2api/internal/pkg/errors"
 	"github.com/google/uuid"
-	"github.com/redis/go-redis/v9"
 )
 
 const (
@@ -858,22 +856,22 @@ func derefStringPtr(s *string) string {
 //  2. Falls back to the user's saved Stripe payment method (via AutoTopUpService)
 //     if wallet balance is insufficient.
 type SubscriptionAutoRenewService struct {
-	entClient                *dbent.Client
-	paymentService           *PaymentService
-	autoTopUpService         *AutoTopUpService
-	subscriptionService      *SubscriptionService
-	billingCacheService      *BillingCacheService
-	authCacheInvalidator     APIKeyAuthCacheInvalidator
-	userRepo                 UserRepository
-	groupRepo                GroupRepository
-	redisClient              *redis.Client
-	lockCache                LeaderLockCache
-	db                       *sql.DB
-	instanceID               string
-	localLocks               sync.Map // map[int64]*sync.Mutex
-	mu                       sync.Mutex
-	lastScanAt               time.Time
-	nowFn                    func() time.Time
+	entClient            *dbent.Client
+	paymentService       *PaymentService
+	autoTopUpService     *AutoTopUpService
+	subscriptionService  *SubscriptionService
+	billingCacheService  *BillingCacheService
+	authCacheInvalidator APIKeyAuthCacheInvalidator
+	userRepo             UserRepository
+	groupRepo            GroupRepository
+	paymentLocks         AutoPaymentLockCache
+	lockCache            LeaderLockCache
+	db                   *sql.DB
+	instanceID           string
+	localLocks           sync.Map // map[int64]*sync.Mutex
+	mu                   sync.Mutex
+	lastScanAt           time.Time
+	nowFn                func() time.Time
 }
 
 // NewSubscriptionAutoRenewService creates a SubscriptionAutoRenewService.
@@ -886,7 +884,7 @@ func NewSubscriptionAutoRenewService(
 	authCacheInvalidator APIKeyAuthCacheInvalidator,
 	userRepo UserRepository,
 	groupRepo GroupRepository,
-	redisClient *redis.Client,
+	paymentLocks AutoPaymentLockCache,
 	lockCache LeaderLockCache,
 	db *sql.DB,
 ) *SubscriptionAutoRenewService {
@@ -899,7 +897,7 @@ func NewSubscriptionAutoRenewService(
 		authCacheInvalidator: authCacheInvalidator,
 		userRepo:             userRepo,
 		groupRepo:            groupRepo,
-		redisClient:          redisClient,
+		paymentLocks:         paymentLocks,
 		lockCache:            lockCache,
 		db:                   db,
 		instanceID:           uuid.NewString(),
@@ -1237,28 +1235,7 @@ func (s *SubscriptionAutoRenewService) pauseAutoRenew(ctx context.Context, subEn
 }
 
 func (s *SubscriptionAutoRenewService) acquireSubLock(ctx context.Context, subscriptionID int64) (func(), bool) {
-	if s.redisClient != nil {
-		key := fmt.Sprintf("subscription:auto_renew:lock:%d", subscriptionID)
-		tokenBytes := make([]byte, 16)
-		_, _ = rand.Read(tokenBytes)
-		token := hex.EncodeToString(tokenBytes)
-		ok, err := s.redisClient.SetNX(ctx, key, token, autoRenewLockTTL).Result()
-		if err != nil || !ok {
-			return func() {}, false
-		}
-		return func() {
-			unlockCtx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-			defer cancel()
-			_ = autoTopUpUnlockScript.Run(unlockCtx, s.redisClient, []string{key}, token).Err()
-		}, true
-	}
-
-	val, _ := s.localLocks.LoadOrStore(subscriptionID, &sync.Mutex{})
-	mu := val.(*sync.Mutex)
-	if !mu.TryLock() {
-		return func() {}, false
-	}
-	return mu.Unlock, true
+	return acquireAutoPaymentLock(ctx, s.paymentLocks, &s.localLocks, subscriptionID, fmt.Sprintf("subscription:auto_renew:lock:%d", subscriptionID), autoRenewLockTTL)
 }
 
 // ListWaffoProviderInstances returns enabled Waffo provider instances (used by health/admin helpers).
