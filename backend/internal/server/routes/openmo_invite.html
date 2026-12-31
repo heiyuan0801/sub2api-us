@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>共享群邀请 · OpenMo</title>
+  <style nonce="__NONCE__">
+    :root { color-scheme: light dark; font-family: system-ui, sans-serif; color: #202526; background: #f5f6f5; }
+    * { box-sizing: border-box; }
+    body { margin: 0; display: grid; place-items: center; padding: 20px; min-height: 100svh; }
+    main { background: #fff; border: 1px solid #e1e5e2; border-radius: 24px; padding: clamp(24px,6vw,42px); width: min(100%,440px); }
+    header { font-weight: 650; display: flex; align-items: center; gap: 9px; font-size: 18px; }
+    h1 { font-size: 26px; margin: 32px 0 12px; }
+    p { margin: 0 0 24px; color: #58605e; line-height: 1.7; }
+    small { display: block; margin-top: 16px; font-size: 13px; line-height: 1.6; color: #656e69; }
+    button { background: #186653; color: white; width: 100%; border: none; border-radius: 12px; padding: 14px; font: inherit; font-weight: 600; cursor: pointer; }
+    button:focus-visible { outline: 3px solid #72b8a3; outline-offset: 3px; }
+    @media (prefers-color-scheme: dark) {
+      :root { background: #141817; color: #eef2ef; }
+      main { background: #202523; border-color: #333d39; }
+      p,small { color: #bdc8c2; }
+      button { background: #96ddc4; color: #103e31; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header><img src="/logo.svg" width="30" height="30" alt="">OpenMo</header>
+    <h1 id="title">有人邀请你加入共享群</h1>
+    <p id="help">复制邀请链接，打开 OpenMo，在「共享群」里选择「加入群聊」。粘贴链接后，请先核对群名和群主，再确认加入。</p>
+    <button id="copy" type="button" hidden>复制邀请链接</button>
+    <small id="note" aria-live="polite">请妥善保管邀请链接。只有你本人可以让自己的 AI 伙伴发言。</small>
+    <noscript>请手动复制地址栏中的完整链接。</noscript>
+  </main>
+  <script nonce="__NONCE__">
+    const token = location.hash.slice(1)
+    const button = document.getElementById('copy')
+    const note = document.getElementById('note')
+    if (/^[A-Za-z0-9_-]{43}$/.test(token)) {
+      button.hidden = false
+      button.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText('https://openmo.dev/g#' + token)
+          button.textContent = '已复制'
+          note.textContent = '请回到 OpenMo，粘贴邀请链接。'
+        } catch {
+          note.textContent = '请手动复制地址栏中的完整链接。'
+        }
+      })
+    } else {
+      document.getElementById('title').textContent = '邀请链接不完整'
+      document.getElementById('help').textContent = '请联系群主重新发送完整的邀请链接。'
+      note.hidden = true
+    }
+  </script>
+</body>
+</html>

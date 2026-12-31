@@ -15,6 +15,7 @@ import (
 	"github.com/Wei-Shaw/sub2api/ent/teaminvite"
 	"github.com/Wei-Shaw/sub2api/ent/teammember"
 	infraerrors "github.com/Wei-Shaw/sub2api/internal/pkg/errors"
+	"github.com/Wei-Shaw/sub2api/internal/sharedgroups"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -460,6 +461,9 @@ func (s *GDPRService) DeleteAccount(ctx context.Context, userID int64, req GDPRD
 		SetDeletedAt(now).
 		Save(ctx); err != nil {
 		return fmt.Errorf("gdpr delete soft-delete user: %w", err)
+	}
+	if err := sharedgroups.CleanupUserOnDeletion(ctx, tx.Client().Driver(), userID); err != nil {
+		return fmt.Errorf("gdpr delete shared groups: %w", err)
 	}
 
 	if err := tx.Commit(); err != nil {
