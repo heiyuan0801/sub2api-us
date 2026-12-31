@@ -3130,6 +3130,10 @@ var (
 	_ service.SettingRepository          = (*stubSettingRepo)(nil)
 )
 
+func (*stubUsageLogRepo) ListMobileBillingRecords(context.Context, int64, time.Time, int, int) ([]*service.UsageLog, bool, error) {
+	return nil, false, nil
+}
+
 func (r *stubUsageLogRepo) ListByAPIKeyAndRequestIDs(_ context.Context, userID, apiKeyID int64, ids []string) ([]*service.UsageLog, error) {
 	var result []*service.UsageLog
 	for i := range r.userLogs[userID] {

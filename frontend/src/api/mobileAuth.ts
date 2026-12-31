@@ -18,6 +18,17 @@ export interface MobileOAuthDecisionResult {
 }
 
 export const mobileAuthAPI = {
+  async deletionReauth(
+    request: Pick<MobileOAuthRequest, 'state' | 'redirect_uri' | 'client_id'>,
+    verification?: { approve: boolean; password?: string; totp_code?: string }
+  ) {
+    const { data } = await apiClient.post<{
+      password_required?: boolean
+      totp_required?: boolean
+      redirect_url?: string
+    }>('/mobile/account/deletion/reauth', { ...request, ...verification })
+    return data
+  },
   async decide(
     request: MobileOAuthRequest,
     approve: boolean

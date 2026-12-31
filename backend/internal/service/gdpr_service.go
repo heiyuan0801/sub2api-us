@@ -309,6 +309,10 @@ func (s *GDPRService) ExportUserData(ctx context.Context, userID int64) (*GDPREx
 // active multi-member team ownership guard, API key revocation, auto top-up PM detachment,
 // and preserves trial_credit_grants for anti-abuse.
 func (s *GDPRService) DeleteAccount(ctx context.Context, userID int64, req GDPRDeleteAccountRequest) error {
+	return s.deleteAccount(ctx, userID, req, nil)
+}
+
+func (s *GDPRService) deleteAccount(ctx context.Context, userID int64, req GDPRDeleteAccountRequest, mobile *mobileDeletion) error {
 	if s == nil || s.entClient == nil {
 		return ErrServiceUnavailable
 	}
@@ -321,7 +325,7 @@ func (s *GDPRService) DeleteAccount(ctx context.Context, userID int64, req GDPRD
 		return fmt.Errorf("gdpr delete load user: %w", err)
 	}
 
-	if !strings.EqualFold(strings.TrimSpace(req.ConfirmEmail), strings.TrimSpace(u.Email)) {
+	if mobile == nil && !strings.EqualFold(strings.TrimSpace(req.ConfirmEmail), strings.TrimSpace(u.Email)) {
 		return infraerrors.BadRequest("CONFIRM_EMAIL_MISMATCH", "confirmation email does not match account email")
 	}
 
@@ -334,7 +338,7 @@ func (s *GDPRService) DeleteAccount(ctx context.Context, userID int64, req GDPRD
 	if err != nil {
 		return fmt.Errorf("gdpr delete inspect auth identities: %w", err)
 	}
-	if hasLocalPassword {
+	if hasLocalPassword && mobile == nil {
 		if strings.TrimSpace(req.Password) == "" {
 			return infraerrors.BadRequest("PASSWORD_REQUIRED", "password is required to delete this account")
 		}
@@ -343,33 +347,19 @@ func (s *GDPRService) DeleteAccount(ctx context.Context, userID int64, req GDPRD
 		}
 	}
 
-	// Guard: block deletion if user owns an active team with other active members.
-	ownedTeams, err := s.entClient.Team.Query().
-		Where(
-			team.OwnerUserIDEQ(userID),
-			team.StatusEQ(TeamStatusActive),
-		).
-		All(ctx)
-	if err != nil {
-		return fmt.Errorf("gdpr delete inspect owned teams: %w", err)
+	if mobile != nil && (u.Status != StatusActive || u.DeletedAt != nil || mobile.version != resolvedTokenVersion(&User{Email: u.Email, PasswordHash: u.PasswordHash})) {
+		return ErrUserNotFound
 	}
-	for _, owned := range ownedTeams {
-		otherCount, cErr := s.entClient.TeamMember.Query().
-			Where(
-				teammember.TeamIDEQ(owned.ID),
-				teammember.UserIDNEQ(userID),
-				teammember.StatusEQ(TeamStatusActive),
-			).
-			Count(ctx)
-		if cErr != nil {
-			return fmt.Errorf("gdpr delete inspect team members: %w", cErr)
-		}
-		if otherCount > 0 {
-			return infraerrors.Conflict(
-				"TEAM_OWNERSHIP_ACTIVE",
-				"cannot delete account while owning an active team with other members; remove members or delete the team first",
-			)
-		}
+	if _, err := checkOwnedTeams(ctx, s.entClient, userID, false); err != nil {
+		return err
+	}
+	replacement, err := randomHexString(32)
+	if err != nil {
+		return err
+	}
+	passwordHash, err := bcrypt.GenerateFromPassword([]byte(replacement), bcrypt.DefaultCost)
+	if err != nil {
+		return err
 	}
 
 	// Best-effort detach saved Stripe Auto Top-Up payment method before soft-deleting user.
@@ -381,8 +371,34 @@ func (s *GDPRService) DeleteAccount(ctx context.Context, userID int64, req GDPRD
 
 	now := time.Now().UTC()
 
+	tx, err := s.entClient.Tx(ctx)
+	if err != nil {
+		return fmt.Errorf("gdpr delete begin tx: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	locked, err := loadAccountUser(ctx, tx.Client(), userID, true)
+	if err != nil {
+		return err
+	}
+	if strings.EqualFold(strings.TrimSpace(locked.Role), RoleAdmin) {
+		return infraerrors.BadRequest("ADMIN_ACCOUNT_DELETE_FORBIDDEN", "administrator accounts cannot be self-deleted")
+	}
+	if locked.PasswordHash != u.PasswordHash || locked.Email != u.Email {
+		return ErrUserNotFound
+	}
+	ownedTeams, err := checkOwnedTeams(ctx, tx.Client(), userID, true)
+	if err != nil {
+		return err
+	}
+	if mobile != nil {
+		if err := mobile.save(ctx, tx.Client(), userID, now); err != nil {
+			return err
+		}
+	}
+
 	// Collect all API keys owned by user or attributed to user as a team member.
-	keys, err := s.entClient.APIKey.Query().
+	keys, err := tx.APIKey.Query().
 		Where(
 			apikey.Or(
 				apikey.UserIDEQ(userID),
@@ -393,12 +409,6 @@ func (s *GDPRService) DeleteAccount(ctx context.Context, userID int64, req GDPRD
 	if err != nil {
 		return fmt.Errorf("gdpr delete query api keys: %w", err)
 	}
-
-	tx, err := s.entClient.Tx(ctx)
-	if err != nil {
-		return fmt.Errorf("gdpr delete begin tx: %w", err)
-	}
-	defer func() { _ = tx.Rollback() }()
 
 	// Soft-delete any solo owned active teams and revoke their pending invites.
 	for _, owned := range ownedTeams {
@@ -447,6 +457,7 @@ func (s *GDPRService) DeleteAccount(ctx context.Context, userID int64, req GDPRD
 
 	// Scrub sensitive/PII fields and soft-delete the user record cleanly.
 	if _, err := tx.User.UpdateOneID(userID).
+		SetPasswordHash(string(passwordHash)).
 		SetStatus(StatusDisabled).
 		SetTotpEnabled(false).
 		ClearTotpSecretEncrypted().
@@ -492,7 +503,7 @@ func (s *GDPRService) userHasLocalPassword(ctx context.Context, u *dbent.User) (
 	if err != nil {
 		return false, err
 	}
-	if len(identities) == 0 {
+	if len(identities) == 0 || (len(identities) == 1 && identities[0].ProviderType == "apple") {
 		// Legacy user without auth_identities rows: email signups have a user-chosen password.
 		return strings.EqualFold(strings.TrimSpace(u.SignupSource), "email"), nil
 	}

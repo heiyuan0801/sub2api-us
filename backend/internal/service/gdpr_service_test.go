@@ -241,6 +241,9 @@ func TestGDPRServiceDeleteAccountGuardsAndCleanup(t *testing.T) {
 	require.NoError(t, err)
 	otherMemRow, err := client.TeamMember.Create().SetTeamID(tm.ID).SetUserID(otherMember.ID).SetRole(TeamRoleMember).SetStatus(TeamStatusActive).Save(ctx)
 	require.NoError(t, err)
+	mobileState, err := svc.MobileAccount(ctx, user.ID)
+	require.NoError(t, err)
+	require.Contains(t, mobileState.Blockers, "TEAM_OWNERSHIP_ACTIVE")
 
 	// Wrong confirm_email -> 400
 	err = svc.DeleteAccount(ctx, user.ID, GDPRDeleteAccountRequest{ConfirmEmail: "wrong@example.com", Password: "CorrectPass123!"})

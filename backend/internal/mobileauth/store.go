@@ -373,6 +373,8 @@ func (s *Store) ExchangeCode(
 	}
 	pipe := s.client.Pipeline()
 	pipe.Set(ctx, familyKey(sessionID), encoded, RefreshTTL)
+	pipe.SAdd(ctx, userFamilies(session.UserID), sessionID)
+	pipe.Expire(ctx, userFamilies(session.UserID), RefreshTTL)
 	pipe.Set(ctx, refreshKeyByDigest(refreshDigest), sessionID, RefreshTTL)
 	pipe.Set(ctx, accessKeyByDigest(accessDigest), sessionID, AccessTTL)
 	if _, err := pipe.Exec(ctx); err != nil {
@@ -412,6 +414,9 @@ func (s *Store) revokeFamily(ctx context.Context, sessionID string) error {
 	}
 	if err := s.client.Del(ctx, keys...).Err(); err != nil {
 		return ErrUnavailable
+	}
+	if session.UserID > 0 {
+		s.client.SRem(ctx, userFamilies(session.UserID), sessionID)
 	}
 	return nil
 }
@@ -533,6 +538,10 @@ func (s *Store) Refresh(
 	if committed != 1 {
 		return TokenPair{}, ErrUnauthorized
 	}
+	index := s.client.Pipeline()
+	index.SAdd(ctx, userFamilies(session.UserID), sessionID)
+	index.Expire(ctx, userFamilies(session.UserID), RefreshTTL)
+	_, _ = index.Exec(ctx)
 	return TokenPair{
 		AccessToken:      newAccess,
 		RefreshToken:     newRefresh,

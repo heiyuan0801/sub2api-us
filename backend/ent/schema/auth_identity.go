@@ -15,6 +15,7 @@ import (
 )
 
 var authProviderTypes = map[string]struct{}{
+	"apple":    {},
 	"email":    {},
 	"github":   {},
 	"google":   {},

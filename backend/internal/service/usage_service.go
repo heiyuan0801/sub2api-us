@@ -465,6 +465,22 @@ func (s *UsageService) GetStatsWithFilters(ctx context.Context, filters usagesta
 	return stats, nil
 }
 
+func (s *UsageService) ListMobileBillingRecords(ctx context.Context, userID int64, since time.Time, page, pageSize int) ([]*UsageLog, bool, error) {
+	if userID <= 0 || since.IsZero() || page < 1 || page > 1000 || pageSize < 1 || pageSize > 50 {
+		return nil, false, errors.New("invalid mobile billing scope")
+	}
+	rows, more, err := s.usageRepo.ListMobileBillingRecords(ctx, userID, since, page, pageSize)
+	if err != nil {
+		return nil, false, fmt.Errorf("list mobile billing: %w", err)
+	}
+	for _, row := range rows {
+		if row == nil || row.UserID != userID {
+			return nil, false, errors.New("inconsistent mobile billing scope")
+		}
+	}
+	return rows, more, nil
+}
+
 func (s *UsageService) ListByAPIKeyAndRequestIDs(ctx context.Context, userID, apiKeyID int64, ids []string) ([]*UsageLog, error) {
 	if userID <= 0 || apiKeyID <= 0 || len(ids) == 0 || len(ids) > 50 {
 		return nil, errors.New("invalid billing lookup scope")

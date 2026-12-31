@@ -1,5 +1,6 @@
 <template>
-  <AuthLayout>
+  <MobileDeletionReauth v-if="route.query.action === 'delete_reauth'" :key="route.fullPath" />
+  <AuthLayout v-else>
     <main aria-labelledby="mobile-auth-title" :aria-busy="submitting">
       <div class="flex items-center gap-3">
         <div class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -116,6 +117,7 @@ import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import AuthLayout from '@/components/layout/AuthLayout.vue'
+import MobileDeletionReauth from './MobileDeletionReauth.vue'
 import { Button } from '@/components/ui/button'
 import { useAuthStore } from '@/stores/auth'
 import {

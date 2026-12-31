@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Wei-Shaw/sub2api/internal/config"
 	"github.com/Wei-Shaw/sub2api/internal/mobileauth"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/response"
 	"github.com/Wei-Shaw/sub2api/internal/server/middleware"
@@ -18,10 +19,26 @@ import (
 type MobileAuthHandler struct {
 	store *mobileauth.Store
 	users *service.UserService
+	usage *service.UsageService
+	cfg   *config.Config
+	gdpr  *service.GDPRService
+	totp  *service.TotpService
+	apple *service.MobileApple
 }
 
 func (h *Handlers) MobileAuth(store *mobileauth.Store) *MobileAuthHandler {
-	return &MobileAuthHandler{store: store, users: h.Auth.userService}
+	mobile := &MobileAuthHandler{store: store, users: h.Auth.userService, cfg: h.Auth.cfg}
+	mobile.totp = h.Auth.totpService
+	mobile.apple = service.NewMobileApple(h.Auth.cfg, h.Auth.totpService)
+	if h.GDPR != nil {
+		mobile.gdpr = h.GDPR.gdprService
+	}
+	if h.Usage != nil {
+		mobile.usage = h.Usage.usageService
+	} else if h.Gateway != nil {
+		mobile.usage = h.Gateway.usageService
+	}
+	return mobile
 }
 
 type mobileUserPayload struct {

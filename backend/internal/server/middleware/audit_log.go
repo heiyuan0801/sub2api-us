@@ -160,6 +160,7 @@ var auditActionOverrides = map[string]string{
 var auditBodyOmittedRoutes = map[string]struct{}{
 	"POST /api/v1/auth/desktop/decision":                        {},
 	"POST /api/v1/mobile/oauth/decision":                        {},
+	"POST /api/v1/mobile/account/deletion/reauth":               {},
 	"PUT /api/v1/admin/payment/bepusdt-local":                   {},
 	"PUT /api/v1/admin/groups/translation-settings":             {},
 	"POST /api/v1/admin/docs/articles":                          {},
