@@ -1,10 +1,6 @@
 package handler
 
 import (
-	"crypto/rand"
-	"crypto/sha256"
-	"encoding/base64"
-	"encoding/json"
 	"errors"
 	"net/http"
 	"regexp"
@@ -12,49 +8,26 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Wei-Shaw/sub2api/internal/desktopauth"
 	"github.com/Wei-Shaw/sub2api/internal/mobileauth"
+	"github.com/Wei-Shaw/sub2api/internal/relayticket"
 	"github.com/gin-gonic/gin"
-	"github.com/redis/go-redis/v9"
 )
 
 const relayAudience = "https://relay.openmo.dev"
-const relayTicketTTL = 45 * time.Second
 
 var relayDeviceID = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$`)
 
 type RelayTicketHandler struct {
-	client  *redis.Client
+	store   *relayticket.Store
 	desktop *DesktopAuthHandler
 	mobile  *MobileAuthHandler
 }
 
-func (h *Handlers) RelayTickets(client *redis.Client) *RelayTicketHandler {
-	return &RelayTicketHandler{client, h.DesktopAuth(desktopauth.NewStore(client)), h.MobileAuth(mobileauth.NewStore(client))}
+func NewRelayTicketHandler(store *relayticket.Store, desktop *DesktopAuthHandler, mobile *MobileAuthHandler) *RelayTicketHandler {
+	return &RelayTicketHandler{store: store, desktop: desktop, mobile: mobile}
 }
 
-type relayGrant struct {
-	DeviceID      string `json:"device_id"`
-	PublicKey     string `json:"public_key"`
-	Mobile        bool   `json:"mobile"`
-	SessionDigest string `json:"session_digest"`
-}
-
-func relayDigest(s string) string {
-	hash := sha256.Sum256([]byte(s))
-	return base64.RawURLEncoding.EncodeToString(hash[:])
-}
-
-func relayKey(ticket string) string {
-	return "openmo:relay:ticket:v1:" + relayDigest(ticket)
-}
-
-func validRelayKey(s string) bool {
-	key, err := base64.RawURLEncoding.Strict().DecodeString(s)
-	return len(s) == 43 && err == nil && len(key) == 32
-}
-
-func (h *RelayTicketHandler) identity(c *gin.Context, grant relayGrant) (int64, bool) {
+func (h *RelayTicketHandler) identity(c *gin.Context, grant relayticket.Grant) (int64, bool) {
 	ctx := c.Request.Context()
 	if grant.Mobile {
 		session, err := h.mobile.store.AccessSessionByDigest(ctx, grant.SessionDigest)
@@ -89,7 +62,7 @@ func (h *RelayTicketHandler) identity(c *gin.Context, grant relayGrant) (int64, 
 func (h *RelayTicketHandler) Issue(c *gin.Context) {
 	token := desktopBearer(c)
 	mobile := strings.HasPrefix(token, mobileauth.AccessPrefix)
-	if (!mobile && !strings.HasPrefix(token, "omd_")) || len(token) != 47 || !validRelayKey(token[4:]) {
+	if (!mobile && !strings.HasPrefix(token, "omd_")) || len(token) != 47 || !relayticket.ValidKey(token[4:]) {
 		c.AbortWithStatus(http.StatusUnauthorized)
 		return
 	}
@@ -97,43 +70,30 @@ func (h *RelayTicketHandler) Issue(c *gin.Context) {
 		DeviceID  string `json:"device_id"`
 		PublicKey string `json:"public_key"`
 	}
-	if c.ShouldBindJSON(&input) != nil || !relayDeviceID.MatchString(input.DeviceID) || !validRelayKey(input.PublicKey) {
+	if c.ShouldBindJSON(&input) != nil || !relayDeviceID.MatchString(input.DeviceID) || !relayticket.ValidKey(input.PublicKey) {
 		c.AbortWithStatus(http.StatusBadRequest)
 		return
 	}
-	grant := relayGrant{input.DeviceID, input.PublicKey, mobile, relayDigest(token)}
+	grant := relayticket.Grant{DeviceID: input.DeviceID, PublicKey: input.PublicKey, Mobile: mobile, SessionDigest: relayticket.Digest(token)}
 	id, ok := h.identity(c, grant)
 	if !ok {
 		return
 	}
-	var secret [32]byte
-	if _, err := rand.Read(secret[:]); err != nil {
+	ticket, err := h.store.Issue(c.Request.Context(), grant)
+	if err != nil {
 		c.AbortWithStatus(http.StatusServiceUnavailable)
 		return
 	}
-	ticket := "omrt_" + base64.RawURLEncoding.EncodeToString(secret[:])
-	data, err := json.Marshal(grant)
-	if err != nil || !h.client.SetNX(c.Request.Context(), relayKey(ticket), data, relayTicketTTL).Val() {
-		c.AbortWithStatus(http.StatusServiceUnavailable)
-		return
-	}
-	c.JSON(http.StatusOK, gin.H{"ticket": ticket, "account_id": strconv.FormatInt(id, 10), "audience": relayAudience, "expires_in": int(relayTicketTTL / time.Second)})
+	c.JSON(http.StatusOK, gin.H{"ticket": ticket, "account_id": strconv.FormatInt(id, 10), "audience": relayAudience, "expires_in": int(relayticket.Lifetime / time.Second)})
 }
 
 func (h *RelayTicketHandler) Redeem(c *gin.Context) {
-	ticket := desktopBearer(c)
-	secret, ok := strings.CutPrefix(ticket, "omrt_")
-	if !ok || !validRelayKey(secret) {
+	grant, err := h.store.Consume(c.Request.Context(), desktopBearer(c))
+	if errors.Is(err, relayticket.ErrInvalid) {
 		c.AbortWithStatus(http.StatusUnauthorized)
 		return
 	}
-	data, err := h.client.GetDel(c.Request.Context(), relayKey(ticket)).Bytes()
-	if errors.Is(err, redis.Nil) {
-		c.AbortWithStatus(http.StatusUnauthorized)
-		return
-	}
-	var grant relayGrant
-	if err != nil || json.Unmarshal(data, &grant) != nil || !relayDeviceID.MatchString(grant.DeviceID) || !validRelayKey(grant.PublicKey) {
+	if err != nil || !relayDeviceID.MatchString(grant.DeviceID) {
 		c.AbortWithStatus(http.StatusServiceUnavailable)
 		return
 	}

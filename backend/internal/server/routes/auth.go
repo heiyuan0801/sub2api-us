@@ -8,6 +8,8 @@ import (
 	"github.com/Wei-Shaw/sub2api/internal/desktopauth"
 	"github.com/Wei-Shaw/sub2api/internal/handler"
 	"github.com/Wei-Shaw/sub2api/internal/middleware"
+	"github.com/Wei-Shaw/sub2api/internal/mobileauth"
+	"github.com/Wei-Shaw/sub2api/internal/relayticket"
 	servermiddleware "github.com/Wei-Shaw/sub2api/internal/server/middleware"
 	"github.com/Wei-Shaw/sub2api/internal/service"
 
@@ -66,7 +68,7 @@ func RegisterAuthRoutes(
 	device.POST("/me", desktopLimit("me", 120), desktop.Me)
 	device.POST("/logout", desktopLimit("logout", 30), desktop.Logout)
 
-	relay := h.RelayTickets(redisClient)
+	relay := handler.NewRelayTicketHandler(relayticket.NewStore(redisClient), desktop, h.MobileAuth(mobileauth.NewStore(redisClient)))
 	deviceRelay := v1.Group("/relay", desktopHeaders, servermiddleware.BackendModeAuthGuard(settingService))
 	deviceRelay.POST("/ticket", desktopLimit("relay-ticket", 120), relay.Issue)
 	deviceRelay.POST("/redeem", desktopLimit("relay-redeem", 3000), relay.Redeem)
