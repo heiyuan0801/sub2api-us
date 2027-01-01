@@ -28,13 +28,13 @@ import (
 )
 
 type waffoTestKeyPair struct {
-	priv      *rsa.PrivateKey
-	pkcs8PEM  string
-	pkcs1PEM  string
-	pkcs8Raw  string
-	spkiPEM   string
-	pkcs1Pub  string
-	spkiRaw   string
+	priv     *rsa.PrivateKey
+	pkcs8PEM string
+	pkcs1PEM string
+	pkcs8Raw string
+	spkiPEM  string
+	pkcs1Pub string
+	spkiRaw  string
 }
 
 func generateWaffoTestKeyPair(t *testing.T) waffoTestKeyPair {
@@ -211,16 +211,16 @@ func TestNewWaffoConfigValidationAndFactory(t *testing.T) {
 	require.Error(t, err)
 }
 
-func TestWaffoCreatePayment_SignedWithPriceSnapshotAndAuthToken(t *testing.T) {
+func TestWaffoCreatePayment_SignedWithPriceSnapshotPreservesCheckoutURL(t *testing.T) {
 	t.Parallel()
 	kp := generateWaffoTestKeyPair(t)
 	merchantID := "MER_testmerchant0000000001"
 	storeID := "STO_teststore0000000000001"
 	productID := "PROD_configured00000000001"
+	const upstreamCheckoutURL = "https://checkout.waffo.ai/s/cs_session_12345#cs_live_secret_abc&lang=en"
 
 	var gotSessionBody map[string]any
 	var gotIdempotencyKey string
-	var gotTokenBody map[string]any
 
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -235,17 +235,8 @@ func TestWaffoCreatePayment_SignedWithPriceSnapshotAndAuthToken(t *testing.T) {
 			_ = json.NewEncoder(w).Encode(map[string]any{
 				"data": map[string]any{
 					"sessionId":   "cs_session_12345",
-					"checkoutUrl": "https://pancake.waffo.ai/checkout/cs_session_12345",
+					"checkoutUrl": upstreamCheckoutURL,
 					"expiresAt":   "2026-12-10T00:00:00Z",
-				},
-			})
-		case "/v1/actions/auth/issue-session-token":
-			assert.Empty(t, r.Header.Get("X-Idempotency-Key"))
-			require.NoError(t, json.Unmarshal(body, &gotTokenBody))
-			_ = json.NewEncoder(w).Encode(map[string]any{
-				"data": map[string]any{
-					"token":     "jwt_buyer_token_abc",
-					"expiresAt": "2026-12-09T06:30:00Z",
 				},
 			})
 		default:
@@ -277,7 +268,7 @@ func TestWaffoCreatePayment_SignedWithPriceSnapshotAndAuthToken(t *testing.T) {
 	})
 	require.NoError(t, err)
 	assert.Equal(t, "cs_session_12345", resp.TradeNo)
-	assert.Equal(t, "https://pancake.waffo.ai/checkout/cs_session_12345#token=jwt_buyer_token_abc", resp.PayURL)
+	assert.Equal(t, upstreamCheckoutURL, resp.PayURL)
 	assert.Equal(t, "USD", resp.Currency)
 
 	assert.Equal(t, "sub2_order_1001", gotIdempotencyKey)
@@ -293,31 +284,28 @@ func TestWaffoCreatePayment_SignedWithPriceSnapshotAndAuthToken(t *testing.T) {
 	assert.Equal(t, "saas", priceSnap["taxCategory"])
 	meta := gotSessionBody["metadata"].(map[string]any)
 	assert.Equal(t, "sub2_order_1001", meta["sub2api_order_id"])
-
-	assert.Equal(t, productID, gotTokenBody["productId"])
-	assert.Equal(t, "user_42", gotTokenBody["buyerIdentity"])
 }
 
-func TestWaffoCreatePayment_TokenIssuanceFailureFallsBackGracefully(t *testing.T) {
+func TestWaffoCreatePayment_ClampsExpiresInSecondsAndPreservesSandboxFragment(t *testing.T) {
 	t.Parallel()
 	kp := generateWaffoTestKeyPair(t)
+	var gotExpires []float64
 
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, err := io.ReadAll(r.Body)
+		require.NoError(t, err)
+		require.Equal(t, "/v1/actions/checkout/create-session", r.URL.Path)
+		var reqBody map[string]any
+		require.NoError(t, json.Unmarshal(body, &reqBody))
+		gotExpires = append(gotExpires, reqBody["expiresInSeconds"].(float64))
+
 		w.Header().Set("Content-Type", "application/json")
-		switch r.URL.Path {
-		case "/v1/actions/checkout/create-session":
-			_ = json.NewEncoder(w).Encode(map[string]any{
-				"data": map[string]any{
-					"sessionId":   "cs_fallback_1",
-					"checkoutUrl": "https://pancake.waffo.ai/checkout/cs_fallback_1",
-				},
-			})
-		case "/v1/actions/auth/issue-session-token":
-			w.WriteHeader(http.StatusBadGateway)
-			_ = json.NewEncoder(w).Encode(map[string]any{
-				"errors": []map[string]any{{"message": "auth temporarily down", "layer": "gateway"}},
-			})
-		}
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"data": map[string]any{
+				"sessionId":   "cs_sandbox_1",
+				"checkoutUrl": "https://checkout-sandbox.waffo.ai/s/cs_sandbox_1#sid=abc",
+			},
+		})
 	}))
 	defer srv.Close()
 
@@ -330,7 +318,7 @@ func TestWaffoCreatePayment_TokenIssuanceFailureFallsBackGracefully(t *testing.T
 	}, srv.Client())
 	require.NoError(t, err)
 
-	resp, err := prov.CreatePayment(context.Background(), payment.CreatePaymentRequest{
+	respLow, err := prov.CreatePayment(context.Background(), payment.CreatePaymentRequest{
 		OrderID:        "sub2_order_1002",
 		Amount:         "5.00",
 		PaymentType:    payment.TypeWaffo,
@@ -338,7 +326,46 @@ func TestWaffoCreatePayment_TokenIssuanceFailureFallsBackGracefully(t *testing.T
 		TimeoutSeconds: 30, // below min 60 -> clamped to 60
 	})
 	require.NoError(t, err)
-	assert.Equal(t, "https://pancake.waffo.ai/checkout/cs_fallback_1", resp.PayURL)
+	assert.Equal(t, "https://checkout-sandbox.waffo.ai/s/cs_sandbox_1#sid=abc", respLow.PayURL)
+
+	respHigh, err := prov.CreatePayment(context.Background(), payment.CreatePaymentRequest{
+		OrderID:        "sub2_order_1003",
+		Amount:         "5.00",
+		PaymentType:    payment.TypeWaffo,
+		UserID:         7,
+		TimeoutSeconds: 999999, // above max 604800 -> clamped to 604800
+	})
+	require.NoError(t, err)
+	assert.Equal(t, "https://checkout-sandbox.waffo.ai/s/cs_sandbox_1#sid=abc", respHigh.PayURL)
+	assert.Equal(t, []float64{60, 604800}, gotExpires)
+}
+
+func TestValidateWaffoCheckoutURL_HostAllowlist(t *testing.T) {
+	t.Parallel()
+
+	for _, valid := range []string{
+		"https://pancake.waffo.ai/checkout/cs_1",
+		"https://checkout.waffo.ai/s/cs_1#secret=abc",
+		"https://checkout-sandbox.waffo.ai/s/cs_1#secret=abc",
+		"https://portal.waffo.ai/s/STO_1",
+		"https://waffo.ai/checkout/cs_1",
+		"https://pay.waffo.com/c/123",
+		"https://waffo.com/c/123",
+	} {
+		require.NoError(t, validateWaffoCheckoutURL(valid, false), "expected valid URL: %s", valid)
+	}
+
+	for _, invalid := range []string{
+		"http://checkout.waffo.ai/s/cs_1",
+		"https://waffo.ai.evil.com/s/cs_1",
+		"https://evilwaffo.ai/s/cs_1",
+		"https://waffo.com.attacker.test/c/1",
+		"https://evil-waffo.com/c/1",
+		"https://example.com/checkout?next=waffo.ai",
+		"javascript:alert(1)",
+	} {
+		require.Error(t, validateWaffoCheckoutURL(invalid, false), "expected invalid URL: %s", invalid)
+	}
 }
 
 func TestWaffoCreatePayment_AutoDiscoverAndCacheProduct(t *testing.T) {

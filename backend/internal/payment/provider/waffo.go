@@ -14,7 +14,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"log/slog"
 	"math"
 	"net"
 	"net/http"
@@ -346,41 +345,11 @@ func (w *Waffo) CreatePayment(ctx context.Context, req payment.CreatePaymentRequ
 		return nil, fmt.Errorf("waffo create payment: %w", err)
 	}
 
-	checkoutURL := session.CheckoutURL
-	if req.UserID > 0 {
-		token, tokenErr := w.issueSessionToken(ctx, productID, fmt.Sprintf("user_%d", req.UserID))
-		if tokenErr != nil {
-			slog.Warn("waffo issue-session-token failed, continuing with unauthenticated checkout URL",
-				"instanceID", w.instanceID,
-				"orderID", orderID,
-				"userID", req.UserID,
-				"error", tokenErr,
-			)
-		} else if token != "" {
-			checkoutURL = appendWaffoTokenFragment(checkoutURL, token)
-		}
-	}
-
 	return &payment.CreatePaymentResponse{
 		TradeNo:  session.SessionID,
-		PayURL:   checkoutURL,
+		PayURL:   session.CheckoutURL,
 		Currency: w.currency(),
 	}, nil
-}
-
-func (w *Waffo) issueSessionToken(ctx context.Context, productID, buyerIdentity string) (string, error) {
-	var resp struct {
-		Token     string `json:"token"`
-		ExpiresAt string `json:"expiresAt"`
-	}
-	err := w.postSigned(ctx, "/v1/actions/auth/issue-session-token", map[string]any{
-		"productId":     productID,
-		"buyerIdentity": buyerIdentity,
-	}, "", &resp)
-	if err != nil {
-		return "", err
-	}
-	return strings.TrimSpace(resp.Token), nil
 }
 
 // IssueCustomerPortalURL mints a short-lived Waffo Pancake customer portal session
@@ -413,12 +382,12 @@ func (w *Waffo) IssueCustomerPortalURL(ctx context.Context, userID int64) (strin
 	return appendWaffoTokenFragment(portalURL, token), nil
 }
 
-func appendWaffoTokenFragment(checkoutURL, token string) string {
-	base := checkoutURL
-	if idx := strings.IndexByte(base, '#'); idx >= 0 {
-		base = base[:idx]
+func appendWaffoTokenFragment(portalURL, token string) string {
+	base, frag, hasFrag := strings.Cut(portalURL, "#")
+	if !hasFrag || frag == "" {
+		return base + "#token=" + token
 	}
-	return base + "#token=" + token
+	return base + "#" + frag + "&token=" + token
 }
 
 func (w *Waffo) resolveProductID(ctx context.Context) (string, error) {
@@ -1559,6 +1528,12 @@ func normalizeWaffoAPIBase(raw string, allowLocal bool) (string, error) {
 	return parsed.String(), nil
 }
 
+func isAllowedWaffoHost(host string) bool {
+	h := strings.TrimSuffix(strings.ToLower(strings.TrimSpace(host)), ".")
+	return h == "waffo.ai" || strings.HasSuffix(h, ".waffo.ai") ||
+		h == "waffo.com" || strings.HasSuffix(h, ".waffo.com")
+}
+
 func validateWaffoCheckoutURL(raw string, allowLocal bool) error {
 	parsed, err := url.Parse(strings.TrimSpace(raw))
 	if err != nil || parsed.Host == "" || parsed.User != nil {
@@ -1577,6 +1552,9 @@ func validateWaffoCheckoutURL(raw string, allowLocal bool) error {
 	}
 	if _, err := urlvalidator.ValidateHTTPSURL(parsed.String(), urlvalidator.ValidationOptions{}); err != nil {
 		return errors.New("invalid upstream checkout host")
+	}
+	if !isAllowedWaffoHost(host) {
+		return errors.New("checkout URL host must be under waffo.ai or waffo.com")
 	}
 	return nil
 }
