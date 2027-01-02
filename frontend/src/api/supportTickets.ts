@@ -3,6 +3,16 @@ import { apiClient } from './client'
 export type SupportTicketStatus = 'open' | 'answered' | 'closed'
 export type SupportTicketMessageRole = 'user' | 'staff' | 'assistant'
 export type SupportTicketAIProviderMode = 'systemone' | 'openai' | 'hybrid'
+export type SupportTicketEmailMode = 'smart' | 'every_reply' | 'create_only' | 'off'
+
+export interface SupportTicketEmailSettings {
+  mode: SupportTicketEmailMode
+  debounce_seconds: number
+  cooldown_minutes: number
+  notify_on_ai_reply: boolean
+  admin_notify_only_human: boolean
+  skip_if_read: boolean
+}
 
 export interface SupportTicketAITriage {
   provider_mode: SupportTicketAIProviderMode | string
@@ -450,6 +460,24 @@ export const adminTicketsAPI = {
     const { data } = await apiClient.post<SupportTicketDetailResponse>(
       `/admin/support/tickets/${ticketId}/messages/${messageId}/recall`,
       {}
+    )
+    return data
+  },
+
+  async getEmailSettings(config?: { signal?: AbortSignal }): Promise<SupportTicketEmailSettings> {
+    const { data } = await apiClient.get<SupportTicketEmailSettings>(
+      '/admin/support/tickets/email-settings',
+      config
+    )
+    return data
+  },
+
+  async updateEmailSettings(
+    payload: SupportTicketEmailSettings
+  ): Promise<SupportTicketEmailSettings> {
+    const { data } = await apiClient.put<SupportTicketEmailSettings>(
+      '/admin/support/tickets/email-settings',
+      payload
     )
     return data
   },

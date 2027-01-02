@@ -54,19 +54,33 @@
           {{ t('tickets.createNew') }}
         </UButton>
 
-        <UButton
-          v-else
-          type="button"
-          color="neutral"
-          variant="outline"
-          size="sm"
-          block
-          icon="i-kubai-cpu"
-          data-testid="admin-tickets-ai-settings-btn"
-          @click="$emit('open-ai-settings')"
-        >
-          {{ t('tickets.ai.settingsButton') }}
-        </UButton>
+        <div v-else class="grid grid-cols-2 gap-2">
+          <UButton
+            type="button"
+            color="neutral"
+            variant="outline"
+            size="sm"
+            block
+            icon="i-kubai-cpu"
+            data-testid="admin-tickets-ai-settings-btn"
+            @click="$emit('open-ai-settings')"
+          >
+            {{ t('tickets.ai.settingsButton') }}
+          </UButton>
+
+          <UButton
+            type="button"
+            color="neutral"
+            variant="outline"
+            size="sm"
+            block
+            icon="i-kubai-mail"
+            data-testid="admin-tickets-email-settings-btn"
+            @click="$emit('open-email-settings')"
+          >
+            {{ t('tickets.email.settingsButton') }}
+          </UButton>
+        </div>
 
         <UAlert
           v-if="listError"
@@ -950,6 +964,7 @@ const emit = defineEmits<{
   (e: 'refresh'): void
   (e: 'create'): void
   (e: 'open-ai-settings'): void
+  (e: 'open-email-settings'): void
   (e: 'ai-reply', mode: 'draft' | 'send'): void
   (e: 'dismiss-ai-diagnostics'): void
   (e: 'recall-message', messageId: number): void

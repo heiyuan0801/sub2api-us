@@ -155,6 +155,8 @@ func TestScopedAdminTicketPermissionsAreExplicitAndIsolated(t *testing.T) {
 	require.True(t, RouteAllowed(read, "GET", "/api/v1/admin/support/tickets"))
 	require.True(t, RouteAllowed(read, "GET", "/api/v1/admin/support/tickets/:id"))
 	require.True(t, RouteAllowed(read, "GET", "/api/v1/admin/support/tickets/:id/attachments/:attachmentId"))
+	require.True(t, RouteAllowed(read, "GET", "/api/v1/admin/support/tickets/email-settings"))
+	require.False(t, RouteAllowed(read, "PUT", "/api/v1/admin/support/tickets/email-settings"))
 	require.False(t, RouteAllowed(read, "POST", "/api/v1/admin/support/tickets/:id/messages"))
 	require.False(t, RouteAllowed(read, "GET", "/api/v1/admin/support/tickets/ai-settings"))
 
@@ -162,6 +164,8 @@ func TestScopedAdminTicketPermissionsAreExplicitAndIsolated(t *testing.T) {
 	require.True(t, RouteAllowed(write, "POST", "/api/v1/admin/support/tickets/:id/close"))
 	require.True(t, RouteAllowed(write, "POST", "/api/v1/admin/support/tickets/:id/messages/:messageId/recall"))
 	require.True(t, RouteAllowed(write, "POST", "/api/v1/admin/support/tickets/:id/ai-reply"))
+	require.True(t, RouteAllowed(write, "PUT", "/api/v1/admin/support/tickets/email-settings"))
+	require.False(t, RouteAllowed(write, "GET", "/api/v1/admin/support/tickets/email-settings"))
 	require.False(t, RouteAllowed(write, "GET", "/api/v1/admin/support/tickets"))
 	require.False(t, RouteAllowed(write, "PUT", "/api/v1/admin/support/tickets/ai-settings"))
 

@@ -25,6 +25,7 @@
       @filter-change="handleFilterChange"
       @refresh="loadTickets()"
       @open-ai-settings="aiSettingsVisible = true"
+      @open-email-settings="emailSettingsVisible = true"
       @ai-reply="handleAIReply"
       @dismiss-ai-diagnostics="aiDiagnostics = null"
       @recall-message="handleRecallMessage"
@@ -38,6 +39,11 @@
     <TicketAISettingsModal
       :show="aiSettingsVisible"
       @close="aiSettingsVisible = false"
+    />
+
+    <TicketEmailSettingsModal
+      :show="emailSettingsVisible"
+      @close="emailSettingsVisible = false"
     />
   </AppLayout>
 </template>
@@ -53,6 +59,7 @@ import {
 } from '@/api/supportTickets'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import TicketAISettingsModal from '@/components/tickets/TicketAISettingsModal.vue'
+import TicketEmailSettingsModal from '@/components/tickets/TicketEmailSettingsModal.vue'
 import TicketChatWorkspace from '@/components/tickets/TicketChatWorkspace.vue'
 import { useTicketWorkspace } from '@/composables/useTicketWorkspace'
 import { useAppStore } from '@/stores/app'
@@ -88,6 +95,7 @@ const {
 })
 
 const aiSettingsVisible = ref(false)
+const emailSettingsVisible = ref(false)
 const aiGenerating = ref<'' | 'draft' | 'send'>('')
 const aiDraftText = ref('')
 const aiDraftToken = ref(0)

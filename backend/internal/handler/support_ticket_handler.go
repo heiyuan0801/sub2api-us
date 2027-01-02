@@ -14,12 +14,13 @@ import (
 )
 
 type SupportTicketHandler struct {
-	tickets service.SupportTicketRepository
-	ai      *service.SupportTicketAIService
+	tickets  service.SupportTicketRepository
+	ai       *service.SupportTicketAIService
+	settings *service.SettingService
 }
 
-func NewSupportTicketHandler(tickets service.SupportTicketRepository, ai *service.SupportTicketAIService) *SupportTicketHandler {
-	return &SupportTicketHandler{tickets: tickets, ai: ai}
+func NewSupportTicketHandler(tickets service.SupportTicketRepository, ai *service.SupportTicketAIService, settings *service.SettingService) *SupportTicketHandler {
+	return &SupportTicketHandler{tickets: tickets, ai: ai, settings: settings}
 }
 
 func (h *SupportTicketHandler) List(staff bool) gin.HandlerFunc {
@@ -77,6 +78,9 @@ func (h *SupportTicketHandler) Detail(staff bool) gin.HandlerFunc {
 		if !ok {
 			return
 		}
+		// Human browser reads (user JWT or admin JWT) mark the ticket as read;
+		// scripted admin API key reads do not suppress email notifications.
+		actor.RecordRead = !staff || c.GetString("auth_method") == service.AuditAuthMethodJWT
 		detail, err := h.tickets.Get(c.Request.Context(), actor, id)
 		if !response.ErrorFrom(c, err) {
 			response.Success(c, detail)
@@ -137,6 +141,39 @@ func (h *SupportTicketHandler) Close(staff bool) gin.HandlerFunc {
 		if !response.ErrorFrom(c, err) {
 			response.Success(c, detail)
 		}
+	}
+}
+
+func (h *SupportTicketHandler) GetEmailSettings(c *gin.Context) {
+	if _, ok := supportTicketActor(c, true); !ok {
+		return
+	}
+	if h.settings == nil {
+		response.Error(c, http.StatusServiceUnavailable, "Settings service is unavailable")
+		return
+	}
+	settings, err := h.settings.GetSupportTicketEmailSettings(c.Request.Context())
+	if !response.ErrorFrom(c, err) {
+		response.Success(c, settings)
+	}
+}
+
+func (h *SupportTicketHandler) UpdateEmailSettings(c *gin.Context) {
+	if _, ok := supportTicketActor(c, true); !ok {
+		return
+	}
+	if h.settings == nil {
+		response.Error(c, http.StatusServiceUnavailable, "Settings service is unavailable")
+		return
+	}
+	var input service.SupportTicketEmailSettings
+	if err := c.ShouldBindJSON(&input); err != nil {
+		response.BadRequest(c, "Invalid ticket email settings payload")
+		return
+	}
+	settings, err := h.settings.UpdateSupportTicketEmailSettings(c.Request.Context(), input)
+	if !response.ErrorFrom(c, err) {
+		response.Success(c, settings)
 	}
 }
 

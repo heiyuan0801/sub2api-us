@@ -54,6 +54,14 @@ func (r *ticketRouteSettingRepo) GetMultiple(_ context.Context, keys []string) (
 	return out, nil
 }
 
+func (r *ticketRouteSettingRepo) Set(_ context.Context, key, value string) error {
+	if r.values == nil {
+		r.values = map[string]string{}
+	}
+	r.values[key] = value
+	return nil
+}
+
 func (r *ticketRouteSettingRepo) SetMultiple(_ context.Context, values map[string]string) error {
 	if r.values == nil {
 		r.values = map[string]string{}
@@ -134,7 +142,7 @@ func newTicketAdminTestRouter(t *testing.T, settingRepo *ticketRouteSettingRepo,
 
 	ticketRepo := &ticketRouteRepo{}
 	ticketAI := service.NewSupportTicketAIService(nil, ticketRepo, settingRepo, nil, &config.Config{})
-	ticketHandler := handler.NewSupportTicketHandler(ticketRepo, ticketAI)
+	ticketHandler := handler.NewSupportTicketHandler(ticketRepo, ticketAI, settings)
 	accountHandler := adminhandler.NewAccountHandler(&scopedRouteAccounts{t: t}, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil)
 
 	r := gin.New()
@@ -191,6 +199,8 @@ func TestAdminSupportTicketsAllowLegacyAndFullAccessAdminAPIKeys(t *testing.T) {
 				{http.MethodPost, "/api/v1/admin/support/tickets/11/messages/34/recall", "", `"id":11`},
 				{http.MethodPost, "/api/v1/admin/support/tickets/11/close", "", `"status":"closed"`},
 				{http.MethodGet, "/api/v1/admin/support/tickets/ai-settings", "", `"provider_mode":"systemone"`},
+				{http.MethodGet, "/api/v1/admin/support/tickets/email-settings", "", `"mode":"smart"`},
+				{http.MethodPut, "/api/v1/admin/support/tickets/email-settings", `{"mode":"smart","debounce_seconds":180,"cooldown_minutes":45,"notify_on_ai_reply":false,"admin_notify_only_human":true,"skip_if_read":true}`, `"cooldown_minutes":45`},
 			} {
 				req := httptest.NewRequest(call.method, call.path, strings.NewReader(call.body))
 				req.Header.Set("x-api-key", tc.key)
@@ -220,37 +230,41 @@ func TestScopedAdminSupportTicketsEnforceGranularPermissions(t *testing.T) {
 			name:  "empty policy denies all ticket routes",
 			perms: nil,
 			wantCodes: map[string]int{
-				"GET /api/v1/admin/support/tickets":                    http.StatusForbidden,
-				"GET /api/v1/admin/support/tickets/11":                 http.StatusForbidden,
-				"POST /api/v1/admin/support/tickets/11/messages":       http.StatusForbidden,
-				"POST /api/v1/admin/support/tickets/11/close":          http.StatusForbidden,
-				"GET /api/v1/admin/support/tickets/ai-settings":        http.StatusForbidden,
-				"PUT /api/v1/admin/support/tickets/ai-settings":        http.StatusForbidden,
+				"GET /api/v1/admin/support/tickets":              http.StatusForbidden,
+				"GET /api/v1/admin/support/tickets/11":           http.StatusForbidden,
+				"POST /api/v1/admin/support/tickets/11/messages": http.StatusForbidden,
+				"POST /api/v1/admin/support/tickets/11/close":    http.StatusForbidden,
+				"GET /api/v1/admin/support/tickets/ai-settings":  http.StatusForbidden,
+				"PUT /api/v1/admin/support/tickets/ai-settings":  http.StatusForbidden,
 			},
 		},
 		{
 			name:  "tickets.read allows reads only",
 			perms: []string{"tickets.read"},
 			wantCodes: map[string]int{
-				"GET /api/v1/admin/support/tickets":                    http.StatusOK,
-				"GET /api/v1/admin/support/tickets/11":                 http.StatusOK,
-				"GET /api/v1/admin/support/tickets/11/attachments/2":   http.StatusOK,
-				"POST /api/v1/admin/support/tickets/11/messages":       http.StatusForbidden,
-				"POST /api/v1/admin/support/tickets/11/close":          http.StatusForbidden,
-				"GET /api/v1/admin/support/tickets/ai-settings":        http.StatusForbidden,
-				"PUT /api/v1/admin/support/tickets/ai-settings":        http.StatusForbidden,
+				"GET /api/v1/admin/support/tickets":                  http.StatusOK,
+				"GET /api/v1/admin/support/tickets/11":               http.StatusOK,
+				"GET /api/v1/admin/support/tickets/11/attachments/2": http.StatusOK,
+				"GET /api/v1/admin/support/tickets/email-settings":   http.StatusOK,
+				"PUT /api/v1/admin/support/tickets/email-settings":   http.StatusForbidden,
+				"POST /api/v1/admin/support/tickets/11/messages":     http.StatusForbidden,
+				"POST /api/v1/admin/support/tickets/11/close":        http.StatusForbidden,
+				"GET /api/v1/admin/support/tickets/ai-settings":      http.StatusForbidden,
+				"PUT /api/v1/admin/support/tickets/ai-settings":      http.StatusForbidden,
 			},
 		},
 		{
 			name:  "tickets.write allows reply/close/recall only",
 			perms: []string{"tickets.write"},
 			wantCodes: map[string]int{
-				"GET /api/v1/admin/support/tickets":                       http.StatusForbidden,
-				"POST /api/v1/admin/support/tickets/11/messages":          http.StatusOK,
+				"GET /api/v1/admin/support/tickets":                        http.StatusForbidden,
+				"GET /api/v1/admin/support/tickets/email-settings":         http.StatusForbidden,
+				"PUT /api/v1/admin/support/tickets/email-settings":         http.StatusOK,
+				"POST /api/v1/admin/support/tickets/11/messages":           http.StatusOK,
 				"POST /api/v1/admin/support/tickets/11/messages/34/recall": http.StatusOK,
-				"POST /api/v1/admin/support/tickets/11/close":             http.StatusOK,
-				"GET /api/v1/admin/support/tickets/ai-settings":           http.StatusForbidden,
-				"PUT /api/v1/admin/support/tickets/ai-settings":           http.StatusForbidden,
+				"POST /api/v1/admin/support/tickets/11/close":              http.StatusOK,
+				"GET /api/v1/admin/support/tickets/ai-settings":            http.StatusForbidden,
+				"PUT /api/v1/admin/support/tickets/ai-settings":            http.StatusForbidden,
 			},
 		},
 		{
@@ -294,6 +308,8 @@ func TestScopedAdminSupportTicketsEnforceGranularPermissions(t *testing.T) {
 					body = `{"body":"Support reply"}`
 				} else if method == http.MethodPut && strings.HasSuffix(path, "/ai-settings") {
 					body = `{"enabled":false,"provider_mode":"systemone","systemone_url":"https://app.vllm-sr.ai/v1/systemone","systemone_model":"vllm-sr/mobius-1","max_auto_replies_per_ticket":2}`
+				} else if method == http.MethodPut && strings.HasSuffix(path, "/email-settings") {
+					body = `{"mode":"smart","debounce_seconds":120,"cooldown_minutes":30,"notify_on_ai_reply":false,"admin_notify_only_human":false,"skip_if_read":true}`
 				}
 				req := httptest.NewRequest(method, path, strings.NewReader(body))
 				req.Header.Set("x-api-key", scopedKey)

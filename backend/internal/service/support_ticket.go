@@ -90,8 +90,9 @@ type NewSupportTicketMessage struct {
 }
 
 type SupportTicketActor struct {
-	UserID int64
-	Staff  bool
+	UserID     int64
+	Staff      bool
+	RecordRead bool
 }
 
 type SupportTicketRepository interface {

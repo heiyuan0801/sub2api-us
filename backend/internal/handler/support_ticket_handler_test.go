@@ -109,7 +109,7 @@ func TestSupportTicketHandlerStaffAuthMethods(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			repo := &stubSupportTicketRepo{}
-			h := NewSupportTicketHandler(repo, nil)
+			h := NewSupportTicketHandler(repo, nil, nil)
 			r := gin.New()
 			r.Use(func(c *gin.Context) {
 				if tc.userID > 0 {

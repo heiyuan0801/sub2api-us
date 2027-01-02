@@ -59,6 +59,13 @@ func (r *supportTicketRepository) Get(ctx context.Context, actor service.Support
 	if err := tx.Commit(); err != nil {
 		return nil, err
 	}
+	if actor.RecordRead && actor.UserID > 0 {
+		if actor.Staff {
+			_, _ = r.db.ExecContext(ctx, `UPDATE support_tickets SET staff_last_read_at = clock_timestamp() WHERE id = $1`, id)
+		} else {
+			_, _ = r.db.ExecContext(ctx, `UPDATE support_tickets SET user_last_read_at = clock_timestamp() WHERE id = $1 AND user_id = $2`, id, actor.UserID)
+		}
+	}
 	return detail, nil
 }
 
@@ -66,7 +73,7 @@ func (r *supportTicketRepository) Create(ctx context.Context, userID int64, inpu
 	actor := service.SupportTicketActor{UserID: userID}
 	return r.mutate(ctx, actor, func(tx *sql.Tx) (int64, error) {
 		var id int64
-		err := tx.QueryRowContext(ctx, `INSERT INTO support_tickets (user_id, subject, request_id) VALUES ($1, $2, $3) RETURNING id`,
+		err := tx.QueryRowContext(ctx, `INSERT INTO support_tickets (user_id, subject, request_id, user_last_read_at) VALUES ($1, $2, $3, clock_timestamp()) RETURNING id`,
 			userID, input.Subject, input.RequestID).Scan(&id)
 		if err != nil {
 			return 0, err
@@ -87,13 +94,15 @@ func (r *supportTicketRepository) Reply(ctx context.Context, actor service.Suppo
 			return 0, service.ErrSupportTicketClosed
 		}
 		role, newStatus, emailEvent := service.SupportTicketRoleUser, service.SupportTicketOpen, service.SupportTicketEmailUserReply
+		updateSQL := `UPDATE support_tickets SET status = $2, updated_at = clock_timestamp(), user_last_read_at = clock_timestamp() WHERE id = $1`
 		if actor.Staff {
 			role, newStatus, emailEvent = service.SupportTicketRoleStaff, service.SupportTicketAnswered, service.SupportTicketEmailStaffReply
+			updateSQL = `UPDATE support_tickets SET status = $2, updated_at = clock_timestamp(), staff_last_read_at = clock_timestamp() WHERE id = $1`
 		}
 		if err := insertSupportTicketMessage(ctx, tx, id, sql.NullInt64{Int64: actor.UserID, Valid: actor.UserID > 0}, role, emailEvent, input); err != nil {
 			return 0, err
 		}
-		_, err := tx.ExecContext(ctx, `UPDATE support_tickets SET status = $2, updated_at = clock_timestamp() WHERE id = $1`, id, newStatus)
+		_, err := tx.ExecContext(ctx, updateSQL, id, newStatus)
 		return id, err
 	})
 }
