@@ -73,6 +73,10 @@ func RegisterAuthRoutes(
 	deviceRelay.POST("/ticket", desktopLimit("relay-ticket", 120), relay.Issue)
 	deviceRelay.POST("/redeem", desktopLimit("relay-redeem", 3000), relay.Redeem)
 
+	skillHub := v1.Group("/skillhub", desktopHeaders, servermiddleware.BackendModeAuthGuard(settingService))
+	skillHub.POST("/ticket", desktopLimit("skillhub-ticket", 30), desktop.IssueSkillHubTicket)
+	skillHub.POST("/redeem", desktopLimit("skillhub-redeem", 3000), desktop.RedeemSkillHubTicket)
+
 	// 公开接口
 	auth := v1.Group("/auth")
 	auth.Use(servermiddleware.BackendModeAuthGuard(settingService))
