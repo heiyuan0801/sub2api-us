@@ -385,6 +385,7 @@ func initializeApplication(buildInfo handler.BuildInfo) (*Application, error) {
 	batchImageWorkerRuntime := service.ProvideBatchImageWorkerRuntime(batchImageRepository, accountRepository, batchImageQueue, usageBillingRepository, usageLogRepository, batchImageModelPricingResolver, apiKeyAuthCacheInvalidator, configConfig)
 	scheduledTestRunnerService := service.ProvideScheduledTestRunnerService(scheduledTestPlanRepository, scheduledTestService, accountTestService, rateLimitService, leaderLockCache, db, configConfig)
 	paymentOrderExpiryService := service.ProvidePaymentOrderExpiryService(paymentService, leaderLockCache, db, configConfig)
+	videoRelayReconcilerService := service.ProvideVideoRelayReconcilerService(openAIGatewayService, accountRepository, apiKeyRepository, apiKeyService, userRepository, groupRepository, userSubscriptionRepository, leaderLockCache, db, configConfig)
 	supportTicketEmailWorker := service.ProvideSupportTicketEmailWorker(db, emailService, userRepository, opsService, settingService, notificationEmailService, configConfig)
 	blogTranslationWorker := service.ProvideBlogTranslationWorker(blogRepository, groupTranslationService, configConfig)
 	docsTranslationWorker := service.ProvideDocsTranslationWorker(docsRepository, groupTranslationService, configConfig)
@@ -394,7 +395,7 @@ func initializeApplication(buildInfo handler.BuildInfo) (*Application, error) {
 	channelMonitorRunner := service.ProvideChannelMonitorRunner(channelMonitorService, settingService, channelMonitorQuotaFetcher, leaderLockCache, configConfig)
 	channelMonitorV2Aggregator := service.ProvideChannelMonitorV2Aggregator(channelMonitorV2Repository, db, settingService, configConfig)
 	userPlatformQuotaUsageFlusher := service.ProvideUserPlatformQuotaUsageFlusher(configConfig, billingCache, serviceUserPlatformQuotaRepository, timingWheelService)
-	appLifecycle := provideAppLifecycle(manager, client, redisClient, opsMetricsCollector, opsAggregationService, opsAlertEvaluatorService, opsCleanupService, opsScheduledReportService, opsSystemLogSink, opsService, opsIngressRejectAggregator, apiKeyService, authCacheInvalidationWorker, schedulerSnapshotService, tokenRefreshService, accountExpiryService, cnProviderBalanceCheckService, openAICodexVersionSyncService, claudeCodeVersionSyncService, proxyExpiryService, subscriptionExpiryService, usageCleanupService, idempotencyCleanupService, geminiCachedContentService, batchImageCleanupService, batchImageWorkerRuntime, pricingService, emailQueueService, billingCacheService, usageRecordWorkerPool, usageBillingLaneCombiner, balanceNotifyService, digestSessionStore, subscriptionService, oAuthService, openAIOAuthService, geminiOAuthService, antigravityOAuthService, grokOAuthService, openAIGatewayService, scheduledTestRunnerService, backupService, paymentOrderExpiryService, supportTicketEmailWorker, blogTranslationWorker, docsTranslationWorker, planPriceWorker, announcementDeliveryWorker, channelMonitorRunner, channelMonitorV2Aggregator, userPlatformQuotaUsageFlusher, upstreamBillingProbeService, ollamaCloudUsageService, openCodeGoUsageService, auditLogService, openAIQuotaAutoResetService, promptService, pluginManager)
+	appLifecycle := provideAppLifecycle(manager, client, redisClient, opsMetricsCollector, opsAggregationService, opsAlertEvaluatorService, opsCleanupService, opsScheduledReportService, opsSystemLogSink, opsService, opsIngressRejectAggregator, apiKeyService, authCacheInvalidationWorker, schedulerSnapshotService, tokenRefreshService, accountExpiryService, cnProviderBalanceCheckService, openAICodexVersionSyncService, claudeCodeVersionSyncService, proxyExpiryService, subscriptionExpiryService, usageCleanupService, idempotencyCleanupService, geminiCachedContentService, batchImageCleanupService, batchImageWorkerRuntime, pricingService, emailQueueService, billingCacheService, usageRecordWorkerPool, usageBillingLaneCombiner, balanceNotifyService, digestSessionStore, subscriptionService, oAuthService, openAIOAuthService, geminiOAuthService, antigravityOAuthService, grokOAuthService, openAIGatewayService, scheduledTestRunnerService, backupService, paymentOrderExpiryService, videoRelayReconcilerService, supportTicketEmailWorker, blogTranslationWorker, docsTranslationWorker, planPriceWorker, announcementDeliveryWorker, channelMonitorRunner, channelMonitorV2Aggregator, userPlatformQuotaUsageFlusher, upstreamBillingProbeService, ollamaCloudUsageService, openCodeGoUsageService, auditLogService, openAIQuotaAutoResetService, promptService, pluginManager)
 	v := provideCleanupFromLifecycle(appLifecycle)
 	application := &Application{
 		Server:        httpServer,
@@ -499,6 +500,7 @@ func provideCleanup(
 	scheduledTestRunner *service.ScheduledTestRunnerService,
 	backupSvc *service.BackupService,
 	paymentOrderExpiry *service.PaymentOrderExpiryService,
+	videoRelayReconciler *service.VideoRelayReconcilerService,
 	supportTicketEmail *service.SupportTicketEmailWorker,
 	blogTranslation *service.BlogTranslationWorker,
 	docsTranslation *service.DocsTranslationWorker,
@@ -559,6 +561,7 @@ func provideCleanup(
 		scheduledTestRunner,
 		backupSvc,
 		paymentOrderExpiry,
+		videoRelayReconciler,
 		supportTicketEmail,
 		blogTranslation,
 		docsTranslation,
@@ -621,6 +624,7 @@ func provideAppLifecycle(
 	scheduledTestRunner *service.ScheduledTestRunnerService,
 	backupSvc *service.BackupService,
 	paymentOrderExpiry *service.PaymentOrderExpiryService,
+	videoRelayReconciler *service.VideoRelayReconcilerService,
 	supportTicketEmail *service.SupportTicketEmailWorker,
 	blogTranslation *service.BlogTranslationWorker,
 	docsTranslation *service.DocsTranslationWorker,
@@ -765,6 +769,12 @@ func provideAppLifecycle(
 		{"PaymentOrderExpiryService", func() error {
 			if paymentOrderExpiry != nil {
 				paymentOrderExpiry.Stop()
+			}
+			return nil
+		}},
+		{"VideoRelayReconcilerService", func() error {
+			if videoRelayReconciler != nil {
+				videoRelayReconciler.Stop()
 			}
 			return nil
 		}},

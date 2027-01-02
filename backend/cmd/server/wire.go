@@ -146,6 +146,7 @@ func provideCleanup(
 	scheduledTestRunner *service.ScheduledTestRunnerService,
 	backupSvc *service.BackupService,
 	paymentOrderExpiry *service.PaymentOrderExpiryService,
+	videoRelayReconciler *service.VideoRelayReconcilerService,
 	supportTicketEmail *service.SupportTicketEmailWorker,
 	blogTranslation *service.BlogTranslationWorker,
 	docsTranslation *service.DocsTranslationWorker,
@@ -206,6 +207,7 @@ func provideCleanup(
 		scheduledTestRunner,
 		backupSvc,
 		paymentOrderExpiry,
+		videoRelayReconciler,
 		supportTicketEmail,
 		blogTranslation,
 		docsTranslation,
@@ -268,6 +270,7 @@ func provideAppLifecycle(
 	scheduledTestRunner *service.ScheduledTestRunnerService,
 	backupSvc *service.BackupService,
 	paymentOrderExpiry *service.PaymentOrderExpiryService,
+	videoRelayReconciler *service.VideoRelayReconcilerService,
 	supportTicketEmail *service.SupportTicketEmailWorker,
 	blogTranslation *service.BlogTranslationWorker,
 	docsTranslation *service.DocsTranslationWorker,
@@ -414,6 +417,12 @@ func provideAppLifecycle(
 		{"PaymentOrderExpiryService", func() error {
 			if paymentOrderExpiry != nil {
 				paymentOrderExpiry.Stop()
+			}
+			return nil
+		}},
+		{"VideoRelayReconcilerService", func() error {
+			if videoRelayReconciler != nil {
+				videoRelayReconciler.Stop()
 			}
 			return nil
 		}},

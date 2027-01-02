@@ -318,6 +318,14 @@ type OpenAIForwardResult struct {
 	VideoReferenceSeconds int
 	// VideoHasReferenceVideo 标记请求携带参考视频素材，用于 seedance2.5/2.6 的 "<res>-ref" 档位选价。
 	VideoHasReferenceVideo bool
+	// VideoUsageState carries upstream usage.state (e.g. "provisional", "final") for async video status checks.
+	VideoUsageState string
+	// VideoHasUsage reports whether the upstream video status response contained a usage object.
+	VideoHasUsage bool
+	// VideoCompleted reports that the async video job reached a terminal success state.
+	VideoCompleted bool
+	// VideoTerminalFailed reports that the async video job reached a terminal failure/cancelled state.
+	VideoTerminalFailed bool
 	// WebSearchCalls 是 Codex alpha/search 或 DeepSeek 独立搜索/抓取调用次数（每次成功请求为 1）。
 	// 上游不返回 usage 字段，>0 时走按次计费（分组单价 × 次数 × 倍率）。
 	WebSearchCalls int

@@ -257,7 +257,8 @@ func TestForwardVideoRelayJSONMultipartStatusAndStreamingContent(t *testing.T) {
 		})
 	}
 
-	// 5) Streaming /content download preserves headers, forwards Range, and marks VideoCount=1.
+	// 5) Streaming /content download preserves headers, forwards Range, and does NOT blindly set VideoCount=1
+	// (handler settles via FetchVideoRelayStatus only once final upstream usage is confirmed).
 	mp4Payload := []byte("FTYPMP4STREAMINGCONTENT")
 	contentResp := &http.Response{
 		StatusCode:    http.StatusOK,
@@ -275,10 +276,66 @@ func TestForwardVideoRelayJSONMultipartStatusAndStreamingContent(t *testing.T) {
 	dc.Request.Header.Set("Range", "bytes=0-10")
 	dlRes, err := dlSvc.ForwardVideoRelay(context.Background(), dc, plainAccount, VideoRelayEndpointContent, "video:vid_12345", nil, "")
 	require.NoError(t, err)
-	require.Equal(t, 1, dlRes.VideoCount)
+	require.Equal(t, 0, dlRes.VideoCount)
 	require.Equal(t, "bytes=0-10", dlUp.request.Header.Get("Range"))
 	require.Equal(t, "video/mp4", dw.Header().Get("Content-Type"))
 	require.Equal(t, mp4Payload, dw.Body.Bytes())
+}
+
+func TestVideoRelayFinalUsageConfirmationAndFetchStatus(t *testing.T) {
+	// Additive reference-video model (pixverse-v7) with reference video attached:
+	// must NOT confirm final usage when provisional, or when neither state=final nor ref seconds exist.
+	require.False(t, IsVideoRelayFinalUsageConfirmed("pixverse-v7", true, "provisional", true, 0))
+	require.False(t, IsVideoRelayFinalUsageConfirmed("pixverse-v7", true, "provisional", true, 10))
+	require.False(t, IsVideoRelayFinalUsageConfirmed("pixverse-v7", true, "", false, 0))
+	require.False(t, IsVideoRelayFinalUsageConfirmed("pixverse-v7", true, "", true, 0))
+	require.True(t, IsVideoRelayFinalUsageConfirmed("pixverse-v7", true, "final", true, 10))
+	require.True(t, IsVideoRelayFinalUsageConfirmed("pixverse-v7", true, "final", true, 0))
+	require.True(t, IsVideoRelayFinalUsageConfirmed("pixverse-v7", true, "", true, 10))
+
+	// Without a reference video, pixverse-v7 confirms as soon as not provisional.
+	require.True(t, IsVideoRelayFinalUsageConfirmed("pixverse-v7", false, "", false, 0))
+	require.False(t, IsVideoRelayFinalUsageConfirmed("pixverse-v7", false, "provisional", true, 0))
+
+	// Flat+ref model (seedance2.0-fixed) follows the same safeguard when reference video is attached.
+	require.False(t, IsVideoRelayFinalUsageConfirmed("seedance2.0-fixed", true, "provisional", true, 0))
+	require.False(t, IsVideoRelayFinalUsageConfirmed("seedance2.0-fixed", true, "", true, 0))
+	require.True(t, IsVideoRelayFinalUsageConfirmed("seedance2.0-fixed", true, "final", true, 5))
+
+	// Tier-based ref model (seedance2.6) does not add reference seconds, so non-provisional confirms immediately.
+	require.True(t, IsVideoRelayFinalUsageConfirmed("seedance2.6", true, "", false, 0))
+	require.False(t, IsVideoRelayFinalUsageConfirmed("seedance2.6", true, "provisional", true, 0))
+
+	// FetchVideoRelayStatus parses final usage and terminal failure cleanly.
+	account := videoRelayTestAccount()
+	up := &grokMediaContentUpstreamStub{
+		response: grokMediaContentStatusResponse(`{"id":"pix_1","model":"pixverse-v7","status":"completed","usage":{"state":"final","seconds":60,"resolution":"2k","reference_video_seconds":10}}`),
+	}
+	svc := &OpenAIGatewayService{httpUpstream: up}
+	res, status, err := svc.FetchVideoRelayStatus(context.Background(), account, "video:pix_1")
+	require.NoError(t, err)
+	require.Equal(t, http.StatusOK, status)
+	require.Equal(t, "video:pix_1", res.ResponseID)
+	require.Equal(t, "pixverse-v7", res.Model)
+	require.Equal(t, 1, res.VideoCount)
+	require.True(t, res.VideoCompleted)
+	require.False(t, res.VideoTerminalFailed)
+	require.Equal(t, "final", res.VideoUsageState)
+	require.True(t, res.VideoHasUsage)
+	require.Equal(t, VideoBillingResolution2K, res.VideoResolution)
+	require.Equal(t, 60, res.VideoDurationSeconds)
+	require.Equal(t, 10, res.VideoReferenceSeconds)
+
+	failUp := &grokMediaContentUpstreamStub{
+		response: grokMediaContentStatusResponse(`{"id":"pix_2","status":"cancelled"}`),
+	}
+	failSvc := &OpenAIGatewayService{httpUpstream: failUp}
+	failRes, failStatus, err := failSvc.FetchVideoRelayStatus(context.Background(), account, "video:pix_2")
+	require.NoError(t, err)
+	require.Equal(t, http.StatusOK, failStatus)
+	require.Equal(t, 0, failRes.VideoCount)
+	require.False(t, failRes.VideoCompleted)
+	require.True(t, failRes.VideoTerminalFailed)
 }
 
 func TestCalculateOpenAIVideoCostAllBillingKindsAndTiers(t *testing.T) {

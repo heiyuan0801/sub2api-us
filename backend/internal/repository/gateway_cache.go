@@ -257,6 +257,8 @@ var _ service.GatewayStickySessionRollbackCache = (*gatewayCache)(nil)
 const (
 	grokVideoPendingBillingPrefix = "grok_video_pending:"
 	grokVideoBilledPrefix         = "grok_video_billed:"
+	videoRelayReconcileDueZSetKey = "video_relay_reconcile:due"
+	videoRelayReconcileTaskPrefix = "video_relay_reconcile:task:"
 )
 
 func (c *gatewayCache) SetGrokVideoPendingBilling(ctx context.Context, key string, payload []byte, ttl time.Duration) error {
@@ -305,6 +307,18 @@ func (c *gatewayCache) ClaimGrokVideoBilled(ctx context.Context, key string, ttl
 	return c.rdb.SetNX(ctx, grokVideoBilledPrefix+key, "1", ttl).Result()
 }
 
+func (c *gatewayCache) IsGrokVideoBilled(ctx context.Context, key string) (bool, error) {
+	if c == nil || c.rdb == nil {
+		return false, errors.New("gateway cache unavailable")
+	}
+	key = strings.TrimSpace(key)
+	if key == "" {
+		return false, errors.New("invalid grok video billed key")
+	}
+	n, err := c.rdb.Exists(ctx, grokVideoBilledPrefix+key).Result()
+	return n > 0, err
+}
+
 func (c *gatewayCache) ReleaseGrokVideoBilled(ctx context.Context, key string) error {
 	if c == nil || c.rdb == nil {
 		return errors.New("gateway cache unavailable")
@@ -316,10 +330,86 @@ func (c *gatewayCache) ReleaseGrokVideoBilled(ctx context.Context, key string) e
 	return c.rdb.Del(ctx, grokVideoBilledPrefix+key).Err()
 }
 
+func (c *gatewayCache) UpsertVideoRelayReconcileTask(ctx context.Context, key string, payload []byte, nextCheckAt time.Time, ttl time.Duration) error {
+	if c == nil || c.rdb == nil {
+		return errors.New("gateway cache unavailable")
+	}
+	key = strings.TrimSpace(key)
+	if key == "" || len(payload) == 0 {
+		return errors.New("invalid video relay reconcile task")
+	}
+	if ttl <= 0 {
+		ttl = 24 * time.Hour
+	}
+	if nextCheckAt.IsZero() {
+		nextCheckAt = time.Now()
+	}
+	pipe := c.rdb.TxPipeline()
+	pipe.Set(ctx, videoRelayReconcileTaskPrefix+key, payload, ttl)
+	pipe.ZAdd(ctx, videoRelayReconcileDueZSetKey, redis.Z{
+		Score:  float64(nextCheckAt.UnixMilli()),
+		Member: key,
+	})
+	_, err := pipe.Exec(ctx)
+	return err
+}
+
+func (c *gatewayCache) ListDueVideoRelayReconcileTasks(ctx context.Context, now time.Time, limit int64) ([]string, error) {
+	if c == nil || c.rdb == nil {
+		return nil, errors.New("gateway cache unavailable")
+	}
+	if now.IsZero() {
+		now = time.Now()
+	}
+	if limit <= 0 {
+		limit = 32
+	}
+	return c.rdb.ZRangeByScore(ctx, videoRelayReconcileDueZSetKey, &redis.ZRangeBy{
+		Min:    "-inf",
+		Max:    strconv.FormatInt(now.UnixMilli(), 10),
+		Offset: 0,
+		Count:  limit,
+	}).Result()
+}
+
+func (c *gatewayCache) GetVideoRelayReconcileTask(ctx context.Context, key string) ([]byte, error) {
+	if c == nil || c.rdb == nil {
+		return nil, errors.New("gateway cache unavailable")
+	}
+	key = strings.TrimSpace(key)
+	if key == "" {
+		return nil, errors.New("invalid video relay reconcile task key")
+	}
+	val, err := c.rdb.Get(ctx, videoRelayReconcileTaskPrefix+key).Bytes()
+	if err != nil {
+		if errors.Is(err, redis.Nil) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	return val, nil
+}
+
+func (c *gatewayCache) RemoveVideoRelayReconcileTask(ctx context.Context, key string) error {
+	if c == nil || c.rdb == nil {
+		return errors.New("gateway cache unavailable")
+	}
+	key = strings.TrimSpace(key)
+	if key == "" {
+		return errors.New("invalid video relay reconcile task key")
+	}
+	pipe := c.rdb.TxPipeline()
+	pipe.ZRem(ctx, videoRelayReconcileDueZSetKey, key)
+	pipe.Del(ctx, videoRelayReconcileTaskPrefix+key)
+	_, err := pipe.Exec(ctx)
+	return err
+}
+
 // Compile-time assertion: gatewayCache must implement CyberSessionBlockStore.
 var _ service.CyberSessionBlockStore = (*gatewayCache)(nil)
 var _ service.LiveCallStore = (*gatewayCache)(nil)
 var _ service.GeminiResponsesStateCache = (*gatewayCache)(nil)
+var _ service.VideoRelayPendingIndexCache = (*gatewayCache)(nil)
 
 const (
 	geminiResponsesStatePrefix     = "gemini_responses_state:"

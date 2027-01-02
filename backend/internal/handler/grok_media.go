@@ -558,6 +558,48 @@ func (h *OpenAIGatewayHandler) handleGrokMedia(c *gin.Context, endpoint service.
 					)
 				}
 			}
+			if endpoint == service.VideoRelayEndpointCreate {
+				var groupID, subscriptionID int64
+				if apiKey.GroupID != nil {
+					groupID = *apiKey.GroupID
+				}
+				if subscription != nil {
+					subscriptionID = subscription.ID
+				}
+				reconcileTask := service.VideoRelayReconcileTask{
+					TaskKey:                result.ResponseID,
+					UserID:                 subject.UserID,
+					APIKeyID:               apiKey.ID,
+					GroupID:                groupID,
+					AccountID:              account.ID,
+					SubscriptionID:         subscriptionID,
+					QuotaPlatform:          quotaPlatform,
+					InboundEndpoint:        GetInboundEndpoint(c),
+					UpstreamEndpoint:       GetUpstreamEndpoint(c, account.Platform),
+					Model:                  requestModel,
+					BillingModel:           firstNonEmptyString(result.BillingModel, requestModel),
+					UpstreamModel:          result.UpstreamModel,
+					OriginalModel:          clientRequestedModel(c, requestModel),
+					ChannelMappedModel:     requestModel,
+					VideoResolution:        result.VideoResolution,
+					VideoDurationSeconds:   result.VideoDurationSeconds,
+					VideoHasReferenceVideo: result.VideoHasReferenceVideo,
+					UserAgent:              c.GetHeader("User-Agent"),
+					IPAddress:              ip.GetClientIP(c),
+					SessionID:              service.ExtractClientSessionID(c),
+					PricingAt:              requestStart.UTC(),
+					CreatedAt:              requestStart.UTC(),
+				}
+				if err := h.gatewayService.EnqueueVideoRelayReconcileTask(requestCtx, reconcileTask, time.Time{}); err != nil {
+					if err2 := h.gatewayService.EnqueueVideoRelayReconcileTask(requestCtx, reconcileTask, time.Time{}); err2 != nil {
+						reqLog.Warn("video_relay.enqueue_reconcile_task_failed",
+							zap.Int64("account_id", account.ID),
+							zap.String("request_id", result.ResponseID),
+							zap.Error(err2),
+						)
+					}
+				}
+			}
 		}
 		// Status poll OR content download can observe official done+video.url.
 		// Both paths share the same claim key so the customer is charged once.
@@ -569,9 +611,19 @@ func (h *OpenAIGatewayHandler) handleGrokMedia(c *gin.Context, endpoint service.
 			if billResult := prepareHappyWanCompletionBilling(requestCtx, h, reqLog, apiKey, subject, requestID, result); billResult != nil {
 				recordGrokMediaUsage(c, h, reqLog, apiKey, subject, subscription, account, billResult, billResult.Model, body, requestID)
 			}
-		} else if endpoint == service.VideoRelayEndpointStatus || endpoint == service.VideoRelayEndpointContent {
-			if billResult := prepareVideoRelayCompletionBilling(requestCtx, h, reqLog, apiKey, subject, requestID, result); billResult != nil {
+		} else if endpoint == service.VideoRelayEndpointStatus {
+			if result != nil && result.VideoTerminalFailed {
+				cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(requestCtx), 2*time.Second)
+				_ = h.gatewayService.RemoveVideoRelayReconcileTask(cleanupCtx, requestID, subject.UserID, apiKey.ID)
+				cancel()
+			} else if billResult := prepareVideoRelayCompletionBilling(requestCtx, h, reqLog, apiKey, subject, requestID, result); billResult != nil {
 				recordGrokMediaUsage(c, h, reqLog, apiKey, subject, subscription, account, billResult, billResult.Model, body, requestID)
+			}
+		} else if endpoint == service.VideoRelayEndpointContent {
+			if c.Request == nil || c.Request.Method != http.MethodHead {
+				if billResult := settleVideoRelayAfterContentDownload(requestCtx, h, reqLog, apiKey, subject, account, requestID); billResult != nil {
+					recordGrokMediaUsage(c, h, reqLog, apiKey, subject, subscription, account, billResult, billResult.Model, body, requestID)
+				}
 			}
 		} else if endpoint == service.GrokMediaEndpointVideoStatus || endpoint == service.GrokMediaEndpointVideoContent {
 			taskID := strings.TrimSpace(requestID)
@@ -857,6 +909,10 @@ func recordGrokMediaUsage(
 				zap.Int64("account_id", account.ID),
 			).Error("grok_media.record_usage_failed", zap.Error(err))
 			reqLog.Debug("grok_media.record_usage_failed", zap.Error(err))
+		} else if strings.HasPrefix(videoTaskID, "video:") {
+			cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Second)
+			_ = h.gatewayService.RemoveVideoRelayReconcileTask(cleanupCtx, videoTaskID, subject.UserID, apiKey.ID)
+			cancel()
 		}
 	})
 }

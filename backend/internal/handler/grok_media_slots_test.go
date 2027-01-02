@@ -120,14 +120,19 @@ func (s *grokMediaSlotsCache) assertReleased(t *testing.T) {
 
 type grokMediaSlotBindings struct {
 	testutil.StubGatewayCache
-	owner   int64
-	writes  int
-	key     string
-	billed  map[string]bool
-	pending map[string][]byte
+	mu         sync.Mutex
+	owner      int64
+	writes     int
+	key        string
+	billed     map[string]bool
+	pending    map[string][]byte
+	reconcile  map[string][]byte
+	reconcileT map[string]time.Time
 }
 
 func (s *grokMediaSlotBindings) SetGrokVideoPendingBilling(_ context.Context, key string, body []byte, _ time.Duration) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	if s.pending == nil {
 		s.pending = make(map[string][]byte)
 	}
@@ -135,30 +140,42 @@ func (s *grokMediaSlotBindings) SetGrokVideoPendingBilling(_ context.Context, ke
 	return nil
 }
 func (s *grokMediaSlotBindings) GetGrokVideoPendingBilling(_ context.Context, key string) ([]byte, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	return s.pending[key], nil
 }
 
 func (s *grokMediaSlotBindings) GetSessionAccountID(_ context.Context, groupID int64, key string) (int64, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	if groupID != 24 || key != s.key {
 		return 0, service.ErrStickySessionNotFound
 	}
 	return s.owner, nil
 }
 func (s *grokMediaSlotBindings) SetSessionAccountID(_ context.Context, _ int64, key string, owner int64, _ time.Duration) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	s.key, s.owner = key, owner
 	s.writes++
 	return nil
 }
 func (s *grokMediaSlotBindings) RefreshSessionTTL(context.Context, int64, string, time.Duration) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	s.writes++
 	return nil
 }
 func (s *grokMediaSlotBindings) DeleteSessionAccountID(context.Context, int64, string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	s.writes++
 	return nil
 }
 
 func (s *grokMediaSlotBindings) ClaimGrokVideoBilled(_ context.Context, key string, _ time.Duration) (bool, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	if s.billed == nil {
 		s.billed = make(map[string]bool)
 	}
@@ -167,6 +184,55 @@ func (s *grokMediaSlotBindings) ClaimGrokVideoBilled(_ context.Context, key stri
 	}
 	s.billed[key] = true
 	return true, nil
+}
+
+func (s *grokMediaSlotBindings) IsGrokVideoBilled(_ context.Context, key string) (bool, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.billed[key], nil
+}
+
+func (s *grokMediaSlotBindings) UpsertVideoRelayReconcileTask(_ context.Context, key string, payload []byte, nextCheckAt time.Time, _ time.Duration) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.reconcile == nil {
+		s.reconcile = make(map[string][]byte)
+	}
+	if s.reconcileT == nil {
+		s.reconcileT = make(map[string]time.Time)
+	}
+	s.reconcile[key] = append([]byte(nil), payload...)
+	s.reconcileT[key] = nextCheckAt
+	return nil
+}
+
+func (s *grokMediaSlotBindings) ListDueVideoRelayReconcileTasks(_ context.Context, now time.Time, limit int64) ([]string, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var out []string
+	for k, due := range s.reconcileT {
+		if !due.After(now) {
+			out = append(out, k)
+			if limit > 0 && int64(len(out)) >= limit {
+				break
+			}
+		}
+	}
+	return out, nil
+}
+
+func (s *grokMediaSlotBindings) GetVideoRelayReconcileTask(_ context.Context, key string) ([]byte, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.reconcile[key], nil
+}
+
+func (s *grokMediaSlotBindings) RemoveVideoRelayReconcileTask(_ context.Context, key string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	delete(s.reconcile, key)
+	delete(s.reconcileT, key)
+	return nil
 }
 
 type grokMediaSlotRepo struct {
@@ -240,7 +306,7 @@ func newGrokMediaSlotHandler(t *testing.T, oauth, mismatch bool, platforms ...st
 		_, err := provider.GetAccessToken(context.Background(), &accounts[1])
 		require.NoError(t, err)
 	}
-	gateway := service.NewOpenAIGatewayService(repo, nil, nil, nil, nil, nil, bindings, cfg, nil, concurrency, nil, nil, nil, upstream, nil, nil, provider, nil, nil, nil, nil, nil)
+	gateway := service.NewOpenAIGatewayService(repo, nil, nil, nil, nil, nil, bindings, cfg, nil, concurrency, nil, nil, nil, upstream, &service.DeferredService{}, nil, provider, nil, nil, nil, nil, nil)
 	groupID := int64(24)
 	require.NoError(t, gateway.BindGrokMediaVideoRequestAccount(context.Background(), &groupID, "task", 10, 20, 1))
 	bindings.writes = 0

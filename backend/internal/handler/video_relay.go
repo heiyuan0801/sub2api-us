@@ -61,9 +61,12 @@ func (h *OpenAIGatewayHandler) HasVideoRelayTaskBinding(c *gin.Context, requestI
 }
 
 // prepareVideoRelayCompletionBilling claims one-shot billing when a video relay task
-// reaches completed status (or on direct /content download when polling was skipped).
+// reaches completed status with confirmed final usage.
 // Resolution, duration, and measured reference video seconds prefer upstream status
 // usage and fall back to the create-time snapshot when omitted.
+// When upstream usage is still provisional (or unconfirmed for an additive
+// reference-video model), billing is deferred without burning the claim and the
+// background reconciler is expedited.
 func prepareVideoRelayCompletionBilling(
 	ctx context.Context,
 	h *OpenAIGatewayHandler,
@@ -76,19 +79,52 @@ func prepareVideoRelayCompletionBilling(
 	if h == nil || h.gatewayService == nil || apiKey == nil || statusResult == nil {
 		return nil
 	}
-	if statusResult.VideoCount <= 0 {
-		return nil
-	}
 	taskRequestID = strings.TrimSpace(firstNonEmptyString(taskRequestID, statusResult.ResponseID))
 	if taskRequestID == "" {
+		return nil
+	}
+	if statusResult.VideoCount <= 0 {
+		if statusResult.VideoCompleted || service.IsVideoRelayUsageProvisional(statusResult.VideoUsageState) {
+			expediteCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Second)
+			_ = h.gatewayService.ExpediteVideoRelayReconcileTask(expediteCtx, taskRequestID, subject.UserID, apiKey.ID, statusResult.VideoCompleted)
+			cancel()
+		}
 		return nil
 	}
 	pending, loadErr := h.gatewayService.LoadGrokVideoPendingBilling(ctx, taskRequestID, subject.UserID, apiKey.ID)
 	if loadErr != nil {
 		reqLog.Warn("video_relay.pending_billing_load_failed", zap.String("request_id", taskRequestID), zap.Error(loadErr))
 	}
+	resolvedModel := firstNonEmptyString(statusResult.BillingModel, statusResult.Model)
+	hasReferenceVideo := statusResult.VideoHasReferenceVideo
+	if pending != nil {
+		if resolvedModel == "" {
+			resolvedModel = firstNonEmptyString(pending.BillingModel, pending.Model, pending.OriginalModel)
+		}
+		if !hasReferenceVideo {
+			hasReferenceVideo = pending.VideoHasReferenceVideo
+		}
+	}
+	if !service.IsVideoRelayFinalUsageConfirmed(
+		resolvedModel,
+		hasReferenceVideo,
+		statusResult.VideoUsageState,
+		statusResult.VideoHasUsage,
+		statusResult.VideoReferenceSeconds,
+	) {
+		reqLog.Info("video_relay.billing_deferred_pending_final_usage",
+			zap.String("request_id", taskRequestID),
+			zap.String("model", resolvedModel),
+			zap.String("usage_state", statusResult.VideoUsageState),
+			zap.Bool("has_reference_video", hasReferenceVideo),
+		)
+		expediteCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Second)
+		_ = h.gatewayService.ExpediteVideoRelayReconcileTask(expediteCtx, taskRequestID, subject.UserID, apiKey.ID, true)
+		cancel()
+		return nil
+	}
 	if pending == nil && statusResult.VideoDurationSeconds <= 0 {
-		spec, hasSpec := service.LookupVideoModelSpec(firstNonEmptyString(statusResult.BillingModel, statusResult.Model))
+		spec, hasSpec := service.LookupVideoModelSpec(resolvedModel)
 		if !hasSpec || !spec.IsPerRequest() {
 			reqLog.Error("video_relay.billing_skipped_missing_pending",
 				zap.String("request_id", taskRequestID),
@@ -151,6 +187,58 @@ func prepareVideoRelayCompletionBilling(
 		}
 	}
 	return &merged
+}
+
+// settleVideoRelayAfterContentDownload checks whether an unclaimed task downloaded
+// directly via GET /v1/videos/:id/content already has confirmed final usage on
+// upstream GET /v1/videos/:id. If the task is already claimed, zero upstream calls
+// are made (keeping repeat downloads and Range seeks fast). If upstream usage is
+// still provisional or transiently unreachable, billing is NOT guessed from the
+// create-time snapshot — the background reconciler is expedited instead so final
+// reference_video_seconds are never lost.
+func settleVideoRelayAfterContentDownload(
+	ctx context.Context,
+	h *OpenAIGatewayHandler,
+	reqLog *zap.Logger,
+	apiKey *service.APIKey,
+	subject middleware.AuthSubject,
+	account *service.Account,
+	taskRequestID string,
+) *service.OpenAIForwardResult {
+	if h == nil || h.gatewayService == nil || apiKey == nil || account == nil {
+		return nil
+	}
+	taskRequestID = strings.TrimSpace(taskRequestID)
+	if taskRequestID == "" {
+		return nil
+	}
+	checkCtx, checkCancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Second)
+	alreadyBilled, checkErr := h.gatewayService.IsGrokVideoBillingClaimed(checkCtx, taskRequestID, subject.UserID, apiKey.ID)
+	checkCancel()
+	if checkErr == nil && alreadyBilled {
+		return nil
+	}
+
+	statusCtx, statusCancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+	defer statusCancel()
+	statusResult, httpStatus, err := h.gatewayService.FetchVideoRelayStatus(statusCtx, account, taskRequestID)
+	if err != nil {
+		reqLog.Warn("video_relay.content_status_lookup_failed",
+			zap.String("request_id", taskRequestID),
+			zap.Int("http_status", httpStatus),
+			zap.Error(err),
+		)
+		_ = h.gatewayService.ExpediteVideoRelayReconcileTask(statusCtx, taskRequestID, subject.UserID, apiKey.ID, false)
+		return nil
+	}
+	if statusResult == nil {
+		return nil
+	}
+	if statusResult.VideoTerminalFailed {
+		_ = h.gatewayService.RemoveVideoRelayReconcileTask(statusCtx, taskRequestID, subject.UserID, apiKey.ID)
+		return nil
+	}
+	return prepareVideoRelayCompletionBilling(statusCtx, h, reqLog, apiKey, subject, taskRequestID, statusResult)
 }
 
 // Keep unused import check satisfied if http status codes are added later.

@@ -782,6 +782,22 @@ func unwrapVideoRelayResponseObject(body []byte) gjson.Result {
 	return root
 }
 
+// VideoRelayStatusSnapshot holds normalized metadata parsed from an upstream
+// GET /v1/videos/:id status response.
+type VideoRelayStatusSnapshot struct {
+	TaskID                string
+	TaskKey               string
+	Status                string
+	Model                 string
+	Resolution            string
+	DurationSeconds       int
+	ReferenceVideoSeconds int
+	UsageState            string
+	HasUsage              bool
+	Completed             bool
+	TerminalFailed        bool
+}
+
 func isVideoRelayCompletedStatus(status string) bool {
 	switch strings.ToLower(strings.TrimSpace(status)) {
 	case "completed", "succeeded", "success", "done":
@@ -789,6 +805,204 @@ func isVideoRelayCompletedStatus(status string) bool {
 	default:
 		return false
 	}
+}
+
+func isVideoRelayTerminalFailureStatus(status string) bool {
+	switch strings.ToLower(strings.TrimSpace(status)) {
+	case "failed", "fail", "canceled", "cancelled", "expired", "error", "rejected":
+		return true
+	default:
+		return false
+	}
+}
+
+// IsVideoRelayUsageProvisional reports whether an upstream usage.state indicates
+// usage measurement (such as reference video seconds) is not yet finalized.
+func IsVideoRelayUsageProvisional(state string) bool {
+	switch strings.ToLower(strings.TrimSpace(state)) {
+	case "provisional", "pending", "estimating", "measuring":
+		return true
+	default:
+		return false
+	}
+}
+
+func isVideoRelayUsageExplicitFinal(state string) bool {
+	switch strings.ToLower(strings.TrimSpace(state)) {
+	case "final", "confirmed", "settled":
+		return true
+	default:
+		return false
+	}
+}
+
+// IsVideoRelayFinalUsageConfirmed reports whether a completed async video status
+// snapshot carries sufficiently confirmed usage to execute one-shot billing.
+//
+// Models billed with additive reference video seconds (per_second_plus_ref,
+// flat_plus_ref) when a reference video was attached must never settle on
+// provisional or unconfirmed usage, otherwise downloading /content before final
+// measurement would permanently underbill the reference video duration.
+func IsVideoRelayFinalUsageConfirmed(
+	model string,
+	hasReferenceVideo bool,
+	usageState string,
+	hasUsage bool,
+	referenceVideoSeconds int,
+) bool {
+	if IsVideoRelayUsageProvisional(usageState) {
+		return false
+	}
+	if hasReferenceVideo {
+		if spec, ok := LookupVideoModelSpec(model); ok && spec.AddsReferenceVideoSeconds() {
+			if isVideoRelayUsageExplicitFinal(usageState) {
+				return true
+			}
+			if referenceVideoSeconds > 0 {
+				return true
+			}
+			// Neither explicit final state nor measured reference seconds yet;
+			// defer settlement so a later status poll or background reconciler
+			// bills against confirmed final usage.
+			_ = hasUsage
+			return false
+		}
+	}
+	return true
+}
+
+// ParseVideoRelayStatusBody extracts normalized task status and usage metrics
+// from an upstream GET /v1/videos/:id JSON response.
+func ParseVideoRelayStatusBody(body []byte, rawTaskID string) VideoRelayStatusSnapshot {
+	rawTaskID = strings.TrimPrefix(strings.TrimSpace(rawTaskID), videoRelayTaskPrefix)
+	obj := unwrapVideoRelayResponseObject(body)
+	status := strings.ToLower(strings.TrimSpace(obj.Get("status").String()))
+	usage := obj.Get("usage")
+	usageState := strings.ToLower(strings.TrimSpace(usage.Get("state").String()))
+
+	snap := VideoRelayStatusSnapshot{
+		TaskID:         rawTaskID,
+		TaskKey:        VideoRelayTaskKey(rawTaskID),
+		Status:         status,
+		Model:          strings.TrimSpace(obj.Get("model").String()),
+		UsageState:     usageState,
+		HasUsage:       usage.Exists() && usage.IsObject(),
+		Completed:      isVideoRelayCompletedStatus(status),
+		TerminalFailed: isVideoRelayTerminalFailureStatus(status),
+	}
+
+	if rawRes := firstNonEmpty(
+		usage.Get("resolution").String(),
+		obj.Get("resolution").String(),
+		inferVideoResolutionFromSize(obj.Get("size").String()),
+	); rawRes != "" {
+		if tier, ok := LookupVideoBillingResolution(rawRes); ok {
+			snap.Resolution = tier
+		}
+	}
+	for _, cand := range []gjson.Result{
+		usage.Get("seconds"),
+		usage.Get("duration"),
+		obj.Get("duration_seconds"),
+		obj.Get("seconds"),
+		obj.Get("duration"),
+		obj.Get("result.duration_s"),
+	} {
+		if sec, ok := parsePositiveVideoSeconds(cand); ok {
+			snap.DurationSeconds = sec
+			break
+		}
+	}
+	for _, cand := range []gjson.Result{
+		usage.Get("reference_video_seconds"),
+		usage.Get("ref_video_seconds"),
+		usage.Get("input_video_seconds"),
+		obj.Get("reference_video_seconds"),
+	} {
+		if refSec, ok := parsePositiveVideoSeconds(cand); ok {
+			snap.ReferenceVideoSeconds = refSec
+			break
+		}
+	}
+	return snap
+}
+
+func forwardResultFromVideoRelayStatus(snap VideoRelayStatusSnapshot, duration time.Duration, headers http.Header) *OpenAIForwardResult {
+	res := &OpenAIForwardResult{
+		ResponseID:            snap.TaskKey,
+		Model:                 snap.Model,
+		Duration:              duration,
+		ResponseHeaders:       headers,
+		VideoResolution:       snap.Resolution,
+		VideoDurationSeconds:  snap.DurationSeconds,
+		VideoReferenceSeconds: snap.ReferenceVideoSeconds,
+		VideoUsageState:       snap.UsageState,
+		VideoHasUsage:         snap.HasUsage,
+		VideoCompleted:        snap.Completed,
+		VideoTerminalFailed:   snap.TerminalFailed,
+	}
+	if snap.Completed && !IsVideoRelayUsageProvisional(snap.UsageState) {
+		res.VideoCount = 1
+	}
+	return res
+}
+
+// FetchVideoRelayStatus queries upstream GET /v1/videos/:id directly (without
+// writing to a client HTTP response) so /content downloads and the background
+// reconciler can confirm final upstream usage before one-shot settlement.
+func (s *OpenAIGatewayService) FetchVideoRelayStatus(
+	ctx context.Context,
+	account *Account,
+	taskID string,
+) (*OpenAIForwardResult, int, error) {
+	if s == nil || s.httpUpstream == nil {
+		return nil, 0, fmt.Errorf("video relay upstream client is unavailable")
+	}
+	if account == nil || !account.SupportsOpenAIEndpointCapability(OpenAIEndpointCapabilityVideoRelay) {
+		return nil, 0, fmt.Errorf("video relay requires a video platform API key account with base_url and api_key")
+	}
+	base, err := s.validateUpstreamBaseURL(account.GetOpenAIBaseURL())
+	if err != nil {
+		return nil, 0, err
+	}
+	rawTaskID := strings.TrimPrefix(strings.TrimSpace(taskID), videoRelayTaskPrefix)
+	target, err := buildVideoRelayURL(base, VideoRelayEndpointStatus, rawTaskID)
+	if err != nil {
+		return nil, 0, err
+	}
+	token := strings.TrimSpace(account.GetOpenAIProtocolAPIKey())
+	if token == "" {
+		return nil, 0, fmt.Errorf("video account missing api_key")
+	}
+
+	started := time.Now()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, target, nil)
+	if err != nil {
+		return nil, 0, err
+	}
+	req.Header.Set("Authorization", "Bearer "+token)
+	req.Header.Set("Accept", "application/json")
+	account.ApplyHeaderOverrides(req.Context(), req.Header)
+
+	proxy := ""
+	if account.ProxyID != nil && account.Proxy != nil {
+		proxy = account.Proxy.URL()
+	}
+	resp, err := s.httpUpstream.Do(req, proxy, account.ID, account.Concurrency)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer func() { _ = resp.Body.Close() }()
+
+	responseBody, err := ReadUpstreamResponseBody(resp.Body, s.cfg, nil, openAITooLargeError)
+	if err != nil {
+		return nil, resp.StatusCode, err
+	}
+	if resp.StatusCode >= 300 {
+		return nil, resp.StatusCode, fmt.Errorf("video relay status upstream status %d", resp.StatusCode)
+	}
+	snap := ParseVideoRelayStatusBody(responseBody, rawTaskID)
+	return forwardResultFromVideoRelayStatus(snap, time.Since(started), resp.Header.Clone()), resp.StatusCode, nil
 }
 
 // ForwardVideoRelay proxies standard OpenAI-compatible asynchronous video endpoints
@@ -920,15 +1134,14 @@ func (s *OpenAIGatewayService) ForwardVideoRelay(
 		if err := writeGrokMediaContentResponse(c, resp); err != nil {
 			return nil, err
 		}
-		videoCount := 1
-		if method == http.MethodHead {
-			videoCount = 0
-		}
+		// Never settle directly from /content bytes: download responses omit final
+		// upstream usage (such as measured reference_video_seconds). The handler
+		// queries GET /v1/videos/:id when unclaimed and settles only once usage is final.
 		return &OpenAIForwardResult{
 			ResponseID:      VideoRelayTaskKey(rawTaskID),
 			Duration:        time.Since(started),
 			ResponseHeaders: resp.Header.Clone(),
-			VideoCount:      videoCount,
+			VideoCount:      0,
 		}, nil
 	}
 
@@ -968,45 +1181,8 @@ func (s *OpenAIGatewayService) ForwardVideoRelay(
 		result.VideoDurationSeconds = createInfo.DurationSeconds
 		result.VideoHasReferenceVideo = createInfo.HasReferenceVideo
 	case VideoRelayEndpointStatus:
-		result.ResponseID = VideoRelayTaskKey(rawTaskID)
-		if m := strings.TrimSpace(obj.Get("model").String()); m != "" {
-			result.Model = m
-		}
-		status := strings.TrimSpace(obj.Get("status").String())
-		usage := obj.Get("usage")
-		usageState := strings.ToLower(strings.TrimSpace(usage.Get("state").String()))
-
-		if rawRes := firstNonEmpty(
-			usage.Get("resolution").String(),
-			obj.Get("resolution").String(),
-			inferVideoResolutionFromSize(obj.Get("size").String()),
-		); rawRes != "" {
-			if tier, ok := LookupVideoBillingResolution(rawRes); ok {
-				result.VideoResolution = tier
-			}
-		}
-		for _, cand := range []gjson.Result{
-			usage.Get("seconds"),
-			usage.Get("duration"),
-			obj.Get("duration_seconds"),
-			obj.Get("seconds"),
-			obj.Get("duration"),
-			obj.Get("result.duration_s"),
-		} {
-			if sec, ok := parsePositiveVideoSeconds(cand); ok {
-				result.VideoDurationSeconds = sec
-				break
-			}
-		}
-		if refSec, ok := parsePositiveVideoSeconds(usage.Get("reference_video_seconds")); ok {
-			result.VideoReferenceSeconds = refSec
-		}
-
-		// Only trigger completion billing when status is terminal success AND upstream usage
-		// measurement is not still "provisional" (waiting for measured reference video seconds).
-		if isVideoRelayCompletedStatus(status) && usageState != "provisional" {
-			result.VideoCount = 1
-		}
+		snap := ParseVideoRelayStatusBody(responseBody, rawTaskID)
+		result = forwardResultFromVideoRelayStatus(snap, time.Since(started), resp.Header.Clone())
 
 		if proxyURL := grokMediaContentProxyURL(c, rawTaskID); proxyURL != "" {
 			responseBody = rewriteGrokMediaVideoContentURLs(responseBody, rawTaskID, proxyURL)

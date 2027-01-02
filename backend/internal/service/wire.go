@@ -1118,6 +1118,7 @@ var ProviderSet = wire.NewSet(
 	NewTrialCreditService,
 	NewGDPRService,
 	ProvidePaymentOrderExpiryService,
+	ProvideVideoRelayReconcilerService,
 	ProvideSupportTicketEmailWorker,
 	NewSupportTicketAIService,
 	ProvideBlogTranslationWorker,
@@ -1189,6 +1190,37 @@ func ProvidePaymentOrderExpiryService(paymentSvc *PaymentService, lockCache Lead
 	svc := NewPaymentOrderExpiryService(paymentSvc, 60*time.Second)
 	svc.SetLeaderLock(lockCache, db)
 	if cfg.RunsBackgroundJobs() {
+		svc.Start()
+	}
+	return svc
+}
+
+// ProvideVideoRelayReconcilerService creates and starts the background reconciler
+// that settles unpolled AI Video relay tasks once upstream usage is finalized.
+func ProvideVideoRelayReconcilerService(
+	gateway *OpenAIGatewayService,
+	accountRepo AccountRepository,
+	apiKeyRepo APIKeyRepository,
+	apiKeyService *APIKeyService,
+	userRepo UserRepository,
+	groupRepo GroupRepository,
+	userSubRepo UserSubscriptionRepository,
+	lockCache LeaderLockCache,
+	db *sql.DB,
+	cfg *config.Config,
+) *VideoRelayReconcilerService {
+	svc := NewVideoRelayReconcilerService(
+		gateway,
+		accountRepo,
+		apiKeyRepo,
+		apiKeyService,
+		userRepo,
+		groupRepo,
+		userSubRepo,
+		videoRelayReconcileDefaultInterval,
+	)
+	svc.SetLeaderLock(lockCache, db)
+	if cfg == nil || cfg.RunsBackgroundJobs() {
 		svc.Start()
 	}
 	return svc
