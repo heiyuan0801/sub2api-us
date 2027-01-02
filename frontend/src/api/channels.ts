@@ -6,6 +6,7 @@
 import type { CustomGroupDisplayTag, GroupDisplayTag } from '@/constants/groupDisplayTags'
 import { apiClient } from './client'
 import type { BillingMode } from '@/constants/channel'
+import type { ChannelVideoMetadata } from './admin/channels'
 
 export interface UserAvailableGroup {
   display_tags?: GroupDisplayTag[] | null
@@ -56,6 +57,7 @@ export interface UserSupportedModelPricing {
   image_output_price: number | null
   per_request_price: number | null
   intervals: UserPricingInterval[]
+  video_metadata?: ChannelVideoMetadata | null
 }
 
 export interface UserSupportedModel {

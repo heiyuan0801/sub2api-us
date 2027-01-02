@@ -118,6 +118,7 @@ export default {
         opencode_go: 'OpenCode',
         typesafe: 'TypeSafe / Jev',
         ollama_cloud: 'Ollama Cloud',
+        video: 'AI Video',
       },
       cnProviders: {
         accountMode: {

@@ -1557,7 +1557,7 @@ func (h *GatewayHandler) Models(c *gin.Context) {
 	}
 
 	// Use the same platform catalogs as allowlisted and Codex discovery.
-	if platform == service.PlatformOpenCodeGo || platform == service.PlatformOllamaCloud {
+	if platform == service.PlatformOpenCodeGo || platform == service.PlatformOllamaCloud || platform == service.PlatformVideo {
 		writeModelsList(c, platform, filter.FilterIDs(defaultModelIDsForPlatform(platform)))
 		return
 	}
@@ -1873,14 +1873,17 @@ func defaultModelIDsForPlatform(platform string) []string {
 		return []string{"jev-latest"}
 	case service.PlatformOllamaCloud:
 		return service.DefaultOllamaCloudModelIDs()
+	case service.PlatformVideo:
+		return service.DefaultVideoModelIDs()
 	case service.PlatformComposite:
 		ids := make([]string, 0)
 		seen := make(map[string]struct{})
 		for _, concretePlatform := range domain.CompositePrecedencePlatformIDs() {
 			// TypeSafe is deliberately skipped: jev-latest only works through
-			// /v1/systemone, so the static fallback never advertises it to LLM
-			// clients. compositeAvailableModels lists it when the group can serve it.
-			if concretePlatform == service.PlatformTypeSafe {
+			// /v1/systemone, and Video models only work through /v1/videos, so the
+			// static fallback never advertises them to LLM clients. compositeAvailableModels
+			// lists them when the group has accounts configured for them.
+			if concretePlatform == service.PlatformTypeSafe || concretePlatform == service.PlatformVideo {
 				continue
 			}
 			for _, id := range defaultModelIDsForPlatform(concretePlatform) {

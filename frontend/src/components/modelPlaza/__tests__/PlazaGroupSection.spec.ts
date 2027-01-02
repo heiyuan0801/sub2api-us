@@ -187,4 +187,33 @@ describe('PlazaGroupSection 高峰与独立倍率配置传递', () => {
     )
     expect(nonDsToolWrapper.text()).not.toContain('modelPlaza.detail.independentRateNote')
   })
+
+  it('AI 视频分组包含多个厂商时渲染厂商筛选胶囊并按厂商过滤模型列表', async () => {
+    const seedanceModel: PlazaModel = {
+      ...ladderModel(1),
+      name: 'seedance2.6',
+      platform: 'video',
+      pricing: { ...ladderModel(1).pricing!, billing_mode: 'video', per_request_price: 0.1 }
+    }
+    const klingModel: PlazaModel = {
+      ...ladderModel(1),
+      name: 'kling-4.5',
+      platform: 'video',
+      pricing: { ...ladderModel(1).pricing!, billing_mode: 'video', per_request_price: 0.2 }
+    }
+    const wrapper = mountSection(
+      group({ platform: 'video', models: [seedanceModel, klingModel] })
+    )
+    const filterBar = wrapper.get('[data-testid="plaza-video-vendor-filter"]')
+    const buttons = filterBar.findAll('button')
+    expect(buttons.length).toBe(3) // All + Seedance + Kling
+    expect(wrapper.findComponent(PlazaModelPricingTable).props('models')).toHaveLength(2)
+
+    await buttons[2].trigger('click')
+    expect(wrapper.findComponent(PlazaModelPricingTable).props('models')).toEqual([klingModel])
+
+    await buttons[0].trigger('click')
+    expect(wrapper.findComponent(PlazaModelPricingTable).props('models')).toHaveLength(2)
+    wrapper.unmount()
+  })
 })

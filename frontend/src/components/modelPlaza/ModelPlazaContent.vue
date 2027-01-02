@@ -191,6 +191,7 @@ import { BILLING_MODE_TOKEN } from '@/constants/channel'
 import { prefetchPath } from '@/composables/useRoutePrefetch'
 import { platformLabel } from '@/utils/platformColors'
 import { matchesDeepSeekToolQuery } from '@/utils/deepseekTools'
+import { matchesVideoVendorQuery } from '@/utils/videoModels'
 import { getProviderPricingCopy, providerHubDisplayName, providerPricingPath } from '@/utils/providerPricing'
 import { comparePath, guidePath } from '@/data/seoGrowthHubs'
 import type { ModelPlazaGroup, ModelPlazaResponse, PlazaModel } from '@/api/modelPlaza'
@@ -401,7 +402,9 @@ const filteredGroups = computed(() => {
             v.toLowerCase()
           )
           return terms.every((term) =>
-            fields.some((field) => field.includes(term)) || matchesDeepSeekToolQuery(m.name, term)
+            fields.some((field) => field.includes(term)) ||
+            matchesDeepSeekToolQuery(m.name, term) ||
+            matchesVideoVendorQuery(m.name, term)
           )
         }),
       }))

@@ -746,11 +746,28 @@ func (d inflightEstimateDeps) estimateOne(ctx context.Context, apiKey *APIKey, m
 			cost = tokenCost()
 		}
 	case InflightEstimateVideo:
+		videoRate := resolveVideoRateMultiplier(apiKey, d.baseRate(ctx, apiKey))
+		if videoRate < math.Max(textRate, imageRate) && apiKey != nil && apiKey.Group != nil && !apiKey.Group.VideoRateIndependent {
+			videoRate = math.Max(textRate, imageRate)
+		}
 		if perRequestMode {
-			cost = maxPerRequestPrice(resolved) * float64(units) * math.Max(textRate, imageRate)
+			if resolved.Mode == BillingModeVideo {
+				sec := NormalizeVideoBillingDurationSecondsForModel(model, req.VideoDurationSeconds)
+				resTier := NormalizeVideoBillingResolutionForModel(model, req.VideoResolution)
+				unitPrice := 0.0
+				if d.resolver != nil {
+					unitPrice = d.resolver.GetRequestTierPrice(resolved, resTier)
+				}
+				if unitPrice <= 0 {
+					unitPrice = maxPerRequestPrice(resolved)
+				}
+				cost = unitPrice * float64(units*sec) * videoRate
+			} else {
+				cost = maxPerRequestPrice(resolved) * float64(units) * videoRate
+			}
 		}
 		if d.billing != nil {
-			if b := d.billing.CalculateVideoCost(model, req.VideoResolution, units, req.VideoDurationSeconds, videoPriceConfigFromAPIKey(apiKey), math.Max(textRate, imageRate)); b != nil && b.ActualCost > cost {
+			if b := d.billing.CalculateVideoCost(model, req.VideoResolution, units, req.VideoDurationSeconds, videoPriceConfigFromAPIKey(apiKey), videoRate); b != nil && b.ActualCost > cost {
 				cost = b.ActualCost
 			}
 		}

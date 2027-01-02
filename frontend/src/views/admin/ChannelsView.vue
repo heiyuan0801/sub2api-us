@@ -683,7 +683,7 @@ import { extractApiErrorMessage } from '@/utils/apiError'
 import { adminAPI } from '@/api/admin'
 import type { Channel, ChannelModelPricing, CreateChannelRequest, UpdateChannelRequest, AccountStatsPricingRule } from '@/api/admin/channels'
 import type { PricingFormEntry } from '@/components/admin/channel/types'
-import { apiIntervalsToForm, apiTimePricingToForm, createDefaultTimePricingForm, findModelConflict, formIntervalsToAPI, formReasoningEffortMultipliersToAPI, formTimePricingToAPI, isValidPositiveMultiplier, mTokToPerToken, perTokenToMTok, validateIntervals, validateReasoningEffortMultipliers, validateTimePricing } from '@/components/admin/channel/types'
+import { apiIntervalsToForm, apiTimePricingToForm, apiVideoMetadataToForm, createDefaultTimePricingForm, findModelConflict, formIntervalsToAPI, formReasoningEffortMultipliersToAPI, formTimePricingToAPI, formVideoMetadataToAPI, isValidPositiveMultiplier, mTokToPerToken, perTokenToMTok, validateIntervals, validateReasoningEffortMultipliers, validateTimePricing } from '@/components/admin/channel/types'
 import type { AdminGroup, GroupPlatform } from '@/types'
 import type { Column } from '@/components/common/types'
 import { platformTextClass, platformBadgeLightClass, platformLabel as catalogPlatformLabel } from '@/utils/platformColors'
@@ -931,9 +931,10 @@ function toggleGroupInSection(sectionIdx: number, groupId: number) {
 
 // ── Pricing helpers ──
 function addPricingEntry(sectionIdx: number) {
-  form.platforms[sectionIdx].model_pricing.push({
+  const section = form.platforms[sectionIdx]
+  section.model_pricing.push({
     models: [],
-    billing_mode: 'token',
+    billing_mode: section.platform === 'video' ? 'video' : 'token',
     input_price: null,
     output_price: null,
     cache_write_price: null,
@@ -948,17 +949,18 @@ function addPricingEntry(sectionIdx: number) {
     image_output_price: null,
     per_request_price: null,
     intervals: [],
-    time_pricing: createDefaultTimePricingForm()
+    time_pricing: createDefaultTimePricingForm(),
+    video_metadata: null
   })
 }
 
 const syncingPlatform = ref<string | null>(null)
 const syncingPoolPlatform = ref<string | null>(null)
 
-function createEmptyPricingEntry(models: string[]): PricingFormEntry {
+function createEmptyPricingEntry(models: string[], platform?: string): PricingFormEntry {
   return {
     models,
-    billing_mode: 'token',
+    billing_mode: platform === 'video' ? 'video' : 'token',
     input_price: null,
     output_price: null,
     cache_write_price: null,
@@ -973,7 +975,8 @@ function createEmptyPricingEntry(models: string[]): PricingFormEntry {
     image_output_price: null,
     per_request_price: null,
     intervals: [],
-    time_pricing: createDefaultTimePricingForm()
+    time_pricing: createDefaultTimePricingForm(),
+    video_metadata: null
   }
 }
 
@@ -988,7 +991,7 @@ function appendSyncedPricingModels(section: PlatformSection, syncedModels: strin
   // Backend validates max=100 models per pricing entry; chunk when larger.
   const MAX_MODELS_PER_ENTRY = 100
   for (let i = 0; i < newModels.length; i += MAX_MODELS_PER_ENTRY) {
-    section.model_pricing.push(createEmptyPricingEntry(newModels.slice(i, i + MAX_MODELS_PER_ENTRY)))
+    section.model_pricing.push(createEmptyPricingEntry(newModels.slice(i, i + MAX_MODELS_PER_ENTRY), section.platform))
   }
   return newModels.length
 }
@@ -1268,7 +1271,8 @@ function formToAPI(): { group_ids: number[], model_pricing: ChannelModelPricing[
         image_output_price: mTokToPerToken(entry.image_output_price),
         per_request_price: entry.per_request_price != null && entry.per_request_price !== '' ? Number(entry.per_request_price) : null,
         intervals: formIntervalsToAPI(entry.intervals || []),
-        time_pricing: formTimePricingToAPI(entry.time_pricing)
+        time_pricing: formTimePricingToAPI(entry.time_pricing),
+        video_metadata: formVideoMetadataToAPI(entry.video_metadata)
       })
     }
   }
@@ -1378,7 +1382,8 @@ function apiToForm(channel: Channel): PlatformSection[] {
         image_output_price: perTokenToMTok(p.image_output_price),
         per_request_price: p.per_request_price,
         intervals: apiIntervalsToForm(p.intervals || []),
-        time_pricing: apiTimePricingToForm(p.time_pricing)
+        time_pricing: apiTimePricingToForm(p.time_pricing),
+        video_metadata: p.video_metadata ? apiVideoMetadataToForm(p.video_metadata) : null
       } as PricingFormEntry))
 
     // Read web_search_emulation from features_config
@@ -1681,11 +1686,11 @@ async function handleSubmit() {
     }
   }
 
-  // 校验 per_request/image 模式必须有价格 (只校验启用的平台)
+  // 校验 per_request/image/video 模式必须有价格 (只校验启用的平台)
   for (const section of form.platforms.filter(s => s.enabled)) {
     for (const entry of section.model_pricing) {
       if (entry.models.length === 0) continue
-      if ((entry.billing_mode === 'per_request' || entry.billing_mode === 'image') &&
+      if ((entry.billing_mode === 'per_request' || entry.billing_mode === 'image' || entry.billing_mode === 'video') &&
           (entry.per_request_price == null || entry.per_request_price === '') &&
           (!entry.intervals || entry.intervals.length === 0)) {
         appStore.showError(t('admin.channels.form.perRequestPriceRequired'))

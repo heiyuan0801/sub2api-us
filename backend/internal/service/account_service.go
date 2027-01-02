@@ -232,6 +232,9 @@ func (s *AccountService) Create(ctx context.Context, req CreateAccountRequest) (
 	if req.Platform == PlatformTypeSafe && req.Type != AccountTypeAPIKey {
 		return nil, errors.New("typesafe accounts only support apikey credentials")
 	}
+	if req.Platform == PlatformVideo && req.Type != AccountTypeAPIKey {
+		return nil, errors.New("video accounts only support apikey credentials")
+	}
 	// 验证分组是否存在（如果指定了分组）
 	if len(req.GroupIDs) > 0 {
 		if err := s.validateGroupIDsExist(ctx, req.GroupIDs); err != nil {
@@ -549,6 +552,9 @@ func (s *AccountService) TestCredentials(ctx context.Context, id int64) error {
 		return nil
 	case PlatformTypeSafe:
 		// TypeSafe credentials are API keys; inference failures drive health and cooldown state.
+		return nil
+	case PlatformVideo:
+		// AI Video credentials are API keys; upstream /v1/models and video relay requests drive health state.
 		return nil
 	default:
 		if IsMultiProtocolAPIKeyProvider(account.Platform) {

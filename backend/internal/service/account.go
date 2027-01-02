@@ -359,6 +359,10 @@ func (a *Account) IsQwen() bool {
 	return a.Platform == PlatformQwen
 }
 
+func (a *Account) IsVideo() bool {
+	return a != nil && a.Platform == PlatformVideo
+}
+
 // IsCNProvider 报告是否为国产 OpenAI 兼容供应商（kimi/zhipu/deepseek/minimax）。
 func (a *Account) IsCNProvider() bool {
 	return a != nil && IsCNProvider(a.Platform)
@@ -1701,6 +1705,12 @@ func (a *Account) IsOpenAIApiKey() bool {
 // 适用 openai、国产 OpenAI 兼容供应商（kimi/zhipu/deepseek）、OpenCode Go 与
 // Ollama Cloud；grok 走 GetGrokBaseURL，此处对 grok 返回 "" 以保持原有行为。
 func (a *Account) GetOpenAIBaseURL() string {
+	if a.Platform == PlatformVideo {
+		if a.Type == AccountTypeAPIKey {
+			return strings.TrimSpace(a.GetCredential("base_url"))
+		}
+		return ""
+	}
 	if !a.IsOpenAI() && !a.IsMultiProtocolAPIKey() {
 		return ""
 	}
@@ -2064,7 +2074,7 @@ func (a *Account) GetOpenAIProtocolAPIKey() string {
 	if a == nil {
 		return ""
 	}
-	if a.IsMultiProtocolAPIKey() {
+	if a.IsMultiProtocolAPIKey() || a.Platform == PlatformVideo {
 		if a.Type != AccountTypeAPIKey {
 			return ""
 		}
@@ -2164,6 +2174,11 @@ func (a *Account) SupportsOpenAIEndpointCapability(capability OpenAIEndpointCapa
 			return false
 		}
 		return a.HasHappyWanEndpoint()
+	}
+	if capability == OpenAIEndpointCapabilityVideoRelay {
+		return a.Platform == PlatformVideo && a.Type == AccountTypeAPIKey &&
+			strings.TrimSpace(a.GetCredential("base_url")) != "" &&
+			strings.TrimSpace(a.GetCredential("api_key")) != ""
 	}
 	if capability == "" {
 		return true

@@ -421,6 +421,8 @@ const defaultClientTab = computed(() => {
       return 'claude'
     case 'typesafe':
       return 'systemone'
+    case 'video':
+      return 'video'
     default:
       return 'claude'
   }
@@ -564,6 +566,10 @@ const clientTabs = computed((): TabConfig[] => {
       return [
         { id: 'systemone', label: t('keys.useKeyModal.cliTabs.systemOne'), icon: TerminalIcon }
       ]
+    case 'video':
+      return [
+        { id: 'video', label: t('keys.useKeyModal.cliTabs.videoApi'), icon: SparkleIcon }
+      ]
     case 'qwen':
       return [
         { id: 'happywan', label: t('keys.useKeyModal.cliTabs.happywan'), icon: SparkleIcon },
@@ -679,6 +685,8 @@ const platformDescription = computed(() => {
         : t('keys.useKeyModal.composite.description')
     case 'typesafe':
       return t('keys.useKeyModal.typesafe.description')
+    case 'video':
+      return t('keys.useKeyModal.video.description')
     default:
       return t('keys.useKeyModal.description')
   }
@@ -746,6 +754,8 @@ const platformNote = computed(() => {
         : t('keys.useKeyModal.note')
     case 'typesafe':
       return t('keys.useKeyModal.typesafe.note')
+    case 'video':
+      return t('keys.useKeyModal.video.note')
     default:
       return t('keys.useKeyModal.note')
   }
@@ -907,6 +917,8 @@ const currentFiles = computed((): FileConfig[] => {
   switch (props.platform) {
     case 'typesafe':
       return [generateSystemOneCurl(baseRoot, apiKey)]
+    case 'video':
+      return generateVideoApiFiles(baseRoot, apiKey)
     case 'openai':
       if (activeClientTab.value === 'claude') {
         // Anthropic clients append /v1/messages themselves.
@@ -1082,6 +1094,113 @@ while True:
       path: 'Python (DashScope SDK 2.0)',
       content: sdkContent,
       hint: t('keys.useKeyModal.qwen.happywanSdkHint')
+    }
+  ]
+}
+
+function generateVideoApiFiles(baseRoot: string, apiKey: string): FileConfig[] {
+  const createEndpoint = `${baseRoot}/v1/videos`
+  const payload = `{
+  "model": "seedance2.6",
+  "prompt": "A golden retriever running on a sunlit beach at sunset, cinematic tracking shot",
+  "seconds": "5",
+  "resolution": "720p",
+  "aspect_ratio": "16:9"
+}`
+  let httpPath = 'Terminal'
+  let httpContent = `# 1) Submit async video task
+curl -X POST "${createEndpoint}" \\
+  -H "Authorization: Bearer ${apiKey}" \\
+  -H "Content-Type: application/json" \\
+  --data '${payload}'
+
+# 2) Poll status until status == "completed"
+curl -X GET "${createEndpoint}/VIDEO_ID" \\
+  -H "Authorization: Bearer ${apiKey}"
+
+# 3) Stream-download the generated MP4
+curl -L -X GET "${createEndpoint}/VIDEO_ID/content" \\
+  -H "Authorization: Bearer ${apiKey}" \\
+  -o output.mp4`
+
+  if (activeTab.value === 'powershell') {
+    httpPath = 'PowerShell'
+    httpContent = `$headers = @{ Authorization = "Bearer ${apiKey}" }
+$body = @'
+${payload}
+'@
+# 1) Submit async video task
+$task = Invoke-RestMethod -Method Post -Uri "${createEndpoint}" -Headers $headers -ContentType "application/json" -Body $body
+$videoId = $task.id
+
+# 2) Poll status
+Invoke-RestMethod -Method Get -Uri "${createEndpoint}/$videoId" -Headers $headers
+
+# 3) Download MP4 once completed
+Invoke-WebRequest -Method Get -Uri "${createEndpoint}/$videoId/content" -Headers $headers -OutFile "output.mp4"`
+  } else if (activeTab.value === 'cmd') {
+    httpPath = 'Command Prompt'
+    httpContent = `REM 1) Submit async video task
+curl -X POST "${createEndpoint}" ^
+  -H "Authorization: Bearer ${apiKey}" ^
+  -H "Content-Type: application/json" ^
+  --data "{\\"model\\":\\"seedance2.6\\",\\"prompt\\":\\"A golden retriever running on a sunlit beach at sunset\\",\\"seconds\\":\\"5\\",\\"resolution\\":\\"720p\\",\\"aspect_ratio\\":\\"16:9\\"}"
+
+REM 2) Poll status
+curl -X GET "${createEndpoint}/VIDEO_ID" -H "Authorization: Bearer ${apiKey}"
+
+REM 3) Download MP4 once completed
+curl -L -X GET "${createEndpoint}/VIDEO_ID/content" -H "Authorization: Bearer ${apiKey}" -o output.mp4`
+  }
+
+  const pythonContent = `import time
+import requests
+
+BASE_URL = "${baseRoot}"
+HEADERS = {"Authorization": "Bearer ${apiKey}"}
+
+resp = requests.post(
+    f"{BASE_URL}/v1/videos",
+    headers=HEADERS,
+    json={
+        "model": "seedance2.6",
+        "prompt": "A golden retriever running on a sunlit beach at sunset, cinematic tracking shot",
+        "seconds": "5",
+        "resolution": "720p",
+        "aspect_ratio": "16:9",
+    },
+    timeout=60,
+)
+resp.raise_for_status()
+video_id = resp.json()["id"]
+
+while True:
+    status_resp = requests.get(f"{BASE_URL}/v1/videos/{video_id}", headers=HEADERS, timeout=30)
+    status_resp.raise_for_status()
+    data = status_resp.json()
+    if data.get("status") == "completed":
+        break
+    if data.get("status") in ("failed", "cancelled"):
+        raise RuntimeError(f"Video task failed: {data}")
+    time.sleep(10)
+
+with requests.get(f"{BASE_URL}/v1/videos/{video_id}/content", headers=HEADERS, stream=True, timeout=120) as dl:
+    dl.raise_for_status()
+    with open("output.mp4", "wb") as f:
+        for chunk in dl.iter_content(chunk_size=1024 * 64):
+            if chunk:
+                f.write(chunk)`
+
+  return [
+    {
+      path: httpPath,
+      content: httpContent,
+      hint: t('keys.useKeyModal.video.httpHint')
+    },
+    {
+      path: 'Python (requests)',
+      content: pythonContent,
+      hint: t('keys.useKeyModal.video.pythonHint')
     }
   ]
 }
@@ -1592,6 +1711,7 @@ function generateRoutedCodexFiles(
     command_code: 'Command Code',
     cline: 'Cline',
     ollama_cloud: 'Ollama Cloud',
+    video: 'AI Video',
     composite: 'Composite'
   }
   const label = labels[platform]

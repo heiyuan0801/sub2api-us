@@ -551,7 +551,7 @@ func (s *OpenAIGatewayService) RecordUsage(ctx context.Context, input *OpenAIRec
 		}
 		usageLog.VideoCount = result.VideoCount
 		usageLog.VideoResolution = optionalTrimmedStringPtr(NormalizeVideoBillingResolutionForModel(videoModel, result.VideoResolution))
-		videoDurationSeconds := NormalizeVideoBillingDurationSecondsForModel(videoModel, result.VideoDurationSeconds)
+		videoDurationSeconds := effectiveVideoBillingDurationSeconds(videoModel, result)
 		usageLog.VideoDurationSeconds = &videoDurationSeconds
 	}
 	if cost != nil {
@@ -1168,6 +1168,37 @@ func (s *OpenAIGatewayService) calculateOpenAIImageCost(
 	return s.billingService.CalculateImageCost(billingModel, sizeTier, result.ImageCount, groupConfig, multiplier)
 }
 
+func effectiveVideoBillingDurationSeconds(billingModel string, result *OpenAIForwardResult) int {
+	if result == nil {
+		return NormalizeVideoBillingDurationSecondsForModel(billingModel, 0)
+	}
+	durationSeconds := NormalizeVideoBillingDurationSecondsForModel(billingModel, result.VideoDurationSeconds)
+	if spec, ok := LookupVideoModelSpec(billingModel); ok && spec.BillingKind == VideoBillingPerSecondPlusRef && result.VideoReferenceSeconds > 0 {
+		durationSeconds += result.VideoReferenceSeconds
+	}
+	return durationSeconds
+}
+
+func (s *OpenAIGatewayService) resolveVideoBillingSizeTier(
+	resolved *ResolvedPricing,
+	billingModel string,
+	baseResolution string,
+	hasReferenceVideo bool,
+) string {
+	if !hasReferenceVideo {
+		return baseResolution
+	}
+	spec, ok := LookupVideoModelSpec(billingModel)
+	if !ok || !spec.UsesReferenceVideoTier() {
+		return baseResolution
+	}
+	refTier := baseResolution + "-ref"
+	if resolved != nil && s != nil && s.resolver != nil && s.resolver.GetRequestTierPrice(resolved, refTier) > 0 {
+		return refTier
+	}
+	return baseResolution
+}
+
 func (s *OpenAIGatewayService) calculateOpenAIVideoCost(
 	ctx context.Context,
 	billingModel string,
@@ -1180,29 +1211,50 @@ func (s *OpenAIGatewayService) calculateOpenAIVideoCost(
 		videoCount = 1
 	}
 	resolution := NormalizeVideoBillingResolutionForModel(billingModel, result.VideoResolution)
-	durationSeconds := NormalizeVideoBillingDurationSecondsForModel(billingModel, result.VideoDurationSeconds)
+	durationSeconds := effectiveVideoBillingDurationSeconds(billingModel, result)
+	spec, hasSpec := LookupVideoModelSpec(billingModel)
 	resolved := s.resolveOpenAIChannelPricing(ctx, billingModel, apiKey)
-	if resolved != nil && resolved.Source == PricingSourceGroup && resolved.Mode == BillingModeVideo {
+	effectiveTier := s.resolveVideoBillingSizeTier(resolved, billingModel, resolution, result.VideoHasReferenceVideo)
+	if resolved != nil && resolved.Source == PricingSourceGroup &&
+		(resolved.Mode == BillingModeVideo || resolved.Mode == BillingModePerRequest) {
 		gid := apiKey.Group.ID
+		units := float64(videoCount)
+		if resolved.Mode == BillingModeVideo {
+			units = float64(videoCount * durationSeconds)
+		}
 		cost, err := s.billingService.CalculateCostUnified(CostInput{
 			Ctx: ctx, Model: billingModel, GroupID: &gid, Group: apiKey.Group,
-			UsageUnits: float64(videoCount * durationSeconds), SizeTier: resolution,
+			RequestCount: videoCount, UsageUnits: units, SizeTier: effectiveTier,
 			RateMultiplier: multiplier, Resolver: s.resolver, Resolved: resolved,
 			ReasoningEffort: optionalStringValue(result.ReasoningEffort),
 		})
 		if err == nil {
+			s.applyFlatPlusRefVideoSurcharge(resolved, spec, hasSpec, resolution, result.VideoReferenceSeconds, multiplier, cost)
+			cost.BillingMode = string(BillingModeVideo)
 			return cost
 		}
 	}
 	groupConfig := videoPriceConfigFromAPIKey(apiKey)
-	if apiKeyHasConfiguredVideoPrice(apiKey, billingModel, resolution) {
-		return s.billingService.CalculateVideoCost(billingModel, resolution, videoCount, durationSeconds, groupConfig, multiplier)
+	groupTier := resolution
+	if hasSpec && spec.UsesReferenceVideoTier() && result.VideoHasReferenceVideo && groupConfig != nil &&
+		LookupVideoModelPrice(groupConfig.ModelPrices, billingModel, resolution+"-ref") != nil {
+		groupTier = resolution + "-ref"
+	}
+	// On PlatformVideo, Channel per-model pricing (including 8 resolution tiers, -ref tiers,
+	// and per_request -fixed models) MUST take precedence over flat group video_price_480p/720p/1080p
+	// fallback so configuring a group fallback never silently underbills expensive models.
+	// Explicit per-model overrides in group.VideoModelPrices still win above Channel pricing.
+	preferChannelOverFlatGroup := apiKey != nil && apiKey.Group != nil && apiKey.Group.Platform == PlatformVideo
+	hasExplicitGroupModelPrice := groupConfig != nil && LookupVideoModelPrice(groupConfig.ModelPrices, billingModel, groupTier) != nil
+	if hasExplicitGroupModelPrice || (!preferChannelOverFlatGroup && apiKeyHasConfiguredVideoPrice(apiKey, billingModel, groupTier)) {
+		return s.billingService.CalculateVideoCost(billingModel, groupTier, videoCount, durationSeconds, groupConfig, multiplier)
 	}
 	if refreshed := s.apiKeyWithFreshGroupMediaPricing(ctx, apiKey); refreshed != apiKey {
 		apiKey = refreshed
 		groupConfig = videoPriceConfigFromAPIKey(apiKey)
-		if apiKeyHasConfiguredVideoPrice(apiKey, billingModel, resolution) {
-			return s.billingService.CalculateVideoCost(billingModel, resolution, videoCount, durationSeconds, groupConfig, multiplier)
+		hasExplicitGroupModelPrice = groupConfig != nil && LookupVideoModelPrice(groupConfig.ModelPrices, billingModel, groupTier) != nil
+		if hasExplicitGroupModelPrice || (!preferChannelOverFlatGroup && apiKeyHasConfiguredVideoPrice(apiKey, billingModel, groupTier)) {
+			return s.billingService.CalculateVideoCost(billingModel, groupTier, videoCount, durationSeconds, groupConfig, multiplier)
 		}
 	}
 	if resolved != nil && resolved.Source == PricingSourceChannel &&
@@ -1220,20 +1272,50 @@ func (s *OpenAIGatewayService) calculateOpenAIVideoCost(
 			Group:           apiKey.Group,
 			RequestCount:    videoCount,
 			UsageUnits:      units,
-			SizeTier:        resolution,
+			SizeTier:        effectiveTier,
 			ReasoningEffort: optionalStringValue(result.ReasoningEffort),
 			RateMultiplier:  multiplier,
 			Resolver:        s.resolver,
 			Resolved:        resolved,
 		})
 		if err == nil {
+			if resolved.Mode == BillingModePerRequest {
+				s.applyFlatPlusRefVideoSurcharge(resolved, spec, hasSpec, resolution, result.VideoReferenceSeconds, multiplier, cost)
+			}
 			cost.BillingMode = string(BillingModeVideo)
 			return cost
 		}
 		logger.LegacyPrintf("service.openai_gateway", "Calculate video channel cost failed: %v", err)
 	}
 
-	return s.billingService.CalculateVideoCost(billingModel, resolution, videoCount, durationSeconds, groupConfig, multiplier)
+	return s.billingService.CalculateVideoCost(billingModel, groupTier, videoCount, durationSeconds, groupConfig, multiplier)
+}
+
+func (s *OpenAIGatewayService) applyFlatPlusRefVideoSurcharge(
+	resolved *ResolvedPricing,
+	spec VideoModelSpec,
+	hasSpec bool,
+	baseResolution string,
+	refSeconds int,
+	multiplier float64,
+	cost *CostBreakdown,
+) {
+	if !hasSpec || spec.BillingKind != VideoBillingFlatPlusRef || refSeconds <= 0 || cost == nil || resolved == nil || s == nil || s.resolver == nil {
+		return
+	}
+	refUnitPrice := s.resolver.GetRequestTierPrice(resolved, baseResolution+"-ref-sec")
+	if refUnitPrice <= 0 {
+		refUnitPrice = s.resolver.GetRequestTierPrice(resolved, baseResolution+"-ref")
+	}
+	if refUnitPrice <= 0 {
+		return
+	}
+	if multiplier < 0 {
+		multiplier = 0
+	}
+	surcharge := refUnitPrice * float64(refSeconds)
+	cost.TotalCost += surcharge
+	cost.ActualCost += surcharge * multiplier
 }
 
 func (s *OpenAIGatewayService) apiKeyWithFreshGroupMediaPricing(ctx context.Context, apiKey *APIKey) *APIKey {

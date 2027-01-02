@@ -251,6 +251,8 @@ func DetectModelPlatform(model string) (string, bool) {
 			return PlatformQwen, true
 		case "typesafe", "jev":
 			return PlatformTypeSafe, true
+		case "video":
+			return PlatformVideo, true
 		}
 		if rest != "" {
 			normalized = strings.TrimPrefix(rest, "models/")
@@ -273,6 +275,8 @@ func DetectModelPlatform(model string) (string, bool) {
 		strings.HasPrefix(normalized, "whisper-"),
 		hasOpenAISeriesPrefix(normalized):
 		return PlatformOpenAI, true
+	case strings.HasPrefix(normalized, "gemini-omni-"):
+		return PlatformVideo, true
 	case strings.HasPrefix(normalized, "gemini-"),
 		strings.HasPrefix(normalized, "learnlm-"):
 		return PlatformGemini, true
@@ -299,6 +303,14 @@ func DetectModelPlatform(model string) (string, bool) {
 		return PlatformQwen, true
 	case normalized == "jev-latest" || strings.HasPrefix(normalized, "jev-"):
 		return PlatformTypeSafe, true
+	case strings.HasPrefix(normalized, "seedance"),
+		strings.HasPrefix(normalized, "kling-"),
+		strings.HasPrefix(normalized, "pixverse-"),
+		normalized == "magi2" || strings.HasPrefix(normalized, "magi2-") || strings.HasPrefix(normalized, "magi2."),
+		strings.HasPrefix(normalized, "muse-video"),
+		normalized == "wan-3.0" || strings.HasPrefix(normalized, "wan-3."),
+		normalized == "视频超分":
+		return PlatformVideo, true
 	default:
 		return "", false
 	}

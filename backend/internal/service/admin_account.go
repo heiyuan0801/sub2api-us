@@ -497,6 +497,9 @@ func buildAccountForCreate(input *CreateAccountInput, accountExtra map[string]an
 	if input.Platform == PlatformOllamaCloud && input.Type != AccountTypeAPIKey {
 		return nil, errors.New("ollama_cloud accounts only support apikey credentials")
 	}
+	if input.Platform == PlatformVideo && input.Type != AccountTypeAPIKey {
+		return nil, errors.New("video accounts only support apikey credentials")
+	}
 	// Probe/session state is system-managed. Only explicit account settings can enable it.
 	if input.Platform == PlatformOpenAI && input.Type == AccountTypeAPIKey && accountExtra[OpenAIIgnoreDefaultServiceTierDowngradeExtraKey] == true {
 		if err := validateOpenAITierEndpoint(input.Credentials); err != nil {
@@ -697,6 +700,9 @@ func (s *adminServiceImpl) UpdateAccount(ctx context.Context, id int64, input *U
 	}
 	if account.Platform == PlatformOllamaCloud && input.Type != "" && input.Type != AccountTypeAPIKey {
 		return nil, errors.New("ollama_cloud accounts only support apikey credentials")
+	}
+	if account.Platform == PlatformVideo && input.Type != "" && input.Type != AccountTypeAPIKey {
+		return nil, errors.New("video accounts only support apikey credentials")
 	}
 	// B2-③ 保存期无价门禁的触发判定快照：必须在应用本次请求的变更之前采集。
 	prevPlatform := account.Platform

@@ -2308,7 +2308,7 @@ const buildUpdatePayload = (): Record<string, unknown> | null => {
       credentials.model_mapping = modelMapping ?? {}
       credentialsChanged = true
     }
-    if (props.selectedPlatforms.includes('ollama_cloud') || props.selectedPlatforms.includes('typesafe')) {
+    if (props.selectedPlatforms.includes('ollama_cloud') || props.selectedPlatforms.includes('typesafe') || props.selectedPlatforms.includes('video')) {
       ensureExtra().allowed_models = null
     }
   }

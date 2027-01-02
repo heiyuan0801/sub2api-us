@@ -207,6 +207,8 @@
                                 ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300'
                               : value === 'ollama_cloud'
                                 ? 'bg-stone-100 text-stone-800 dark:bg-stone-900/30 dark:text-stone-300'
+                              : value === 'video'
+                                ? 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300'
                                 : 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400',
               ]"
             >
@@ -1250,6 +1252,7 @@
             </div>
           </div>
           <div
+            v-if="createForm.platform !== 'video'"
             class="mt-4 border-t border-dashed border-gray-200 pt-4 dark:border-dark-700"
             data-testid="create-grok-video-model-prices"
           >
@@ -2958,6 +2961,7 @@
             </div>
           </div>
           <div
+            v-if="editForm.platform !== 'video'"
             class="mt-4 border-t border-dashed border-gray-200 pt-4 dark:border-dark-700"
             data-testid="edit-grok-video-model-prices"
           >
@@ -4024,6 +4028,8 @@
                                     ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300'
                                   : group.platform === 'ollama_cloud'
                                     ? 'bg-stone-100 text-stone-800 dark:bg-stone-900/30 dark:text-stone-300'
+                                  : group.platform === 'video'
+                                    ? 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300'
                                     : 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400',
                   ]"
                 >
@@ -4541,9 +4547,11 @@ import PricingEntryCard from "@/components/admin/channel/PricingEntryCard.vue";
 import type { PricingFormEntry } from "@/components/admin/channel/types";
 import {
   apiIntervalsToForm,
+  apiVideoMetadataToForm,
   createDefaultTimePricingForm,
   formIntervalsToAPI,
   formReasoningEffortMultipliersToAPI,
+  formVideoMetadataToAPI,
   mTokToPerToken,
   perTokenToMTok,
   toNullableNumber,
@@ -4630,6 +4638,7 @@ const emptyGroupPricing = (): PricingFormEntry => ({
   per_request_price: null,
   intervals: [],
   time_pricing: createDefaultTimePricingForm(),
+  video_metadata: null,
 });
 
 const addGroupPricing = (entries: PricingFormEntry[]) =>
@@ -4655,6 +4664,9 @@ const groupPricingFromAPI = (
     per_request_price: entry.per_request_price,
     intervals: apiIntervalsToForm(entry.intervals || []),
     time_pricing: createDefaultTimePricingForm(),
+    video_metadata: entry.video_metadata
+      ? apiVideoMetadataToForm(entry.video_metadata)
+      : null,
   }));
 
 const groupPricingToAPI = (
@@ -4684,6 +4696,7 @@ const groupPricingToAPI = (
           ? []
           : formIntervalsToAPI(entry.intervals || []),
       time_pricing: null,
+      video_metadata: formVideoMetadataToAPI(entry.video_metadata),
     }));
 
 const { t } = useI18n();

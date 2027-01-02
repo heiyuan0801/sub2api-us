@@ -69,27 +69,27 @@
       </div>
     </template>
 
-    <!-- Per-request / Image mode: tier label + context range + price -->
+    <!-- Per-request / Image / Video mode: tier label + context range + price -->
     <template v-else>
-      <div class="w-24">
+      <div class="w-32">
         <label class="text-xs text-gray-400">
-          {{ mode === 'image' ? t('admin.channels.form.resolution') : t('admin.channels.form.tierLabel') }}
+          {{ isVideoTierMode || mode === 'image' ? t('admin.channels.form.resolution') : t('admin.channels.form.tierLabel') }}
         </label>
         <input :value="interval.tier_label" @input="emitField('tier_label', ($event.target as HTMLInputElement).value)"
-          type="text" class="input mt-0.5 text-xs" :placeholder="mode === 'image' ? '1K / 2K / 4K / 8K' : ''" />
+          type="text" class="input mt-0.5 text-xs" :placeholder="tierPlaceholder" />
       </div>
-      <div class="w-20">
+      <div v-if="!isVideoTierMode" class="w-20">
         <label class="text-xs text-gray-400">{{ t('admin.channels.form.minTokens') }}</label>
         <input :value="interval.min_tokens" @input="emitField('min_tokens', toInt(($event.target as HTMLInputElement).value))"
           type="number" min="0" class="input mt-0.5 text-xs" />
       </div>
-      <div class="w-20">
+      <div v-if="!isVideoTierMode" class="w-20">
         <label class="text-xs text-gray-400">{{ t('admin.channels.form.maxTokens') }} <span class="text-gray-300">{{ t('admin.channels.form.inclusive') }}</span></label>
         <input :value="interval.max_tokens ?? ''" @input="emitField('max_tokens', toIntOrNull(($event.target as HTMLInputElement).value))"
           type="number" min="0" class="input mt-0.5 text-xs" :placeholder="'∞'" />
       </div>
       <div class="flex-1">
-        <label class="text-xs text-gray-400">{{ t('admin.channels.form.perRequestPrice') }} <span v-if="isEmpty" class="text-red-500">*</span> <span class="text-gray-300">$</span></label>
+        <label class="text-xs text-gray-400">{{ t('admin.channels.form.perRequestPrice') }} <span v-if="isEmpty" class="text-red-500">*</span> <span class="text-gray-300">{{ isPerSecondTier ? '$/s' : '$' }}</span></label>
         <input :value="interval.per_request_price" @input="emitField('per_request_price', ($event.target as HTMLInputElement).value)"
           type="number" step="any" min="0" class="input mt-0.5 text-xs" />
       </div>
@@ -105,6 +105,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Icon from '@/components/icons/Icon.vue'
+import { isVideoRefSecondTierLabel } from '@/utils/videoModels'
 import type { IntervalFormEntry } from './types'
 import type { BillingMode } from '@/api/admin/channels'
 
@@ -116,6 +117,21 @@ const props = defineProps<{
   platform?: string
   enableMultipliers?: boolean
 }>()
+
+const isVideoTierMode = computed(() =>
+  props.mode === 'video' || (props.mode === 'per_request' && props.platform === 'video')
+)
+
+const isPerSecondTier = computed(() =>
+  props.mode === 'video' || (props.platform === 'video' && isVideoRefSecondTierLabel(props.interval.tier_label))
+)
+
+const tierPlaceholder = computed(() => {
+  if (props.mode === 'video') return '480p / 720p / 1080p / 4k'
+  if (props.mode === 'per_request' && props.platform === 'video') return '720p / 1080p / 720p-ref-sec'
+  if (props.mode === 'image') return '1K / 2K / 4K / 8K'
+  return ''
+})
 
 const emit = defineEmits<{
   update: [interval: IntervalFormEntry]

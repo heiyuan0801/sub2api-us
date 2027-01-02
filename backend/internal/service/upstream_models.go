@@ -1006,8 +1006,8 @@ func (s *AccountTestService) buildUpstreamModelsRequest(ctx context.Context, acc
 		return s.buildAntigravityAPIKeyModelsRequest(ctx, account)
 	case account.IsGrok():
 		return s.buildGrokUpstreamModelsRequest(ctx, account)
-	case account.IsOpenAI() || account.IsMultiProtocolAPIKey():
-		// 多协议 API Key 供应商（国产厂商与聚合平台）复用 OpenAI /v1/models 探测。
+	case account.IsOpenAI() || account.IsMultiProtocolAPIKey() || account.Platform == PlatformVideo:
+		// 多协议 API Key 供应商（国产厂商与聚合平台）与聚合 AI 视频平台复用 OpenAI /v1/models 探测。
 		return s.buildOpenAIUpstreamModelsRequest(ctx, account)
 	case account.IsGemini():
 		return s.buildGeminiUpstreamModelsRequest(ctx, account)
@@ -1237,7 +1237,7 @@ func buildOpenAIAPIKeyModelsRequest(ctx context.Context, account *Account, valid
 	// 列表同步需使用 OpenAI 格式 base（供应商 × 模式默认）。
 	baseURL := account.GetOpenAIFormatBaseURL()
 	if strings.TrimSpace(baseURL) == "" {
-		if account.IsMultiProtocolAPIKey() {
+		if account.IsMultiProtocolAPIKey() || account.Platform == PlatformVideo {
 			return nil, newUpstreamModelSyncConfigError("No OpenAI base URL is configured for this account", nil)
 		}
 		baseURL = "https://api.openai.com"

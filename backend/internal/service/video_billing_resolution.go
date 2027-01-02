@@ -3,9 +3,14 @@ package service
 import "strings"
 
 const (
+	VideoBillingResolution360P  = "360p"
 	VideoBillingResolution480P  = "480p"
 	VideoBillingResolution720P  = "720p"
+	VideoBillingResolution768P  = "768p"
 	VideoBillingResolution1080P = "1080p"
+	VideoBillingResolution1088P = "1088p"
+	VideoBillingResolution2K    = "2k"
+	VideoBillingResolution4K    = "4k"
 )
 
 // xAI 视频生成按秒计费，duration 请求参数允许 1-15 秒；未指定时上游默认生成 8 秒。
@@ -20,6 +25,9 @@ const (
 	HappyWanVideoBillingMinDurationSeconds     = 1
 	HappyWanVideoBillingMaxDurationSeconds     = 120
 	HappyWanVideoBillingDefaultDurationSeconds = 5
+
+	// 聚合 AI 视频模型（PixVerse V7 60s、Kling 4.5 45s、Seedance 30s、含参考视频叠加）通用时长上限。
+	VideoRelayBillingMaxDurationSeconds = 120
 )
 
 // IsHappyWanModel 报告模型名是否属于阿里云百炼 HappyWan 视频生成系列。
@@ -50,7 +58,8 @@ func NormalizeVideoBillingDurationSecondsOrDefault(durationSeconds int) int {
 }
 
 // NormalizeVideoBillingDurationSecondsForModel 按模型族归一化视频计费时长：
-// HappyWan 支持 2-45s（含参考/延长总时长最高 90s），保留真实秒数；其余模型沿用 Grok 1-15s 规则。
+// HappyWan 与聚合 AI 视频模型（最长 60s / 超分最长 7200s）保留真实秒数；
+// Grok Imagine Video 沿用 1-15s（默认 8s）规则。
 func NormalizeVideoBillingDurationSecondsForModel(model string, durationSeconds int) int {
 	if IsHappyWanModel(model) {
 		if durationSeconds <= 0 {
@@ -64,23 +73,77 @@ func NormalizeVideoBillingDurationSecondsForModel(model string, durationSeconds 
 		}
 		return durationSeconds
 	}
+	if isGrokVideoBillingModel(model) {
+		return NormalizeVideoBillingDurationSecondsOrDefault(durationSeconds)
+	}
+	if spec, ok := LookupVideoModelSpec(model); ok {
+		if durationSeconds <= 0 {
+			if spec.DefaultSeconds > 0 {
+				return spec.DefaultSeconds
+			}
+			return VideoBillingDefaultDurationSeconds
+		}
+		minSec := spec.MinSeconds
+		if minSec <= 0 {
+			minSec = VideoBillingMinDurationSeconds
+		}
+		maxSec := spec.MaxSeconds
+		if maxSec < VideoRelayBillingMaxDurationSeconds {
+			maxSec = VideoRelayBillingMaxDurationSeconds
+		}
+		if durationSeconds < minSec {
+			return minSec
+		}
+		if durationSeconds > maxSec {
+			return maxSec
+		}
+		return durationSeconds
+	}
 	return NormalizeVideoBillingDurationSecondsOrDefault(durationSeconds)
 }
 
-// LookupVideoBillingResolution 归一化分辨率并报告是否为已知档位。
-// 配置解析路径必须用它而不是 OrDefault：把无法识别的档位（如 "4k"、拼错的
-// "1080i"）静默折算成 480p，会让管理员配的高分辨率单价被挂到低分辨率档上。
-func LookupVideoBillingResolution(resolution string) (string, bool) {
-	switch strings.ToLower(strings.TrimSpace(resolution)) {
+func lookupBaseVideoBillingResolution(raw string) (string, bool) {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "360", "360p":
+		return VideoBillingResolution360P, true
 	case "480", "480p", "sd":
 		return VideoBillingResolution480P, true
 	case "720", "720p", "hd":
 		return VideoBillingResolution720P, true
+	case "768", "768p":
+		return VideoBillingResolution768P, true
 	case "1080", "1080p", "full_hd", "full-hd", "fhd":
 		return VideoBillingResolution1080P, true
+	case "1088", "1088p":
+		return VideoBillingResolution1088P, true
+	case "2k", "1440", "1440p", "qhd":
+		return VideoBillingResolution2K, true
+	case "4k", "2160", "2160p", "uhd":
+		return VideoBillingResolution4K, true
 	default:
 		return "", false
 	}
+}
+
+// LookupVideoBillingResolution 归一化分辨率并报告是否为已知档位。
+// 支持全部标准档位（360p/480p/720p/768p/1080p/1088p/2k/4k）以及含参考视频后缀（如 720p-ref、4k-ref-sec）。
+// 配置解析路径必须用它而不是 OrDefault：把无法识别的档位（如拼错的 "1080i"、"8k"）
+// 静默折算成 480p，会让管理员配的高分辨率单价被挂到低分辨率档上。
+func LookupVideoBillingResolution(resolution string) (string, bool) {
+	raw := strings.ToLower(strings.TrimSpace(resolution))
+	if raw == "" {
+		return "", false
+	}
+	for _, suffix := range []string{"-ref-sec", "-ref"} {
+		if strings.HasSuffix(raw, suffix) {
+			baseRaw := strings.TrimSuffix(raw, suffix)
+			if base, ok := lookupBaseVideoBillingResolution(baseRaw); ok {
+				return base + suffix, true
+			}
+			return "", false
+		}
+	}
+	return lookupBaseVideoBillingResolution(raw)
 }
 
 // NormalizeVideoBillingResolutionOrDefault 用于运行时计费：上游回传的分辨率
@@ -93,13 +156,16 @@ func NormalizeVideoBillingResolutionOrDefault(resolution string) string {
 }
 
 // NormalizeVideoBillingResolutionForModel 按模型族归一化视频计费分辨率：
-// HappyWan 文档默认分辨率为 1080P；其余模型沿用 480p 兜底。
+// HappyWan 文档默认分辨率为 1080P；聚合 AI 视频模型采用各自规格默认档位；其余模型沿用 480p 兜底。
 func NormalizeVideoBillingResolutionForModel(model, resolution string) string {
 	if normalized, ok := LookupVideoBillingResolution(resolution); ok {
 		return normalized
 	}
 	if IsHappyWanModel(model) {
 		return VideoBillingResolution1080P
+	}
+	if spec, ok := LookupVideoModelSpec(model); ok && spec.DefaultResolution != "" {
+		return spec.DefaultResolution
 	}
 	return VideoBillingResolution480P
 }

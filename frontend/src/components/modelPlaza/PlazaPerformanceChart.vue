@@ -37,29 +37,40 @@ ChartJS.register(CategoryScale, LinearScale, LineElement, PointElement, Filler, 
 
 const props = defineProps<{
   trend: PlazaPerformancePoint[]
-  metric: 'ttft' | 'availability'
+  metric: 'ttft' | 'latency' | 'availability'
   range: PlazaPerformanceRange
   loading: boolean
 }>()
 
 const { t, locale } = useI18n()
 const isTtft = computed(() => props.metric === 'ttft')
+const isDuration = computed(() => props.metric === 'ttft' || props.metric === 'latency')
 const themeRoot = typeof document === 'undefined' ? null : document.documentElement
 const isDark = ref(themeRoot?.classList.contains('dark') ?? false)
 useMutationObserver(themeRoot, () => {
   isDark.value = themeRoot?.classList.contains('dark') ?? false
 }, { attributeFilter: ['class'] })
 
-const metricLabel = computed(() => t(isTtft.value ? 'publicSite.performance.averageTtft' : 'publicSite.performance.successRate'))
+const metricLabel = computed(() => {
+  if (props.metric === 'ttft') return t('publicSite.performance.averageTtft')
+  if (props.metric === 'latency') return t('publicSite.performance.averageLatency')
+  return t('publicSite.performance.successRate')
+})
 const values = computed(() => props.trend.map(bucket => {
-  if (isTtft.value) return bucket.avg_ttft_ms
+  if (props.metric === 'ttft') return bucket.avg_ttft_ms
+  if (props.metric === 'latency') return bucket.avg_latency_ms ?? null
   return bucket.success_rate == null ? null : bucket.success_rate * 100
 }))
 const hasData = computed(() => values.value.some(value => value != null))
+const useSecondsScale = computed(() => {
+  if (!isDuration.value) return false
+  const valid = values.value.filter((v): v is number => v != null)
+  return valid.length > 0 && Math.max(...valid) >= 2000
+})
 // Inspired by DesignBookmark Stat Card; chart geometry always follows live samples.
 const colors = computed(() => isDark.value ? {
-  line: isTtft.value ? '#61a3f5' : '#5cc494',
-  fill: isTtft.value ? 'rgba(97,163,245,.18)' : 'rgba(92,196,148,.18)',
+  line: isDuration.value ? '#61a3f5' : '#5cc494',
+  fill: isDuration.value ? 'rgba(97,163,245,.18)' : 'rgba(92,196,148,.18)',
   warning: '#e0b35c',
   critical: '#e38282',
   surface: '#1e1e21',
@@ -69,8 +80,8 @@ const colors = computed(() => isDark.value ? {
   grid: '#2a2a2e',
   guide: '#75757a',
 } : {
-  line: isTtft.value ? '#2f63cf' : '#247650',
-  fill: isTtft.value ? 'rgba(47,99,207,.14)' : 'rgba(36,118,80,.14)',
+  line: isDuration.value ? '#2f63cf' : '#247650',
+  fill: isDuration.value ? 'rgba(47,99,207,.14)' : 'rgba(36,118,80,.14)',
   warning: '#995a19',
   critical: '#bc3b3b',
   surface: '#fcfcfc',
@@ -107,7 +118,7 @@ function pointMarker(bucket: PlazaPerformancePoint): { color: string; style: Poi
   if (isTtft.value && bucket.ttft_status === 'warning') {
     return { color: palette.warning, style: 'triangle', radius: 5.5 }
   }
-  if (isTtft.value ? bucket.ttft_status === 'critical' : abnormal(bucket)) {
+  if (isTtft.value ? bucket.ttft_status === 'critical' : (props.metric === 'availability' && abnormal(bucket))) {
     return { color: palette.critical, style: 'rectRot', radius: 5 }
   }
   return { color: palette.line, style: 'circle', radius: 2 }
@@ -182,8 +193,8 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
         offset: true,
       },
       y: {
-        min: isTtft.value ? 0 : Math.max(0, Math.floor((minimum - 5) / 10) * 10),
-        max: isTtft.value ? undefined : 100,
+        min: isDuration.value ? 0 : Math.max(0, Math.floor((minimum - 5) / 10) * 10),
+        max: isDuration.value ? undefined : 100,
         grid: { color: grid, drawTicks: false },
         border: { display: false, dash: [3, 4] },
         ticks: {
@@ -191,7 +202,13 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
           font: tickFont,
           maxTicksLimit: 4,
           padding: 8,
-          callback: value => isTtft.value ? `${tickNumber.format(Number(value))} ms` : `${tickNumber.format(Number(value))}%`,
+          callback: value => {
+            if (!isDuration.value) return `${tickNumber.format(Number(value))}%`
+            const ms = Number(value)
+            return useSecondsScale.value
+              ? `${tickNumber.format(ms / 1000)} s`
+              : `${tickNumber.format(ms)} ms`
+          },
         },
       },
     },
@@ -218,8 +235,10 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
           label(item) {
             const value = item.parsed.y
             if (value == null) return t('publicSite.performance.noData')
-            const formatted = isTtft.value
-              ? `${formatMonitorRate(value, locale.value)} ms`
+            const formatted = isDuration.value
+              ? (value >= 1000
+                ? `${tickNumber.format(value / 1000)} s`
+                : `${formatMonitorRate(value, locale.value)} ms`)
               : percentage.format(value / 100)
             return `${metricLabel.value} · ${formatted}`
           },
@@ -230,6 +249,9 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
               return bucket.ttft_status === 'critical' || bucket.ttft_status === 'warning'
                 ? t('publicSite.performance.abnormal')
                 : ''
+            }
+            if (props.metric === 'latency') {
+              return abnormal(bucket) ? t('publicSite.performance.abnormal') : ''
             }
             if (bucket.failures != null) return t('publicSite.performance.failures', { count: bucket.failures })
             return abnormal(bucket) ? t('publicSite.performance.abnormal') : ''

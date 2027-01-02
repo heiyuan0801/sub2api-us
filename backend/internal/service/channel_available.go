@@ -188,6 +188,7 @@ func synthesizePricingFromLiteLLM(lp *LiteLLMModelPricing, existing *ChannelMode
 			InputPrice:                 nonZeroPtr(lp.InputCostPerToken),
 			OutputPrice:                nonZeroPtr(lp.OutputCostPerToken),
 			ReasoningEffortMultipliers: reasoningEffortMultipliersFromPricing(existing),
+			VideoMetadata:              videoMetadataFromPricing(existing),
 		}
 	}
 	return &ChannelModelPricing{
@@ -199,7 +200,15 @@ func synthesizePricingFromLiteLLM(lp *LiteLLMModelPricing, existing *ChannelMode
 		CacheReadPrice:             nonZeroPtr(lp.CacheReadInputTokenCost),
 		ImageOutputPrice:           nonZeroPtr(lp.OutputCostPerImageToken),
 		ReasoningEffortMultipliers: reasoningEffortMultipliersFromPricing(existing),
+		VideoMetadata:              videoMetadataFromPricing(existing),
 	}
+}
+
+func videoMetadataFromPricing(pricing *ChannelModelPricing) *ChannelVideoMetadata {
+	if pricing == nil {
+		return nil
+	}
+	return pricing.VideoMetadata.Clone()
 }
 
 func reasoningEffortMultipliersFromPricing(pricing *ChannelModelPricing) map[string]float64 {

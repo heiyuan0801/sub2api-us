@@ -338,6 +338,8 @@ func defaultModelsListCandidateIDs(platform string) []string {
 		return []string{typesafe.JevLatestModel}
 	case PlatformOllamaCloud:
 		return DefaultOllamaCloudModelIDs()
+	case PlatformVideo:
+		return DefaultVideoModelIDs()
 	case PlatformComposite:
 		return compositeDefaultModelsListCandidateIDs()
 	default:
@@ -355,7 +357,7 @@ func defaultModelsListCandidateIDs(platform string) []string {
 // gates OpenAI image generation there.
 func DefaultAllowImageGenerationForPlatform(platform string) bool {
 	switch platform {
-	case PlatformGrok, PlatformGemini, PlatformAntigravity, PlatformQwen:
+	case PlatformGrok, PlatformGemini, PlatformAntigravity, PlatformQwen, PlatformVideo:
 		return true
 	default:
 		return false
@@ -367,9 +369,10 @@ func compositeDefaultModelsListCandidateIDs() []string {
 	ids := make([]string, 0)
 	for _, platform := range domain.CompositePrecedencePlatformIDs() {
 		// TypeSafe stays out of the static composite candidates (jev-latest only works
-		// through /v1/systemone); groups with TypeSafe accounts still get it from the
-		// account model mappings collected by GetGroupModelsListCandidates.
-		if platform == PlatformTypeSafe {
+		// through /v1/systemone); Video stays out because video models only work through
+		// /v1/videos. Groups with accounts on those platforms still get their models from
+		// account mappings collected by GetGroupModelsListCandidates.
+		if platform == PlatformTypeSafe || platform == PlatformVideo {
 			continue
 		}
 		for _, id := range defaultModelsListCandidateIDs(platform) {

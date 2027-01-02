@@ -180,6 +180,9 @@ func matchGroupModelPricingOnce(group *Group, model string) *ChannelModelPricing
 
 // resolveBasePricing 从 LiteLLM 或 Fallback 获取基础定价
 func (r *ModelPricingResolver) resolveBasePricing(model string) (*ModelPricing, string) {
+	if r == nil || r.billingService == nil {
+		return nil, PricingSourceFallback
+	}
 	pricing, err := r.billingService.GetModelPricing(model)
 	if err != nil {
 		slog.Debug("failed to get model pricing from LiteLLM, using fallback",
@@ -464,10 +467,19 @@ func intervalToModelPricing(iv *PricingInterval, base *ModelPricing, chPricing *
 	return pricing
 }
 
-// GetRequestTierPrice 根据层级标签获取按次价格
+// GetRequestTierPrice 根据层级标签获取按次价格（精确匹配优先，再忽略大小写匹配以兼容 4K/4k、720P/720p）。
 func (r *ModelPricingResolver) GetRequestTierPrice(resolved *ResolvedPricing, tierLabel string) float64 {
+	if resolved == nil {
+		return 0
+	}
+	trimmed := strings.TrimSpace(tierLabel)
 	for _, tier := range resolved.RequestTiers {
 		if tier.TierLabel == tierLabel && tier.PerRequestPrice != nil {
+			return *tier.PerRequestPrice
+		}
+	}
+	for _, tier := range resolved.RequestTiers {
+		if strings.EqualFold(strings.TrimSpace(tier.TierLabel), trimmed) && tier.PerRequestPrice != nil {
 			return *tier.PerRequestPrice
 		}
 	}

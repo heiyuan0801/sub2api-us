@@ -426,7 +426,22 @@ func hasExtendedNameParam(disposition string) bool {
 // Grok 媒体的 image_url）。其余文本字段（model、n、size、quality、duration 等
 // 计费/策略标量）出现多次即为歧义。
 func isRepeatableMultipartField(name string) bool {
-	return strings.HasSuffix(name, "[]") || name == "image" || name == "image_url" || strings.HasPrefix(name, "image[")
+	if strings.HasSuffix(name, "[]") {
+		return true
+	}
+	switch name {
+	case "image", "image_url", "images", "image_urls",
+		"reference_images", "referenceImages", "reference_image_urls",
+		"videos", "video_urls", "reference_videos", "referenceVideos",
+		"audios", "audio_urls", "reference_audios", "referenceAudios":
+		return true
+	}
+	for _, prefix := range []string{"image[", "images[", "reference_images[", "videos[", "reference_videos[", "audios[", "reference_audios["} {
+		if strings.HasPrefix(name, prefix) {
+			return true
+		}
+	}
+	return false
 }
 
 // multipartConflictingField 检查 multipart 表单：同名标量字段出现多次（文件与

@@ -207,3 +207,231 @@ func (r *channelMonitorV2Repository) loadModelPlazaGeneration(ctx context.Contex
 	}
 	return result, rows.Err()
 }
+
+type plazaLivePerformanceCacheEntry struct {
+	facts   service.PlazaPerformanceFacts
+	expires time.Time
+}
+
+type plazaLivePerformanceCache struct {
+	mu      sync.Mutex
+	entries map[string]plazaLivePerformanceCacheEntry
+	load    singleflight.Group
+}
+
+func (c *plazaLivePerformanceCache) get(key string) (service.PlazaPerformanceFacts, bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	entry, ok := c.entries[key]
+	return entry.facts, ok && time.Now().Before(entry.expires)
+}
+
+func (c *plazaLivePerformanceCache) put(key string, facts service.PlazaPerformanceFacts) {
+	const limit = 128
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.entries == nil {
+		c.entries = make(map[string]plazaLivePerformanceCacheEntry)
+	}
+	now := time.Now()
+	oldestKey := ""
+	oldest := now.Add(time.Minute)
+	for currentKey, entry := range c.entries {
+		if !now.Before(entry.expires) {
+			delete(c.entries, currentKey)
+		} else if entry.expires.Before(oldest) {
+			oldestKey, oldest = currentKey, entry.expires
+		}
+	}
+	if len(c.entries) >= limit {
+		delete(c.entries, oldestKey)
+	}
+	c.entries[key] = plazaLivePerformanceCacheEntry{facts: facts, expires: now.Add(45 * time.Second)}
+}
+
+// GetModelPerformanceLive aggregates real request telemetry directly from
+// usage_logs + ops_error_logs for a single model when Channel Monitor runs in
+// V1 active-probe mode (so V2 rollup tables are paused). Results are cached per
+// (platform, range, model, group set) for 45s behind singleflight.
+func (r *channelMonitorV2Repository) GetModelPerformanceLive(ctx context.Context, filter service.ChannelMonitorV2Filter) (service.PlazaPerformanceFacts, error) {
+	var empty service.PlazaPerformanceFacts
+	if r == nil || r.db == nil || len(filter.AllowedGroupIDs) == 0 || len(filter.Platforms) != 1 || filter.ExactModel == "" || filter.Bucket <= 0 || !filter.Start.Before(filter.End) {
+		return empty, nil
+	}
+	platform := filter.Platforms[0]
+	groupIDs := slices.Clone(filter.AllowedGroupIDs)
+	slices.Sort(groupIDs)
+	bucketSeconds := int64(filter.Bucket / time.Second)
+	if bucketSeconds <= 0 {
+		return empty, nil
+	}
+	key := fmt.Sprintf("%s/%s/%d/%d/%d/%v/%s", platform, filter.Range, filter.Start.Unix(), filter.End.Unix(), bucketSeconds, groupIDs, filter.ExactModel)
+	if cached, ok := r.plazaLive.get(key); ok {
+		return cached, nil
+	}
+	pending := r.plazaLive.load.DoChan(key, func() (any, error) {
+		if cached, ok := r.plazaLive.get(key); ok {
+			return cached, nil
+		}
+		queryCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
+		defer cancel()
+		facts, err := r.queryModelPerformanceLive(queryCtx, filter, platform, groupIDs, bucketSeconds)
+		if errors.Is(queryCtx.Err(), context.DeadlineExceeded) {
+			return empty, nil
+		}
+		if err == nil {
+			r.plazaLive.put(key, facts)
+		}
+		return facts, err
+	})
+	select {
+	case <-ctx.Done():
+		return empty, ctx.Err()
+	case res := <-pending:
+		if res.Err != nil {
+			return empty, res.Err
+		}
+		facts, _ := res.Val.(service.PlazaPerformanceFacts)
+		return facts, nil
+	}
+}
+
+func (r *channelMonitorV2Repository) queryModelPerformanceLive(
+	ctx context.Context,
+	filter service.ChannelMonitorV2Filter,
+	platform string,
+	groupIDs []int64,
+	bucketSeconds int64,
+) (service.PlazaPerformanceFacts, error) {
+	type bucketKey struct {
+		group int64
+		start int64
+	}
+	samples := make(map[bucketKey]service.PlazaPerformanceSample)
+	generation := make(map[int64]service.PlazaPerformanceGeneration)
+
+	usageRows, err := r.db.QueryContext(ctx, `
+		SELECT COALESCE(ul.group_id, 0) AS group_id,
+		       to_timestamp(floor(extract(epoch from ul.created_at) / $5) * $5) AS bucket_start,
+		       COUNT(DISTINCT COALESCE(NULLIF(ul.request_id, ''), 'usage:' || ul.id::text)) AS successes,
+		       COALESCE(SUM(ul.first_token_ms) FILTER (WHERE ul.first_token_ms IS NOT NULL AND ul.first_token_ms >= 0), 0) AS ttft_sum_ms,
+		       COUNT(ul.first_token_ms) FILTER (WHERE ul.first_token_ms IS NOT NULL AND ul.first_token_ms >= 0) AS ttft_count,
+		       COALESCE(SUM(ul.duration_ms) FILTER (WHERE ul.duration_ms IS NOT NULL AND ul.duration_ms >= 0), 0) AS latency_sum_ms,
+		       COUNT(ul.duration_ms) FILTER (WHERE ul.duration_ms IS NOT NULL AND ul.duration_ms >= 0) AS latency_count,
+		       COALESCE(SUM(ul.output_tokens) FILTER (WHERE ul.output_tokens > 0 AND ul.first_token_ms >= 0 AND ul.duration_ms > ul.first_token_ms), 0) AS gen_output_tokens,
+		       COALESCE(SUM(ul.duration_ms::bigint - ul.first_token_ms) FILTER (WHERE ul.output_tokens > 0 AND ul.first_token_ms >= 0 AND ul.duration_ms > ul.first_token_ms), 0) AS gen_duration_ms
+		FROM usage_logs ul
+		LEFT JOIN groups g ON g.id = ul.group_id
+		LEFT JOIN accounts a ON a.id = ul.account_id
+		WHERE ul.created_at >= $1 AND ul.created_at < $2
+		  AND ul.group_id = ANY($3)
+		  AND `+channelMonitorV2PlatformSQL+` = $4
+		  AND lower(COALESCE(NULLIF(BTRIM(ul.requested_model), ''), ul.model)) = $6
+		  AND `+usageLogSuccessFilterUL+`
+		  AND COALESCE(ul.request_type, 0) NOT IN (4, 6)
+		GROUP BY 1, 2`,
+		filter.Start, filter.End, pq.Array(groupIDs), platform, bucketSeconds, filter.ExactModel,
+	)
+	if err != nil {
+		return service.PlazaPerformanceFacts{}, fmt.Errorf("load live model performance usage: %w", err)
+	}
+	defer func() { _ = usageRows.Close() }()
+	for usageRows.Next() {
+		var (
+			groupID         int64
+			bucketStart     time.Time
+			successes       int64
+			ttftSum         int64
+			ttftCount       int64
+			latencySum      int64
+			latencyCount    int64
+			genOutputTokens int64
+			genDurationMs   int64
+		)
+		if err := usageRows.Scan(
+			&groupID, &bucketStart, &successes,
+			&ttftSum, &ttftCount, &latencySum, &latencyCount,
+			&genOutputTokens, &genDurationMs,
+		); err != nil {
+			return service.PlazaPerformanceFacts{}, fmt.Errorf("scan live model performance usage: %w", err)
+		}
+		bucketUTC := bucketStart.UTC()
+		key := bucketKey{group: groupID, start: bucketUTC.Unix()}
+		sample := samples[key]
+		sample.GroupID = groupID
+		sample.BucketStart = bucketUTC
+		sample.Successes += successes
+		sample.TTFTSumMs += ttftSum
+		sample.TTFTCount += ttftCount
+		sample.LatencySumMs += latencySum
+		sample.LatencyCount += latencyCount
+		samples[key] = sample
+		if genOutputTokens > 0 && genDurationMs > 0 {
+			gen := generation[groupID]
+			gen.OutputTokens += genOutputTokens
+			gen.DurationMs += genDurationMs
+			generation[groupID] = gen
+		}
+	}
+	if err := usageRows.Err(); err != nil {
+		return service.PlazaPerformanceFacts{}, fmt.Errorf("iterate live model performance usage: %w", err)
+	}
+
+	errorRows, err := r.db.QueryContext(ctx, `
+		SELECT COALESCE(e.group_id, 0) AS group_id,
+		       to_timestamp(floor(extract(epoch from e.created_at) / $5) * $5) AS bucket_start,
+		       COUNT(DISTINCT COALESCE(NULLIF(e.request_id, ''), 'error:' || e.id::text)) AS failures
+		FROM ops_error_logs e
+		LEFT JOIN groups g ON g.id = e.group_id
+		LEFT JOIN accounts a ON a.id = e.account_id
+		WHERE e.created_at >= $1 AND e.created_at < $2
+		  AND e.group_id = ANY($3)
+		  AND lower(CASE
+		    WHEN g.platform = 'composite' THEN COALESCE(NULLIF(TRIM(a.platform), ''), NULLIF(NULLIF(lower(TRIM(e.platform)), ''), 'composite'), 'unknown')
+		    ELSE COALESCE(NULLIF(TRIM(e.platform), ''), 'unknown')
+		  END) = $4
+		  AND lower(COALESCE(NULLIF(BTRIM(e.requested_model), ''), e.model)) = $6
+		  AND NOT e.is_count_tokens
+		  AND COALESCE(e.status_code, 0) >= 400
+		  AND COALESCE(e.status_code, 0) NOT IN (400, 401, 403, 404, 422, 499)
+		GROUP BY 1, 2`,
+		filter.Start, filter.End, pq.Array(groupIDs), platform, bucketSeconds, filter.ExactModel,
+	)
+	if err != nil {
+		return service.PlazaPerformanceFacts{}, fmt.Errorf("load live model performance errors: %w", err)
+	}
+	defer func() { _ = errorRows.Close() }()
+	for errorRows.Next() {
+		var (
+			groupID     int64
+			bucketStart time.Time
+			failures    int64
+		)
+		if err := errorRows.Scan(&groupID, &bucketStart, &failures); err != nil {
+			return service.PlazaPerformanceFacts{}, fmt.Errorf("scan live model performance errors: %w", err)
+		}
+		bucketUTC := bucketStart.UTC()
+		key := bucketKey{group: groupID, start: bucketUTC.Unix()}
+		sample := samples[key]
+		sample.GroupID = groupID
+		sample.BucketStart = bucketUTC
+		sample.Failures += failures
+		samples[key] = sample
+	}
+	if err := errorRows.Err(); err != nil {
+		return service.PlazaPerformanceFacts{}, fmt.Errorf("iterate live model performance errors: %w", err)
+	}
+
+	buckets := make([]service.PlazaPerformanceSample, 0, len(samples))
+	for _, sample := range samples {
+		buckets = append(buckets, sample)
+	}
+	var genOut map[int64]service.PlazaPerformanceGeneration
+	if len(generation) > 0 {
+		genOut = generation
+	}
+	return service.PlazaPerformanceFacts{
+		Buckets:    buckets,
+		Generation: genOut,
+	}, nil
+}

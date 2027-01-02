@@ -751,7 +751,30 @@ func validatePricingEntries(pricing []ChannelModelPricing) error {
 	if err := validateReasoningEffortMultipliers(pricing); err != nil {
 		return err
 	}
+	if err := validateAndNormalizePricingVideoMetadata(pricing); err != nil {
+		return err
+	}
 	return validatePricingTimePricing(pricing)
+}
+
+func validateAndNormalizePricingVideoMetadata(pricing []ChannelModelPricing) error {
+	for i := range pricing {
+		meta := pricing[i].VideoMetadata
+		if meta == nil {
+			continue
+		}
+		if meta.MaxRefImages != nil && *meta.MaxRefImages < 0 {
+			return infraerrors.BadRequest("INVALID_VIDEO_METADATA", "video_metadata.max_ref_images must be >= 0")
+		}
+		if meta.MaxRefVideos != nil && *meta.MaxRefVideos < 0 {
+			return infraerrors.BadRequest("INVALID_VIDEO_METADATA", "video_metadata.max_ref_videos must be >= 0")
+		}
+		if meta.MaxRefAudios != nil && *meta.MaxRefAudios < 0 {
+			return infraerrors.BadRequest("INVALID_VIDEO_METADATA", "video_metadata.max_ref_audios must be >= 0")
+		}
+		pricing[i].VideoMetadata = meta.Normalize()
+	}
+	return nil
 }
 
 func validateReasoningEffortMultipliers(pricing []ChannelModelPricing) error {

@@ -784,4 +784,40 @@ describe('PlazaModelPricingTable DeepSeek 工具端点', () => {
       restore()
     }
   })
+
+  it('renders video capability matrix chips with channel metadata overrides and /s suffix for -ref-sec tiers', () => {
+    const fixedVideo: PlazaModel = {
+      name: 'seedance2.0-fixed',
+      platform: 'video',
+      pricing: {
+        billing_mode: 'per_request',
+        input_price: null,
+        output_price: null,
+        cache_write_price: null,
+        cache_read_price: null,
+        image_input_price: null,
+        image_output_price: null,
+        per_request_price: 1.5,
+        intervals: [
+          { min_tokens: 0, max_tokens: null, tier_label: '720p', input_price: null, output_price: null, cache_write_price: null, cache_read_price: null, per_request_price: 2.85 },
+          { min_tokens: 0, max_tokens: null, tier_label: '720p-ref-sec', input_price: null, output_price: null, cache_write_price: null, cache_read_price: null, per_request_price: 0.18 },
+        ],
+        video_metadata: {
+          duration_range: '4-20s',
+          first_last_frame: true,
+          video_edit_extend: true,
+        },
+      },
+      official_pricing: null,
+    }
+
+    const wrapper = mountTable([fixedVideo], 1, null, { platform: 'video' })
+    const capStrip = wrapper.get('[data-testid="plaza-video-capabilities"]')
+    expect(capStrip.text()).toContain('4-20s')
+    expect(capStrip.text()).toContain('480p / 720p / 1080p / 4k')
+    expect(capStrip.text()).toContain('modelPlaza.table.videoFirstLastFrameShort')
+    expect(capStrip.text()).toContain('modelPlaza.table.videoEditExtendShort')
+    expect(wrapper.text()).toContain('$2.85modelPlaza.table.perUnitRequest')
+    expect(wrapper.text()).toContain('$0.18modelPlaza.table.perUnitVideo')
+  })
 })

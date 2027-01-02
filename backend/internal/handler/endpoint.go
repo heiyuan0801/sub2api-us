@@ -267,6 +267,9 @@ func DeriveUpstreamEndpoint(inbound, rawRequestPath, platform string) string {
 	case service.PlatformTypeSafe:
 		return EndpointSystemOne
 
+	case service.PlatformVideo:
+		return inbound
+
 	case service.PlatformGemini:
 		if inbound == EndpointGeminiCachedContents {
 			return EndpointGeminiCachedContents
@@ -378,7 +381,7 @@ func GetUpstreamEndpoint(c *gin.Context, platform string) string {
 	// ForwardResult，不能把入站 /v1/responses 误报成上游端点。
 	// composite 组经 OpenAI handler 转发兼容池账号时同样适用：此时
 	// group 平台是 composite，若不读取该记录会错误回退到入站推导。
-	if platform == service.PlatformOpenAI || platform == service.PlatformGrok || platform == service.PlatformComposite || service.IsMultiProtocolAPIKeyProvider(platform) {
+	if platform == service.PlatformOpenAI || platform == service.PlatformGrok || platform == service.PlatformVideo || platform == service.PlatformComposite || service.IsMultiProtocolAPIKeyProvider(platform) {
 		if endpoint := service.GetActualOpenAIUpstreamEndpoint(c); endpoint != "" {
 			return endpoint
 		}

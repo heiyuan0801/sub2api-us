@@ -101,28 +101,139 @@ type AccountStatsPricingRule struct {
 
 // ChannelModelPricing 渠道模型定价条目
 type ChannelModelPricing struct {
-	ID                         int64               `json:"id,omitempty"`
-	ChannelID                  int64               `json:"channel_id,omitempty"`
-	Platform                   string              `json:"platform"` // 所属平台（anthropic/openai/gemini/...）
-	Models                     []string            `json:"models"`
-	BillingMode                BillingMode         `json:"billing_mode"`
-	InputPrice                 *float64            `json:"input_price"`
-	OutputPrice                *float64            `json:"output_price"`
-	CacheWritePrice            *float64            `json:"cache_write_price"`
-	CacheWrite1hPrice          *float64            `json:"cache_write_1h_price"`
-	CacheWrite12hPrice         *float64            `json:"cache_write_12h_price"`
-	CacheReadPrice             *float64            `json:"cache_read_price"`
-	FastMultiplier             *float64            `json:"fast_multiplier"`
-	FlexMultiplier             *float64            `json:"flex_multiplier"`
-	UltrafastMultiplier        *float64            `json:"ultrafast_multiplier"`
-	ReasoningEffortMultipliers map[string]float64  `json:"reasoning_effort_multipliers,omitempty"`
-	ImageInputPrice            *float64            `json:"image_input_price"`
-	ImageOutputPrice           *float64            `json:"image_output_price"`
-	PerRequestPrice            *float64            `json:"per_request_price"`
-	Intervals                  []PricingInterval   `json:"intervals"`
-	TimePricing                *ChannelTimePricing `json:"time_pricing,omitempty"`
-	CreatedAt                  time.Time           `json:"created_at,omitempty"`
-	UpdatedAt                  time.Time           `json:"updated_at,omitempty"`
+	ID                         int64                 `json:"id,omitempty"`
+	ChannelID                  int64                 `json:"channel_id,omitempty"`
+	Platform                   string                `json:"platform"` // 所属平台（anthropic/openai/gemini/...）
+	Models                     []string              `json:"models"`
+	BillingMode                BillingMode           `json:"billing_mode"`
+	InputPrice                 *float64              `json:"input_price"`
+	OutputPrice                *float64              `json:"output_price"`
+	CacheWritePrice            *float64              `json:"cache_write_price"`
+	CacheWrite1hPrice          *float64              `json:"cache_write_1h_price"`
+	CacheWrite12hPrice         *float64              `json:"cache_write_12h_price"`
+	CacheReadPrice             *float64              `json:"cache_read_price"`
+	FastMultiplier             *float64              `json:"fast_multiplier"`
+	FlexMultiplier             *float64              `json:"flex_multiplier"`
+	UltrafastMultiplier        *float64              `json:"ultrafast_multiplier"`
+	ReasoningEffortMultipliers map[string]float64    `json:"reasoning_effort_multipliers,omitempty"`
+	ImageInputPrice            *float64              `json:"image_input_price"`
+	ImageOutputPrice           *float64              `json:"image_output_price"`
+	PerRequestPrice            *float64              `json:"per_request_price"`
+	Intervals                  []PricingInterval     `json:"intervals"`
+	TimePricing                *ChannelTimePricing   `json:"time_pricing,omitempty"`
+	VideoMetadata              *ChannelVideoMetadata `json:"video_metadata,omitempty"`
+	CreatedAt                  time.Time             `json:"created_at,omitempty"`
+	UpdatedAt                  time.Time             `json:"updated_at,omitempty"`
+}
+
+// ChannelVideoMetadata 视频模型在模型广场与详情页的可选能力展示覆写配置。
+// 留空（nil 或空字段）时前端自动继承内置 28 款视频模型默认能力矩阵；填写后实时覆写对应项。
+type ChannelVideoMetadata struct {
+	DurationRange       string   `json:"duration_range,omitempty"`
+	Resolutions         []string `json:"resolutions,omitempty"`
+	MaxRefImages        *int     `json:"max_ref_images,omitempty"`
+	RefImagesNote       string   `json:"ref_images_note,omitempty"`
+	MaxRefVideos        *int     `json:"max_ref_videos,omitempty"`
+	RefVideosNote       string   `json:"ref_videos_note,omitempty"`
+	MaxRefAudios        *int     `json:"max_ref_audios,omitempty"`
+	RefAudiosNote       string   `json:"ref_audios_note,omitempty"`
+	FirstLastFrame      *bool    `json:"first_last_frame,omitempty"`
+	FirstLastFrameNote  string   `json:"first_last_frame_note,omitempty"`
+	VideoEditExtend     *bool    `json:"video_edit_extend,omitempty"`
+	VideoEditExtendNote string   `json:"video_edit_extend_note,omitempty"`
+	RefVideoBillingNote string   `json:"ref_video_billing_note,omitempty"`
+}
+
+// IsEmpty reports whether no display metadata override field is populated.
+func (m *ChannelVideoMetadata) IsEmpty() bool {
+	if m == nil {
+		return true
+	}
+	return strings.TrimSpace(m.DurationRange) == "" &&
+		len(m.Resolutions) == 0 &&
+		m.MaxRefImages == nil &&
+		strings.TrimSpace(m.RefImagesNote) == "" &&
+		m.MaxRefVideos == nil &&
+		strings.TrimSpace(m.RefVideosNote) == "" &&
+		m.MaxRefAudios == nil &&
+		strings.TrimSpace(m.RefAudiosNote) == "" &&
+		m.FirstLastFrame == nil &&
+		strings.TrimSpace(m.FirstLastFrameNote) == "" &&
+		m.VideoEditExtend == nil &&
+		strings.TrimSpace(m.VideoEditExtendNote) == "" &&
+		strings.TrimSpace(m.RefVideoBillingNote) == ""
+}
+
+// Normalize trims string values and cleans resolution entries, returning nil if empty.
+func (m *ChannelVideoMetadata) Normalize() *ChannelVideoMetadata {
+	if m == nil {
+		return nil
+	}
+	out := m.Clone()
+	out.DurationRange = strings.TrimSpace(out.DurationRange)
+	out.RefImagesNote = strings.TrimSpace(out.RefImagesNote)
+	out.RefVideosNote = strings.TrimSpace(out.RefVideosNote)
+	out.RefAudiosNote = strings.TrimSpace(out.RefAudiosNote)
+	out.FirstLastFrameNote = strings.TrimSpace(out.FirstLastFrameNote)
+	out.VideoEditExtendNote = strings.TrimSpace(out.VideoEditExtendNote)
+	out.RefVideoBillingNote = strings.TrimSpace(out.RefVideoBillingNote)
+	if len(out.Resolutions) > 0 {
+		cleaned := make([]string, 0, len(out.Resolutions))
+		seen := make(map[string]struct{}, len(out.Resolutions))
+		for _, r := range out.Resolutions {
+			trimmed := strings.TrimSpace(r)
+			if trimmed == "" {
+				continue
+			}
+			key := strings.ToLower(trimmed)
+			if _, ok := seen[key]; ok {
+				continue
+			}
+			seen[key] = struct{}{}
+			cleaned = append(cleaned, trimmed)
+		}
+		if len(cleaned) == 0 {
+			out.Resolutions = nil
+		} else {
+			out.Resolutions = cleaned
+		}
+	}
+	if out.IsEmpty() {
+		return nil
+	}
+	return out
+}
+
+// Clone returns a deep copy of ChannelVideoMetadata.
+func (m *ChannelVideoMetadata) Clone() *ChannelVideoMetadata {
+	if m == nil {
+		return nil
+	}
+	cp := *m
+	if m.Resolutions != nil {
+		cp.Resolutions = append([]string(nil), m.Resolutions...)
+	}
+	if m.MaxRefImages != nil {
+		v := *m.MaxRefImages
+		cp.MaxRefImages = &v
+	}
+	if m.MaxRefVideos != nil {
+		v := *m.MaxRefVideos
+		cp.MaxRefVideos = &v
+	}
+	if m.MaxRefAudios != nil {
+		v := *m.MaxRefAudios
+		cp.MaxRefAudios = &v
+	}
+	if m.FirstLastFrame != nil {
+		v := *m.FirstLastFrame
+		cp.FirstLastFrame = &v
+	}
+	if m.VideoEditExtend != nil {
+		v := *m.VideoEditExtend
+		cp.VideoEditExtend = &v
+	}
+	return &cp
 }
 
 // ChannelTimePricing 渠道模型定价的分时倍率配置。
@@ -246,6 +357,7 @@ func (p ChannelModelPricing) Clone() ChannelModelPricing {
 			cp.TimePricing.Periods = append([]ChannelTimePricingPeriod(nil), p.TimePricing.Periods...)
 		}
 	}
+	cp.VideoMetadata = p.VideoMetadata.Clone()
 	return cp
 }
 

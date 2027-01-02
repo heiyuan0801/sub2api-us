@@ -173,6 +173,7 @@ export default {
       "groupDescription": "Average latency, TTFT, TPS and success rate",
       "latencyTitle": "Latency trend ({range})",
       "latencyDescription": "Average time to first token",
+      "e2eLatencyDescription": "Average end-to-end completion time",
       "availabilityTitle": "Availability ({range})",
       "availabilityDescription": "Success rate excludes errors ignored by monitor settings and includes the current time bucket.",
       "incidents": "{count} affected time buckets",

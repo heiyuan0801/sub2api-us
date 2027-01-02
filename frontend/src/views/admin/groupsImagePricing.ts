@@ -10,13 +10,13 @@ export const supportsImagePricingPlatform = (platform: string): boolean =>
   imagePricingPlatforms.has(platform);
 
 // 与后端 DefaultAllowImageGenerationForPlatform 一致：这些平台新建分组默认允许生图/视频生成。
-const imageGenerationDefaultPlatforms = new Set(["antigravity", "gemini", "grok", "qwen"]);
+const imageGenerationDefaultPlatforms = new Set(["antigravity", "gemini", "grok", "qwen", "video"]);
 
 export const defaultAllowImageGenerationForPlatform = (platform: string): boolean =>
   imageGenerationDefaultPlatforms.has(platform);
 
 export const supportsVideoPricingPlatform = (platform: string): boolean =>
-  platform === "grok" || platform === "qwen";
+  platform === "grok" || platform === "qwen" || platform === "video";
 
 export const imagePricingI18nKey = (_platform: string, key: string): string =>
   `admin.groups.imagePricing.${key}`;
@@ -67,6 +67,11 @@ const defaultVideoPricePlaceholders: Record<
     video_price_480p: "0.05",
     video_price_720p: "0.10",
     video_price_1080p: "0.15",
+  },
+  video: {
+    video_price_480p: "0.03",
+    video_price_720p: "0.06",
+    video_price_1080p: "0.12",
   },
 };
 

@@ -225,6 +225,7 @@
               v-for="(iv, idx) in entry.intervals"
               :key="idx"
               :interval="iv"
+              :platform="props.platform"
               :mode="entry.billing_mode"
               @update="updateInterval(idx, $event)"
               @remove="removeInterval(idx)"
@@ -261,6 +262,7 @@
               v-for="(iv, idx) in entry.intervals"
               :key="idx"
               :interval="iv"
+              :platform="props.platform"
               :mode="entry.billing_mode"
               @update="updateInterval(idx, $event)"
               @remove="removeInterval(idx)"
@@ -268,7 +270,14 @@
           </div>
         </div>
 
-        <div class="mt-3 border-t border-gray-200 pt-3 dark:border-dark-600" data-testid="reasoning-effort-multipliers">
+        <VideoMetadataSection
+          v-if="showVideoMetadataSection"
+          :model-value="entry.video_metadata"
+          :models="entry.models"
+          @update:model-value="emit('update', { ...entry, video_metadata: $event })"
+        />
+
+        <div v-if="props.platform !== 'video'" class="mt-3 border-t border-gray-200 pt-3 dark:border-dark-600" data-testid="reasoning-effort-multipliers">
           <div class="flex items-center justify-between gap-2">
             <label class="text-xs font-medium text-gray-500 dark:text-gray-400">
               {{ t('admin.channels.form.reasoningEffortMultipliers') }}
@@ -317,6 +326,7 @@ import Icon from '@/components/icons/Icon.vue'
 import IntervalRow from './IntervalRow.vue'
 import ModelTagInput from './ModelTagInput.vue'
 import TimePricingSection from './TimePricingSection.vue'
+import VideoMetadataSection from './VideoMetadataSection.vue'
 import type { PricingFormEntry, IntervalFormEntry } from './types'
 import { perTokenToMTok, getPlatformTagClass, isValidPositiveMultiplier, validateReasoningEffortMultipliers } from './types'
 import { REASONING_EFFORT_LEVELS, type ReasoningEffortLevel } from '@/constants/channel'
@@ -371,14 +381,22 @@ function updateReasoningEffortMultiplier(effort: ReasoningEffortLevel, value: st
   })
 }
 
+const showVideoMetadataSection = computed(() =>
+  props.platform === 'video' || props.entry.billing_mode === 'video'
+)
+
 function emitField(field: keyof PricingFormEntry, value: string) {
   emit('update', { ...props.entry, [field]: value === '' ? null : value })
 }
 
 function addInterval() {
   const intervals = [...(props.entry.intervals || [])]
+  const videoFixedLabels = ['480p', '720p', '1080p', '4k', '480p-ref-sec', '720p-ref-sec', '1080p-ref-sec', '4k-ref-sec']
+  const tierLabel = props.platform === 'video' && props.entry.billing_mode === 'per_request'
+    ? (videoFixedLabels[intervals.length] || '')
+    : ''
   intervals.push({
-    min_tokens: 0, max_tokens: null, tier_label: '',
+    min_tokens: 0, max_tokens: null, tier_label: tierLabel,
     input_price: null, output_price: null, cache_write_price: null,
     cache_write_1h_price: null,
     cache_write_12h_price: null,
@@ -393,7 +411,7 @@ function addInterval() {
 function addMediaTier() {
   const intervals = [...(props.entry.intervals || [])]
   const labels = props.entry.billing_mode === 'video'
-    ? ['480p', '720p', '1080p']
+    ? ['480p', '720p', '1080p', '2k', '4k', '360p', '768p', '1088p', '720p-ref', '1080p-ref', '4k-ref']
     : ['1K', '2K', '4K', '8K', 'HD']
   intervals.push({
     min_tokens: 0, max_tokens: null, tier_label: labels[intervals.length] || '',

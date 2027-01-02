@@ -173,6 +173,7 @@ export default {
       "groupDescription": "平均延迟、TTFT、TPS 和成功率",
       "latencyTitle": "延迟趋势（{range}）",
       "latencyDescription": "平均首 Token 延迟",
+      "e2eLatencyDescription": "平均端到端完成耗时",
       "availabilityTitle": "可用率（{range}）",
       "availabilityDescription": "成功率排除监控配置中的忽略项，统计包含当前尚未结束的时段。",
       "incidents": "{count} 个异常时段",

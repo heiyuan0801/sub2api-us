@@ -184,5 +184,13 @@ func LookupVideoModelPrice(prices map[string]map[string]float64, model, resoluti
 		p := price
 		return &p
 	}
+	for _, suffix := range []string{"-ref-sec", "-ref"} {
+		if strings.HasSuffix(tier, suffix) {
+			if price, ok := tierPrices[strings.TrimSuffix(tier, suffix)]; ok {
+				p := price
+				return &p
+			}
+		}
+	}
 	return nil
 }

@@ -186,7 +186,7 @@ func ParseHappyWanRequest(body []byte) (GrokMediaRequestInfo, error) {
 		resStr := strings.TrimSpace(resVal.String())
 		if resStr != "" {
 			normalized, ok := LookupVideoBillingResolution(resStr)
-			if !ok {
+			if !ok || (normalized != VideoBillingResolution480P && normalized != VideoBillingResolution720P && normalized != VideoBillingResolution1080P) {
 				return info, fmt.Errorf("parameters.resolution must be 480P, 720P, or 1080P")
 			}
 			info.Resolution = normalized

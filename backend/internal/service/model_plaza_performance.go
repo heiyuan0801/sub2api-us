@@ -46,8 +46,9 @@ type PlazaPerformanceBucket struct {
 
 type PlazaPerformanceTrendPoint struct {
 	PlazaPerformanceBucket
-	AvgTTFTMs  *float64 `json:"avg_ttft_ms"`
-	TTFTStatus string   `json:"ttft_status"`
+	AvgTTFTMs    *float64 `json:"avg_ttft_ms"`
+	AvgLatencyMs *float64 `json:"avg_latency_ms,omitempty"`
+	TTFTStatus   string   `json:"ttft_status"`
 }
 
 type PlazaPerformanceGroup struct {
@@ -65,6 +66,14 @@ type PlazaPerformance struct {
 	Trend         []PlazaPerformanceTrendPoint `json:"trend"`
 }
 
+// PlazaModelPerformanceLiveReader is an optional repository extension used when
+// Channel Monitor runs in V1 (active probe) mode and V2 passive rollup tables
+// are paused. Implementations query usage_logs + ops_error_logs directly with
+// strict model/group scoping and short-lived caching.
+type PlazaModelPerformanceLiveReader interface {
+	GetModelPerformanceLive(ctx context.Context, filter ChannelMonitorV2Filter) (PlazaPerformanceFacts, error)
+}
+
 // ModelPerformance reads the passive monitor's measured values for a single
 // catalog model. The caller must provide the visible catalog groups and a
 // separate allowlist in filter for viewing their monitoring data.
@@ -77,20 +86,31 @@ func (s *ChannelMonitorV2Service) ModelPerformance(ctx context.Context, filter C
 	model := strings.ToLower(filter.Models[0])
 	// Every query must remain bound to the catalog allowlist. Monitoring may
 	// be off even while the pricing part of the model plaza remains available.
-	if filter.RestrictGroups && len(filter.AllowedGroupIDs) > 0 && s.settings != nil &&
-		s.settings.GetChannelMonitorRuntime(ctx).PassiveAggregationAllowed() {
-		filter.ExactModel = model
-		scoped, cfg, err := s.prepareQuery(ctx, filter)
-		if err != nil && !errors.Is(err, ErrChannelMonitorDisabled) {
-			return nil, err
-		}
-		if cfg != nil {
-			thresholds = NormalizeChannelMonitorV2HealthThresholds(cfg.HealthThresholds)
-			// Generation TPS measures decoding speed. Only the V2 RPM/TPM
-			// traffic-volume counters honor the HideThroughput setting.
-			facts, err = s.repo.GetModelPerformance(ctx, scoped, *cfg)
-			if err != nil {
+	if filter.RestrictGroups && len(filter.AllowedGroupIDs) > 0 && s.settings != nil {
+		rt := s.settings.GetChannelMonitorRuntime(ctx)
+		if rt.PassiveAggregationAllowed() {
+			filter.ExactModel = model
+			scoped, cfg, err := s.prepareQuery(ctx, filter)
+			if err != nil && !errors.Is(err, ErrChannelMonitorDisabled) {
 				return nil, err
+			}
+			if cfg != nil {
+				thresholds = NormalizeChannelMonitorV2HealthThresholds(cfg.HealthThresholds)
+				// Generation TPS measures decoding speed. Only the V2 RPM/TPM
+				// traffic-volume counters honor the HideThroughput setting.
+				facts, err = s.repo.GetModelPerformance(ctx, scoped, *cfg)
+				if err != nil {
+					return nil, err
+				}
+			}
+		} else if rt.Enabled {
+			if liveReader, ok := s.repo.(PlazaModelPerformanceLiveReader); ok {
+				filter.ExactModel = model
+				var err error
+				facts, err = liveReader.GetModelPerformanceLive(ctx, filter)
+				if err != nil {
+					return nil, err
+				}
 			}
 		}
 	}
@@ -152,6 +172,7 @@ func buildPlazaPerformance(filter ChannelMonitorV2Filter, groups []PlazaGroup, g
 		}
 		point := PlazaPerformanceTrendPoint{PlazaPerformanceBucket: bucket, TTFTStatus: "unknown"}
 		point.AvgTTFTMs = performanceRatio(sample.TTFTSumMs, sample.TTFTCount)
+		point.AvgLatencyMs = performanceRatio(sample.LatencySumMs, sample.LatencyCount)
 		if point.AvgTTFTMs != nil {
 			point.TTFTStatus = healthBand(*point.AvgTTFTMs, float64(thresholds.WarningTTFTMs), float64(thresholds.CriticalTTFTMs))
 		}

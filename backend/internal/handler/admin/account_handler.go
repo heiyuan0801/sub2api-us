@@ -3050,6 +3050,30 @@ func (h *AccountHandler) respondAvailableModels(c *gin.Context, account *service
 		return
 	}
 
+	if account.Platform == service.PlatformVideo {
+		mapping := account.GetModelMapping()
+		var ids []string
+		if len(mapping) > 0 {
+			ids = make([]string, 0, len(mapping))
+			for requestedModel := range mapping {
+				if trimmed := strings.TrimSpace(requestedModel); trimmed != "" && !strings.Contains(trimmed, "*") {
+					ids = append(ids, trimmed)
+				}
+			}
+			sort.Strings(ids)
+		} else if allowed := account.GetConfiguredAllowedModels(); len(allowed) > 0 {
+			ids = append([]string(nil), allowed...)
+		} else {
+			ids = service.DefaultVideoModelIDs()
+		}
+		models := make([]claude.Model, 0, len(ids))
+		for _, id := range ids {
+			models = append(models, claude.Model{ID: id, Type: "model", DisplayName: id})
+		}
+		response.Success(c, models)
+		return
+	}
+
 	// Handle Claude/Anthropic accounts
 	// For OAuth and Setup-Token accounts: return default models
 	if account.IsOAuth() {

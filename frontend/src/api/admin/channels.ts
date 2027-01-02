@@ -39,6 +39,22 @@ export interface ChannelTimePricing {
   periods: ChannelTimePricingPeriod[]
 }
 
+export interface ChannelVideoMetadata {
+  duration_range?: string
+  resolutions?: string[]
+  max_ref_images?: number | null
+  ref_images_note?: string
+  max_ref_videos?: number | null
+  ref_videos_note?: string
+  max_ref_audios?: number | null
+  ref_audios_note?: string
+  first_last_frame?: boolean | null
+  first_last_frame_note?: string
+  video_edit_extend?: boolean | null
+  video_edit_extend_note?: string
+  ref_video_billing_note?: string
+}
+
 export interface ChannelModelPricing {
   id?: number
   platform: string
@@ -59,6 +75,7 @@ export interface ChannelModelPricing {
   per_request_price: number | null
   intervals: PricingInterval[]
   time_pricing: ChannelTimePricing | null
+  video_metadata?: ChannelVideoMetadata | null
 }
 
 export interface AccountStatsPricingRule {

@@ -155,6 +155,7 @@ export interface PlazaPerformanceBucket {
 
 export interface PlazaPerformancePoint extends PlazaPerformanceBucket {
   avg_ttft_ms: number | null
+  avg_latency_ms?: number | null
   ttft_status?: 'healthy' | 'warning' | 'critical' | 'unknown'
 }
 

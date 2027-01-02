@@ -19,13 +19,17 @@ describe("groups image pricing platform support", () => {
     expect(imagePricingPlatforms.has("grok")).toBe(true);
   });
 
-  it("enables video pricing controls for Grok and Qwen", () => {
+  it("enables video pricing controls for Grok, Qwen, and AI Video", () => {
     expect(supportsVideoPricingPlatform("grok")).toBe(true);
     expect(supportsVideoPricingPlatform("qwen")).toBe(true);
+    expect(supportsVideoPricingPlatform("video")).toBe(true);
     expect(supportsVideoPricingPlatform("openai")).toBe(false);
     expect(getVideoPricePlaceholder("qwen", "video_price_480p")).toBe("0.05");
     expect(getVideoPricePlaceholder("qwen", "video_price_720p")).toBe("0.10");
     expect(getVideoPricePlaceholder("qwen", "video_price_1080p")).toBe("0.15");
+    expect(getVideoPricePlaceholder("video", "video_price_480p")).toBe("0.03");
+    expect(getVideoPricePlaceholder("video", "video_price_720p")).toBe("0.06");
+    expect(getVideoPricePlaceholder("video", "video_price_1080p")).toBe("0.12");
   });
 
   it("keeps non-media group platforms out of the image pricing controls", () => {
@@ -37,6 +41,7 @@ describe("groups image pricing platform support", () => {
     expect(defaultAllowImageGenerationForPlatform("gemini")).toBe(true);
     expect(defaultAllowImageGenerationForPlatform("antigravity")).toBe(true);
     expect(defaultAllowImageGenerationForPlatform("qwen")).toBe(true);
+    expect(defaultAllowImageGenerationForPlatform("video")).toBe(true);
     expect(defaultAllowImageGenerationForPlatform("composite")).toBe(false);
     expect(defaultAllowImageGenerationForPlatform("openai")).toBe(false);
   });

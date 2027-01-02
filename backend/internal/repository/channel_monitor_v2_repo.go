@@ -15,8 +15,9 @@ import (
 )
 
 type channelMonitorV2Repository struct {
-	db       *sql.DB
-	plazaTPS plazaTPSCache
+	db        *sql.DB
+	plazaTPS  plazaTPSCache
+	plazaLive plazaLivePerformanceCache
 }
 
 func NewChannelMonitorV2Repository(db *sql.DB) service.ChannelMonitorV2Repository {

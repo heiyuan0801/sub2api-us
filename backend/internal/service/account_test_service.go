@@ -511,7 +511,53 @@ func (s *AccountTestService) testAccountConnectionForAccount(c *gin.Context, acc
 		return s.testTypeSafeAccountConnection(c, account, prompt)
 	}
 
+	if account.IsVideo() {
+		return s.testVideoAccountConnection(c, account, modelID)
+	}
+
 	return s.testClaudeAccountConnection(c, account, modelID)
+}
+
+func (s *AccountTestService) testVideoAccountConnection(c *gin.Context, account *Account, modelID string) error {
+	ctx := c.Request.Context()
+	testModelID := strings.TrimSpace(modelID)
+	if testModelID == "" {
+		testModelID = "seedance2.6"
+	}
+	if !account.SupportsOpenAIEndpointCapability(OpenAIEndpointCapabilityVideoRelay) {
+		return s.sendErrorAndEnd(c, "AI Video account requires a valid base_url and api_key")
+	}
+
+	c.Writer.Header().Set("Content-Type", "text/event-stream")
+	c.Writer.Header().Set("Cache-Control", "no-cache")
+	c.Writer.Header().Set("Connection", "keep-alive")
+	c.Writer.Header().Set("X-Accel-Buffering", "no")
+	c.Writer.Flush()
+
+	s.sendEvent(c, TestEvent{Type: "test_start", Model: testModelID})
+	s.sendEvent(c, TestEvent{Type: "status", Text: "Verifying AI Video upstream connectivity via GET /v1/models..."})
+
+	models, _, err := s.fetchUpstreamModelList(ctx, account)
+	if err != nil {
+		return s.sendErrorAndEnd(c, err.Error())
+	}
+	msg := fmt.Sprintf("Connected to AI Video upstream (%d models available).", len(models))
+	if modelID = strings.TrimSpace(modelID); modelID != "" {
+		mapped := account.GetMappedModel(modelID)
+		found := false
+		for _, m := range models {
+			if strings.EqualFold(strings.TrimSpace(m), mapped) {
+				found = true
+				break
+			}
+		}
+		if found {
+			msg = fmt.Sprintf("Connected to AI Video upstream (%d models available; %q confirmed).", len(models), mapped)
+		}
+	}
+	s.sendEvent(c, TestEvent{Type: "content", Text: msg})
+	s.sendEvent(c, TestEvent{Type: "test_complete", Success: true})
+	return nil
 }
 
 // testModelRoutedAccountConnection probes the native endpoint for the selected

@@ -51,6 +51,8 @@ var platformList = []PlatformSpec{
 	{ID: PlatformCline, DisplayName: "Cline", Gateway: PlatformGatewayOpenAI},
 	// Ollama Cloud 定价目录没有 ollama 条目，LiteLLMProvider 留空（不支持从定价目录同步模型）。
 	{ID: PlatformOllamaCloud, DisplayName: "Ollama Cloud", Gateway: PlatformGatewayOpenAI},
+	// 聚合 AI 视频平台（OpenAI 异步 /v1/videos 协议，按渠道/分组视频档位定价）。
+	{ID: PlatformVideo, DisplayName: "AI Video", Gateway: PlatformGatewayOpenAI},
 }
 
 var platformIndex = func() map[string]int {

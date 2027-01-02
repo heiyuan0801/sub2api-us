@@ -1,4 +1,4 @@
-import type { BillingMode, ChannelTimePricing, PricingInterval } from '@/api/admin/channels'
+import type { BillingMode, ChannelTimePricing, ChannelVideoMetadata, PricingInterval } from '@/api/admin/channels'
 import { REASONING_EFFORT_LEVELS } from '@/constants/channel'
 
 type TranslateFn = (key: string, params?: Record<string, unknown>) => string
@@ -21,6 +21,22 @@ export interface IntervalFormEntry {
   sort_order: number
 }
 
+export interface VideoMetadataFormEntry {
+  duration_range: string
+  resolutions: string[]
+  max_ref_images: number | string | null
+  ref_images_note: string
+  max_ref_videos: number | string | null
+  ref_videos_note: string
+  max_ref_audios: number | string | null
+  ref_audios_note: string
+  first_last_frame: 'inherit' | 'supported' | 'unsupported'
+  first_last_frame_note: string
+  video_edit_extend: 'inherit' | 'supported' | 'unsupported'
+  video_edit_extend_note: string
+  ref_video_billing_note: string
+}
+
 export interface PricingFormEntry {
   models: string[]
   billing_mode: BillingMode
@@ -39,6 +55,7 @@ export interface PricingFormEntry {
   per_request_price: number | string | null
   intervals: IntervalFormEntry[]
   time_pricing: TimePricingFormEntry
+  video_metadata?: VideoMetadataFormEntry | null
 }
 
 export interface TimePricingPeriodFormEntry {
@@ -75,6 +92,89 @@ export const COMMON_TIMEZONES = [
 
 export function createDefaultTimePricingForm(): TimePricingFormEntry {
   return { timezone: DEFAULT_TIME_PRICING_TIMEZONE, weekdays_only: false, periods: [] }
+}
+
+export function createDefaultVideoMetadataForm(): VideoMetadataFormEntry {
+  return {
+    duration_range: '',
+    resolutions: [],
+    max_ref_images: null,
+    ref_images_note: '',
+    max_ref_videos: null,
+    ref_videos_note: '',
+    max_ref_audios: null,
+    ref_audios_note: '',
+    first_last_frame: 'inherit',
+    first_last_frame_note: '',
+    video_edit_extend: 'inherit',
+    video_edit_extend_note: '',
+    ref_video_billing_note: '',
+  }
+}
+
+export function apiVideoMetadataToForm(value: ChannelVideoMetadata | null | undefined): VideoMetadataFormEntry {
+  if (!value) return createDefaultVideoMetadataForm()
+  return {
+    duration_range: value.duration_range || '',
+    resolutions: Array.isArray(value.resolutions) ? [...value.resolutions] : [],
+    max_ref_images: value.max_ref_images ?? null,
+    ref_images_note: value.ref_images_note || '',
+    max_ref_videos: value.max_ref_videos ?? null,
+    ref_videos_note: value.ref_videos_note || '',
+    max_ref_audios: value.max_ref_audios ?? null,
+    ref_audios_note: value.ref_audios_note || '',
+    first_last_frame: value.first_last_frame === true
+      ? 'supported'
+      : value.first_last_frame === false
+        ? 'unsupported'
+        : 'inherit',
+    first_last_frame_note: value.first_last_frame_note || '',
+    video_edit_extend: value.video_edit_extend === true
+      ? 'supported'
+      : value.video_edit_extend === false
+        ? 'unsupported'
+        : 'inherit',
+    video_edit_extend_note: value.video_edit_extend_note || '',
+    ref_video_billing_note: value.ref_video_billing_note || '',
+  }
+}
+
+function toOptionalNonNegativeInt(val: number | string | null | undefined): number | undefined {
+  if (val === null || val === undefined || val === '') return undefined
+  const num = Math.trunc(Number(val))
+  if (!Number.isFinite(num) || num < 0) return undefined
+  return num
+}
+
+export function formVideoMetadataToAPI(value: VideoMetadataFormEntry | null | undefined): ChannelVideoMetadata | null {
+  if (!value) return null
+  const resolutions = (value.resolutions || [])
+    .map(r => r.trim())
+    .filter(Boolean)
+  const out: ChannelVideoMetadata = {}
+  if (value.duration_range.trim()) out.duration_range = value.duration_range.trim()
+  if (resolutions.length > 0) out.resolutions = Array.from(new Set(resolutions))
+  const maxRefImages = toOptionalNonNegativeInt(value.max_ref_images)
+  if (maxRefImages !== undefined) out.max_ref_images = maxRefImages
+  if (value.ref_images_note.trim()) out.ref_images_note = value.ref_images_note.trim()
+  const maxRefVideos = toOptionalNonNegativeInt(value.max_ref_videos)
+  if (maxRefVideos !== undefined) out.max_ref_videos = maxRefVideos
+  if (value.ref_videos_note.trim()) out.ref_videos_note = value.ref_videos_note.trim()
+  const maxRefAudios = toOptionalNonNegativeInt(value.max_ref_audios)
+  if (maxRefAudios !== undefined) out.max_ref_audios = maxRefAudios
+  if (value.ref_audios_note.trim()) out.ref_audios_note = value.ref_audios_note.trim()
+  if (value.first_last_frame === 'supported') out.first_last_frame = true
+  else if (value.first_last_frame === 'unsupported') out.first_last_frame = false
+  if (value.first_last_frame_note.trim()) out.first_last_frame_note = value.first_last_frame_note.trim()
+  if (value.video_edit_extend === 'supported') out.video_edit_extend = true
+  else if (value.video_edit_extend === 'unsupported') out.video_edit_extend = false
+  if (value.video_edit_extend_note.trim()) out.video_edit_extend_note = value.video_edit_extend_note.trim()
+  if (value.ref_video_billing_note.trim()) out.ref_video_billing_note = value.ref_video_billing_note.trim()
+  return Object.keys(out).length > 0 ? out : null
+}
+
+export function hasVideoMetadataFormValues(value: VideoMetadataFormEntry | null | undefined): boolean {
+  return formVideoMetadataToAPI(value) !== null
 }
 
 export function apiTimePricingToForm(value: ChannelTimePricing | null | undefined): TimePricingFormEntry {

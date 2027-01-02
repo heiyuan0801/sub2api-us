@@ -50,6 +50,90 @@
         <p class="price-note">{{ t('publicSite.modelDetail.pricingSummaryHint') }}</p>
       </section>
 
+      <section
+        v-if="videoMeta"
+        class="video-capabilities-card"
+        data-testid="model-video-capabilities"
+        :aria-label="t('modelPlaza.table.videoCapabilitiesTitle')"
+      >
+        <h4>{{ t('modelPlaza.table.videoCapabilitiesTitle') }}</h4>
+        <dl class="video-capabilities-grid">
+          <div v-if="videoMeta.durationRange" class="video-cap-item">
+            <dt>{{ t('modelPlaza.table.videoDuration') }}</dt>
+            <dd class="video-cap-value">{{ videoMeta.durationRange }}</dd>
+          </div>
+          <div v-if="videoMeta.resolutions.length" class="video-cap-item">
+            <dt>{{ t('modelPlaza.table.videoResolutions') }}</dt>
+            <dd class="video-cap-chips">
+              <span v-for="res in videoMeta.resolutions" :key="res" class="video-res-chip">{{ res }}</span>
+            </dd>
+          </div>
+          <div v-if="videoMeta.maxRefImages != null || videoMeta.refImagesNote" class="video-cap-item">
+            <dt>{{ t('modelPlaza.table.videoRefImages') }}</dt>
+            <dd>
+              <span class="video-cap-value">
+                {{ videoMeta.maxRefImages != null && videoMeta.maxRefImages > 0
+                  ? t('modelPlaza.table.videoRefImagesLimit', { count: videoMeta.maxRefImages })
+                  : t('modelPlaza.table.videoUnsupported') }}
+              </span>
+              <span v-if="videoMeta.refImagesNote" class="video-cap-note">{{ videoMeta.refImagesNote }}</span>
+            </dd>
+          </div>
+          <div v-if="videoMeta.maxRefVideos != null || videoMeta.refVideosNote" class="video-cap-item">
+            <dt>{{ t('modelPlaza.table.videoRefVideos') }}</dt>
+            <dd>
+              <span class="video-cap-value">
+                {{ videoMeta.maxRefVideos != null && videoMeta.maxRefVideos > 0
+                  ? t('modelPlaza.table.videoRefVideosLimit', { count: videoMeta.maxRefVideos })
+                  : t('modelPlaza.table.videoUnsupported') }}
+              </span>
+              <span v-if="videoMeta.refVideosNote" class="video-cap-note">{{ videoMeta.refVideosNote }}</span>
+            </dd>
+          </div>
+          <div v-if="videoMeta.maxRefAudios != null || videoMeta.refAudiosNote" class="video-cap-item">
+            <dt>{{ t('modelPlaza.table.videoRefAudios') }}</dt>
+            <dd>
+              <span class="video-cap-value">
+                {{ videoMeta.maxRefAudios != null && videoMeta.maxRefAudios > 0
+                  ? t('modelPlaza.table.videoRefAudiosLimit', { count: videoMeta.maxRefAudios })
+                  : t('modelPlaza.table.videoUnsupported') }}
+              </span>
+              <span v-if="videoMeta.refAudiosNote" class="video-cap-note">{{ videoMeta.refAudiosNote }}</span>
+            </dd>
+          </div>
+          <div v-if="videoMeta.firstLastFrame != null || videoMeta.firstLastFrameNote" class="video-cap-item">
+            <dt>{{ t('modelPlaza.table.videoFirstLastFrame') }}</dt>
+            <dd>
+              <span
+                v-if="videoMeta.firstLastFrame != null"
+                class="video-cap-badge"
+                :class="videoMeta.firstLastFrame ? 'is-supported' : 'is-unsupported'"
+              >
+                {{ videoMeta.firstLastFrame ? t('modelPlaza.table.videoSupported') : t('modelPlaza.table.videoUnsupported') }}
+              </span>
+              <span v-if="videoMeta.firstLastFrameNote" class="video-cap-note">{{ videoMeta.firstLastFrameNote }}</span>
+            </dd>
+          </div>
+          <div v-if="videoMeta.videoEditExtend != null || videoMeta.videoEditExtendNote" class="video-cap-item">
+            <dt>{{ t('modelPlaza.table.videoEditExtend') }}</dt>
+            <dd>
+              <span
+                v-if="videoMeta.videoEditExtend != null"
+                class="video-cap-badge"
+                :class="videoMeta.videoEditExtend ? 'is-supported' : 'is-unsupported'"
+              >
+                {{ videoMeta.videoEditExtend ? t('modelPlaza.table.videoSupported') : t('modelPlaza.table.videoUnsupported') }}
+              </span>
+              <span v-if="videoMeta.videoEditExtendNote" class="video-cap-note">{{ videoMeta.videoEditExtendNote }}</span>
+            </dd>
+          </div>
+          <div v-if="videoMeta.refVideoBillingNote" class="video-cap-item video-cap-item--full">
+            <dt>{{ t('modelPlaza.table.videoRefBilling') }}</dt>
+            <dd class="video-cap-note">{{ videoMeta.refVideoBillingNote }}</dd>
+          </div>
+        </dl>
+      </section>
+
       <section v-if="selectedGroup.description || selectedGroup.is_exclusive || selectedGroup.subscription_type === 'subscription'" class="group-information">
         <h4>{{ t('publicSite.modelDetail.groupInformation') }}</h4>
         <p v-if="selectedGroup.description" class="group-description">{{ selectedGroup.description }}</p>
@@ -88,12 +172,13 @@ import Icon from '@/components/icons/Icon.vue'
 import type { ModelPlazaGroup, PlazaModel } from '@/api/modelPlaza'
 import { BILLING_MODE_IMAGE, BILLING_MODE_TOKEN, BILLING_MODE_VIDEO } from '@/constants/channel'
 import { isDeepSeekToolModel } from '@/utils/deepseekTools'
+import { resolveVideoDisplayMetadata } from '@/utils/videoModels'
 import PlazaGroupSection from './PlazaGroupSection.vue'
 import { catalogPrices, groupsForPlazaModel, unitPriceSuffixKey } from './catalogPricing'
 import PlazaPriceQuote from './PlazaPriceQuote.vue'
 
 const props = defineProps<{ model: PlazaModel; groups: ModelPlazaGroup[]; popupContainer?: HTMLElement }>()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const groupId = defineModel<number>('groupId')
 const pricingPanelId = useId()
 const groupInputId = useId()
@@ -110,6 +195,17 @@ function selectGroup(value: SelectRawValue) {
 // Each group's matching model carries its own price, intervals and timed rules.
 const selectedModel = computed(() => selectedGroup.value?.models[0])
 const prices = computed(() => selectedGroup.value && selectedModel.value ? catalogPrices(selectedModel.value, selectedGroup.value) : null)
+const videoMeta = computed(() => {
+  const m = selectedModel.value
+  if (!m) return undefined
+  const isVideo =
+    m.platform === 'video' ||
+    selectedGroup.value?.platform === 'video' ||
+    m.pricing?.billing_mode === BILLING_MODE_VIDEO ||
+    Boolean(m.pricing?.video_metadata)
+  if (!isVideo) return undefined
+  return resolveVideoDisplayMetadata(m.name, m.pricing?.video_metadata, String(locale.value || 'zh'))
+})
 const tokenPrices = [
   { key: 'input', label: 'publicSite.market.input' },
   { key: 'output', label: 'publicSite.market.output' },
@@ -151,6 +247,20 @@ const billingLabel = computed(() => {
 .single-price .price-item dd { text-align: right; }
 .price-note { margin-top: 12px; color: var(--detail-muted); font-size: .71rem; line-height: 1.8; }
 .no-pricing { padding: 32px 22px; border: 1px solid var(--detail-border); border-radius: 22px; background: var(--detail-card); color: var(--detail-muted); font-size: .88rem; }
+.video-capabilities-card { margin-top: 20px; padding: 18px 20px; border: 1px solid var(--detail-border, var(--ui-border)); border-radius: 18px; background: var(--detail-card, var(--ui-bg)); }
+.video-capabilities-card h4 { margin: 0 0 12px; font-size: .83rem; font-weight: 600; }
+.video-capabilities-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
+.video-cap-item { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.video-cap-item--full { grid-column: 1 / -1; padding-top: 8px; border-top: 1px solid var(--detail-border, var(--ui-border)); }
+.video-cap-item dt { font-size: .72rem; color: var(--detail-muted, var(--ui-text-muted)); }
+.video-cap-item dd { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: .78rem; }
+.video-cap-value { font-weight: 600; color: var(--detail-ink, var(--ui-text-highlighted)); }
+.video-cap-note { font-size: .72rem; color: var(--detail-muted, var(--ui-text-muted)); line-height: 1.5; }
+.video-cap-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.video-res-chip { padding: 2px 7px; border-radius: 6px; background: var(--detail-subtle, var(--ui-bg-elevated)); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .72rem; font-weight: 600; }
+.video-cap-badge { padding: 2px 8px; border-radius: 999px; font-size: .7rem; font-weight: 600; }
+.video-cap-badge.is-supported { background: color-mix(in oklab, #10b981 14%, transparent); color: #059669; }
+.video-cap-badge.is-unsupported { background: var(--detail-subtle, var(--ui-bg-elevated)); color: var(--detail-muted, var(--ui-text-muted)); }
 .group-information { margin-top: 22px; padding: 20px 22px; border-radius: 18px; background: var(--detail-accent-soft); }
 .group-description { margin-top: 8px; font-size: .78rem; line-height: 1.9; color: var(--detail-muted); white-space: pre-line; overflow-wrap: anywhere; }
 .group-flags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
@@ -173,6 +283,7 @@ const billingLabel = computed(() => {
 .pricing-toggle:focus-visible { outline: 2px solid var(--detail-ink); outline-offset: 3px; }
 @media (max-width: 600px) {
   .overview-heading h3 { font-size: 1.4rem; }
+  .video-capabilities-grid { grid-template-columns: minmax(0, 1fr); }
   .price-columns { gap: 9px; grid-template-columns: minmax(0, 1fr); }
   .price-item { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 8px; align-items: center; padding: 14px; border-radius: 14px; }
   .price-item dt { margin-bottom: 0; }

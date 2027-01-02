@@ -794,6 +794,7 @@ func plazaPricingFromSchedule(raw *ChannelModelPricing, sched *ContextPricingSch
 		out.ImageOutputPrice = raw.ImageOutputPrice
 		out.PerRequestPrice = raw.PerRequestPrice
 		out.ReasoningEffortMultipliers = reasoningEffortMultipliersFromPricing(raw)
+		out.VideoMetadata = raw.VideoMetadata.Clone()
 	}
 	first := sched.Tiers[0]
 	out.InputPrice = first.Input

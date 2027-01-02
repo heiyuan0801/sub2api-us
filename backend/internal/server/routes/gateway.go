@@ -138,10 +138,14 @@ func RegisterGatewayRoutes(
 		}
 	}
 	videoGenerationHandler := func(c *gin.Context) {
-		// Video status/content lookups below already allow Composite groups; keep
-		// task creation aligned so composite keys that route to Grok accounts can
-		// submit video generation jobs.
-		if platform := getGroupPlatform(c); platform == service.PlatformGrok || platform == service.PlatformComposite {
+		switch getGroupPlatform(c) {
+		case service.PlatformVideo:
+			h.OpenAIGateway.VideoRelayGeneration(c)
+			return
+		case service.PlatformGrok:
+			h.OpenAIGateway.GrokVideoGeneration(c)
+			return
+		case service.PlatformComposite:
 			h.OpenAIGateway.GrokVideoGeneration(c)
 			return
 		}
@@ -154,10 +158,18 @@ func RegisterGatewayRoutes(
 		})
 	}
 	videoStatusHandler := func(c *gin.Context) {
-		// Video status requests do not carry a model, so composite groups cannot
-		// be resolved by compositeTargetPlatformMiddleware. Route them through
-		// the Grok handler and let scheduler/account selection enforce capacity.
-		if getGroupPlatform(c) == service.PlatformGrok || getGroupPlatform(c) == service.PlatformComposite {
+		switch getGroupPlatform(c) {
+		case service.PlatformVideo:
+			h.OpenAIGateway.VideoRelayStatus(c)
+			return
+		case service.PlatformGrok:
+			h.OpenAIGateway.GrokVideoStatus(c)
+			return
+		case service.PlatformComposite:
+			if h.OpenAIGateway.HasVideoRelayTaskBinding(c, c.Param("request_id")) {
+				h.OpenAIGateway.VideoRelayStatus(c)
+				return
+			}
 			h.OpenAIGateway.GrokVideoStatus(c)
 			return
 		}
@@ -170,10 +182,18 @@ func RegisterGatewayRoutes(
 		})
 	}
 	videoContentHandler := func(c *gin.Context) {
-		// Video content requests do not carry a model, so composite groups cannot
-		// be resolved by compositeTargetPlatformMiddleware. Route them through
-		// the Grok handler just like video status lookups.
-		if getGroupPlatform(c) == service.PlatformGrok || getGroupPlatform(c) == service.PlatformComposite {
+		switch getGroupPlatform(c) {
+		case service.PlatformVideo:
+			h.OpenAIGateway.VideoRelayContent(c)
+			return
+		case service.PlatformGrok:
+			h.OpenAIGateway.GrokVideoContent(c)
+			return
+		case service.PlatformComposite:
+			if h.OpenAIGateway.HasVideoRelayTaskBinding(c, c.Param("request_id")) {
+				h.OpenAIGateway.VideoRelayContent(c)
+				return
+			}
 			h.OpenAIGateway.GrokVideoContent(c)
 			return
 		}
@@ -336,6 +356,8 @@ func RegisterGatewayRoutes(
 		gateway.GET("/videos/extensions/:request_id", videoStatusHandler)
 		gateway.GET("/videos/:request_id", videoStatusHandler)
 		gateway.GET("/videos/:request_id/content", videoContentHandler)
+		gateway.HEAD("/videos/:request_id/content", videoContentHandler)
+		gateway.HEAD("/videos/generations/:request_id/content", videoContentHandler)
 
 		// xAI Voice APIs (Grok platform only): HTTP TTS/STT + Realtime WS.
 		// Not part of the creation-center product surface — gateway relay only.
@@ -496,6 +518,8 @@ func RegisterGatewayRoutes(
 	rootRoute(http.MethodGet, "/videos/extensions/:request_id", bodyLimit, videoStatusHandler)
 	rootRoute(http.MethodGet, "/videos/:request_id", bodyLimit, videoStatusHandler)
 	rootRoute(http.MethodGet, "/videos/:request_id/content", bodyLimit, videoContentHandler)
+	rootRoute(http.MethodHead, "/videos/:request_id/content", bodyLimit, videoContentHandler)
+	rootRoute(http.MethodHead, "/videos/generations/:request_id/content", bodyLimit, videoContentHandler)
 
 	rootVoiceHandler := func(endpoint string) gin.HandlerFunc {
 		return func(c *gin.Context) {

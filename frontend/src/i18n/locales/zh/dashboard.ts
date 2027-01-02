@@ -211,12 +211,19 @@ export default {
         codexCliWs: 'Codex CLI (WebSocket)',
         grokCli: 'Grok CLI',
         happywan: 'HappyWan 视频',
+        videoApi: 'AI 视频 API',
         systemOne: 'System One',
         opencode: 'OpenCode'
       },
       typesafe: {
         description: '通过 TypeSafe 原生 System One 端点调用 Jev。',
         note: 'System One 不支持流式请求，也不兼容 Chat Completions、Responses、Claude Code 或 Codex 客户端。'
+      },
+      video: {
+        description: '通过标准 OpenAI 异步视频接口（/v1/videos）调用聚合 AI 视频分组，支持文生视频、图生视频、参考视频与多厂商模型。',
+        httpHint: '异步三步流程：POST /v1/videos 提交任务获取 id → 轮询 GET /v1/videos/{id} 等待 completed → GET /v1/videos/{id}/content 流式下载 MP4。亦支持 multipart/form-data 上传本地图片/视频参考素材。',
+        pythonHint: '兼容标准 OpenAI / httpx 异步轮询调用；也可按需切换 seedance2.6、kling-4.5、wan-3.0、pixverse-v7、gemini-omni-1.2-flash 等 28 款模型。',
+        note: '任务在排队、生成中或失败/取消时均不扣费，仅在完成并获取最终结果或下载视频内容时按分辨率与时长幂等结算一次。'
       },
       antigravity: {
         description: '为 Antigravity 分组配置 API 访问。请根据您使用的客户端选择对应的配置方式。',
@@ -583,7 +590,8 @@ export default {
       minimax: 'MiniMax',
       qwen: '千问',
       opencode_go: 'OpenCode',
-      ollama_cloud: 'Ollama Cloud'
+      ollama_cloud: 'Ollama Cloud',
+      video: 'AI 视频'
     },
     // 检查模式（监控条目的工作方式）
     checkMode: {

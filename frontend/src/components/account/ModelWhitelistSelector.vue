@@ -20,6 +20,12 @@
               <ModelIcon :model="model" size="14px" />
               <span class="truncate">{{ model }}</span>
               <span
+                v-if="isVideoPlatform && getVideoVendor(model)"
+                :class="['shrink-0 rounded px-1 py-px text-[10px] font-medium', getVideoVendor(model)!.badgeClass]"
+              >
+                {{ getVideoVendorLabel(getVideoVendor(model)!, activeLocale) }}
+              </span>
+              <span
                 v-if="modelTestResults[model]?.status === 'testing'"
                 class="h-2 w-2 shrink-0 animate-pulse rounded-full bg-indigo-500"
                 aria-hidden="true"
@@ -92,6 +98,12 @@
               </span>
               <ModelIcon :model="model.value" size="18px" />
               <span class="truncate text-gray-900 dark:text-white">{{ model.value }}</span>
+              <span
+                v-if="isVideoPlatform && getVideoVendor(model.value)"
+                :class="['ml-auto shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium', getVideoVendor(model.value)!.badgeClass]"
+              >
+                {{ getVideoVendorLabel(getVideoVendor(model.value)!, activeLocale) }}
+              </span>
             </button>
             <button
               type="button"
@@ -109,6 +121,27 @@
           </div>
         </div>
       </div>
+    </div>
+
+    <!-- Multi-Vendor Quick-Toggle Pills for AI Video -->
+    <div v-if="isVideoPlatform" class="mb-3 flex flex-wrap items-center gap-1.5" data-testid="video-vendor-quick-select">
+      <button
+        v-for="vendor in videoVendorGroups"
+        :key="vendor.id"
+        type="button"
+        @click="toggleVideoVendor(vendor.id)"
+        :class="[
+          'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors',
+          vendor.allSelected
+            ? 'border-primary-500 bg-primary-50 text-primary-700 dark:border-primary-500 dark:bg-primary-900/30 dark:text-primary-300'
+            : vendor.selectedCount > 0
+              ? 'border-gray-300 bg-gray-100 text-gray-800 dark:border-dark-500 dark:bg-dark-600 dark:text-gray-200'
+              : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50 dark:border-dark-600 dark:bg-dark-700 dark:text-gray-400 dark:hover:bg-dark-600'
+        ]"
+      >
+        <span>{{ vendor.label }}</span>
+        <span class="text-[10px] opacity-75">{{ vendor.selectedCount }}/{{ vendor.totalCount }}</span>
+      </button>
     </div>
 
     <!-- Quick Actions -->
@@ -330,6 +363,14 @@ import Icon from '@/components/icons/Icon.vue'
 import { allModels, getModelsByPlatform } from '@/composables/useModelWhitelist'
 import { supportsUpstreamModelSync } from '@/constants/platformCatalog'
 import { extractApiErrorMessage } from '@/utils/apiError'
+import {
+  VIDEO_VENDORS,
+  getVideoModelsByVendor,
+  getVideoVendor,
+  getVideoVendorLabel,
+  matchesVideoVendorQuery,
+  type VideoVendorId
+} from '@/utils/videoModels'
 
 type ModelProbeStatus = 'pending' | 'testing' | 'success' | 'failed'
 
@@ -341,7 +382,8 @@ interface ModelProbeEntry {
 
 const MODEL_TEST_CONCURRENCY = 3
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
+const activeLocale = computed(() => String(locale.value || 'en'))
 
 const props = withDefaults(defineProps<{
   modelValue: string[]
@@ -539,11 +581,49 @@ const availableOptions = computed(() => {
   return allModels.filter(model => allowedModels.has(model.value))
 })
 
+const isVideoPlatform = computed(() => normalizedPlatforms.value.includes('video'))
+
+const videoVendorGroups = computed(() => {
+  if (!isVideoPlatform.value) return []
+  const selected = new Set(props.modelValue)
+  return VIDEO_VENDORS.map(vendor => {
+    const models = getVideoModelsByVendor(vendor.id)
+    const selectedCount = models.filter(m => selected.has(m)).length
+    return {
+      id: vendor.id,
+      label: getVideoVendorLabel(vendor, activeLocale.value),
+      models,
+      selectedCount,
+      totalCount: models.length,
+      allSelected: models.length > 0 && selectedCount === models.length
+    }
+  }).filter(v => v.totalCount > 0)
+})
+
+const toggleVideoVendor = (vendorId: VideoVendorId) => {
+  const vendorModels = getVideoModelsByVendor(vendorId)
+  const selected = new Set(props.modelValue)
+  const allSelected = vendorModels.every(m => selected.has(m))
+  if (allSelected) {
+    const removeSet = new Set(vendorModels)
+    emit('update:modelValue', props.modelValue.filter(m => !removeSet.has(m)))
+    return
+  }
+  const merged = [...props.modelValue]
+  for (const m of vendorModels) {
+    if (!selected.has(m)) merged.push(m)
+  }
+  emit('update:modelValue', merged)
+}
+
 const filteredModels = computed(() => {
   const query = searchQuery.value.toLowerCase().trim()
   if (!query) return availableOptions.value
   return availableOptions.value.filter(
-    m => m.value.toLowerCase().includes(query) || m.label.toLowerCase().includes(query)
+    m =>
+      m.value.toLowerCase().includes(query) ||
+      m.label.toLowerCase().includes(query) ||
+      (isVideoPlatform.value && matchesVideoVendorQuery(m.value, query))
   )
 })
 

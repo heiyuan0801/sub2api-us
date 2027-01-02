@@ -1,4 +1,5 @@
 import { getProviderProfile } from '@/constants/platformCatalog'
+import { VIDEO_MODEL_IDS } from '@/utils/videoModels'
 
 // =====================
 // 模型列表（硬编码，与 new-api 一致）
@@ -326,7 +327,8 @@ const allModelsList: string[] = Array.from(new Set([
   ...baiduModels,
   ...sparkModels,
   ...hunyuanModels,
-  ...perplexityModels
+  ...perplexityModels,
+  ...VIDEO_MODEL_IDS
 ]))
 
 // 转换为下拉选项格式
@@ -588,6 +590,7 @@ export function getModelsByPlatform(platform: string): string[] {
       'deepseek-v4-flash:0731',
       'deepseek-v4-pro:0813'
     ]
+    case 'video': return [...VIDEO_MODEL_IDS]
     case 'doubao': return doubaoModels
     case 'minimax': return minimaxModels
     case 'baidu': return baiduModels

@@ -63,8 +63,8 @@
       {{ t('publicSite.performance.loading') }}
     </div>
 
-    <dl v-if="data" class="performance-kpis">
-      <div class="performance-kpi">
+    <dl v-if="data" class="performance-kpis" :class="{ 'performance-kpis--two': hideEmptyTpsKpi }">
+      <div v-if="!hideEmptyTpsKpi" class="performance-kpi" data-testid="performance-kpi-tps">
         <dt>{{ t('publicSite.performance.tps') }}</dt>
         <dd class="performance-value" :class="{ 'is-empty': data?.summary.tps == null }">
           <Transition name="performance-number" mode="out-in">
@@ -99,11 +99,11 @@
           <div class="performance-title">
             <div>
               <h3>{{ t('publicSite.performance.latencyTitle', { range: rangeLabel }) }}</h3>
-              <p>{{ t('publicSite.performance.latencyDescription') }}</p>
+              <p>{{ t(latencyChartMetric === 'latency' ? 'publicSite.performance.e2eLatencyDescription' : 'publicSite.performance.latencyDescription') }}</p>
             </div>
           </div>
         </header>
-        <PlazaPerformanceChart :trend="trend" metric="ttft" :range="range" :loading="false" />
+        <PlazaPerformanceChart :trend="trend" :metric="latencyChartMetric" :range="range" :loading="false" />
       </section>
 
       <section class="performance-section performance-trend">
@@ -242,6 +242,14 @@ const selectionResult = computed(() => rangeResult.value?.groupId === groupId.va
 const data = computed(() => selectionResult.value?.value)
 const groups = computed(() => rangeResult.value?.value.groups ?? [])
 const trend = computed(() => data.value?.trend ?? [])
+const hasTtftData = computed(() => trend.value.some(bucket => bucket.avg_ttft_ms != null))
+const hasLatencyData = computed(() => trend.value.some(bucket => bucket.avg_latency_ms != null))
+const latencyChartMetric = computed<'ttft' | 'latency'>(() =>
+  !hasTtftData.value && (props.platform === 'video' || hasLatencyData.value) ? 'latency' : 'ttft'
+)
+const hideEmptyTpsKpi = computed(() =>
+  props.platform === 'video' && data.value?.summary.tps == null
+)
 const rangeLabel = computed(() => t(`publicSite.performance.ranges.${range.value}`))
 const hasAvailability = computed(() => trend.value.some(bucket => bucket.success_rate != null))
 const incidents = computed(() => data.value?.summary.incident_count ?? 0)
@@ -369,6 +377,7 @@ onBeforeUnmount(() => {
 .performance-auto { display: flex; align-items: center; gap: 7px; min-height: 36px; white-space: nowrap; }
 
 .performance-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.performance-kpis--two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .performance-kpi { min-width: 0; min-height: 155px; padding: 22px; border: 1px solid var(--performance-line); border-radius: calc(var(--ui-radius) * 3); background: var(--detail-subtle, var(--ui-bg-muted)); }
 .performance-kpi dt { color: var(--performance-muted); font-size: .8125rem; font-weight: 500; }
 .performance-value { min-height: 40px; margin: 12px 0 8px; font-size: 34px; line-height: 40px; font-weight: 600; letter-spacing: -.035em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }

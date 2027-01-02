@@ -210,12 +210,19 @@ export default {
         codexCliWs: 'Codex CLI (WebSocket)',
         grokCli: 'Grok CLI',
         happywan: 'HappyWan Video',
+        videoApi: 'AI Video API',
         systemOne: 'System One',
         opencode: 'OpenCode',
       },
       typesafe: {
         description: 'Call Jev through the native TypeSafe System One endpoint.',
         note: 'System One is non-streaming and is not compatible with Chat Completions, Responses, Claude Code, or Codex clients.',
+      },
+      video: {
+        description: 'Submit asynchronous video generation jobs through the OpenAI-compatible /v1/videos API across all multi-vendor models in this AI Video group.',
+        httpHint: 'Three-step async flow: POST /v1/videos to get id → poll GET /v1/videos/{id} until completed → stream MP4 from GET /v1/videos/{id}/content. Also supports multipart/form-data uploads for local image/video references.',
+        pythonHint: 'Standard Python polling flow with requests; swap model to seedance2.6, kling-4.5, wan-3.0, pixverse-v7, gemini-omni-1.2-flash, or any of the 28 supported video models.',
+        note: 'Queued, in-progress, failed, and cancelled jobs incur zero charge. Billing settles once idempotently upon completion or content download based on resolution and duration.',
       },
       antigravity: {
         description: 'Configure API access for Antigravity group. Select the configuration method based on your client.',
@@ -578,7 +585,8 @@ export default {
       minimax: 'MiniMax',
       qwen: 'Qwen',
       opencode_go: 'OpenCode',
-      ollama_cloud: 'Ollama Cloud'
+      ollama_cloud: 'Ollama Cloud',
+      video: 'AI Video'
     },
     // Check modes (how a monitor performs its checks)
     checkMode: {

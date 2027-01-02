@@ -55,7 +55,9 @@ const (
 	PlatformCline       = domain.PlatformCline
 	// PlatformOllamaCloud 是 Ollama Cloud 订阅制聚合上游。
 	PlatformOllamaCloud = domain.PlatformOllamaCloud
-	PlatformComposite   = domain.PlatformComposite
+	// PlatformVideo 是聚合 AI 视频生成平台（标准 OpenAI 异步 /v1/videos 协议）。
+	PlatformVideo     = domain.PlatformVideo
+	PlatformComposite = domain.PlatformComposite
 	// PlatformKiro is retained for unsupported-platform threshold tests and legacy
 	// account rows. Scheduling-threshold evaluation never pauses kiro accounts.
 	PlatformKiro = "kiro"
