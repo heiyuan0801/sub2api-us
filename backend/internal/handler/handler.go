@@ -4,6 +4,7 @@ import (
 	"github.com/Wei-Shaw/sub2api/internal/clusterops"
 	"github.com/Wei-Shaw/sub2api/internal/handler/admin"
 	"github.com/Wei-Shaw/sub2api/internal/securityaudit"
+	"github.com/Wei-Shaw/sub2api/internal/sharedgroups"
 )
 
 // AdminHandlers contains all admin-related HTTP handlers
@@ -75,6 +76,7 @@ type Handlers struct {
 	AutoTopUp        *AutoTopUpHandler
 	Team             *TeamHandler
 	GDPR             *GDPRHandler
+	SharedGroups     *sharedgroups.Store
 	AvailableChannel *AvailableChannelHandler
 	ModelPlaza       *ModelPlazaHandler
 	AsyncImage       *AsyncImageHandler

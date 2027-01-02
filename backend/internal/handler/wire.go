@@ -1,11 +1,14 @@
 package handler
 
 import (
+	"database/sql"
+
 	"github.com/Wei-Shaw/sub2api/internal/clusterops"
 	"github.com/Wei-Shaw/sub2api/internal/config"
 	"github.com/Wei-Shaw/sub2api/internal/handler/admin"
 	"github.com/Wei-Shaw/sub2api/internal/securityaudit"
 	"github.com/Wei-Shaw/sub2api/internal/service"
+	"github.com/Wei-Shaw/sub2api/internal/sharedgroups"
 
 	"github.com/google/wire"
 )
@@ -220,6 +223,7 @@ func ProvideHandlers(
 	autoTopUpHandler *AutoTopUpHandler,
 	teamHandler *TeamHandler,
 	gdprHandler *GDPRHandler,
+	db *sql.DB,
 	availableChannelHandler *AvailableChannelHandler,
 	modelPlazaHandler *ModelPlazaHandler,
 	asyncImageHandler *AsyncImageHandler,
@@ -258,6 +262,7 @@ func ProvideHandlers(
 		AutoTopUp:        autoTopUpHandler,
 		Team:             teamHandler,
 		GDPR:             gdprHandler,
+		SharedGroups:     sharedgroups.New(db),
 		AvailableChannel: availableChannelHandler,
 		ModelPlaza:       modelPlazaHandler,
 		AsyncImage:       asyncImageHandler,
