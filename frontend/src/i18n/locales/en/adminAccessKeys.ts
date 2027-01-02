@@ -319,11 +319,11 @@ export default {
       "category": "Monitoring"
     },
     "tickets_dread": {
-      "label": "Read all support tickets, replies, and attachments",
+      "label": "Read all support tickets, replies, attachments, and email notification settings",
       "category": "Tickets"
     },
     "tickets_dwrite": {
-      "label": "Reply to, recall messages in, close, and trigger AI replies for support tickets",
+      "label": "Reply to, recall messages in, close, trigger AI replies for support tickets, and update email notification settings",
       "category": "Tickets"
     },
     "tickets_dai_dread": {

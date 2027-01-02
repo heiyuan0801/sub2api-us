@@ -6674,7 +6674,7 @@ const handleSubmit = async () => {
 
   // Determine default base URL based on platform
   if (form.platform === 'video' && !apiKeyBaseUrl.value.trim()) {
-    appStore.showError(t('admin.accounts.pleaseEnterBaseUrl', 'Please enter Base URL'))
+    appStore.showError(t('admin.accounts.upstream.pleaseEnterBaseUrl'))
     return
   }
   const defaultBaseUrl =

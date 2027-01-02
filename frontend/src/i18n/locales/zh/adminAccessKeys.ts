@@ -319,11 +319,11 @@ export default {
       "category": "监控"
     },
     "tickets_dread": {
-      "label": "读取全站工单、回复与附件",
+      "label": "读取全站工单、回复、附件与邮件提醒配置",
       "category": "工单"
     },
     "tickets_dwrite": {
-      "label": "回复、撤回消息、关闭工单及触发 AI 回复",
+      "label": "回复、撤回消息、关闭工单、触发 AI 回复及修改邮件提醒配置",
       "category": "工单"
     },
     "tickets_dai_dread": {
