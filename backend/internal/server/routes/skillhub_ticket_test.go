@@ -117,10 +117,23 @@ func TestOpenMoSkillHubRechecksSessionAndAccount(t *testing.T) {
 	}
 }
 
+func TestOpenMoSkillHubTicketQuotaSharesSessionLimitAcrossDevices(t *testing.T) {
+	f := newDesktopFixture(t)
+	first, second := f.issue(t), f.issue(t)
+	for range 12 {
+		issueSkillHub(t, f, first)
+	}
+	blocked := skillHubPost(f, "ticket", second)
+	require.Equal(t, http.StatusTooManyRequests, blocked.Code)
+	require.Equal(t, "60", blocked.Header().Get("Retry-After"))
+	f.cache.FastForward(time.Minute)
+	issueSkillHub(t, f, second)
+}
+
 func TestOpenMoSkillHubWithholdsSensitiveNames(t *testing.T) {
 	f := newDesktopFixture(t)
 	token := f.issue(t)
-	for _, name := range []string{"", f.users.user.Email, "other@example.test", "X\u202eY", strings.Repeat("名", 65)} {
+	for _, name := range []string{"", f.users.user.Email, "other@example.test", "X\u202eY", strings.Repeat("名", 65), "+1 555 010 1234", "用户１２３４５６７"} {
 		f.users.user.Username = name
 		ticket := issueSkillHub(t, f, token)
 		w := skillHubPost(f, "redeem", ticket)

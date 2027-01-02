@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"strconv"
 	"strings"
 	"time"
 
@@ -16,6 +17,14 @@ const (
 	SkillHubTicketTTL = 45 * time.Second
 	skillHubPrefix    = "omst_"
 )
+
+var ErrSkillHubRateLimited = errors.New("skill ticket limit reached")
+
+var skillHubRate = redis.NewScript(`
+local n = redis.call('INCR', KEYS[1])
+if n == 1 then redis.call('EXPIRE', KEYS[1], 60) end
+return n
+`)
 
 type skillHubGrant struct {
 	UserID        int64  `json:"account_id"`
@@ -38,6 +47,14 @@ func (s *Store) IssueSkillHubTicket(ctx context.Context, token string, verify fu
 	}
 	if err = verify(id); err != nil {
 		return "", 0, err
+	}
+	key := "openmo:skillhub:rate:v1:" + digest(strconv.FormatInt(id.UserID, 10))
+	count, err := skillHubRate.Run(ctx, s.client, []string{key}).Int()
+	if err != nil {
+		return "", 0, ErrUnavailable
+	}
+	if count > 12 {
+		return "", 0, ErrSkillHubRateLimited
 	}
 	secret, err := randomSecret()
 	if err != nil {

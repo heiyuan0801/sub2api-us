@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"errors"
 	"net/http"
 	"strconv"
 	"strings"
@@ -24,6 +25,11 @@ func (h *DesktopAuthHandler) IssueSkillHubTicket(c *gin.Context) {
 		_, err := h.profile(c, id)
 		return err
 	})
+	if errors.Is(err, desktopauth.ErrSkillHubRateLimited) {
+		c.Header("Retry-After", "60")
+		c.AbortWithStatus(http.StatusTooManyRequests)
+		return
+	}
 	if err != nil {
 		desktopError(c, err)
 		return
@@ -40,6 +46,15 @@ func skillHubDisplayName(user desktopUser) string {
 	if strings.Contains(name, "@") || strings.EqualFold(name, strings.TrimSpace(user.Email)) ||
 		utf8.RuneCountInString(name) > 64 || strings.IndexFunc(name, func(r rune) bool { return !unicode.IsPrint(r) }) >= 0 {
 		return ""
+	}
+	digits := 0
+	for _, r := range name {
+		if unicode.IsDigit(r) {
+			digits++
+			if digits >= 7 {
+				return ""
+			}
+		}
 	}
 	return name
 }
