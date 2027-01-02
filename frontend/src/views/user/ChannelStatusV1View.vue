@@ -1,6 +1,7 @@
 <template>
   <AppLayout>
     <MonitorHero
+      v-model:sort-by-availability="sortByAvailability"
       :overall-status="overallStatus"
       :interval-seconds="DEFAULT_INTERVAL_SECONDS"
       :window="currentWindow"
@@ -296,6 +297,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted, onBeforeUnmount, watch } from 'vue'
+import { useLocalStorage } from '@vueuse/core'
 import { useI18n } from 'vue-i18n'
 import { useAppStore } from '@/stores/app'
 import { extractApiErrorMessage } from '@/utils/apiError'
@@ -356,6 +358,7 @@ let clock: ReturnType<typeof setInterval> | undefined
 const items = computed(() => snapshot.value.map(item => currentChannel(item, nowMs.value)))
 const loading = ref(false)
 const currentWindow = ref<MonitorWindow>('7d')
+const sortByAvailability = useLocalStorage('channel-status-sort-24h', false)
 const detailCache = reactive<Record<number, UserMonitorDetail>>({})
 const groupRates = ref<Record<string, number>>({})
 const showDetail = ref(false)
@@ -515,7 +518,11 @@ const filteredItems = computed<UserMonitorView[]>(() => {
     return true
   })
 
-  if (sortBy.value === 'default') return matched
+  if (sortBy.value === 'default') {
+    if (!sortByAvailability.value) return matched
+    // Keep ties in server order and place missing samples below a measured 0%.
+    return [...matched].sort((a, b) => (b.availability_24h ?? -1) - (a.availability_24h ?? -1))
+  }
 
   const sorted = [...matched]
   if (sortBy.value === 'issues_first') {
@@ -615,6 +622,18 @@ function closeDetail() {
   showDetail.value = false
   selectedId.value = null
 }
+
+watch(sortByAvailability, (enabled) => {
+  if (enabled && sortBy.value !== 'default') {
+    sortBy.value = 'default'
+  }
+})
+
+watch(sortBy, (nextSort) => {
+  if (nextSort !== 'default' && sortByAvailability.value) {
+    sortByAvailability.value = false
+  }
+})
 
 watch(snapshot, () => {
   void ensureDetailsForWindow()

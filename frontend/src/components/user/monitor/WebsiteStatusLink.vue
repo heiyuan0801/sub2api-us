@@ -30,7 +30,7 @@ import { runReadinessProbe, type ReadinessProbeState } from '@/utils/readinessPr
 const props = defineProps<{ live?: boolean }>()
 const { t, locale } = useI18n()
 
-const statusRoute = computed(() => localizedPublicPath('/status', locale.value))
+const statusRoute = computed(() => localizedPublicPath('/status', locale?.value))
 
 const statusStyles: Record<ReadinessProbeState, string> = {
   ready: 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 dark:border-emerald-700/60 dark:bg-emerald-950/70 dark:text-emerald-300',

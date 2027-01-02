@@ -47,6 +47,20 @@
 
         <button
           type="button"
+          class="inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors"
+          :class="sortByAvailability
+            ? 'border-primary/40 bg-primary/10 text-primary'
+            : 'border-default bg-default text-toned hover:border-accented hover:text-highlighted'"
+          :aria-pressed="sortByAvailability"
+          :title="sortByAvailability ? t('channelStatus.defaultOrder') : t('channelStatus.sortBy24h')"
+          @click="emit('update:sortByAvailability', !sortByAvailability)"
+        >
+          <Icon :name="sortByAvailability ? 'arrowDown' : 'sort'" size="sm" />
+          {{ t('channelStatus.sortBy24h') }}
+        </button>
+
+        <button
+          type="button"
           class="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-default bg-default px-2.5 text-xs font-medium text-toned transition-colors hover:border-accented hover:text-highlighted disabled:opacity-50"
           :disabled="loading"
           :title="t('common.refresh')"
@@ -100,6 +114,7 @@ const props = defineProps<{
   overallStatus: OverallStatus
   intervalSeconds: number
   window: MonitorWindow
+  sortByAvailability: boolean
   loading: boolean
   autoRefresh?: {
     enabled: { value: boolean }
@@ -112,6 +127,7 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
+  (e: 'update:sortByAvailability', value: boolean): void
   (e: 'update:window', value: MonitorWindow): void
   (e: 'refresh'): void
 }>()
